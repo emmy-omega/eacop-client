@@ -10,17 +10,18 @@ import Typography from '@mui/material/Typography';
 import NavItem from './NavItem';
 import NavGroup from './NavGroup';
 import menuItem from 'menu-items';
-import { MenuFromAPI } from 'menu-items/dashboard';
+import { DashBoardMenu } from 'menu-items/dashboard';
 
 import useConfig from 'hooks/useConfig';
 import { HORIZONTAL_MAX_ITEM, MenuOrientation } from 'config';
-import { useGetMenu, useGetMenuMaster } from 'api/menu';
+import { useGetMenuMaster } from 'api/menu';
 
 // ==============================|| DRAWER CONTENT - NAVIGATION ||============================== //
 
 export default function Navigation() {
   const { menuOrientation } = useConfig();
-  const { menuLoading } = useGetMenu();
+  // const { menuLoading } = useGetMenu();
+  // const { menuLoading } = {};
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
   const downLG = useMediaQuery((theme) => theme.breakpoints.down('lg'));
@@ -30,27 +31,31 @@ export default function Navigation() {
   const [selectedLevel, setSelectedLevel] = useState(0);
   const [menuItems, setMenuItems] = useState({ items: [] });
 
-  let dashboardMenu = MenuFromAPI();
+  //i want remove fetching menu items from the api
+  let dashboardMenu = DashBoardMenu();
 
   useLayoutEffect(() => {
-    const isFound = menuItem.items.some((element) => {
-      if (element.id === 'group-dashboard') {
-        return true;
-      }
-      return false;
-    });
+    // const isFound = menuItem.items.some((element) => {
+    //   if (element.id === 'group-dashboard') {
+    //     return true;
+    //   }
+    //   return false;
+    // });
 
-    if (menuLoading) {
-      menuItem.items.splice(0, 0, dashboardMenu);
-      setMenuItems({ items: [...menuItem.items] });
-    } else if (!menuLoading && dashboardMenu?.id !== undefined && !isFound) {
-      menuItem.items.splice(0, 1, dashboardMenu);
-      setMenuItems({ items: [...menuItem.items] });
-    } else {
-      setMenuItems({ items: [...menuItem.items] });
-    }
+    setMenuItems({ items: [dashboardMenu, ...menuItem.items] });
+
+    // if (menuLoading) {
+    //   menuItem.items.splice(0, 0, dashboardMenu);
+    //   setMenuItems({ items: [...menuItem.items] });
+    // } else if (!menuLoading && dashboardMenu?.id !== undefined && !isFound) {
+    //   menuItem.items.splice(0, 1, dashboardMenu);
+    //   setMenuItems({ items: [...menuItem.items] });
+    // } else {
+    //   setMenuItems({ items: [...menuItem.items] });
+    // }
     // eslint-disable-next-line
-  }, [menuLoading]);
+  }, []);
+  // }, [menuLoading]);
 
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
 

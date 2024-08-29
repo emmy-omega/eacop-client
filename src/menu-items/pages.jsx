@@ -16,111 +16,99 @@ const icons = { DollarOutlined, LoginOutlined, PhoneOutlined, RocketOutlined };
 
 const pages = {
   id: 'group-pages',
-  title: <FormattedMessage id="pages" />,
+  // title: <FormattedMessage id="pages" />,
   type: 'group',
   children: [
     {
-      id: 'authentication',
-      title: <FormattedMessage id="authentication" />,
+      id: 'conflict_of_intereset',
+      title: <FormattedMessage id="Conflict Of Interest" />,
       type: 'collapse',
       icon: icons.LoginOutlined,
       children: [
         {
-          id: 'login',
-          title: <FormattedMessage id="login" />,
+          id: 'start_coi_activity',
+          title: <FormattedMessage id="Start Activity" />,
           type: 'item',
-          url: '/auth/login',
+          url: '/coi/start_activity',
           target: true
         },
         {
-          id: 'register',
-          title: <FormattedMessage id="register" />,
+          id: 'declare_coi',
+          title: <FormattedMessage id="Declare Conflict Of Interest" />,
           type: 'item',
-          url: '/auth/register',
-          target: true
-        },
-        {
-          id: 'forgot-password',
-          title: <FormattedMessage id="forgot-password" />,
-          type: 'item',
-          url: '/auth/forgot-password',
-          target: true
-        },
-        {
-          id: 'reset-password',
-          title: <FormattedMessage id="reset-password" />,
-          type: 'item',
-          url: '/auth/reset-password',
-          target: true
-        },
-        {
-          id: 'check-mail',
-          title: <FormattedMessage id="check-mail" />,
-          type: 'item',
-          url: '/auth/check-mail',
-          target: true
-        },
-        {
-          id: 'code-verification',
-          title: <FormattedMessage id="code-verification" />,
-          type: 'item',
-          url: '/auth/code-verification',
+          url: '/coi/start_activity',
           target: true
         }
       ]
     },
     {
-      id: 'maintenance',
-      title: <FormattedMessage id="maintenance" />,
+      id: 'integrity_risk_profile',
+      title: <FormattedMessage id="Integrity Risk Profile" />,
       type: 'collapse',
       icon: icons.RocketOutlined,
-      isDropdown: true,
+      // isDropdown: true,
       children: [
         {
-          id: 'error-404',
-          title: <FormattedMessage id="error-404" />,
+          id: 'identify_risks',
+          title: <FormattedMessage id="Identify Risks" />,
           type: 'item',
-          url: '/maintenance/404',
-          target: true
-        },
-        {
-          id: 'error-500',
-          title: <FormattedMessage id="error-500" />,
-          type: 'item',
-          url: '/maintenance/500',
-          target: true
-        },
-        {
-          id: 'coming-soon',
-          title: <FormattedMessage id="coming-soon" />,
-          type: 'item',
-          url: '/maintenance/coming-soon',
-          target: true
-        },
-        {
-          id: 'under-construction',
-          title: <FormattedMessage id="under-construction" />,
-          type: 'item',
-          url: '/maintenance/under-construction',
+          url: '/integrity_risk_profile/identify_risks',
           target: true
         }
       ]
     },
-    {
-      id: 'contact-us',
-      title: <FormattedMessage id="contact-us" />,
-      type: 'item',
-      url: '/contact-us',
-      icon: icons.PhoneOutlined,
-      target: true
-    },
-    {
-      id: 'pricing',
-      title: <FormattedMessage id="pricing" />,
-      type: 'item',
-      url: '/pricing',
-      icon: icons.DollarOutlined
-    }
+    // {
+    //   id: 'maintenance',
+    //   title: <FormattedMessage id="maintenance" />,
+    //   type: 'collapse',
+    //   icon: icons.RocketOutlined,
+    //   isDropdown: true,
+    //   children: [
+    //     {
+    //       id: 'error-404',
+    //       title: <FormattedMessage id="error-404" />,
+    //       type: 'item',
+    //       url: '/maintenance/404',
+    //       target: true
+    //     },
+    //     {
+    //       id: 'error-500',
+    //       title: <FormattedMessage id="error-500" />,
+    //       type: 'item',
+    //       url: '/maintenance/500',
+    //       target: true
+    //     },
+    //     {
+    //       id: 'coming-soon',
+    //       title: <FormattedMessage id="coming-soon" />,
+    //       type: 'item',
+    //       url: '/maintenance/coming-soon',
+    //       target: true
+    //     },
+    //     {
+    //       id: 'under-construction',
+    //       title: <FormattedMessage id="under-construction" />,
+    //       type: 'item',
+    //       url: '/maintenance/under-construction',
+    //       target: true
+    //     }
+    //   ]
+    // },
+    // {
+    //   id: 'contact-us',
+    //   title: <FormattedMessage id="contact-us" />,
+    //   type: 'item',
+    //   url: '/contact-us',
+    //   icon: icons.PhoneOutlined,
+    //   target: true
+    // },
+    // {
+    //   id: 'pricing',
+    //   title: <FormattedMessage id="pricing" />,
+    //   type: 'item',
+    //   url: '/pricing',
+    //   icon: icons.DollarOutlined
+    // }
   ]
 };
 
