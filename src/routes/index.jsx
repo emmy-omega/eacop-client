@@ -17,16 +17,16 @@ const PagesLanding = Loadable(lazy(() => import('pages/landing')));
 
 const router = createBrowserRouter(
   [
-    {
-      path: '/',
-      element: <SimpleLayout layout={SimpleLayoutType.LANDING} />,
-      children: [
-        {
-          index: true,
-          element: <PagesLanding />
-        }
-      ]
-    },
+    // {
+    //   path: '/',
+    //   element: <SimpleLayout layout={SimpleLayoutType.LANDING} />,
+    //   children: [
+    //     {
+    //       index: true,
+    //       element: <PagesLanding />
+    //     }
+    //   ]
+    // },
     LoginRoutes,
     ComponentsRoutes,
     MainRoutes

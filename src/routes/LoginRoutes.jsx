@@ -22,7 +22,11 @@ const LoginRoutes = {
       element: <AuthLayout />,
       children: [
         {
-          path: 'login',
+          path: '/',
+          element: <AuthLogin />
+        },
+        {
+          path: '/login',
           element: <AuthLogin />
         },
         {
