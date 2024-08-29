@@ -24,17 +24,17 @@ export default function FeatureBlock() {
               <Grid container spacing={1} justifyContent="center">
                 <Grid item xs={12}>
                   <Typography variant="subtitle1" color="primary">
-                    Mantis nailed it!
+                    CMS nailed it!
                   </Typography>
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="h2" sx={{ mb: 2 }}>
-                    Why Mantis?
+                    Why CMS?
                   </Typography>
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="body1">
-                    Customize everything with the Mantis React Material-UI Dashboard Template built with latest MUI v5 component library
+                    Customize everything with the CMS React Material-UI Dashboard Template built with latest MUI v5 component library
                   </Typography>
                 </Grid>
               </Grid>
@@ -60,7 +60,7 @@ export default function FeatureBlock() {
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="body1" color="secondary">
-                    Mantis has fully professional grade user interface for any kind of backend project.
+                    CMS has fully professional grade user interface for any kind of backend project.
                   </Typography>
                 </Grid>
               </Grid>
@@ -86,7 +86,7 @@ export default function FeatureBlock() {
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="body1" color="secondary">
-                    Highly flexible to work around using Mantis React Template.
+                    Highly flexible to work around using CMS React Template.
                   </Typography>
                 </Grid>
               </Grid>

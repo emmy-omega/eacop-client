@@ -137,7 +137,7 @@ export default function FooterBlock({ isFull }) {
                   </Grid>
                   <Grid item xs={12}>
                     <Typography variant="body1" sx={{ color: 'common.white' }}>
-                      What is next? Checkout the Upcoming release of Mantis React.
+                      What is next? Checkout the Upcoming release of CMS React.
                     </Typography>
                   </Grid>
                   <Grid item xs={12} sx={{ my: 2 }}>
@@ -182,7 +182,7 @@ export default function FooterBlock({ isFull }) {
                   </Grid>
                   <Grid item xs={12}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 400, color: 'common.white' }}>
-                      Since 2017, More than 50K+ Developers trust the CodedThemes Digital Product. Mantis React is Manage under their
+                      Since 2017, More than 50K+ Developers trust the CodedThemes Digital Product. CMS React is Manage under their
                       Experienced Team Players.
                     </Typography>
                   </Grid>
@@ -237,7 +237,7 @@ export default function FooterBlock({ isFull }) {
                 <Grid item xs={6} sm={3}>
                   <Stack spacing={{ xs: 3, md: 5 }}>
                     <Typography variant="h5" color={textColor} sx={{ fontWeight: 500 }}>
-                      Mantis Eco-System
+                      CMS Eco-System
                     </Typography>
                     <Stack spacing={{ xs: 1.5, md: 2.5 }}>
                       {frameworks.map((item, index) => (
@@ -262,7 +262,7 @@ export default function FooterBlock({ isFull }) {
                         Free Berry React
                       </FooterLink>
                       <FooterLink href="https://github.com/codedthemes/mantis-free-react-admin-template" target="_blank" underline="none">
-                        Free Mantis React
+                        Free CMS React
                       </FooterLink>
                     </Stack>
                   </Stack>

@@ -2,7 +2,7 @@
 import { FormattedMessage } from 'react-intl';
 
 // project-imports
-import { handlerCustomerDialog } from 'api/customer';
+// import { handlerCustomerDialog } from 'api/customer';
 import { NavActionType } from 'config';
 
 // assets
@@ -74,139 +74,139 @@ const applications = {
       url: '/apps/kanban/board',
       breadcrumbs: false
     },
-    {
-      id: 'customer',
-      title: <FormattedMessage id="customer" />,
-      type: 'collapse',
-      icon: icons.CustomerServiceOutlined,
-      children: [
-        {
-          id: 'customer-list',
-          title: <FormattedMessage id="list" />,
-          type: 'item',
-          url: '/apps/customer/customer-list',
-          actions: [
-            {
-              type: NavActionType.FUNCTION,
-              label: 'Add Customer',
-              function: () => handlerCustomerDialog(true),
-              icon: icons.PlusOutlined
-            }
-          ]
-        },
-        {
-          id: 'customer-card',
-          title: <FormattedMessage id="cards" />,
-          type: 'item',
-          url: '/apps/customer/customer-card'
-        }
-      ]
-    },
-    {
-      id: 'invoice',
-      title: <FormattedMessage id="invoice" />,
-      url: '/apps/invoice/dashboard',
-      type: 'collapse',
-      icon: icons.FileTextOutlined,
-      breadcrumbs: false,
-      children: [
-        {
-          id: 'invoice-create',
-          title: <FormattedMessage id="create" />,
-          type: 'item',
-          url: '/apps/invoice/create',
-          breadcrumbs: false
-        },
-        {
-          id: 'invoice-details',
-          title: <FormattedMessage id="details" />,
-          type: 'item',
-          link: '/apps/invoice/details/:id',
-          url: '/apps/invoice/details/1',
-          breadcrumbs: false
-        },
-        {
-          id: 'invoice-list',
-          title: <FormattedMessage id="list" />,
-          type: 'item',
-          url: '/apps/invoice/list',
-          breadcrumbs: false
-        },
-        {
-          id: 'invoice-edit',
-          title: <FormattedMessage id="edit" />,
-          type: 'item',
-          link: '/apps/invoice/edit/:id',
-          url: '/apps/invoice/edit/1',
-          breadcrumbs: false
-        }
-      ]
-    },
-    {
-      id: 'profile',
-      title: <FormattedMessage id="profile" />,
-      type: 'collapse',
-      icon: icons.UserOutlined,
-      children: [
-        {
-          id: 'user-profile',
-          title: <FormattedMessage id="user-profile" />,
-          type: 'item',
-          link: '/apps/profiles/user/:tab',
-          url: '/apps/profiles/user/personal',
-          breadcrumbs: false
-        },
-        {
-          id: 'account-profile',
-          title: <FormattedMessage id="account-profile" />,
-          type: 'item',
-          link: '/apps/profiles/account/:tab',
-          url: '/apps/profiles/account/basic',
-          breadcrumbs: false
-        }
-      ]
-    },
+    // {
+    //   id: 'customer',
+    //   title: <FormattedMessage id="customer" />,
+    //   type: 'collapse',
+    //   icon: icons.CustomerServiceOutlined,
+    //   children: [
+    //     {
+    //       id: 'customer-list',
+    //       title: <FormattedMessage id="list" />,
+    //       type: 'item',
+    //       url: '/apps/customer/customer-list',
+    //       actions: [
+    //         {
+    //           type: NavActionType.FUNCTION,
+    //           label: 'Add Customer',
+    //           function: () => handlerCustomerDialog(true),
+    //           icon: icons.PlusOutlined
+    //         }
+    //       ]
+    //     },
+    //     {
+    //       id: 'customer-card',
+    //       title: <FormattedMessage id="cards" />,
+    //       type: 'item',
+    //       url: '/apps/customer/customer-card'
+    //     }
+    //   ]
+    // },
+    // {
+    //   id: 'invoice',
+    //   title: <FormattedMessage id="invoice" />,
+    //   url: '/apps/invoice/dashboard',
+    //   type: 'collapse',
+    //   icon: icons.FileTextOutlined,
+    //   breadcrumbs: false,
+    //   children: [
+    //     {
+    //       id: 'invoice-create',
+    //       title: <FormattedMessage id="create" />,
+    //       type: 'item',
+    //       url: '/apps/invoice/create',
+    //       breadcrumbs: false
+    //     },
+    //     {
+    //       id: 'invoice-details',
+    //       title: <FormattedMessage id="details" />,
+    //       type: 'item',
+    //       link: '/apps/invoice/details/:id',
+    //       url: '/apps/invoice/details/1',
+    //       breadcrumbs: false
+    //     },
+    //     {
+    //       id: 'invoice-list',
+    //       title: <FormattedMessage id="list" />,
+    //       type: 'item',
+    //       url: '/apps/invoice/list',
+    //       breadcrumbs: false
+    //     },
+    //     {
+    //       id: 'invoice-edit',
+    //       title: <FormattedMessage id="edit" />,
+    //       type: 'item',
+    //       link: '/apps/invoice/edit/:id',
+    //       url: '/apps/invoice/edit/1',
+    //       breadcrumbs: false
+    //     }
+    //   ]
+    // },
+    // {
+    //   id: 'profile',
+    //   title: <FormattedMessage id="profile" />,
+    //   type: 'collapse',
+    //   icon: icons.UserOutlined,
+    //   children: [
+    //     {
+    //       id: 'user-profile',
+    //       title: <FormattedMessage id="user-profile" />,
+    //       type: 'item',
+    //       link: '/apps/profiles/user/:tab',
+    //       url: '/apps/profiles/user/personal',
+    //       breadcrumbs: false
+    //     },
+    //     {
+    //       id: 'account-profile',
+    //       title: <FormattedMessage id="account-profile" />,
+    //       type: 'item',
+    //       link: '/apps/profiles/account/:tab',
+    //       url: '/apps/profiles/account/basic',
+    //       breadcrumbs: false
+    //     }
+    //   ]
+    // },
 
-    {
-      id: 'e-commerce',
-      title: <FormattedMessage id="e-commerce" />,
-      type: 'collapse',
-      icon: icons.ShoppingCartOutlined,
-      children: [
-        {
-          id: 'products',
-          title: <FormattedMessage id="products" />,
-          type: 'item',
-          url: '/apps/e-commerce/products'
-        },
-        {
-          id: 'product-details',
-          title: <FormattedMessage id="product-details" />,
-          type: 'item',
-          link: '/apps/e-commerce/product-details/:id',
-          url: '/apps/e-commerce/product-details/1',
-          breadcrumbs: false
-        },
-        {
-          id: 'product-list',
-          title: <FormattedMessage id="product-list" />,
-          type: 'item',
-          url: '/apps/e-commerce/product-list'
-        },
-        {
-          id: 'add-new-product',
-          title: <FormattedMessage id="add-new-product" />,
-          type: 'item',
-          url: '/apps/e-commerce/add-new-product'
-        },
-        {
-          id: 'checkout',
-          title: <FormattedMessage id="checkout" />,
-          type: 'item',
-          url: '/apps/e-commerce/checkout'
-        }
-      ]
-    }
+    // {
+    //   id: 'e-commerce',
+    //   title: <FormattedMessage id="e-commerce" />,
+    //   type: 'collapse',
+    //   icon: icons.ShoppingCartOutlined,
+    //   children: [
+    //     {
+    //       id: 'products',
+    //       title: <FormattedMessage id="products" />,
+    //       type: 'item',
+    //       url: '/apps/e-commerce/products'
+    //     },
+    //     {
+    //       id: 'product-details',
+    //       title: <FormattedMessage id="product-details" />,
+    //       type: 'item',
+    //       link: '/apps/e-commerce/product-details/:id',
+    //       url: '/apps/e-commerce/product-details/1',
+    //       breadcrumbs: false
+    //     },
+    //     {
+    //       id: 'product-list',
+    //       title: <FormattedMessage id="product-list" />,
+    //       type: 'item',
+    //       url: '/apps/e-commerce/product-list'
+    //     },
+    //     {
+    //       id: 'add-new-product',
+    //       title: <FormattedMessage id="add-new-product" />,
+    //       type: 'item',
+    //       url: '/apps/e-commerce/add-new-product'
+    //     },
+    //     {
+    //       id: 'checkout',
+    //       title: <FormattedMessage id="checkout" />,
+    //       type: 'item',
+    //       url: '/apps/e-commerce/checkout'
+    //     }
+    //   ]
+    // }
   ]
 };
 

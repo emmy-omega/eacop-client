@@ -63,7 +63,7 @@ export default function HeaderPage() {
                   color="white"
                   sx={{ fontSize: { xs: '0.875rem', md: '1rem' }, fontWeight: 400, lineHeight: { xs: 1.4, md: 1.4 } }}
                 >
-                  Mantis React is a blazing-fast dashboard template built using the MUI React library.
+                  CMS React is a blazing-fast dashboard template built using the MUI React library.
                 </Typography>
               </motion.div>
             </Grid>
@@ -105,7 +105,7 @@ export default function HeaderPage() {
                 animate={{ opacity: 1, translateY: 0 }}
                 transition={{ type: 'spring', stiffness: 150, damping: 30, delay: 0.6 }}
               >
-                <img src={headertechimg} alt="Mantis" style={{ zIndex: 9 }} />
+                <img src={headertechimg} alt="CMS" style={{ zIndex: 9 }} />
               </motion.div>
             </Grid>
           </Grid>

@@ -87,7 +87,7 @@ export default function CallToActionPage() {
                     }}
                   >
                     <Box component="span" sx={{ mx: 0 }}>
-                      Check Mantis
+                      Check CMS
                     </Box>
                     <Box component="span" sx={{ mx: 0, color: 'primary.main' }}>
                       &nbsp;Free&nbsp;

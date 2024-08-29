@@ -31,7 +31,7 @@ export default function DemoBlock() {
               <Grid container spacing={1} justifyContent="center">
                 <Grid item xs={12}>
                   <Typography variant="subtitle1" color="primary">
-                    Mantis for All
+                    CMS for All
                   </Typography>
                 </Grid>
                 <Grid item xs={12}>
@@ -41,7 +41,7 @@ export default function DemoBlock() {
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="body1">
-                    Wheather you are developer or designer, Mantis serve the need of all - No matter you are novice or expert
+                    Wheather you are developer or designer, CMS serve the need of all - No matter you are novice or expert
                   </Typography>
                 </Grid>
               </Grid>
@@ -65,7 +65,7 @@ export default function DemoBlock() {
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="body1" color="secondary">
-                    Check the live preview of Mantis figma design file. Figma file included in Plus and Extended License only.
+                    Check the live preview of CMS figma design file. Figma file included in Plus and Extended License only.
                   </Typography>
                 </Grid>
                 <Grid item xs={12}>
@@ -76,7 +76,7 @@ export default function DemoBlock() {
                         endIcon={<SendOutlined />}
                         sx={{ my: 2 }}
                         component={Link}
-                        href="https://www.figma.com/file/NJGFukWMHgU0LVhS4qLP4A/Mantis?node-id=106412%3A169520"
+                        href="https://www.figma.com/file/NJGFukWMHgU0LVhS4qLP4A/CMS?node-id=106412%3A169520"
                         target="_blank"
                       >
                         Preview Figma
@@ -107,7 +107,7 @@ export default function DemoBlock() {
                 </Grid>
                 <Grid item xs={12}>
                   <Typography variant="body1" color="secondary">
-                    Check the all components of Mantis in single place with search feature for easing your development while working.
+                    Check the all components of CMS in single place with search feature for easing your development while working.
                   </Typography>
                 </Grid>
                 <Grid item xs={12}>

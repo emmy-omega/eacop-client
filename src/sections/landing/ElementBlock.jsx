@@ -74,13 +74,13 @@ export default function ElementBlock() {
                         <Box component="span" sx={{ mr: 1, color: 'primary.main' }}>
                           web apps
                         </Box>
-                        with Mantis React
+                        with CMS React
                       </Box>
                     </Typography>
                   </Grid>
                   <Grid item xs={12}>
                     <Typography variant="body1">
-                      Create your powerful backend project using powerful design system of Mantis React Template.
+                      Create your powerful backend project using powerful design system of CMS React Template.
                     </Typography>
                   </Grid>
                 </Grid>
