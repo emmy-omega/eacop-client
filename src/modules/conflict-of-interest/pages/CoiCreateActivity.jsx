@@ -1,5 +1,5 @@
 import React from 'react';
-import CreateActivityForm from '../sections/forms/CreateActivityForm';
+import CreateActivityForm from 'modules/conflict-of-interest/sections/forms/CreateActivityform';
 function CoiCreateActivity() {
   return (
     <>
