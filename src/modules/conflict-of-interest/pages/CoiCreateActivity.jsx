@@ -1,7 +1,12 @@
 import React from 'react';
+import CreateActivityForm from '../sections/forms/CreateActivityForm';
 
 function CoiCreateActivity() {
-  return <div>CoiCreateActivity</div>;
+  return (
+    <>
+      <CreateActivityForm />
+    </>
+  );
 }
 
 export default CoiCreateActivity;

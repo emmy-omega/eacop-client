@@ -1,7 +1,12 @@
 import React from 'react';
+import CoiActivitiesTable from '../sections/tables/CoiActivitiesTable';
 
 function CoiActivities() {
-  return <div>CoiActivities: page is here</div>;
+  return (
+    <>
+      <CoiActivitiesTable />
+    </>
+  );
 }
 
 export default CoiActivities;
