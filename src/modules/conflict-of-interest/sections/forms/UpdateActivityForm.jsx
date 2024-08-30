@@ -77,6 +77,7 @@ function UpdateActivityForm() {
                       placeholder="COI-27-of-2024"
                       value={formik.values.coiRefNumber}
                       onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
                       error={formik.touched.coiRefNumber && Boolean(formik.errors.coiRefNumber)}
                       helperText={formik.touched.coiRefNumber && formik.errors.coiRefNumber}
                       fullWidth
@@ -93,6 +94,7 @@ function UpdateActivityForm() {
                       placeholder="Interview-27-of-2024"
                       value={formik.values.activityRefNumber}
                       onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
                       error={formik.touched.activityRefNumber && Boolean(formik.errors.activityRefNumber)}
                       helperText={formik.touched.activityRefNumber && formik.errors.activityRefNumber}
                       fullWidth
@@ -109,6 +111,7 @@ function UpdateActivityForm() {
                       placeholder="Validation..."
                       value={formik.values.activityName}
                       onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
                       error={formik.touched.activityName && Boolean(formik.errors.activityName)}
                       helperText={formik.touched.activityName && formik.errors.activityName}
                       fullWidth
@@ -125,6 +128,7 @@ function UpdateActivityForm() {
                       placeholder="Wamoto The...."
                       value={formik.values.personInvolved}
                       onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
                       error={formik.touched.personInvolved && Boolean(formik.errors.personInvolved)}
                       helperText={formik.touched.personInvolved && formik.errors.personInvolved}
                       fullWidth
@@ -140,6 +144,7 @@ function UpdateActivityForm() {
                       name="description"
                       placeholder="We are seated here today...."
                       onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
                       error={formik.touched.description && Boolean(formik.errors.description)}
                       helperText={formik.touched.description && formik.errors.description}
                       fullWidth
