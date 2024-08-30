@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+// import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 
 // project import
@@ -6,12 +6,12 @@ import MainRoutes from './MainRoutes';
 import LoginRoutes from './LoginRoutes';
 import ComponentsRoutes from './ComponentsRoutes';
 
-import { SimpleLayoutType } from 'config';
-import SimpleLayout from 'layout/Simple';
-import Loadable from 'components/Loadable';
+// import { SimpleLayoutType } from 'config';
+// import SimpleLayout from 'layout/Simple';
+// import Loadable from 'components/Loadable';
 
 // render - landing page
-const PagesLanding = Loadable(lazy(() => import('pages/landing')));
+// const PagesLanding = Loadable(lazy(() => import('pages/landing')));
 
 // ==============================|| ROUTING RENDER ||============================== //
 

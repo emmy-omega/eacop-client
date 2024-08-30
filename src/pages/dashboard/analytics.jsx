@@ -17,13 +17,14 @@ import OrdersList from 'sections/dashboard/analytics/OrdersList';
 import PageViews from 'sections/dashboard/analytics/PageViews';
 import ReportChart from 'sections/dashboard/analytics/ReportChart';
 import SalesCardChart from 'sections/dashboard/analytics/SalesCardChart';
-import TransactionHistory from 'sections/dashboard/analytics/TransactionHistory';
+// import TransactionHistory from 'sections/dashboard/analytics/TransactionHistory';
 import UsersCardChart from 'sections/dashboard/analytics/UsersCardChart';
 import LabelledTasks from 'sections/dashboard/analytics/LabelledTasks';
 import ReaderCard from 'sections/dashboard/analytics/ReaderCard';
 import AcquisitionChannels from 'sections/dashboard/analytics/AcquisitionChannels';
 import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
-import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
+// import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
+import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
@@ -109,12 +110,8 @@ export default function DashboardAnalytics() {
         </MainCard>
       </Grid>
 
-      {/* row 4 */}
-      <Grid item xs={12} md={7} lg={8}>
-        <SaleReportCard />
-      </Grid>
-      <Grid item xs={12} md={5} lg={4}>
-        <TransactionHistory />
+      <Grid item xs={12}>
+        <CoiDeclarationsTable />
       </Grid>
 
       {/* row 5 */}

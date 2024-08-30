@@ -9,6 +9,8 @@ import SimpleLayout from 'layout/Simple';
 
 import { SimpleLayoutType } from 'config';
 import { loader as productsLoader, productLoader } from 'api/products';
+import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
+import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
 
 // render - dashboard
 const DashboardDefault = Loadable(lazy(() => import('pages/dashboard/default')));
@@ -567,6 +569,10 @@ const MainRoutes = {
           element: <AppContactUS />
         }
       ]
+    },
+    {
+      path: '*',
+      element: <MaintenanceError />
     }
   ]
 };
