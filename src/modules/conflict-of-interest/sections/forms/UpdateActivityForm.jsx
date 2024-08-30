@@ -6,7 +6,6 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CardActions from '@mui/material/CardActions';
-import Divider from '@mui/material/Divider';
 import Button from '@mui/material/Button';
 //project-imports
 import MainCard from 'components/MainCard';

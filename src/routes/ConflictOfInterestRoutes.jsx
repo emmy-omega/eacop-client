@@ -3,8 +3,9 @@ import { lazy } from 'react';
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
+import CoiCreateActivity from '../modules/conflict-of-interest/pages/CoiCreateActivity';
 // render - coi pages
-const CoiCreateActivity = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiCreateActivity')));
+// const CoiCreateActivity = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiCreateActivity')));
 const CoiActivities = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiActivities')));
 const CoiActivityDetails = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiActivityDetails')));
 const CoiDeclarantDetails = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiDeclarantDetails')));
