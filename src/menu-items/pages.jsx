@@ -26,17 +26,38 @@ const pages = {
       icon: icons.LoginOutlined,
       children: [
         {
-          id: 'start_coi_activity',
-          title: <FormattedMessage id="Start Activity" />,
+          id: 'create_coi_activity',
+          title: <FormattedMessage id="Create COI Activity" />,
           type: 'item',
-          url: '/coi/start_activity',
+          url: '/conflict-of-interest/create-activity',
           target: true
         },
         {
-          id: 'declare_coi',
-          title: <FormattedMessage id="Declare Conflict Of Interest" />,
+          id: 'coi_activities',
+          title: <FormattedMessage id="COI Activities" />,
           type: 'item',
-          url: '/coi/start_activity',
+          url: '/conflict-of-interest/activities',
+          target: true
+        },
+        {
+          id: 'coi_activity_details',
+          title: <FormattedMessage id="COI Activity Details" />,
+          type: 'item',
+          url: '/conflict-of-interest/activity-details',
+          target: true
+        },
+        {
+          id: 'coi_declarant_details',
+          title: <FormattedMessage id="COI Declarant Details" />,
+          type: 'item',
+          url: '/conflict-of-interest/declarant-details',
+          target: true
+        },
+        {
+          id: 'coi_declarations',
+          title: <FormattedMessage id="COI Declarations" />,
+          type: 'item',
+          url: '/conflict-of-interest/declarants',
           target: true
         }
       ]
@@ -56,7 +77,7 @@ const pages = {
           target: true
         }
       ]
-    },
+    }
     // {
     //   id: 'maintenance',
     //   title: <FormattedMessage id="maintenance" />,
