@@ -24,6 +24,9 @@ import ReaderCard from 'sections/dashboard/analytics/ReaderCard';
 import AcquisitionChannels from 'sections/dashboard/analytics/AcquisitionChannels';
 import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
 import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
+import CreateActivityForm from 'modules/conflict-of-interest/sections/forms/CreateActivityForm';
+import CoiActivitiesTable from 'modules/conflict-of-interest/sections/tables/CoiActivitiesTable';
+
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
@@ -127,6 +130,21 @@ export default function DashboardAnalytics() {
       <Grid item xs={12} md={5} lg={4}>
         <AcquisitionChannels />
       </Grid>
+
+      {/* row 6 */}
+      <Grid item xs={12} md={7} lg={12}>
+        <Stack spacing={3}>
+          <CreateActivityForm/>
+        </Stack>
+      </Grid>
+
+      {/* row 6 */}
+      <Grid item xs={12} md={7} lg={12}>
+        <Stack spacing={3}>
+          <CoiActivitiesTable/>
+        </Stack>
+      </Grid>
+
     </Grid>
   );
 }
