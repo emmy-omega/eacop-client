@@ -1,32 +1,35 @@
 // material-ui
 import Grid from '@mui/material/Grid';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemText from '@mui/material/ListItemText';
+// import List from '@mui/material/List';
+// import ListItemButton from '@mui/material/ListItemButton';
+// import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
+// import Typography from '@mui/material/Typography';
 
 // project import
-import MainCard from 'components/MainCard';
+// import MainCard from 'components/MainCard';
 import AnalyticsDataCard from 'components/cards/statistics/AnalyticsDataCard';
 
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
 import MarketingCardChart from 'sections/dashboard/analytics/MarketingCardChart';
 import OrdersCardChart from 'sections/dashboard/analytics/OrdersCardChart';
-import OrdersList from 'sections/dashboard/analytics/OrdersList';
-import PageViews from 'sections/dashboard/analytics/PageViews';
-import ReportChart from 'sections/dashboard/analytics/ReportChart';
+// import OrdersList from 'sections/dashboard/analytics/OrdersList';
+// import PageViews from 'sections/dashboard/analytics/PageViews';
+// import ReportChart from 'sections/dashboard/analytics/ReportChart';
 import SalesCardChart from 'sections/dashboard/analytics/SalesCardChart';
-import TransactionHistory from 'sections/dashboard/analytics/TransactionHistory';
+// import TransactionHistory from 'sections/dashboard/analytics/TransactionHistory';
 import UsersCardChart from 'sections/dashboard/analytics/UsersCardChart';
-import LabelledTasks from 'sections/dashboard/analytics/LabelledTasks';
-import ReaderCard from 'sections/dashboard/analytics/ReaderCard';
-import AcquisitionChannels from 'sections/dashboard/analytics/AcquisitionChannels';
-import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
-import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
-import CreateActivityForm from 'modules/conflict-of-interest/sections/forms/CreateActivityForm';
+// import LabelledTasks from 'sections/dashboard/analytics/LabelledTasks';
+// import ReaderCard from 'sections/dashboard/analytics/ReaderCard';
+// import AcquisitionChannels from 'sections/dashboard/analytics/AcquisitionChannels';
+// import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
+// import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
+import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
+import CreateActivityForm from 'modules/conflict-of-interest/sections/forms/CreateActivityform';
 import CoiActivitiesTable from 'modules/conflict-of-interest/sections/tables/CoiActivitiesTable';
-
+import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
+import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
+import CoiResponseModal from 'modules/conflict-of-interest/sections/modals/CoiResponseModal';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
@@ -62,7 +65,7 @@ export default function DashboardAnalytics() {
       <Grid item md={8} sx={{ display: { sm: 'none', md: 'block', lg: 'none' } }} />
 
       {/* row 2 */}
-      <Grid item xs={12} md={7} lg={8}>
+      {/* <Grid item xs={12} md={7} lg={8}>
         <Grid container alignItems="center" justifyContent="space-between">
           <Grid item>
             <Typography variant="h5">Income Overview</Typography>
@@ -72,10 +75,10 @@ export default function DashboardAnalytics() {
       </Grid>
       <Grid item xs={12} md={5} lg={4}>
         <PageViews />
-      </Grid>
+      </Grid> */}
 
       {/* row 3 */}
-      <Grid item xs={12} md={7} lg={8}>
+      {/* <Grid item xs={12} md={7} lg={8}>
         <Grid container alignItems="center" justifyContent="space-between">
           <Grid item>
             <Typography variant="h5">Recent Orders</Typography>
@@ -85,8 +88,8 @@ export default function DashboardAnalytics() {
         <MainCard sx={{ mt: 2 }} content={false}>
           <OrdersList />
         </MainCard>
-      </Grid>
-      <Grid item xs={12} md={5} lg={4}>
+      </Grid> */}
+      {/* <Grid item xs={12} md={5} lg={4}>
         <Grid container alignItems="center" justifyContent="space-between">
           <Grid item>
             <Typography variant="h5">Analytics Report</Typography>
@@ -110,18 +113,16 @@ export default function DashboardAnalytics() {
           </List>
           <ReportChart />
         </MainCard>
-      </Grid>
+      </Grid> */}
 
-      {/* row 4 */}
-      <Grid item xs={12} md={7} lg={8}>
-        <SaleReportCard />
-      </Grid>
-      <Grid item xs={12} md={5} lg={4}>
-        <TransactionHistory />
+      <Grid item xs={12}>
+        <Stack>
+          <CoiDeclarationsTable />
+        </Stack>
       </Grid>
 
       {/* row 5 */}
-      <Grid item xs={12} md={7} lg={8}>
+      {/* <Grid item xs={12} md={7} lg={8}>
         <Stack spacing={3}>
           <LabelledTasks />
           <ReaderCard />
@@ -129,22 +130,38 @@ export default function DashboardAnalytics() {
       </Grid>
       <Grid item xs={12} md={5} lg={4}>
         <AcquisitionChannels />
-      </Grid>
+      </Grid> */}
 
       {/* row 6 */}
       <Grid item xs={12} md={7} lg={12}>
         <Stack spacing={3}>
-          <CreateActivityForm/>
+          <CreateActivityForm />
+        </Stack>
+      </Grid>
+
+      <Grid item xs={12} md={7} lg={12}>
+        <Stack spacing={3}>
+          <DeclareConflictOfInterestForm />
         </Stack>
       </Grid>
 
       {/* row 6 */}
       <Grid item xs={12} md={7} lg={12}>
-        <Stack spacing={3}>
-          <CoiActivitiesTable/>
+        <Stack>
+          <CoiActivitiesTable />
         </Stack>
       </Grid>
 
+      <Grid item xs={12} md={12} lg={12}>
+        <Stack>
+          <ReviewDeclarantStatusForm />
+        </Stack>
+      </Grid>
+      <Grid item xs={12} md={12} lg={12}>
+        <Stack>
+          <CoiResponseModal />
+        </Stack>
+      </Grid>
     </Grid>
   );
 }

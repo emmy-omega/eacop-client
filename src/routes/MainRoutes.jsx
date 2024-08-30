@@ -567,6 +567,10 @@ const MainRoutes = {
           element: <AppContactUS />
         }
       ]
+    },
+    {
+      path: '*',
+      element: <MaintenanceError />
     }
   ]
 };
