@@ -25,8 +25,6 @@ import UsersCardChart from 'sections/dashboard/analytics/UsersCardChart';
 // import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
 // import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
 import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
-import CreateActivityForm from 'modules/conflict-of-interest/sections/forms/CreateActivityform';
-import CoiActivitiesTable from 'modules/conflict-of-interest/sections/tables/CoiActivitiesTable';
 import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
 import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
 import CoiResponseModal from 'modules/conflict-of-interest/sections/modals/CoiResponseModal';
@@ -136,20 +134,7 @@ export default function DashboardAnalytics() {
       {/* row 6 */}
       <Grid item xs={12} md={7} lg={12}>
         <Stack spacing={3}>
-          <CreateActivityForm />
-        </Stack>
-      </Grid>
-
-      <Grid item xs={12} md={7} lg={12}>
-        <Stack spacing={3}>
           <DeclareConflictOfInterestForm />
-        </Stack>
-      </Grid>
-
-      {/* row 6 */}
-      <Grid item xs={12} md={7} lg={12}>
-        <Stack>
-          <CoiActivitiesTable />
         </Stack>
       </Grid>
 
