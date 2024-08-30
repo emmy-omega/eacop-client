@@ -1,5 +1,5 @@
 import React from 'react';
-import CreateActivityForm from './../sections/forms/CreateActivityform';
+import CreateActivityForm from './../sections/forms/CreateActivityForm';
 
 function CoiCreateActivity() {
   return (
