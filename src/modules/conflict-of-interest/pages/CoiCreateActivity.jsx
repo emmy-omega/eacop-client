@@ -3,6 +3,7 @@ import CreateActivityForm from './../sections/forms/CreateActivityForm';
 
 function CoiCreateActivity() {
   return (
+    
     <>
       <CreateActivityForm />
     </>
