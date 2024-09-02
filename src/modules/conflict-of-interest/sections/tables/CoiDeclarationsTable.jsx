@@ -120,7 +120,7 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Meeting with team',
       activityDate: '2024-08-20',
-      declarantsName: 'Alice Johnson',
+      declarantsName: 'JWT User',
       department: 'ITID',
       coiStatus: 'not-declared',
       permittedToParticite: '',
@@ -130,8 +130,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Project review',
       activityDate: '2024-08-18',
-      declarantsName: 'Bob Smith',
-      department: 'CD',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'conflicted',
       permittedToParticite: 'no',
       participated: 'no',
@@ -140,8 +140,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Client call',
       activityDate: '2024-08-17',
-      declarantsName: 'Charlie Brown',
-      department: 'DT',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-conflicted',
       permittedToParticite: 'yes',
       participated: 'no',
@@ -150,8 +150,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Annual review',
       activityDate: '2024-08-16',
-      declarantsName: 'David Wilson',
-      department: 'ICE',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'conflicted',
       permittedToParticite: 'yes',
       participated: 'yes',
@@ -160,7 +160,7 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Team-building exercise',
       activityDate: '2024-08-15',
-      declarantsName: 'Emma Davis',
+      declarantsName: 'JWT User',
       department: 'ITID',
       coiStatus: 'not-declared',
       permittedToParticite: '',
@@ -170,8 +170,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Strategy meeting',
       activityDate: '2024-08-14',
-      declarantsName: 'Frank Miller',
-      department: 'CD',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-conflicted',
       permittedToParticite: 'yes',
       participated: 'yes',
@@ -180,8 +180,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Quarterly planning',
       activityDate: '2024-08-13',
-      declarantsName: 'Grace Lee',
-      department: 'DT',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'conflicted',
       permittedToParticite: 'no',
       participated: 'no',
@@ -190,8 +190,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Budget review',
       activityDate: '2024-08-12',
-      declarantsName: 'Hannah Taylor',
-      department: 'ICE',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-declared',
       permittedToParticite: '',
       participated: '',
@@ -200,7 +200,7 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Workshops planning',
       activityDate: '2024-08-11',
-      declarantsName: 'Isaac Anderson',
+      declarantsName: 'JWT User',
       department: 'ITID',
       coiStatus: 'not-conflicted',
       permittedToParticite: 'yes',
@@ -210,8 +210,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'System upgrade',
       activityDate: '2024-08-10',
-      declarantsName: 'Jack Thomas',
-      department: 'CD',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'conflicted',
       permittedToParticite: 'no',
       participated: 'no',
@@ -220,8 +220,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Performance review',
       activityDate: '2024-08-09',
-      declarantsName: 'Katherine Harris',
-      department: 'DT',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-declared',
       permittedToParticite: '',
       participated: '',
@@ -230,8 +230,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Client presentation',
       activityDate: '2024-08-08',
-      declarantsName: 'Liam Clark',
-      department: 'ICE',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-conflicted',
       permittedToParticite: 'yes',
       participated: 'no',
@@ -240,7 +240,7 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Software training',
       activityDate: '2024-08-07',
-      declarantsName: 'Mia Lewis',
+      declarantsName: 'JWT User',
       department: 'ITID',
       coiStatus: 'conflicted',
       permittedToParticite: 'yes',
@@ -250,8 +250,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Team lunch',
       activityDate: '2024-08-06',
-      declarantsName: 'Noah Walker',
-      department: 'CD',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-declared',
       permittedToParticite: '',
       participated: '',
@@ -260,8 +260,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Annual audit',
       activityDate: '2024-08-05',
-      declarantsName: 'Olivia Allen',
-      department: 'DT',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-conflicted',
       permittedToParticite: 'yes',
       participated: 'yes',
@@ -270,8 +270,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Marketing review',
       activityDate: '2024-08-04',
-      declarantsName: 'Paul Young',
-      department: 'ICE',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'conflicted',
       permittedToParticite: 'no',
       participated: 'no',
@@ -280,7 +280,7 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Product launch',
       activityDate: '2024-08-03',
-      declarantsName: 'Quinn Scott',
+      declarantsName: 'JWT User',
       department: 'ITID',
       coiStatus: 'not-declared',
       permittedToParticite: '',
@@ -290,8 +290,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Sales strategy',
       activityDate: '2024-08-02',
-      declarantsName: 'Rachel King',
-      department: 'CD',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-conflicted',
       permittedToParticite: 'yes',
       participated: 'no',
@@ -300,8 +300,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Company retreat',
       activityDate: '2024-08-01',
-      declarantsName: 'Sam Evans',
-      department: 'DT',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'conflicted',
       permittedToParticite: 'yes',
       participated: 'no',
@@ -310,8 +310,8 @@ export default function CoiDeclarationsTable() {
     {
       activity: 'Department briefing',
       activityDate: '2024-07-31',
-      declarantsName: 'Tina Adams',
-      department: 'ICE',
+      declarantsName: 'JWT User',
+      department: 'ITID',
       coiStatus: 'not-declared',
       permittedToParticite: '',
       participated: '',
@@ -324,12 +324,12 @@ export default function CoiDeclarationsTable() {
   const columns = useMemo(
     () => [
       {
-        header: 'Activity',
-        accessorKey: 'activity'
-      },
-      {
         header: 'Activity Date',
         accessorKey: 'activityDate'
+      },
+      {
+        header: 'Activity',
+        accessorKey: 'activity'
       },
       {
         header: 'Declarants Name',
