@@ -6,6 +6,7 @@ import MainRoutes from './MainRoutes';
 import LoginRoutes from './LoginRoutes';
 import ComponentsRoutes from './ComponentsRoutes';
 import ConflictOfInterestRoutes from './ConflictOfInterestRoutes';
+import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
 
 // import { SimpleLayoutType } from 'config';
 // import SimpleLayout from 'layout/Simple';
@@ -31,7 +32,8 @@ const router = createBrowserRouter(
     LoginRoutes,
     ComponentsRoutes,
     MainRoutes,
-    ConflictOfInterestRoutes
+    ConflictOfInterestRoutes,
+    IntegrityRiskProfileRoutes
   ],
   { basename: import.meta.env.VITE_APP_BASE_NAME }
 );
