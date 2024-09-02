@@ -29,6 +29,7 @@ import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections
 import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
 import CoiResponseModal from 'modules/conflict-of-interest/sections/modals/CoiResponseModal';
 import UpdateActivityForm from 'modules/conflict-of-interest/sections/forms/UpdateActivityForm';
+import CoiDeclarantDetails from 'modules/conflict-of-interest/pages/CoiDeclarantDetails';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
@@ -139,7 +140,7 @@ export default function DashboardAnalytics() {
       </Grid>
 
       <Grid item xs={12} md={12} lg={12}>
-        <Stack>
+        <Stack spacing={3}>
           <ReviewDeclarantStatusForm />
         </Stack>
       </Grid>
@@ -152,6 +153,11 @@ export default function DashboardAnalytics() {
       <Grid item xs={12} md={12} lg={12}>
         <Stack>
           <UpdateActivityForm />
+        </Stack>
+      </Grid>
+      <Grid item xs={12} md={12} lg={12}>
+        <Stack>
+          <CoiDeclarantDetails />
         </Stack>
       </Grid>
     </Grid>
