@@ -51,7 +51,15 @@ export default function CoiDeclarantDetails() {
                           <Stack spacing={2}>
                             <Stack direction="row" justifyContent="space-between">
                               <Typography color="secondary">Name:</Typography>
-                              <Typography>{declarant.name}</Typography>
+                              <Typography>{declarant.DeclarantsName}</Typography>
+                            </Stack>
+                            <Stack direction="row" justifyContent="space-between">
+                              <Typography color="secondary">ActivityDate:</Typography>
+                              <Typography>{declarant.ActivityDate}</Typography>
+                            </Stack>
+                            <Stack direction="row" justifyContent="space-between">
+                              <Typography color="secondary">Activity</Typography>
+                              <Typography>{declarant.Activity}</Typography>
                             </Stack>
                             <Stack direction="row" justifyContent="space-between">
                               <Typography color="secondary">ID NO:</Typography>

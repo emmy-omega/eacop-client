@@ -1,6 +1,8 @@
 export const declarantsDetails = [
   {
-    name: 'Timothy Kasirye',
+    ActivityDate: '2024-08-20',
+    Activity: 'Meeting with team',
+    DeclarantsName: 'JWT User',
     ID_No: '1012020',
     Department: 'ITID',
     coiStatus: {
