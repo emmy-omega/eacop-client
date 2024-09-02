@@ -33,13 +33,13 @@ export default function WelcomeBanner() {
         <Grid item md={6} sm={6} xs={12}>
           <Stack spacing={2} sx={{ padding: 3.4 }}>
             <Typography variant="h2" color="background.paper">
-              Welcome to CMS
+              Welcome to Compliance Management System
             </Typography>
-            <Typography variant="h6" color="background.paper">
-              The purpose of a product update is to add new features, fix bugs or improve the performance of the product.
-            </Typography>
+            {/* <Typography variant="h6" color="background.paper">
+              
+            </Typography> */}
             <Box>
-              <Button
+              {/* <Button
                 variant="outlined"
                 color="secondary"
                 sx={{
@@ -53,7 +53,7 @@ export default function WelcomeBanner() {
                 }}
               >
                 View full statistic
-              </Button>
+              </Button> */}
             </Box>
           </Stack>
         </Grid>

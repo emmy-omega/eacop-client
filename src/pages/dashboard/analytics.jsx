@@ -1,4 +1,3 @@
-// material-ui
 import Grid from '@mui/material/Grid';
 // import List from '@mui/material/List';
 // import ListItemButton from '@mui/material/ListItemButton';
@@ -8,17 +7,17 @@ import Stack from '@mui/material/Stack';
 
 // project import
 // import MainCard from 'components/MainCard';
-import AnalyticsDataCard from 'components/cards/statistics/AnalyticsDataCard';
+// import AnalyticsDataCard from 'components/cards/statistics/AnalyticsDataCard';
 
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
-import MarketingCardChart from 'sections/dashboard/analytics/MarketingCardChart';
-import OrdersCardChart from 'sections/dashboard/analytics/OrdersCardChart';
+// import MarketingCardChart from 'sections/dashboard/analytics/MarketingCardChart';
+// import OrdersCardChart from 'sections/dashboard/analytics/OrdersCardChart';
 // import OrdersList from 'sections/dashboard/analytics/OrdersList';
 // import PageViews from 'sections/dashboard/analytics/PageViews';
 // import ReportChart from 'sections/dashboard/analytics/ReportChart';
-import SalesCardChart from 'sections/dashboard/analytics/SalesCardChart';
+// import SalesCardChart from 'sections/dashboard/analytics/SalesCardChart';
 // import TransactionHistory from 'sections/dashboard/analytics/TransactionHistory';
-import UsersCardChart from 'sections/dashboard/analytics/UsersCardChart';
+// import UsersCardChart from 'sections/dashboard/analytics/UsersCardChart';
 // import LabelledTasks from 'sections/dashboard/analytics/LabelledTasks';
 // import ReaderCard from 'sections/dashboard/analytics/ReaderCard';
 // import AcquisitionChannels from 'sections/dashboard/analytics/AcquisitionChannels';
@@ -30,6 +29,10 @@ import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/for
 import CoiResponseModal from 'modules/conflict-of-interest/sections/modals/CoiResponseModal';
 import UpdateActivityForm from 'modules/conflict-of-interest/sections/forms/UpdateActivityForm';
 import CoiDeclarantDetails from 'modules/conflict-of-interest/pages/CoiDeclarantDetails';
+import DashboardCardWidget from './DashboardCardWidget';
+import RedditOutlined from '@ant-design/icons/RedditOutlined';
+// import { Link } from '@mui/material';
+import { NavLink } from 'react-router-dom';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
@@ -41,25 +44,29 @@ export default function DashboardAnalytics() {
       </Grid>
 
       {/* row 1 */}
-      <Grid item xs={12} sm={6} md={4} lg={3}>
-        <AnalyticsDataCard title="Total Users" count="78,250" percentage={70.5}>
-          <UsersCardChart />
-        </AnalyticsDataCard>
+      <Grid item xs={12} lg={4} sm={6}>
+        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/create-activity">
+          <DashboardCardWidget
+            primary="Create Conflict Of Interest Activity"
+            secondary=""
+            iconPrimary={RedditOutlined}
+            color="primary.dark"
+          />
+        </NavLink>
       </Grid>
-      <Grid item xs={12} sm={6} md={4} lg={3}>
-        <AnalyticsDataCard title="Total Order" count="18,800" percentage={27.4} isLoss color="warning">
-          <OrdersCardChart />
-        </AnalyticsDataCard>
+
+      <Grid item xs={12} lg={4} sm={6}>
+        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/declarations">
+          <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="warning.dark" />
+        </NavLink>
       </Grid>
-      <Grid item xs={12} sm={6} md={4} lg={3}>
-        <AnalyticsDataCard title="Total Sales" count="$35,078" percentage={27.4} isLoss color="warning">
-          <SalesCardChart />
-        </AnalyticsDataCard>
+
+      <Grid item xs={12} lg={4} sm={6}>
+        <DashboardCardWidget primary="Submit Integrity Risks" secondary="" iconPrimary={RedditOutlined} color="secondary.dark" />
       </Grid>
-      <Grid item xs={12} sm={6} md={4} lg={3}>
-        <AnalyticsDataCard title="Total Marketing" count="$1,12,083" percentage={70.5}>
-          <MarketingCardChart />
-        </AnalyticsDataCard>
+
+      <Grid item xs={12} lg={4} sm={6}>
+        <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="default.dark" />
       </Grid>
 
       <Grid item md={8} sx={{ display: { sm: 'none', md: 'block', lg: 'none' } }} />

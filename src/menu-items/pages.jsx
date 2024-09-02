@@ -70,10 +70,17 @@ const pages = {
       // isDropdown: true,
       children: [
         {
-          id: 'identify_risks',
-          title: <FormattedMessage id="Identify Risks" />,
+          id: 'identify_integrity_risks',
+          title: <FormattedMessage id="Identify Integrity Risks" />,
           type: 'item',
-          url: '/integrity_risk_profile/identify_risks',
+          url: '/integrity-risk-profile/identify-integrity-risk',
+          target: true
+        },
+        {
+          id: 'integrity_risks',
+          title: <FormattedMessage id="Integrity Risks" />,
+          type: 'item',
+          url: '/integrity-risk-profile/integrity-risks',
           target: true
         }
       ]
