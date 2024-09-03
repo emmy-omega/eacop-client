@@ -12,9 +12,11 @@ import CoiActivityParticipantsTable from '../sections/tables/CoiActivityParticip
 import CoiActivitiesData from '../data/CoiActivities';
 
 import { useNavigate, useParams } from 'react-router';
+import CloseCoiActivityModal from '../sections/modals/CloseCoiActivityModal';
 
 function CoiActivityDetails() {
   const { id } = useParams();
+  const [open, setOpen] = useState(false);
   const today = new Date().toLocaleDateString('en-GB', {
     month: 'numeric',
     day: 'numeric',
@@ -24,6 +26,10 @@ function CoiActivityDetails() {
   const activityData = CoiActivitiesData.find((item) => {
     return item['id'] == id;
   });
+
+  const handleClose = () => {
+    setOpen(!open);
+  };
 
   const navigation = useNavigate();
   return (
@@ -44,7 +50,13 @@ function CoiActivityDetails() {
               Edit Activity
             </Button>
             &nbsp;
-            <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/declarations`)}>
+            <Button
+              variant="contained"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen(true);
+              }}
+            >
               Close Activity
             </Button>
           </Box>
@@ -102,6 +114,7 @@ function CoiActivityDetails() {
         <Divider sx={{ borderWidth: 5 }} />
       </Grid>
       <CoiActivityParticipantsTable />
+      <CloseCoiActivityModal id={id} activityName={activityData?.activityName} open={open} handleClose={handleClose} />
     </MainCard>
   );
 }
