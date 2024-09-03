@@ -8,11 +8,19 @@ import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import MainCard from 'components/MainCard';
+
 import { declarantsDetails } from 'data/declarantsDetails';
 import { teamLeadResponse } from 'data/declarantsDetails';
+import Declarations from '../data/Declarations';
 import ReviewDeclarantStatus from './ReviewDeclarantsStatus';
 export default function CoiDeclarantDetails() {
   const { id } = useParams();
+
+  const declarationDetails = Declarations.data.find((item) => {
+    return item['id'] == id;
+  });
+
+  console.log('  declarationDetails', declarationDetails);
   const navigation = useNavigate();
   const [isRespondToDecalaration, setIsRespondToDeclaration] = useState(false);
   const renderStatusChip = (coiStatus) => {
@@ -93,7 +101,7 @@ export default function CoiDeclarantDetails() {
                   <Grid item xs={12} sm={12}>
                     <MainCard>
                       {declarantsDetails.map((declarant, index) => (
-                        <Grid container spacing={2.5}>
+                        <Grid container spacing={2.5} key={index}>
                           <Grid item xs={12} md={12}>
                             <Grid container spacing={2.5}>
                               <Grid item xs={6}>
@@ -102,7 +110,7 @@ export default function CoiDeclarantDetails() {
                                 </Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>{declarant.DeclarantsName}</Typography>
+                                <Typography>{declarationDetails.declarantsName}</Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>
@@ -118,7 +126,7 @@ export default function CoiDeclarantDetails() {
                                 </Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>{declarant.ActivityDate}</Typography>
+                                <Typography>{declarant.activityDate}</Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>
@@ -126,7 +134,9 @@ export default function CoiDeclarantDetails() {
                                 </Typography>
                               </Grid>
                               <Grid item xs={12}>
-                                <Typography>{declarant.Activity}</Typography>
+                                <Typography>
+                                  {declarationDetails.activity} {JSON.stringify(declarationDetails)}
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>
@@ -134,7 +144,7 @@ export default function CoiDeclarantDetails() {
                                 </Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>{declarant.Department}</Typography>
+                                <Typography>{declarant.department}</Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>
@@ -158,11 +168,11 @@ export default function CoiDeclarantDetails() {
                       ))}
                       <br />
                       {teamLeadResponse.map((teamLeadResponse, index) => (
-                        <Grid container spacing={2.5}>
+                        <Grid container spacing={2.5} key={index}>
                           <Grid item xs={12} md={12}>
                             <Grid container spacing={2.5}>
                               <Grid item xs={12}>
-                                <Typography variant="h5">Team Leader's Response Details</Typography>
+                                <Typography variant="h5">Team Leader&lsquos Response Details</Typography>
                               </Grid>
                               <Grid item xs={12}>
                                 <Divider />

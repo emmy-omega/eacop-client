@@ -33,7 +33,11 @@ const ConflictOfInterestRoutes = {
           element: <CoiActivityDetails />
         },
         {
-          path: 'declarant-details',
+          path: 'activity-details/:id', // Path with dynamic id parameter
+          element: <CoiActivityDetails />
+        },
+        {
+          path: 'declarant-details/:id',
           element: <CoiDeclarantDetails />
         },
         {

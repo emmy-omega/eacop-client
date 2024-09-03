@@ -23,7 +23,7 @@ import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
 // import AcquisitionChannels from 'sections/dashboard/analytics/AcquisitionChannels';
 // import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
 // import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
-import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
+// import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
 import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
 import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
 import CoiResponseModal from 'modules/conflict-of-interest/sections/modals/CoiResponseModal';
@@ -124,11 +124,11 @@ export default function DashboardAnalytics() {
         </MainCard>
       </Grid> */}
 
-      <Grid item xs={12}>
+      {/* <Grid item xs={12}>
         <Stack>
           <CoiDeclarationsTable />
         </Stack>
-      </Grid>
+      </Grid> */}
 
       {/* row 5 */}
       {/* <Grid item xs={12} md={7} lg={8}>
