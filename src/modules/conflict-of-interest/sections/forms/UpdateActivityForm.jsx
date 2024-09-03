@@ -60,7 +60,7 @@ function UpdateActivityForm() {
           >
             <Stack direction="row" alignItems="left" justifyContent="space-between" sx={{ width: 1 }}>
               <Typography variant="h5" sx={{ m: 0, pl: 1.5 }}>
-                Update Conflict of Interest Activity
+                Edit Conflict of Interest Activity
               </Typography>
             </Stack>
           </CardActions>

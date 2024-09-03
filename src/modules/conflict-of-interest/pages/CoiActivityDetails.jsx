@@ -5,6 +5,7 @@ import React from 'react';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import Button from '@mui/material/Button';
+import Box from '@mui/material/Box';
 
 //project imports
 import CoiActivityParticipantsTable from '../sections/tables/CoiActivityParticipantsTable';
@@ -22,12 +23,27 @@ function CoiActivityDetails() {
   return (
     <MainCard>
       <Stack spacing={2}>
-        <Stack direction="row" justifyContent="flex-end" spacing={1}>
-          <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/activities`)}>
-            Team Leader Activities
-          </Button>
+        <Stack direction="row" justifyContent="flex-end" spacing={0}>
+          <Box sx={{ flexGrow: 1 }}>
+            <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/activities`)}>
+              Team Leader Activities
+            </Button>
+            &nbsp;
+            <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/declarations`)}>
+              My COI Declarations
+            </Button>
+          </Box>
+          <Box sx={{ flexGrow: 0 }}>
+            <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/edit-coi-activity`)}>
+              Edit Activity
+            </Button>
+            &nbsp;
+            <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/declarations`)}>
+              Close Activity
+            </Button>
+          </Box>
         </Stack>
-        <Grid container spacing={0}>
+        <Grid>
           <Grid item xs={12} sm={6}>
             <MainCard title="COI Activity">
               <Grid item xs={12} sm={6}>
