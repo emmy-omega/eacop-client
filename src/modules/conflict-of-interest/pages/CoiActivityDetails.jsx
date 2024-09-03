@@ -50,7 +50,7 @@ function CoiActivityDetails() {
           </Box>
         </Stack>
         <Grid item xs={12}>
-          <MainCard title={activityData.activityName + '.'}>
+          <MainCard title={activityData?.activityName + '.'}>
             <Grid container spacing={0}>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={0}>
