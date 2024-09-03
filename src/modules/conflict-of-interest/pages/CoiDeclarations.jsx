@@ -289,14 +289,16 @@ function CoiDeclarations() {
 
       {
         header: 'Action',
-        accessorKey: 'participated',
-        cell: () => (
-          <NavLink to="/details">
-            <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
-              Details
-            </Button>
-          </NavLink>
-        )
+        accessorKey: 'index',
+        cell: (cell) => {
+          return (
+            <NavLink to={'/conflict-of-interest/declarant-details/' + cell.getValue()}>
+              <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
+                Details
+              </Button>
+            </NavLink>
+          );
+        }
       }
     ],
     []

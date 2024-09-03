@@ -23,7 +23,7 @@ import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
 // import AcquisitionChannels from 'sections/dashboard/analytics/AcquisitionChannels';
 // import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
 // import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
-import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
+// import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
 import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
 import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
 import CoiResponseModal from 'modules/conflict-of-interest/sections/modals/CoiResponseModal';
