@@ -62,7 +62,9 @@ export default function DashboardAnalytics() {
       </Grid>
 
       <Grid item xs={12} lg={4} sm={6}>
-        <DashboardCardWidget primary="Submit Integrity Risks" secondary="" iconPrimary={RedditOutlined} color="secondary.dark" />
+        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/integrity-risk-profile/identify-integrity-risk">
+          <DashboardCardWidget primary="Submit Integrity Risks" secondary="" iconPrimary={RedditOutlined} color="secondary.dark" />
+        </NavLink>
       </Grid>
 
       <Grid item xs={12} lg={4} sm={6}>
