@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
+import { Button } from '@mui/material';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
@@ -23,7 +24,7 @@ export default function CoiDeclarantDetails() {
     } else if (coiStatus.includes('Not-Conflicted')) {
       return <Chip color="success" label="Not Conflicted" size="small" variant="light" />;
     } else {
-      return null;
+      return <Chip color="success" label=" Not Declared " size="small" variant="light" />;
     }
   };
   const reviewedStatusChip = (coiStatus) => {
@@ -55,20 +56,31 @@ export default function CoiDeclarantDetails() {
       return null;
     }
   };
+  const activityStatusChip = (participatedStatus) => {
+    if (participatedStatus.includes('Open')) {
+      return <Chip color="success" label="Open" size="small" variant="light" />;
+    } else if (participatedStatus.includes('In Progress')) {
+      return <Chip color="error" label="Not-Closed" size="small" variant="light" />;
+    } else {
+      return null;
+    }
+  };
   return (
     <>
       <MainCard>
         <Stack spacing={2}>
-          <MainCard content={false} sx={{ p: 1.25, bgcolor: 'primary.lighter', borderColor: 'primary.100' }}>
-            <Stack direction="row" justifyContent="flex-end" spacing={1}>
-              <IconButton
-                onClick={() => navigation(`modules/conflict-of-interest/pages/CoiDeclarantDetails/${declarantID}`)}
-                sx={{ color: 'grey.900' }}
-              >
-                <EditOutlined />
-              </IconButton>
-            </Stack>
-          </MainCard>
+          <Stack direction="row" justifyContent="flex-end" spacing={0}>
+            <Box sx={{ flexGrow: 1 }}>
+              <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/activities`)}>
+                Activity Details
+              </Button>
+            </Box>
+            <Box sx={{ flexGrow: 0 }}>
+              <Button variant="outlined" onClick={() => navigation(``)}>
+                Respond to Declaration
+              </Button>
+            </Box>
+          </Stack>
           <MainCard title="Declarant's Preview Details" justifyContent="center" content={false}>
             <Stack spacing={2.5}>
               <Box sx={{ p: 2.5 }}>
@@ -80,34 +92,60 @@ export default function CoiDeclarantDetails() {
                           <Grid item xs={12} md={12}>
                             <Grid container spacing={2.5}>
                               <Grid item xs={6}>
-                                <Typography>Declarant's Name:</Typography>
+                                <Typography>
+                                  <b>Full Name:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>{declarant.DeclarantsName}</Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>Activity Date:</Typography>
+                                <Typography>
+                                  <b>ID No:</b>
+                                </Typography>
+                              </Grid>
+                              <Grid item xs={6}>
+                                <Typography>{declarant.IDNo}</Typography>
+                              </Grid>
+                              <Grid item xs={6}>
+                                <Typography>
+                                  <b>Activity Date:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>{declarant.ActivityDate}</Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography> Activity Name:</Typography>
+                                <Typography>
+                                  <b>Activity:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={12}>
                                 <Typography>{declarant.Activity}</Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>Department:</Typography>
+                                <Typography>
+                                  <b>Department:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>{declarant.Department}</Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>Declarant's Status:</Typography>
+                                <Typography>
+                                  <b>COI Declaration Status:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography> {renderStatusChip(declarant.coiStatus)}</Typography>
+                              </Grid>
+                              <Grid item xs={6}>
+                                <Typography>
+                                  <b>Activity Status:</b>
+                                </Typography>
+                              </Grid>
+                              <Grid item xs={6}>
+                                <Typography> {activityStatusChip(declarant.ActivityStatus)}</Typography>
                               </Grid>
                             </Grid>
                           </Grid>
@@ -125,25 +163,33 @@ export default function CoiDeclarantDetails() {
                                 <Divider />
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>Reviewed Status:</Typography>
+                                <Typography>
+                                  <b>Reviewed Status:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>{reviewedStatusChip(teamLeadResponse.coiStatus)}</Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>Reason For Changing Status:</Typography>
+                                <Typography>
+                                  <b>Reason For Changing Status:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={12}>
                                 <Typography>{teamLeadResponse.ReasonForChangingStatus}</Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography> Permitted To Participate:</Typography>
+                                <Typography>
+                                  <b>Permitted To Participate:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>{permissionStatusChip(teamLeadResponse.PermissionStatus)}</Typography>
                               </Grid>
                               <Grid item xs={6}>
-                                <Typography>Participated:</Typography>
+                                <Typography>
+                                  <b>Participated:</b>
+                                </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <Typography>{participatedStatusChip(teamLeadResponse.participateDetails)}</Typography>
