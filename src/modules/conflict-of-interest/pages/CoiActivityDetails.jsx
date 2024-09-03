@@ -28,7 +28,7 @@ function CoiActivityDetails() {
   const navigation = useNavigate();
   return (
     <MainCard>
-      <Stack spacing={2}>
+      <Stack spacing={1}>
         <Stack direction="row" justifyContent="flex-end" spacing={0}>
           <Box sx={{ flexGrow: 1 }}>
             <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/activities`)}>
@@ -49,59 +49,53 @@ function CoiActivityDetails() {
             </Button>
           </Box>
         </Stack>
-        <Grid>
-          <Grid item xs={12} sm={6}>
-            <MainCard title={activityData.activityName}>
+        <Grid item xs={12}>
+          <MainCard title={activityData.activityName + '.'}>
+            <Grid container spacing={0}>
               <Grid item xs={12} sm={6}>
-                <Grid>
-                  <Grid item xs={6} sm={12}>
-                    <Stack spacing={0}>
-                      <Typography variant="h5">Name:</Typography>
-                      <Typography color="secondary">{activityData?.activityName}</Typography>
-                    </Stack>
-                  </Grid>
-                  <Grid item xs={6} sm={12}>
-                    <Stack spacing={0}>
-                      <Typography variant="h5">Activity Ref No:</Typography>
-                      <Typography color="secondary">{activityData?.activityReferenceNumber}</Typography>
-                    </Stack>
-                  </Grid>
-                </Grid>
-                <Grid>
-                  <Grid item xs={6} sm={3}>
-                    <Stack spacing={0}>
-                      <Typography variant="h5">COI Ref No:</Typography>
-                      <Typography color="secondary">{activityData?.coiReferenceNumber}</Typography>
-                    </Stack>
-                  </Grid>
-                  <Grid item xs={6} sm={6}>
-                    <Stack spacing={0}>
-                      <Typography variant="h5">Scheduled For:</Typography>
-                      <Typography color="secondary">{activityData?.activityDate}</Typography>
-                    </Stack>
-                  </Grid>
-                </Grid>
-                <Grid item xs={6} sm={6}>
-                  <Stack spacing={0}>
-                    <Typography variant="h5">URA Team Leader:</Typography>
-                    <Typography color="secondary">{activityData?.uraTeamLeader}</Typography>
-                  </Stack>
-                </Grid>
-                <Grid item xs={6} sm={6}>
-                  <Stack spacing={0}>
-                    <Typography variant="h5">Conflict of Interest Activity Description:</Typography>
-                    <Typography color="secondary">{activityData?.activityDescription}</Typography>
-                  </Stack>
-                </Grid>
-                <Grid item xs={6} sm={6}>
-                  <Stack spacing={0}>
-                    <Typography variant="h5">Person/Organization Involved:</Typography>
-                    <Typography color="secondary">{activityData?.personInvolved}</Typography>
-                  </Stack>
-                </Grid>
+                <Stack spacing={0}>
+                  <Typography variant="h5">Name:</Typography>
+                  <Typography color="secondary">{activityData?.activityName}</Typography>
+                </Stack>
               </Grid>
-            </MainCard>
-          </Grid>
+              <Grid item xs={12} sm={6}>
+                <Stack spacing={0}>
+                  <Typography variant="h5">Activity Ref No:</Typography>
+                  <Typography color="secondary">{activityData?.activityReferenceNumber}</Typography>
+                </Stack>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Stack spacing={0}>
+                  <Typography variant="h5">COI Ref No:</Typography>
+                  <Typography color="secondary">{activityData?.coiReferenceNumber}</Typography>
+                </Stack>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Stack spacing={0}>
+                  <Typography variant="h5">Scheduled For:</Typography>
+                  <Typography color="secondary">{activityData?.activityDate}</Typography>
+                </Stack>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Stack spacing={0}>
+                  <Typography variant="h5">URA Team Leader:</Typography>
+                  <Typography color="secondary">{activityData?.uraTeamLeader}</Typography>
+                </Stack>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <Stack spacing={0}>
+                  <Typography variant="h5">Person/Organization Involved:</Typography>
+                  <Typography color="secondary">{activityData?.personInvolved}</Typography>
+                </Stack>
+              </Grid>
+              <Grid item xs={12} sm={12}>
+                <Stack spacing={0}>
+                  <Typography variant="h5">Activity Description:</Typography>
+                  <Typography color="secondary">{activityData?.activityDescription}</Typography>
+                </Stack>
+              </Grid>
+            </Grid>
+          </MainCard>
         </Grid>
       </Stack>
       <Grid item xs={12}>
