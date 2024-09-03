@@ -1,7 +1,7 @@
 import { Grid } from '@mui/material';
 import MainCard from 'components/MainCard';
 import Stack from '@mui/material/Stack';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import Button from '@mui/material/Button';
@@ -9,16 +9,27 @@ import Box from '@mui/material/Box';
 
 //project imports
 import CoiActivityParticipantsTable from '../sections/tables/CoiActivityParticipantsTable';
+import CoiActivitiesData from '../data/CoiActivities';
 
-import { useNavigate } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
 function CoiActivityDetails() {
+  const [activityData, setActivityData] = useState({});
+
+  const { id } = useParams();
   const today = new Date().toLocaleDateString('en-GB', {
     month: 'numeric',
     day: 'numeric',
     year: 'numeric'
   });
 
+  useEffect(() => {
+    if (id) {
+      setActivityData(CoiActivitiesData.filter((item) => item.id === id)[0]);
+    }
+  }, [id]);
+
+  console.log('bRUUU', activityData);
   const navigation = useNavigate();
   return (
     <MainCard>
@@ -51,43 +62,41 @@ function CoiActivityDetails() {
                   <Grid item xs={12} sm={12}>
                     <Stack spacing={1}>
                       <Typography variant="h5">Name:</Typography>
-                      <Typography color="secondary">Bruh</Typography>
+                      <Typography color="secondary">{details.activityName}</Typography>
                     </Stack>
                   </Grid>
                   <Grid item xs={6} sm={12}>
                     <Stack spacing={1}>
                       <Typography variant="h5">Activity Ref No:</Typography>
-                      <Typography color="secondary">Bruh</Typography>
+                      <Typography color="secondary">{details.activityReferenceNumber}</Typography>
                     </Stack>
                   </Grid>
                 </Grid>
                 <Grid>
                   <Grid item xs={6} sm={3}>
                     <Stack spacing={1}>
-                      <Typography variant="h5">Ref No:</Typography>
-                      <Typography color="secondary">Bruh</Typography>
+                      <Typography variant="h5">COI Ref No:</Typography>
+                      <Typography color="secondary">{details.coiReferenceNumber}</Typography>
                     </Stack>
                   </Grid>
                   <Grid item xs={6} sm={6}>
                     <Stack spacing={1}>
                       <Typography variant="h5">Scheduled For:</Typography>
-                      <Typography color="secondary">{today}</Typography>
+                      <Typography color="secondary">{details.activityDate}</Typography>
                     </Stack>
                   </Grid>
                 </Grid>
                 <Grid item xs={6} sm={6}>
                   <Stack spacing={1}>
                     <Typography variant="h5">URA Team Leader:</Typography>
-                    <Typography color="secondary">Bruh</Typography>
+                    <Typography color="secondary">{details.uraTeamLeader}</Typography>
                   </Stack>
                 </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Typography color="secondary">{details.personInvolved}</Typography>
+                  <Typography color="secondary">Bruh 2</Typography>
+                </Grid>
               </Grid>
-            </MainCard>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <MainCard title="Person/Organization Involved">
-              <Typography color="secondary">Bruh</Typography>
-              <Typography color="secondary">Bruh 2</Typography>
             </MainCard>
           </Grid>
         </Grid>
