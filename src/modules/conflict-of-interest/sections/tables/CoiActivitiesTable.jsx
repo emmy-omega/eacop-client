@@ -23,8 +23,8 @@ import MainCard from 'components/MainCard';
 //import LinearWithLabel from 'components/@extended/progress/LinearWithLabel';
 import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
-//import makeData from 'data/react-table';
-import CoiActivitiesData from '../../../../data/CoiActivities';
+//importing dummy data
+import CoiActivitiesData from '../../data/CoiActivities';
 
 // ==============================|| REACT TABLE ||============================== //
 
@@ -118,9 +118,6 @@ function ReactTable({ data, columns, top }) {
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
 export default function CoiActivitiesTable() {
-  //const cdata = makeData(100);
-  // ==============================|| Dummy Data ||============================== //
-
   const columns = useMemo(
     () => [
       {
@@ -129,7 +126,7 @@ export default function CoiActivitiesTable() {
       },
       {
         header: 'Activity Reference No.',
-        accessorKey: 'referenceNumber'
+        accessorKey: 'activityReferenceNumber'
       },
       {
         header: 'Activity Name',
