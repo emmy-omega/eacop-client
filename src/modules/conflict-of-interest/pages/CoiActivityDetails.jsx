@@ -14,8 +14,6 @@ import CoiActivitiesData from '../data/CoiActivities';
 import { useNavigate, useParams } from 'react-router';
 
 function CoiActivityDetails() {
-  const [activityData, setActivityData] = useState({});
-
   const { id } = useParams();
   const today = new Date().toLocaleDateString('en-GB', {
     month: 'numeric',
@@ -23,13 +21,10 @@ function CoiActivityDetails() {
     year: 'numeric'
   });
 
-  useEffect(() => {
-    if (id) {
-      setActivityData(CoiActivitiesData.filter((item) => item.id === id)[0]);
-    }
-  }, [id]);
+  const activityData = CoiActivitiesData.find((item) => {
+    return item['id'] == id;
+  });
 
-  console.log('bRUUU', activityData);
   const navigation = useNavigate();
   return (
     <MainCard>
@@ -56,58 +51,58 @@ function CoiActivityDetails() {
         </Stack>
         <Grid>
           <Grid item xs={12} sm={6}>
-            <MainCard title="COI Activity">
+            <MainCard title={activityData.activityName}>
               <Grid item xs={12} sm={6}>
                 <Grid>
-                  <Grid item xs={12} sm={12}>
-                    <Stack spacing={1}>
+                  <Grid item xs={6} sm={12}>
+                    <Stack spacing={0}>
                       <Typography variant="h5">Name:</Typography>
-                      <Typography color="secondary">{details.activityName}</Typography>
+                      <Typography color="secondary">{activityData?.activityName}</Typography>
                     </Stack>
                   </Grid>
                   <Grid item xs={6} sm={12}>
-                    <Stack spacing={1}>
+                    <Stack spacing={0}>
                       <Typography variant="h5">Activity Ref No:</Typography>
-                      <Typography color="secondary">{details.activityReferenceNumber}</Typography>
+                      <Typography color="secondary">{activityData?.activityReferenceNumber}</Typography>
                     </Stack>
                   </Grid>
                 </Grid>
                 <Grid>
                   <Grid item xs={6} sm={3}>
-                    <Stack spacing={1}>
+                    <Stack spacing={0}>
                       <Typography variant="h5">COI Ref No:</Typography>
-                      <Typography color="secondary">{details.coiReferenceNumber}</Typography>
+                      <Typography color="secondary">{activityData?.coiReferenceNumber}</Typography>
                     </Stack>
                   </Grid>
                   <Grid item xs={6} sm={6}>
-                    <Stack spacing={1}>
+                    <Stack spacing={0}>
                       <Typography variant="h5">Scheduled For:</Typography>
-                      <Typography color="secondary">{details.activityDate}</Typography>
+                      <Typography color="secondary">{activityData?.activityDate}</Typography>
                     </Stack>
                   </Grid>
                 </Grid>
                 <Grid item xs={6} sm={6}>
-                  <Stack spacing={1}>
+                  <Stack spacing={0}>
                     <Typography variant="h5">URA Team Leader:</Typography>
-                    <Typography color="secondary">{details.uraTeamLeader}</Typography>
+                    <Typography color="secondary">{activityData?.uraTeamLeader}</Typography>
                   </Stack>
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <Typography color="secondary">{details.personInvolved}</Typography>
-                  <Typography color="secondary">Bruh 2</Typography>
+                <Grid item xs={6} sm={6}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Conflict of Interest Activity Description:</Typography>
+                    <Typography color="secondary">{activityData?.activityDescription}</Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={6} sm={6}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Person/Organization Involved:</Typography>
+                    <Typography color="secondary">{activityData?.personInvolved}</Typography>
+                  </Stack>
                 </Grid>
               </Grid>
             </MainCard>
           </Grid>
         </Grid>
-      </Stack>
-      <Grid item xs={12}>
-        <Divider sx={{ borderWidth: 5 }} />
-      </Grid>
-      <Stack>
-        <MainCard title="Conflict of Interest Activity Description">
-          <Typography>Bruh, Conflict of Interest Activity Detailed Description</Typography>
-        </MainCard>
       </Stack>
       <Grid item xs={12}>
         <Divider sx={{ borderWidth: 5 }} />
