@@ -1,23 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-// material-ui
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
-import IconButton from '@mui/material/IconButton';
 import { Button } from '@mui/material';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-// project import
 import MainCard from 'components/MainCard';
-
-import EditOutlined from '@ant-design/icons/EditOutlined';
 import { declarantsDetails } from 'data/declarantsDetails';
 import { teamLeadResponse } from 'data/declarantsDetails';
+import ReviewDeclarantStatus from './ReviewDeclarantsStatus';
 export default function CoiDeclarantDetails() {
   const { id } = useParams();
   const navigation = useNavigate();
+  const [isRespondToDecalaration, setIsRespondToDeclaration] = useState(false);
   const renderStatusChip = (coiStatus) => {
     if (coiStatus.includes('Conflicted')) {
       return <Chip color="info" label="Conflicted" size="small" variant="light" />;
@@ -65,6 +62,9 @@ export default function CoiDeclarantDetails() {
       return null;
     }
   };
+  const handleReview = () => {
+    setIsRespondToDeclaration(true);
+  };
   return (
     <>
       <MainCard>
@@ -76,7 +76,12 @@ export default function CoiDeclarantDetails() {
               </Button>
             </Box>
             <Box sx={{ flexGrow: 0 }}>
-              <Button variant="outlined" onClick={() => navigation(``)}>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  handleReview();
+                }}
+              >
                 Respond to Declaration
               </Button>
             </Box>
@@ -206,6 +211,7 @@ export default function CoiDeclarantDetails() {
           </MainCard>
         </Stack>
       </MainCard>
+      {!isRespondToDecalaration && <ReviewDeclarantStatus />}
     </>
   );
 }
