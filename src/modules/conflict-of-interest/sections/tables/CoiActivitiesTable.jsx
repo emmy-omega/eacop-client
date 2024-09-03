@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
 
 // material-ui
 import Chip from '@mui/material/Chip';
@@ -25,6 +26,8 @@ import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
 //importing dummy data
 import CoiActivitiesData from '../../data/CoiActivities';
+
+const navigate = useNavigate();
 
 // ==============================|| REACT TABLE ||============================== //
 
@@ -116,13 +119,21 @@ function ReactTable({ data, columns, top }) {
 }
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
+const handleRowClick = (id) => {
+  navigate(`/conflict-of-interest/activity-details/${id}`);
+};
 
 export default function CoiActivitiesTable() {
   const columns = useMemo(
     () => [
       {
         header: 'Date',
-        accessorKey: 'activityDate'
+        accessorKey: 'activityDate',
+        cell: ({ row }) => (
+          <div onClick={() => handleRowClick(row.original.id)} style={{ cursor: 'pointer' }}>
+            {row.original.activityReferenceNumber}
+          </div>
+        )
       },
       {
         header: 'Activity Reference No.',
