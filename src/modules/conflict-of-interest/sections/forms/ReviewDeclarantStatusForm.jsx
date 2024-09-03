@@ -12,27 +12,36 @@ import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
 import { openSnackbar } from 'api/snackbar';
 import { useFormik } from 'formik';
-import * as yup from 'yup';
-
-const validationSchema = yup.object({
-  conflictReason: yup.string().required('Enter Reason for Changing Conflict Status')
-});
-function ReviewDeclarantStatusForm() {
+import * as Yup from 'yup';
+import { FormControl } from '@mui/base';
+export default function ReviewDeclarantStatusForm() {
+  const ReviewDeclarantConflictOfInterestSchema = Yup.object().shape({
+    conflictReason: Yup.string().required('Enter Reason for Changing Conflict Status'),
+    conflictOfInterestStatus: Yup.string().required('Conflict Status is required')
+  });
   const formik = useFormik({
     initialValues: {
-      conflictReason: ''
+      conflictReason: '',
+      conflictOfInterestStatus: ''
     },
-    validationSchema,
-    onSubmit: () => {
-      openSnackbar({
-        open: true,
-        message: 'Submit Success',
-        variant: 'alert',
+    validationSchema: ReviewDeclarantConflictOfInterestSchema,
+    enableReinitialize: true,
+    onSubmit: async (values, { setSubmitting }) => {
+      try {
+        openSnackbar({
+          open: true,
+          message: 'Reviewed successfully.',
+          variant: 'alert',
 
-        alert: {
-          color: 'success'
-        }
-      });
+          alert: {
+            color: 'success'
+          }
+        });
+        setSubmitting(false);
+        // closeModal();
+      } catch (error) {
+        console.log(error);
+      }
     }
   });
 
@@ -44,18 +53,35 @@ function ReviewDeclarantStatusForm() {
             <Grid container spacing={{ xs: 0.5, sm: 2 }}>
               <Grid item xs={6} sm={9} lg={8}>
                 <InputLabel className="mt-2 form-group required">
-                  <b>Change Declarant's Status of Conflict:</b>
+                  <b>
+                    Change Declarant's Status of Conflict:
+                    <span style={{ color: 'red' }}>*</span>
+                  </b>
                 </InputLabel>
-                <RadioGroup aria-label="conflict" name="controlled-radio-buttons-group">
-                  <FormControlLabel value="conflicted" control={<Radio />} label="Conflicted" />
-                  <FormControlLabel value="not-conflicted" control={<Radio />} label="Not Conflicted" />
+                <RadioGroup
+                  row
+                  aria-label="color"
+                  value={formik.values.conflictOfInterestStatus}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  name="conflictOfInterestStatus"
+                  id="conflictOfInterestStatus"
+                >
+                  <FormControlLabel value="1" control={<Radio />} label="Conflicted" />
+                  <FormControlLabel value="2" control={<Radio color="error" />} label="Not Conflicted" />
                 </RadioGroup>
+                {formik.errors.conflictOfInterestStatus && (
+                  <FormHelperText error id="standard-weight-helper-text-conflictOfInterestStatus">
+                    {' '}
+                    {formik.errors.conflictOfInterestStatus}{' '}
+                  </FormHelperText>
+                )}
               </Grid>
             </Grid>
           </Grid>
         </Grid>
         <br />
-        <Grid item xs={12} sm={6}>
+        <Grid item xs={12}>
           <Stack spacing={1}>
             <InputLabel>
               <b>
@@ -63,7 +89,7 @@ function ReviewDeclarantStatusForm() {
                 <span style={{ color: 'red' }}>*</span>
               </b>
             </InputLabel>
-            <Grid item xs={12}>
+            <FormControl>
               <TextField
                 fullWidth
                 multiline
@@ -76,7 +102,7 @@ function ReviewDeclarantStatusForm() {
                 error={formik.touched.conflictReason && Boolean(formik.errors.conflictReason)}
                 helperText={formik.touched.conflictReason && formik.errors.conflictReason}
               />
-            </Grid>
+            </FormControl>
           </Stack>
         </Grid>
         <Grid item xs={12}>
@@ -94,5 +120,3 @@ function ReviewDeclarantStatusForm() {
     </Grid>
   );
 }
-
-export default ReviewDeclarantStatusForm;
