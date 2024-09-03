@@ -124,11 +124,11 @@ export default function DashboardAnalytics() {
         </MainCard>
       </Grid> */}
 
-      <Grid item xs={12}>
+      {/* <Grid item xs={12}>
         <Stack>
           <CoiDeclarationsTable />
         </Stack>
-      </Grid>
+      </Grid> */}
 
       {/* row 5 */}
       {/* <Grid item xs={12} md={7} lg={8}>
