@@ -28,7 +28,7 @@ export default function CoiDeclarantDetails() {
   };
   const reviewedStatusChip = (coiStatus) => {
     if (coiStatus.includes('Not-Conflicted')) {
-      return <Chip color="info" label="Not-Conflicted" size="small" variant="light" />;
+      return <Chip color="error" label="Not-Conflicted" size="small" variant="light" />;
     } else if (coiStatus.includes('Conflicted')) {
       return <Chip color="success" label="Conflicted" size="small" variant="light" />;
     } else {
@@ -40,7 +40,7 @@ export default function CoiDeclarantDetails() {
     if (permissionStatus.includes('Permitted')) {
       return <Chip color="success" label="Permitted" size="small" variant="light" />;
     } else if (permissionStatus.includes('Not-Permitted')) {
-      return <Chip color="info" label="Not-Permitted" size="small" variant="light" />;
+      return <Chip color="error" label="Not-Permitted" size="small" variant="light" />;
     } else {
       return null;
     }
@@ -50,7 +50,7 @@ export default function CoiDeclarantDetails() {
     if (participatedStatus.includes('Participated')) {
       return <Chip color="success" label="Participated" size="small" variant="light" />;
     } else if (participatedStatus.includes('Not-Participated')) {
-      return <Chip color="info" label="Not-Participated" size="small" variant="light" />;
+      return <Chip color="error" label="Not-Participated" size="small" variant="light" />;
     } else {
       return null;
     }
