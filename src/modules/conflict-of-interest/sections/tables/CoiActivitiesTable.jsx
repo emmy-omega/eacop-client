@@ -23,7 +23,8 @@ import MainCard from 'components/MainCard';
 //import LinearWithLabel from 'components/@extended/progress/LinearWithLabel';
 import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
-//import makeData from 'data/react-table';
+//importing dummy data
+import CoiActivitiesData from '../../data/CoiActivities';
 
 // ==============================|| REACT TABLE ||============================== //
 
@@ -117,79 +118,19 @@ function ReactTable({ data, columns, top }) {
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
 export default function CoiActivitiesTable() {
-  //const cdata = makeData(100);
-  // ==============================|| Dummy Data ||============================== //
-  const data = [
-    {
-      activityName: 'Annual Financial Audit',
-      referenceNumber: 'ACT-2024-001',
-      activityDescription: "Audit of the company's financial statements for the fiscal year 2023.",
-      totalInvitees: 15,
-      totalResponses: 13,
-      totalPermitted: 12,
-      actualParticipated: 12,
-      activityStatus: 'closed',
-      activityDate: '2024-01-15'
-    },
-    {
-      activityName: 'Supplier Contract Review',
-      referenceNumber: 'ACT-2024-002',
-      activityDescription: 'Review of new supplier contracts for potential conflicts of interest.',
-      totalInvitees: 10,
-      totalResponses: 8,
-      totalPermitted: 8,
-      actualParticipated: 7,
-      activityStatus: 'inprogress',
-      activityDate: '2024-03-05'
-    },
-    {
-      activityName: 'Employee Code of Conduct Training',
-      referenceNumber: 'ACT-2024-003',
-      activityDescription: 'Mandatory training on the updated employee code of conduct, including conflict of interest guidelines.',
-      totalInvitees: 200,
-      totalResponses: 180,
-      totalPermitted: 180,
-      actualParticipated: 175,
-      activityStatus: 'closed',
-      activityDate: '2024-04-12'
-    },
-    {
-      activityName: 'Quarterly Ethics Committee Meeting',
-      referenceNumber: 'ACT-2024-004',
-      activityDescription: 'Regular meeting to discuss ongoing ethics and conflict of interest issues.',
-      totalInvitees: 20,
-      totalResponses: 18,
-      totalPermitted: 18,
-      actualParticipated: 18,
-      activityStatus: 'open',
-      activityDate: '2024-09-22'
-    },
-    {
-      activityName: 'Vendor Selection Process',
-      referenceNumber: 'ACT-2024-005',
-      activityDescription: 'Evaluation and selection of new vendors for the upcoming project.',
-      totalInvitees: 8,
-      totalResponses: 8,
-      totalPermitted: 8,
-      actualParticipated: 8,
-      activityStatus: 'inprogress',
-      activityDate: '2024-08-30'
-    }
-  ];
-
   const columns = useMemo(
     () => [
       {
+        header: 'Date',
+        accessorKey: 'activityDate'
+      },
+      {
+        header: 'Activity Reference No.',
+        accessorKey: 'activityReferenceNumber'
+      },
+      {
         header: 'Activity Name',
         accessorKey: 'activityName'
-      },
-      {
-        header: 'Reference Number',
-        accessorKey: 'referenceNumber'
-      },
-      {
-        header: 'Description',
-        accessorKey: 'activityDescription'
       },
       {
         header: 'Total Invitees',
@@ -233,10 +174,6 @@ export default function CoiActivitiesTable() {
               return <Chip color="info" label="Open" size="small" variant="light" />;
           }
         }
-      },
-      {
-        header: 'Activity Date',
-        accessorKey: 'activityDate'
       }
     ],
     []
@@ -245,7 +182,7 @@ export default function CoiActivitiesTable() {
   return (
     <Grid container spacing={3}>
       <Grid item xs={12}>
-        <ReactTable data={data} columns={columns} />
+        <ReactTable data={CoiActivitiesData} columns={columns} />
       </Grid>
     </Grid>
   );

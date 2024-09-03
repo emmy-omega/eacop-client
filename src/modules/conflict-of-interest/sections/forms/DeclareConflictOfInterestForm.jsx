@@ -94,7 +94,7 @@ export default function DeclareConflictOfInterestForm({ activity }) {
           <Grid container spacing={2}>
             <Grid item xs={12}>
               <FormControl>
-                <InputLabel htmlFor="conflict-of-interest-status">Conflict Of Intereset Status</InputLabel>
+                <InputLabel htmlFor="conflict-of-interest-status">Conflict Of Interest Status</InputLabel>
                 <RadioGroup
                   row
                   aria-label="color"
