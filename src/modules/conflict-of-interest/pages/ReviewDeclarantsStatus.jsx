@@ -16,8 +16,10 @@ import * as Yup from 'yup';
 import { FormControl } from '@mui/base';
 import Modal from '@mui/material/Modal';
 import CoiResponseModal from '../sections/modals/CoiResponseModal';
+import CloseDeclarantsReviewModal from '../sections/modals/CloseDeclarantsReviewModal';
 export default function ReviewDeclarantStatus({ open, handleClose }) {
-  const [isResponse, setIsResponse] = useState(true);
+  const [isResponse, setIsResponse] = useState(false);
+  const [handleCloseReview, setHandleCloseReview] = useState(false);
   const ReviewDeclarantConflictOfInterestSchema = Yup.object().shape({
     reasonForDeclarantsParticipation: Yup.string().required('Enter Reason for Changing Conflict Status'),
     participationStatus: Yup.string().required('Participation Status is required')
@@ -49,8 +51,8 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
   const handleResponse = () => {
     setIsResponse(true);
   };
-  const handleCloseModal = () => {
-    setIsResponse(false);
+  const handleReviewClosure = () => {
+    setHandleCloseReview(true);
   };
   return (
     <>
@@ -123,7 +125,14 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
                   <Button variant="contained" size="small" onClick={handleResponse}>
                     Submit
                   </Button>
-                  <Button variant="outlined" size="small" onClick={handleClose}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleReviewClosure();
+                    }}
+                  >
                     Close
                   </Button>
                 </Stack>
@@ -132,7 +141,8 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
           </Grid>
         </div>
       </Modal>
-      {isResponse && <CoiResponseModal open={isResponse} handleClose={handleCloseModal} />}
+      {handleCloseReview && <CloseDeclarantsReviewModal open={open} handleClose={handleClose} />}
+      {/* {isResponse && <CoiResponseModal open={isResponse} handleClose={handleCloseModal} />} */}
     </>
   );
 }
