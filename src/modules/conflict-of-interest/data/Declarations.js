@@ -8,7 +8,8 @@ const data = [
     coiStatus: 'not-declared',
     permittedToParticite: '',
     participated: '',
-    responseDate: ''
+    responseDate: '',
+    activityStatus: 'open'
   },
   {
     id: 2,
@@ -19,7 +20,8 @@ const data = [
     coiStatus: 'conflicted',
     permittedToParticite: 'no',
     participated: 'no',
-    responseDate: '2024-08-18'
+    responseDate: '2024-08-18',
+    activityStatus: 'closed'
   },
   {
     id: 3,
@@ -30,7 +32,8 @@ const data = [
     coiStatus: 'not-conflicted',
     permittedToParticite: 'yes',
     participated: 'no',
-    responseDate: '2024-08-17'
+    responseDate: '2024-08-17',
+    activityStatus: 'in-Progress'
   },
   {
     id: 4,
@@ -41,7 +44,8 @@ const data = [
     coiStatus: 'conflicted',
     permittedToParticite: 'yes',
     participated: 'yes',
-    responseDate: '2024-08-16'
+    responseDate: '2024-08-16',
+    activityStatus: 'closed'
   },
   {
     id: 5,
@@ -52,7 +56,8 @@ const data = [
     coiStatus: 'not-declared',
     permittedToParticite: '',
     participated: '',
-    responseDate: ''
+    responseDate: '',
+    activityStatus: 'open'
   },
   {
     id: 6,
@@ -63,7 +68,8 @@ const data = [
     coiStatus: 'not-conflicted',
     permittedToParticite: 'yes',
     participated: 'yes',
-    responseDate: '2024-08-14'
+    responseDate: '2024-08-14',
+    activityStatus: 'closed'
   },
   {
     id: 7,
@@ -74,7 +80,8 @@ const data = [
     coiStatus: 'conflicted',
     permittedToParticite: 'no',
     participated: 'no',
-    responseDate: '2024-08-13'
+    responseDate: '2024-08-13',
+    activityStatus: 'closed'
   },
   {
     id: 8,
@@ -85,7 +92,8 @@ const data = [
     coiStatus: 'not-declared',
     permittedToParticite: '',
     participated: '',
-    responseDate: ''
+    responseDate: '',
+    activityStatus: 'open'
   },
   {
     id: 9,
@@ -96,7 +104,8 @@ const data = [
     coiStatus: 'not-conflicted',
     permittedToParticite: 'yes',
     participated: 'no',
-    responseDate: '2024-08-11'
+    responseDate: '2024-08-11',
+    activityStatus: 'in-Progress'
   },
   {
     id: 10,
@@ -107,7 +116,8 @@ const data = [
     coiStatus: 'conflicted',
     permittedToParticite: 'no',
     participated: 'no',
-    responseDate: '2024-08-10'
+    responseDate: '2024-08-10',
+    activityStatus: 'closed'
   },
   {
     id: 11,
@@ -118,7 +128,8 @@ const data = [
     coiStatus: 'not-declared',
     permittedToParticite: '',
     participated: '',
-    responseDate: ''
+    responseDate: '',
+    activityStatus: 'open'
   },
   {
     id: 12,
@@ -129,7 +140,8 @@ const data = [
     coiStatus: 'not-conflicted',
     permittedToParticite: 'yes',
     participated: 'no',
-    responseDate: '2024-08-08'
+    responseDate: '2024-08-08',
+    activityStatus: 'in-Progress'
   },
   {
     id: 13,
@@ -140,7 +152,8 @@ const data = [
     coiStatus: 'conflicted',
     permittedToParticite: 'yes',
     participated: 'no',
-    responseDate: '2024-08-07'
+    responseDate: '2024-08-07',
+    activityStatus: 'in-Progress'
   },
   {
     id: 14,
@@ -151,7 +164,8 @@ const data = [
     coiStatus: 'not-declared',
     permittedToParticite: '',
     participated: '',
-    responseDate: ''
+    responseDate: '',
+    activityStatus: 'open'
   },
   {
     id: 15,
@@ -162,7 +176,8 @@ const data = [
     coiStatus: 'not-conflicted',
     permittedToParticite: 'yes',
     participated: 'yes',
-    responseDate: '2024-08-05'
+    responseDate: '2024-08-05',
+    activityStatus: 'closed'
   },
   {
     id: 16,
@@ -171,9 +186,10 @@ const data = [
     declarantsName: 'JWT User',
     department: 'ITID',
     coiStatus: 'conflicted',
-    permittedToParticite: 'no',
-    participated: 'no',
-    responseDate: '2024-08-04'
+    permittedToParticite: '',
+    participated: '',
+    responseDate: '2024-08-04',
+    activityStatus: 'open'
   },
   {
     id: 17,
@@ -184,7 +200,8 @@ const data = [
     coiStatus: 'not-declared',
     permittedToParticite: '',
     participated: '',
-    responseDate: ''
+    responseDate: '',
+    activityStatus: 'open'
   },
   {
     id: 18,
@@ -195,7 +212,8 @@ const data = [
     coiStatus: 'not-conflicted',
     permittedToParticite: 'yes',
     participated: 'no',
-    responseDate: '2024-08-02'
+    responseDate: '2024-08-02',
+    activityStatus: 'in-Progress'
   },
   {
     id: 19,
@@ -204,9 +222,10 @@ const data = [
     declarantsName: 'JWT User',
     department: 'ITID',
     coiStatus: 'conflicted',
-    permittedToParticite: 'yes',
-    participated: 'no',
-    responseDate: '2024-08-01'
+    permittedToParticite: '',
+    participated: '',
+    responseDate: '2024-08-01',
+    activityStatus: 'open'
   },
   {
     id: 20,
@@ -217,9 +236,12 @@ const data = [
     coiStatus: 'not-declared',
     permittedToParticite: '',
     participated: '',
-    responseDate: ''
+    responseDate: '',
+    activityStatus: 'open'
   }
 ];
+
+console.log(data);
 
 const response = {
   data: data

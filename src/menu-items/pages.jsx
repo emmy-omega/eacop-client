@@ -47,13 +47,21 @@ const pages = {
           id: 'coi_declarant_details',
           title: <FormattedMessage id="COI Declarant Details" />,
           type: 'item',
-          url: '/conflict-of-interest/declarant-details'
+          url: '/conflict-of-interest/declarant-details/1',
+          target: true
         },
         {
           id: 'coi_declarations',
           title: <FormattedMessage id="COI Declarations" />,
           type: 'item',
           url: '/conflict-of-interest/declarations'
+        },
+        {
+          id: 'declare-conflict-of-interest',
+          title: <FormattedMessage id="Declare Conflict Of Interest" />,
+          type: 'item',
+          url: '/conflict-of-interest/declare-conflict-of-interest',
+          target: true
         },
         {
           id: 'edit_coi_activity',

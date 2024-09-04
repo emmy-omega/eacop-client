@@ -4,6 +4,7 @@ import { lazy } from 'react';
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import CoiCreateActivity from '../modules/conflict-of-interest/pages/CoiCreateActivity';
+import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
 // render - coi pages
 // const CoiCreateActivity = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiCreateActivity')));
 const CoiActivities = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiActivities')));
@@ -44,6 +45,10 @@ const ConflictOfInterestRoutes = {
         {
           path: 'declarations',
           element: <CoiDeclarations />
+        },
+        {
+          path: 'declare-conflict-of-interest',
+          element: <DeclareConflictOfInterestForm />
         },
         {
           path: 'edit-coi-activity',
