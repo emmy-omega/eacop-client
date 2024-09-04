@@ -59,6 +59,13 @@ const pages = {
           type: 'item',
           url: '/conflict-of-interest/declarations',
           target: true
+        },
+        {
+          id: 'edit_coi_activity',
+          title: <FormattedMessage id="Edit COI Activity" />,
+          type: 'item',
+          url: '/conflict-of-interest/edit-coi-activity',
+          target: true
         }
       ]
     },

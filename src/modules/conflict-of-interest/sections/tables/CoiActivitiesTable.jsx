@@ -1,10 +1,9 @@
+import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router';
 
 // material-ui
 import Chip from '@mui/material/Chip';
-import Grid from '@mui/material/Grid';
 import Divider from '@mui/material/Divider';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -14,6 +13,11 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
+import { NavLink } from 'react-router-dom';
+import { Button } from '@mui/material';
+import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
 // third-party
 import { useReactTable, getCoreRowModel, getPaginationRowModel, flexRender } from '@tanstack/react-table';
@@ -116,22 +120,28 @@ function ReactTable({ data, columns, top }) {
   );
 }
 
+// ==============================|| CUSTOM TAB ||============================== //
+
+function CustomTabPanel(props) {
+  const { children, value, index, ...other } = props;
+
+  return (
+    <div role="tabpanel" hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
+      {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
+    </div>
+  );
+}
+
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
-const handleRowClick = (id) => {
-  navigate(`/conflict-of-interest/activity-details/${id}`);
-};
 
 export default function CoiActivitiesTable() {
+  const [activeTab, setActiveTab] = useState(0);
+
   const columns = useMemo(
     () => [
       {
         header: 'Date',
-        accessorKey: 'activityDate',
-        cell: ({ row }) => (
-          <div onClick={() => handleRowClick(row.original.id)} style={{ cursor: 'pointer' }}>
-            {row.original.activityReferenceNumber}
-          </div>
-        )
+        accessorKey: 'activityDate'
       },
       {
         header: 'Activity Reference No.',
@@ -183,17 +193,83 @@ export default function CoiActivitiesTable() {
               return <Chip color="info" label="Open" size="small" variant="light" />;
           }
         }
+      },
+      {
+        header: 'Action',
+        accessorKey: 'id',
+        cell: (cell) => {
+          return (
+            <NavLink to={'/conflict-of-interest/activity-details/' + cell.getValue()}>
+              <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
+                Details
+              </Button>
+            </NavLink>
+          );
+        }
       }
     ],
     []
   );
+  const tabGroups = [
+    {
+      status: 'Open',
+      data: CoiActivitiesData.filter((item) => item.activityStatus === 'open'),
+      columns: columns
+    },
+    {
+      status: 'InProgress',
+      data: CoiActivitiesData.filter((item) => item.activityStatus === 'inprogress'),
+      columns: columns
+    },
+    {
+      status: 'Closed',
+      data: CoiActivitiesData.filter((item) => item.activityStatus === 'closed'),
+      columns: columns
+    }
+  ];
 
   return (
-    <Grid container spacing={3}>
-      <Grid item xs={12}>
-        <ReactTable data={CoiActivitiesData} columns={columns} />
-      </Grid>
-    </Grid>
+    <>
+      <div>
+        <MainCard content={false}>
+          <Box sx={{ p: 2.5, pb: 0, width: '100%' }}>
+            <Tabs value={activeTab} onChange={(e, value) => setActiveTab(value)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+              {tabGroups.map((item, index) => (
+                <Tab
+                  key={index}
+                  label={item.status}
+                  value={index}
+                  icon={
+                    <Chip
+                      label={item.data?.length}
+                      color={item.status === 'Open' ? 'warning' : item.status === 'InProgress' ? 'info' : 'success'}
+                      variant="light"
+                      size="small"
+                    />
+                  }
+                  iconPosition="end"
+                />
+              ))}
+            </Tabs>
+          </Box>
+          {activeTab === 0 && (
+            <CustomTabPanel>
+              <ReactTable data={tabGroups[0]['data']} columns={columns} />
+            </CustomTabPanel>
+          )}
+          {activeTab === 1 && (
+            <CustomTabPanel>
+              <ReactTable data={tabGroups[1]['data']} columns={columns} />
+            </CustomTabPanel>
+          )}
+          {activeTab === 2 && (
+            <CustomTabPanel>
+              <ReactTable data={tabGroups[2]['data']} columns={columns} />
+            </CustomTabPanel>
+          )}
+        </MainCard>
+      </div>
+    </>
   );
 }
 
