@@ -29,22 +29,19 @@ const pages = {
           id: 'create_coi_activity',
           title: <FormattedMessage id="Create COI Activity" />,
           type: 'item',
-          url: '/conflict-of-interest/create-activity',
-          target: true
+          url: '/conflict-of-interest/create-activity'
         },
         {
           id: 'coi_activities',
           title: <FormattedMessage id="COI Activities" />,
           type: 'item',
-          url: '/conflict-of-interest/activities',
-          target: true
+          url: '/conflict-of-interest/activities'
         },
         {
           id: 'coi_activity_details',
           title: <FormattedMessage id="COI Activity Details" />,
           type: 'item',
-          url: '/conflict-of-interest/activity-details',
-          target: true
+          url: '/conflict-of-interest/activity-details'
         },
         {
           id: 'coi_declarant_details',
@@ -57,8 +54,7 @@ const pages = {
           id: 'coi_declarations',
           title: <FormattedMessage id="COI Declarations" />,
           type: 'item',
-          url: '/conflict-of-interest/declarations',
-          target: true
+          url: '/conflict-of-interest/declarations'
         },
         {
           id: 'declare-conflict-of-interest',
@@ -71,8 +67,7 @@ const pages = {
           id: 'edit_coi_activity',
           title: <FormattedMessage id="Edit COI Activity" />,
           type: 'item',
-          url: '/conflict-of-interest/edit-coi-activity',
-          target: true
+          url: '/conflict-of-interest/edit-coi-activity'
         }
       ]
     },
@@ -81,21 +76,18 @@ const pages = {
       title: <FormattedMessage id="Integrity Risk Profile" />,
       type: 'collapse',
       icon: icons.RocketOutlined,
-      // isDropdown: true,
       children: [
         {
           id: 'identify_integrity_risks',
           title: <FormattedMessage id="Identify Integrity Risks" />,
           type: 'item',
-          url: '/integrity-risk-profile/identify-integrity-risk',
-          target: true
+          url: '/integrity-risk-profile/identify-integrity-risk'
         },
         {
           id: 'integrity_risks',
           title: <FormattedMessage id="Integrity Risks" />,
           type: 'item',
-          url: '/integrity-risk-profile/integrity-risks',
-          target: true
+          url: '/integrity-risk-profile/integrity-risks'
         }
       ]
     }
