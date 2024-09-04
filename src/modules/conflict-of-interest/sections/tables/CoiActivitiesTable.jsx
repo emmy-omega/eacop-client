@@ -26,12 +26,10 @@ import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
 //importing dummy data
 import CoiActivitiesData from '../../data/CoiActivities';
-
-const navigate = useNavigate();
-
 // ==============================|| REACT TABLE ||============================== //
 
 function ReactTable({ data, columns, top }) {
+  const navigate = useNavigate();
   const table = useReactTable({
     data,
     columns,

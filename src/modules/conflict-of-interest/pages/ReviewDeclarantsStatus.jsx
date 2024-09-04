@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Grid from '@mui/material/Grid';
 import MainCard from 'components/MainCard';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -14,20 +14,20 @@ import { openSnackbar } from 'api/snackbar';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { FormControl } from '@mui/base';
-import { Modal } from '@mui/material';
-export default function ReviewDeclarantStatus() {
+import Modal from '@mui/material/Modal';
+export default function ReviewDeclarantStatus({ open, handleClose }) {
   const ReviewDeclarantConflictOfInterestSchema = Yup.object().shape({
-    conflictReason: Yup.string().required('Enter Reason for Changing Conflict Status'),
-    conflictOfInterestStatus: Yup.string().required('Conflict Status is required')
+    reasonForDeclarantsParticipation: Yup.string().required('Enter Reason for Changing Conflict Status'),
+    participationStatus: Yup.string().required('Participation Status is required')
   });
   const formik = useFormik({
     initialValues: {
-      conflictReason: '',
-      conflictOfInterestStatus: ''
+      reasonForDeclarantsParticipation: '',
+      participationStatus: ''
     },
     validationSchema: ReviewDeclarantConflictOfInterestSchema,
     enableReinitialize: true,
-    onSubmit: async (values, { setSubmitting }) => {
+    onSubmit: async ({ setSubmitting }) => {
       try {
         openSnackbar({
           open: true,
@@ -39,87 +39,92 @@ export default function ReviewDeclarantStatus() {
           }
         });
         setSubmitting(false);
-        // closeModal();
       } catch (error) {
         console.log(error);
       }
     }
   });
-
   return (
-    <Modal>
-      <Grid item xs={12} lg={6}>
-        <MainCard title="Review Declarant Status">
-          <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12}>
-              <Grid container spacing={{ xs: 0.5, sm: 2 }}>
-                <Grid item xs={6} sm={9} lg={8}>
-                  <InputLabel className="mt-2 form-group required">
+    <>
+      <Modal open={open} onClose={handleClose}>
+        <div style={{ width: '50%', margin: 'auto', marginTop: '10%', backgroundColor: 'white', padding: '20px' }}>
+          <Grid item xs={12} lg={6}>
+            <MainCard title="Review Declarant Status">
+              <Grid container spacing={2} alignItems="center">
+                <Grid item xs={12}>
+                  <Grid container spacing={{ xs: 0.5, sm: 2 }}>
+                    <Grid item xs={6} sm={9} lg={8}>
+                      <InputLabel className="mt-2 form-group required">
+                        <b>
+                          Select the Declarants Participation Status:
+                          <span style={{ color: 'red' }}>*</span>
+                        </b>
+                      </InputLabel>
+                      <RadioGroup
+                        row
+                        aria-label="color"
+                        value={formik.values.participationStatus}
+                        onChange={formik.handleChange}
+                        onBlur={formik.handleBlur}
+                        name="participationStatus"
+                        id="participationStatus"
+                      >
+                        <FormControlLabel value="1" control={<Radio />} label="Participate" />
+                        <FormControlLabel value="2" control={<Radio color="error" />} label="Not Participate" />
+                      </RadioGroup>
+                      {formik.errors.participationStatus && (
+                        <FormHelperText error id="standard-weight-helper-text-participationStatus">
+                          {formik.errors.participationStatus}
+                        </FormHelperText>
+                      )}
+                    </Grid>
+                  </Grid>
+                </Grid>
+              </Grid>
+              <br />
+              <Grid item xs={12}>
+                <Stack spacing={1}>
+                  <InputLabel>
                     <b>
-                      Change Declarant's Status of Conflict:
+                      Reason for Declarant's Participation:
                       <span style={{ color: 'red' }}>*</span>
                     </b>
                   </InputLabel>
-                  <RadioGroup
-                    row
-                    aria-label="color"
-                    value={formik.values.conflictOfInterestStatus}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    name="conflictOfInterestStatus"
-                    id="conflictOfInterestStatus"
-                  >
-                    <FormControlLabel value="1" control={<Radio />} label="Conflicted" />
-                    <FormControlLabel value="2" control={<Radio color="error" />} label="Not Conflicted" />
-                  </RadioGroup>
-                  {formik.errors.conflictOfInterestStatus && (
-                    <FormHelperText error id="standard-weight-helper-text-conflictOfInterestStatus">
-                      {' '}
-                      {formik.errors.conflictOfInterestStatus}{' '}
-                    </FormHelperText>
-                  )}
-                </Grid>
+                  <FormControl>
+                    <TextField
+                      fullWidth
+                      multiline
+                      rows={4}
+                      name="reasonForDeclarantsParticipation"
+                      placeholder="Enter Reason for Declarant's Participation"
+                      value={formik.values.reasonForDeclarantsParticipation}
+                      onChange={formik.handleChange}
+                      onBlur={formik.handleBlur}
+                      error={formik.touched.reasonForDeclarantsParticipation && Boolean(formik.errors.reasonForDeclarantsParticipation)}
+                      helperText={formik.touched.reasonForDeclarantsParticipation && formik.errors.reasonForDeclarantsParticipation}
+                    />
+                  </FormControl>
+                </Stack>
               </Grid>
-            </Grid>
+              <Grid item xs={12}>
+                <Divider />
+              </Grid>
+              <br />
+              <Grid item xs={12}>
+                <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={2}>
+                  <Button variant="contained" size="small">
+                    Submit
+                  </Button>
+                  <Button variant="outlined" size="small" onClick={handleClose}>
+                    Close
+                  </Button>
+                </Stack>
+              </Grid>
+            </MainCard>
           </Grid>
-          <br />
-          <Grid item xs={12}>
-            <Stack spacing={1}>
-              <InputLabel>
-                <b>
-                  Reason For Changing Conflict Status:
-                  <span style={{ color: 'red' }}>*</span>
-                </b>
-              </InputLabel>
-              <FormControl>
-                <TextField
-                  fullWidth
-                  multiline
-                  rows={4}
-                  name="conflictReason"
-                  placeholder="Enter your conflict Reason"
-                  value={formik.values.conflictReason}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  error={formik.touched.conflictReason && Boolean(formik.errors.conflictReason)}
-                  helperText={formik.touched.conflictReason && formik.errors.conflictReason}
-                />
-              </FormControl>
-            </Stack>
-          </Grid>
-          <Grid item xs={12}>
-            <Divider />
-          </Grid>
-          <br />
-          <Grid item xs={12}>
-            <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={2}>
-              <Button variant="contained" size="small">
-                Submit
-              </Button>
-            </Stack>
-          </Grid>
-        </MainCard>
-      </Grid>
-    </Modal>
+        </div>
+      </Modal>
+      {/* {isResponse && <CoiResponseModal open={isResponse} handleClose={handleCloseModal} />} */}
+    </>
   );
 }
