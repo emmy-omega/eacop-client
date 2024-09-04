@@ -261,7 +261,7 @@ export default function DeclarantsListTable() {
         accessorKey: 'activity'
       },
       {
-        header: 'Participant Name',
+        header: 'Declarant Name',
         accessorKey: 'declarantsName'
       },
       {

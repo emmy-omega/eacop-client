@@ -1,5 +1,7 @@
+import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
+import { useParams } from 'react-router';
 
 // material-ui
 import Chip from '@mui/material/Chip';
@@ -13,7 +15,11 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
 import Button from '@mui/material/Button';
+import MenuOutlined from '@ant-design/icons/MenuOutlined';
+
 // third-party
 import { useReactTable, getCoreRowModel, getPaginationRowModel, flexRender } from '@tanstack/react-table';
 
@@ -25,7 +31,9 @@ import { CSVExport, TablePagination } from 'components/third-party/react-table';
 // assets
 import PlusOutlined from '@ant-design/icons/PlusOutlined';
 
-import makeData from 'data/react-table';
+// import makeData from 'data/react-table';
+import CoiActivitiesData from 'modules/conflict-of-interest/data/CoiActivities';
+// import { i } from 'vite/dist/node/types.d-aGj9QkWt';
 
 // ==============================|| REACT TABLE ||============================== //
 
@@ -50,13 +58,13 @@ function ReactTable({ data, columns, top }) {
   return (
     <MainCard
       //   title={top ? 'Pagination at Top' : 'Pagination at Bottom'}
-      title="List of Participants"
+      title="List of Declarants"
       content={false}
       secondary={
         <>
           <Stack direction="row" spacing={2} alignItems="center">
             <Button variant="contained" startIcon={<PlusOutlined />}>
-              Invite Participant
+              Invite a Declarant
             </Button>
             <CSVExport {...{ data, headers, filename: 'List-of-Participants.csv' }} />
           </Stack>
@@ -126,15 +134,40 @@ function ReactTable({ data, columns, top }) {
   );
 }
 
+// ==============================|| FUNCTIONS ||============================== //
+
+// Function to get declarants from the object with id from the url parameter
+function getActivityDeclarantsById(activityList, id) {
+  const numericId = Number(id); // convert id to number
+  const activity = activityList.find((activity) => activity.id === numericId);
+  return activity ? activity.declarants : [];
+}
+
+// Custom Tabs
+function CustomTabPanel(props) {
+  const { children, value, index, ...other } = props;
+
+  return (
+    <div role="tabpanel" hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
+      {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
+    </div>
+  );
+}
+
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function CoiActivityParticipantsTable() {
-  const data = makeData(100);
+export default function CoiActivityDeclarantsTable() {
+  const { id } = useParams();
+
+  const [activeTab, setActiveTab] = useState(0);
+
+  // find data with specified id
+  const data = getActivityDeclarantsById(CoiActivitiesData, id);
 
   const columns = useMemo(
     () => [
       {
-        header: 'Participant Name',
+        header: 'Declarant Name',
         accessorKey: 'fullName'
       },
       {
@@ -142,53 +175,124 @@ export default function CoiActivityParticipantsTable() {
         accessorKey: 'department'
       },
       {
-        header: 'COI Status',
-        accessorKey: 'coiStatus',
+        header: 'COI Declaration Status',
+        accessorKey: 'coiDeclarationStatus',
         cell: (cell) => {
           switch (cell.getValue()) {
-            case 'Conflicted':
+            case 'conflicted':
               return <Chip color="error" label="Conflicted" size="small" variant="light" />;
-            case 'Not Conflicted':
+            case 'not Conflicted':
               return <Chip color="success" label="Not Conflicted" size="small" variant="light" />;
-            case 'Not Declared':
             default:
               return <Chip color="info" label="Not Declared" size="small" variant="light" />;
           }
         }
       },
       {
-        header: 'Response Status',
-        accessorKey: 'responseStatus',
+        header: 'Permission to Participate',
+        accessorKey: 'permissionToParticipate',
         cell: (cell) => {
           switch (cell.getValue()) {
-            case 'Completed':
-              return <Chip color="success" label="Completed" size="small" variant="light" />;
-            case 'Ongoing':
-              return <Chip color="info" label="Ongoing" size="small" variant="light" />;
-            case 'Pending':
+            case true:
+              return <Chip color="success" label="Yes" size="small" variant="light" />;
+            case false:
+              return <Chip color="info" label="No" size="small" variant="light" />;
             default:
               return <Chip color="error" label="Pending" size="small" variant="light" />;
           }
         }
       },
       {
-        header: 'Date',
-        accessorKey: 'date',
+        header: 'Responded on',
+        accessorKey: 'responseDate',
         cell: (cell) => {
           const date = new Date(cell.getValue());
           return isNaN(date) ? 'Invalid Date' : date.toLocaleDateString();
+        }
+      },
+      {
+        header: 'Action',
+        accessorKey: 'id',
+        cell: (cell) => {
+          return (
+            // <NavLink to={'/conflict-of-interest/activity-details/' + cell.getValue()}>
+            <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
+              Details
+            </Button>
+            // </NavLink>
+          );
         }
       }
     ],
     []
   );
 
+  const declarantTabGroups = [
+    {
+      status: 'Not Declared',
+      data: data.filter((item) => item.coiDeclarationStatus === 'not conflicted '),
+      columns: columns
+    },
+    {
+      status: 'Declared',
+      data: data.filter((item) => item.coiDeclarationStatus === 'conflicted'),
+      columns: columns
+    },
+    {
+      status: 'In Review',
+      data: data.filter((item) => item.coiDeclarationStatus === ''),
+      columns: columns
+    }
+  ];
+
   return (
-    <Grid container spacing={3}>
-      <Grid item xs={12}>
-        <ReactTable {...{ data, columns }} />
-      </Grid>
-    </Grid>
+    // <Grid container spacing={3}>
+    //   <Grid item xs={12}>
+    //     <ReactTable {...{ data, columns }} />
+    //   </Grid>
+    // </Grid>
+
+    <>
+      <div>
+        <MainCard content={false}>
+          <Box sx={{ p: 2.5, pb: 0, width: '100%' }}>
+            <Tabs value={activeTab} onChange={(e, value) => setActiveTab(value)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+              {declarantTabGroups.map((item, index) => (
+                <Tab
+                  key={index}
+                  label={item.status}
+                  value={index}
+                  icon={
+                    <Chip
+                      label={item.data?.length}
+                      color={item.status === 'Not Declared' ? 'warning' : item.status === 'Declared' ? 'success' : 'info'}
+                      variant="light"
+                      size="small"
+                    />
+                  }
+                  iconPosition="end"
+                />
+              ))}
+            </Tabs>
+          </Box>
+          {activeTab === 0 && (
+            <CustomTabPanel>
+              <ReactTable data={declarantTabGroups[0]['data']} columns={columns} />
+            </CustomTabPanel>
+          )}
+          {activeTab === 1 && (
+            <CustomTabPanel>
+              <ReactTable data={declarantTabGroups[1]['data']} columns={columns} />
+            </CustomTabPanel>
+          )}
+          {activeTab === 2 && (
+            <CustomTabPanel>
+              <ReactTable data={declarantTabGroups[2]['data']} columns={columns} />
+            </CustomTabPanel>
+          )}
+        </MainCard>
+      </div>
+    </>
   );
 }
 

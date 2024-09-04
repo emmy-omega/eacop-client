@@ -8,7 +8,7 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 
 //project imports
-import CoiActivityParticipantsTable from '../sections/tables/CoiActivityParticipantsTable';
+import CoiActivityDeclarantsTable from '../sections/tables/CoiActivityDeclarantsTable';
 import CoiActivitiesData from '../data/CoiActivities';
 
 import { useNavigate, useParams } from 'react-router';
@@ -113,7 +113,7 @@ function CoiActivityDetails() {
       <Grid item xs={12}>
         <Divider sx={{ borderWidth: 5 }} />
       </Grid>
-      <CoiActivityParticipantsTable />
+      <CoiActivityDeclarantsTable />
       <CloseCoiActivityModal id={id} activityName={activityData?.activityName} open={open} handleClose={handleClose} />
     </MainCard>
   );

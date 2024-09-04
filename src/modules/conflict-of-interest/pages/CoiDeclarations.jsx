@@ -27,8 +27,6 @@ function CoiDeclarations() {
 
   const data = Declarations.data;
 
-  console.log(data);
-
   const columns = useMemo(
     () => [
       {
