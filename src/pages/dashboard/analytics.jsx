@@ -33,6 +33,7 @@ import DashboardCardWidget from './DashboardCardWidget';
 import RedditOutlined from '@ant-design/icons/RedditOutlined';
 // import { Link } from '@mui/material';
 import { NavLink } from 'react-router-dom';
+import InviteDeclarantModal from 'modules/conflict-of-interest/sections/modals/InviteDeclarantModal';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
@@ -166,8 +167,11 @@ export default function DashboardAnalytics() {
       </Grid>
       <Grid item xs={12} md={12} lg={12}>
         <Stack>
-          <CoiDeclarantDetails />
+          <InviteDeclarantModal />
         </Stack>
+      </Grid>
+      <Grid item xs={12} md={12} lg={12}>
+        <Stack>{/* <CoiDeclarantDetails /> */}</Stack>
       </Grid>
     </Grid>
   );
