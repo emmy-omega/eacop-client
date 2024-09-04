@@ -10,6 +10,7 @@ const CoiActivities = Loadable(lazy(() => import('modules/conflict-of-interest/p
 const CoiActivityDetails = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiActivityDetails')));
 const CoiDeclarantDetails = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiDeclarantDetails')));
 const CoiDeclarations = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiDeclarations')));
+const UpdateCoiActivity = Loadable(lazy(() => import('modules/conflict-of-interest/pages/UpdateCoiActivity')));
 
 // ==============================|| CONFLICT OF INTEREST ROUTING ||============================== //
 
@@ -43,6 +44,10 @@ const ConflictOfInterestRoutes = {
         {
           path: 'declarations',
           element: <CoiDeclarations />
+        },
+        {
+          path: 'edit-coi-activity',
+          element: <UpdateCoiActivity />
         }
       ]
     }
