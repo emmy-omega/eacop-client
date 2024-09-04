@@ -48,101 +48,106 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
       }
     }
   });
-  const handleResponse = () => {
+  const handleReviewSubmit = () => {
     setIsResponse(true);
   };
   const handleReviewClosure = () => {
     setHandleCloseReview(true);
   };
+  const handleCloseModal = () => {
+    setIsResponse(false);
+  };
   return (
     <>
       <Modal open={open} onClose={handleClose}>
         <div style={{ width: '50%', margin: 'auto', marginTop: '10%', backgroundColor: 'white', padding: '20px' }}>
-          <Grid item xs={12} lg={6}>
-            <MainCard title="Review Declarant Status">
-              <Grid container spacing={2} alignItems="center">
-                <Grid item xs={12}>
-                  <Grid container spacing={{ xs: 0.5, sm: 2 }}>
-                    <Grid item xs={6} sm={9} lg={8}>
-                      <InputLabel className="mt-2 form-group required">
-                        <b>
-                          Select the Declarants Participation Status:
-                          <span style={{ color: 'red' }}>*</span>
-                        </b>
-                      </InputLabel>
-                      <RadioGroup
-                        row
-                        aria-label="color"
-                        value={formik.values.participationStatus}
-                        onChange={formik.handleChange}
-                        onBlur={formik.handleBlur}
-                        name="participationStatus"
-                        id="participationStatus"
-                      >
-                        <FormControlLabel value="1" control={<Radio />} label="Participate" />
-                        <FormControlLabel value="2" control={<Radio color="error" />} label="Not Participate" />
-                      </RadioGroup>
-                      {formik.errors.participationStatus && (
-                        <FormHelperText error id="standard-weight-helper-text-participationStatus">
-                          {formik.errors.participationStatus}
-                        </FormHelperText>
-                      )}
+          <form onSubmit={formik.handleSubmit}>
+            <Grid item xs={12} lg={6}>
+              <MainCard title="Review Declarant Status">
+                <Grid container spacing={2} alignItems="center">
+                  <Grid item xs={12}>
+                    <Grid container spacing={{ xs: 0.5, sm: 2 }}>
+                      <Grid item xs={6} sm={9} lg={8}>
+                        <InputLabel className="mt-2 form-group required">
+                          <b>
+                            Select the Declarants Participation Status:
+                            <span style={{ color: 'red' }}>*</span>
+                          </b>
+                        </InputLabel>
+                        <RadioGroup
+                          row
+                          aria-label="color"
+                          value={formik.values.participationStatus}
+                          onChange={formik.handleChange}
+                          onBlur={formik.handleBlur}
+                          name="participationStatus"
+                          id="participationStatus"
+                        >
+                          <FormControlLabel value="1" control={<Radio />} label="Participate" />
+                          <FormControlLabel value="2" control={<Radio color="error" />} label="Not Participate" />
+                        </RadioGroup>
+                        {formik.errors.participationStatus && (
+                          <FormHelperText error id="standard-weight-helper-text-participationStatus">
+                            {formik.errors.participationStatus}
+                          </FormHelperText>
+                        )}
+                      </Grid>
                     </Grid>
                   </Grid>
                 </Grid>
-              </Grid>
-              <br />
-              <Grid item xs={12}>
-                <Stack spacing={1}>
-                  <InputLabel>
-                    <b>
-                      Reason for Declarant's Participation:
-                      <span style={{ color: 'red' }}>*</span>
-                    </b>
-                  </InputLabel>
-                  <FormControl>
-                    <TextField
-                      fullWidth
-                      multiline
-                      rows={4}
-                      name="reasonForDeclarantsParticipation"
-                      placeholder="Enter Reason for Declarant's Participation"
-                      value={formik.values.reasonForDeclarantsParticipation}
-                      onChange={formik.handleChange}
-                      onBlur={formik.handleBlur}
-                      error={formik.touched.reasonForDeclarantsParticipation && Boolean(formik.errors.reasonForDeclarantsParticipation)}
-                      helperText={formik.touched.reasonForDeclarantsParticipation && formik.errors.reasonForDeclarantsParticipation}
-                    />
-                  </FormControl>
-                </Stack>
-              </Grid>
-              <Grid item xs={12}>
-                <Divider />
-              </Grid>
-              <br />
-              <Grid item xs={12}>
-                <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={2}>
-                  <Button variant="contained" size="small" onClick={handleResponse}>
-                    Submit
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleReviewClosure();
-                    }}
-                  >
-                    Close
-                  </Button>
-                </Stack>
-              </Grid>
-            </MainCard>
-          </Grid>
+                <br />
+                <Grid item xs={12}>
+                  <Stack spacing={1}>
+                    <InputLabel>
+                      <b>
+                        Reason for Declarant's Participation:
+                        <span style={{ color: 'red' }}>*</span>
+                      </b>
+                    </InputLabel>
+                    <FormControl>
+                      <TextField
+                        fullWidth
+                        multiline
+                        rows={4}
+                        name="reasonForDeclarantsParticipation"
+                        placeholder="Enter Reason for Declarant's Participation"
+                        value={formik.values.reasonForDeclarantsParticipation}
+                        onChange={formik.handleChange}
+                        onBlur={formik.handleBlur}
+                        error={formik.touched.reasonForDeclarantsParticipation && Boolean(formik.errors.reasonForDeclarantsParticipation)}
+                        helperText={formik.touched.reasonForDeclarantsParticipation && formik.errors.reasonForDeclarantsParticipation}
+                      />
+                    </FormControl>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12}>
+                  <Divider />
+                </Grid>
+                <br />
+                <Grid item xs={12}>
+                  <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={2}>
+                    <Button variant="contained" size="small" type="submit">
+                      Submit
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleReviewClosure();
+                      }}
+                    >
+                      Close
+                    </Button>
+                  </Stack>
+                </Grid>
+              </MainCard>
+            </Grid>
+          </form>
         </div>
       </Modal>
       {handleCloseReview && <CloseDeclarantsReviewModal open={open} handleClose={handleClose} />}
-      {/* {isResponse && <CoiResponseModal open={isResponse} handleClose={handleCloseModal} />} */}
+      {isResponse && <CoiResponseModal open={isResponse} handleClose={handleCloseModal} />}
     </>
   );
 }
