@@ -155,9 +155,7 @@ export default function DashboardAnalytics() {
         </Stack>
       </Grid>
       <Grid item xs={12} md={12} lg={12}>
-        <Stack>
-          <CoiResponseModal />
-        </Stack>
+        <Stack>{/* <CoiResponseModal /> */}</Stack>
       </Grid>
 
       <Grid item xs={12} md={12} lg={12}>
