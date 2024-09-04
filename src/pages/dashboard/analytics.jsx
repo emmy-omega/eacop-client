@@ -57,7 +57,7 @@ export default function DashboardAnalytics() {
       </Grid>
 
       <Grid item xs={12} lg={4} sm={6}>
-        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/declarations">
+        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/declare-conflict-of-interest">
           <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="warning.dark" />
         </NavLink>
       </Grid>

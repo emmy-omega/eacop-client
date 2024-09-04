@@ -27,7 +27,7 @@ import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
 //import LinearWithLabel from 'components/@extended/progress/LinearWithLabel';
 import { CSVExport, TablePagination } from 'components/third-party/react-table';
-
+import { useNavigate } from 'react-router-dom';
 //importing dummy data
 import CoiActivitiesData from '../../data/CoiActivities';
 // ==============================|| REACT TABLE ||============================== //

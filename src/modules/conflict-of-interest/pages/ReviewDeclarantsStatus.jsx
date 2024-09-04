@@ -15,7 +15,9 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { FormControl } from '@mui/base';
 import Modal from '@mui/material/Modal';
+import CoiResponseModal from '../sections/modals/CoiResponseModal';
 export default function ReviewDeclarantStatus({ open, handleClose }) {
+  const [isResponse, setIsResponse] = useState(true);
   const ReviewDeclarantConflictOfInterestSchema = Yup.object().shape({
     reasonForDeclarantsParticipation: Yup.string().required('Enter Reason for Changing Conflict Status'),
     participationStatus: Yup.string().required('Participation Status is required')
@@ -44,6 +46,12 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
       }
     }
   });
+  const handleResponse = () => {
+    setIsResponse(true);
+  };
+  const handleCloseModal = () => {
+    setIsResponse(false);
+  };
   return (
     <>
       <Modal open={open} onClose={handleClose}>
@@ -112,7 +120,7 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
               <br />
               <Grid item xs={12}>
                 <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={2}>
-                  <Button variant="contained" size="small">
+                  <Button variant="contained" size="small" onClick={handleResponse}>
                     Submit
                   </Button>
                   <Button variant="outlined" size="small" onClick={handleClose}>
@@ -124,7 +132,7 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
           </Grid>
         </div>
       </Modal>
-      {/* {isResponse && <CoiResponseModal open={isResponse} handleClose={handleCloseModal} />} */}
+      {isResponse && <CoiResponseModal open={isResponse} handleClose={handleCloseModal} />}
     </>
   );
 }

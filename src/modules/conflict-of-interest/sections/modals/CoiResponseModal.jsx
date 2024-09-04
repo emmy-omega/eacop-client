@@ -1,5 +1,3 @@
-import { useRef } from 'react';
-
 // material-ui
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -14,7 +12,7 @@ export default function CoiResponseModal({ open, handleClose }) {
   return (
     <MainCard content={false}>
       <Modal open={open} onClose={handleClose}>
-        <MainCard title="COI Response" modal darkTitle content={false}>
+        <MainCard title="COI Response">
           <CardContent>
             <Typography id="modal-modal-description">Response Added Successfully</Typography>
           </CardContent>

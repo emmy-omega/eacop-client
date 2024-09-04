@@ -92,6 +92,11 @@ export default function CoiDeclarantDetails() {
                 Respond to Declaration
               </Button>
             )}
+            {declarationDetails.coiStatus === 'not-declared' && (
+              <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/declare-conflict-of-interest`)}>
+                Declare Conflict Of Interest
+              </Button>
+            )}
           </Stack>
           <MainCard title="Declarant's Preview Details" justifyContent="center" content={false}>
             <Stack spacing={2.5}>
