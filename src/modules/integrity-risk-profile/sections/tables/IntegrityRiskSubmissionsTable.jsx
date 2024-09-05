@@ -144,18 +144,31 @@ export default function IntegrityRiskSubmissionsTable() {
       },
       {
         header: 'Root Cause',
-        accessorKey: 'rootCause'
+        accessorKey: 'rootCauses',
+        cell: (cell) => {
+          return (
+            <Box>
+              {cell.getValue().map((item, index) => {
+                return (
+                  <>
+                    {index + 1 + '. ' + item} <br />{' '}
+                  </>
+                );
+              })}
+            </Box>
+          );
+        }
       },
       {
         header: 'Proposed Mitigation',
-        accessorKey: 'proposedMitigation'
+        accessorKey: 'proposedMitigations'
       },
       {
         header: 'Action', // launches the identifiedIntegrityRiskDetails page
         accessorKey: 'id',
         cell: (cell) => {
           return (
-            <NavLink to={'/conflict-of-interest/activity-details/' + cell.getValue()}>
+            <NavLink to={'/integrity-risk-profile/integrity-risks/' + cell.getValue()}>
               <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
                 Details
               </Button>
