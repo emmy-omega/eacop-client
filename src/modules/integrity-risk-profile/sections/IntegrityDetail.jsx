@@ -1,4 +1,4 @@
-import { Grid } from '@mui/material';
+import { Grid, List, ListItem, ListItemText } from '@mui/material';
 import MainCard from 'components/MainCard';
 import Stack from '@mui/material/Stack';
 // import React, { useState } from 'react';
@@ -9,23 +9,17 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 
 //project imports
-import CoiActivitiesData from '../data/CoiActivities';
 
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate } from 'react-router';
 // import CloseCoiActivityModal from '../sections/modals/CloseCoiActivityModal';
 
-function IntegrityDetails() {
-  const { id } = useParams();
+function IntegrityDetail({ integrityRiskDetails }) {
   // const [open, setOpen] = useState(false);
   // const today = new Date().toLocaleDateString('en-GB', {
   //   month: 'numeric',
   //   day: 'numeric',
   //   year: 'numeric'
   // });
-
-  const activityData = CoiActivitiesData.find((item) => {
-    return item['id'] == id;
-  });
 
   // const handleClose = () => {
   //   setOpen(!open);
@@ -62,48 +56,54 @@ function IntegrityDetails() {
           </Box>
         </Stack>
         <Grid item xs={12}>
-          <MainCard title={activityData?.activityName + '.'}>
+          <MainCard title={integrityRiskDetails?.integrityRisk + '.'}>
             <Grid container spacing={0}>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={0}>
-                  <Typography variant="h5">Name:</Typography>
-                  <Typography color="secondary">{activityData?.activityName}</Typography>
+                  <Typography variant="h5">Functional Area:</Typography>
+                  <Typography color="secondary">{integrityRiskDetails?.functionalArea}</Typography>
                 </Stack>
               </Grid>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={0}>
-                  <Typography variant="h5">Activity Ref No:</Typography>
-                  <Typography color="secondary">{activityData?.activityReferenceNumber}</Typography>
+                  <Typography variant="h5">Identification Date:</Typography>
+                  <Typography color="secondary">{integrityRiskDetails?.identificationDate}</Typography>
                 </Stack>
               </Grid>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={0}>
-                  <Typography variant="h5">COI Ref No:</Typography>
-                  <Typography color="secondary">{activityData?.coiReferenceNumber}</Typography>
+                  <Typography variant="h5">Integrity Risk:</Typography>
+                  <Typography color="secondary">{integrityRiskDetails?.integrityRisk}</Typography>
                 </Stack>
               </Grid>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={0}>
-                  <Typography variant="h5">Scheduled For:</Typography>
-                  <Typography color="secondary">{activityData?.activityDate}</Typography>
+                  <Typography variant="h5">Risk Description:</Typography>
+                  <Typography color="secondary">{integrityRiskDetails?.riskDescription}</Typography>
                 </Stack>
               </Grid>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={0}>
-                  <Typography variant="h5">URA Team Leader:</Typography>
-                  <Typography color="secondary">{activityData?.uraTeamLeader}</Typography>
+                  <Typography variant="h5">Root Cause:</Typography>
+                  <List>
+                    {integrityRiskDetails?.rootCause.map((cause, index) => (
+                      <ListItem key={index}>
+                        <ListItemText primary={cause} />
+                      </ListItem>
+                    ))}
+                  </List>
                 </Stack>
               </Grid>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={0}>
-                  <Typography variant="h5">Person/Organization Involved:</Typography>
-                  <Typography color="secondary">{activityData?.personInvolved}</Typography>
-                </Stack>
-              </Grid>
-              <Grid item xs={12} sm={12}>
-                <Stack spacing={0}>
-                  <Typography variant="h5">Activity Description:</Typography>
-                  <Typography color="secondary">{activityData?.activityDescription}</Typography>
+                  <Typography variant="h5">Proposed Mitigation:</Typography>
+                  <List>
+                    {integrityRiskDetails?.proposedMitigation.map((mitigation, index) => (
+                      <ListItem key={index}>
+                        <ListItemText primary={mitigation} />
+                      </ListItem>
+                    ))}
+                  </List>
                 </Stack>
               </Grid>
             </Grid>
@@ -118,4 +118,4 @@ function IntegrityDetails() {
   );
 }
 
-export default IntegrityDetails;
+export default IntegrityDetail;
