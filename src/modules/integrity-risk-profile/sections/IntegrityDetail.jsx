@@ -52,15 +52,14 @@ function IntegrityDetail({ integrityRiskDetails }) {
               {isEditMode ? 'Close Form' : 'Edit Risk'}
             </Button>
             &nbsp;
-            <Button
+            {/* <Button
               variant="contained"
               onClick={(e) => {
                 e.stopPropagation();
-                /* setOpen(true); */
               }}
             >
               Close Activity
-            </Button>
+            </Button> */}
           </Box>
         </Stack>
         <Grid item xs={12}>
