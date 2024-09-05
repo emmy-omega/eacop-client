@@ -69,7 +69,7 @@ function CloseCoiActivityModal({ id, activityName, open, handleClose }) {
               onClick={closeActivityHandler}
               autoFocus
             >
-              Close
+              Close Activity
             </Button>
           </Stack>
         </Stack>
