@@ -22,7 +22,7 @@ const CoiActivitiesData = [
         department: 'Finance',
         coiDeclarationStatus: 'not conflicted',
         permissionToParticipate: true,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       },
       {
         id: 2,
@@ -32,7 +32,7 @@ const CoiActivitiesData = [
         department: 'Audit',
         coiDeclarationStatus: 'conflicted',
         permissionToParticipate: false,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       }
     ]
   },
@@ -41,7 +41,8 @@ const CoiActivitiesData = [
     activityName: 'Supplier Contract Review',
     activityReferenceNumber: 'ACT-2024-002',
     coiReferenceNumber: 'COI-2024-002',
-    activityDescription: 'Review of new supplier contracts for potential conflicts of interest.',
+    activityDescription:
+      'Contrary to popular belief, Lorem Ipsum is not simply random text. It has roots in a piece of classical Latin literature from 45 BC, making it over 2000 years old. Richard McClintock, a Latin professor at Hampden-Sydney College in Virginia, looked up one of the more obscure Latin words, consectetur, from a Lorem Ipsum passage, and going through the cites of the word in classical literature, discovered the undoubtable source. Lorem Ipsum comes from sections 1.10.32 and 1.10.33 of "de Finibus Bonorum et Malorum" (The Extremes of Good and Evil) by Cicero, written in 45 BC. This book is a treatise on the theory of ethics, very popular during the Renaissance. The first line of Lorem Ipsum, "Lorem ipsum dolor sit amet..", comes from a line in section 1.10.32.',
     totalInvitees: 10,
     totalResponses: 8,
     totalPermitted: 8,
@@ -59,7 +60,7 @@ const CoiActivitiesData = [
         department: 'IT',
         coiStatus: 'conflicted',
         permissionToParticipate: true,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       },
       {
         id: 2,
@@ -69,7 +70,7 @@ const CoiActivitiesData = [
         department: 'Audit',
         coiStatus: 'conflicted',
         permissionToParticipate: false,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       }
     ]
   },
@@ -96,7 +97,7 @@ const CoiActivitiesData = [
         department: 'Finance',
         coiStatus: 'not conflicted',
         permissionToParticipate: false,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       },
       {
         id: 2,
@@ -106,7 +107,7 @@ const CoiActivitiesData = [
         department: 'Audit',
         coiStatus: 'conflicted',
         permissionToParticipate: false,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       }
     ]
   },
@@ -133,7 +134,7 @@ const CoiActivitiesData = [
         department: 'Finance',
         coiDeclarationStatus: 'conflicted',
         permissionToParticipate: true,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       },
       {
         id: 2,
@@ -143,7 +144,7 @@ const CoiActivitiesData = [
         department: 'Audit',
         coiDeclarationStatus: 'conflicted',
         permissionToParticipate: true,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       }
     ]
   },
@@ -170,7 +171,7 @@ const CoiActivitiesData = [
         department: 'Finance',
         coiDeclarationStatus: 'not conflicted',
         permissionToParticipate: true,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       },
       {
         id: 2,
@@ -180,7 +181,7 @@ const CoiActivitiesData = [
         department: 'Audit',
         coiDeclarationStatus: 'conflicted',
         permissionToParticipate: true,
-        responseDate: '2024-01-15',
+        responseDate: '2024-01-15'
       }
     ]
   }
