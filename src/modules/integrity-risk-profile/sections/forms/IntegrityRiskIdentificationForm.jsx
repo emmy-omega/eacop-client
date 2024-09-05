@@ -66,7 +66,6 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
 
   return (
     <MainCard title="Integrity Risk Identification Form">
-      {JSON.stringify(integrityRiskDetails)}
       <form onSubmit={formik.handleSubmit}>
         <Grid container spacing={3}>
           {/* Functional Area */}
