@@ -1,4 +1,6 @@
-const CoiActivitiesData = [
+import Declarations from './Declarations';
+
+let CoiActivitiesData = [
   {
     id: 1,
     activityName: 'Annual Financial Audit',
@@ -12,29 +14,7 @@ const CoiActivitiesData = [
     activityStatus: 'closed',
     activityDate: '2024-01-15',
     uraTeamLeader: 'Wamoto',
-    personInvolved: 'Kitto',
-    declarants: [
-      {
-        id: 1,
-        firstName: 'John',
-        lastName: 'Doe',
-        fullName: 'John Doe',
-        department: 'Finance',
-        coiDeclarationStatus: 'not conflicted',
-        permissionToParticipate: true,
-        responseDate: '2024-01-15'
-      },
-      {
-        id: 2,
-        firstName: 'Jane',
-        lastName: 'Smith',
-        fullName: 'Jane Smith',
-        department: 'Audit',
-        coiDeclarationStatus: 'conflicted',
-        permissionToParticipate: false,
-        responseDate: '2024-01-15'
-      }
-    ]
+    personInvolved: 'Kitto'
   },
   {
     id: 2,
@@ -50,29 +30,7 @@ const CoiActivitiesData = [
     activityStatus: 'inprogress',
     activityDate: '2024-03-05',
     uraTeamLeader: 'DMario',
-    personInvolved: 'Ramona',
-    declarants: [
-      {
-        id: 1,
-        firstName: 'Jimmt',
-        lastName: 'Donet',
-        fullName: 'Jimmy Donet',
-        department: 'IT',
-        coiStatus: 'conflicted',
-        permissionToParticipate: true,
-        responseDate: '2024-01-15'
-      },
-      {
-        id: 2,
-        firstName: 'Janice',
-        lastName: 'Sonnia',
-        fullName: 'Janice Sonnia',
-        department: 'Audit',
-        coiStatus: 'conflicted',
-        permissionToParticipate: false,
-        responseDate: '2024-01-15'
-      }
-    ]
+    personInvolved: 'Ramona'
   },
   {
     id: 3,
@@ -87,29 +45,7 @@ const CoiActivitiesData = [
     activityStatus: 'closed',
     activityDate: '2024-04-12',
     uraTeamLeader: 'Kyeyune',
-    personInvolved: 'GwagwaLada',
-    declarants: [
-      {
-        id: 1,
-        firstName: 'John',
-        lastName: 'Doe',
-        fullName: 'John Doe',
-        department: 'Finance',
-        coiStatus: 'not conflicted',
-        permissionToParticipate: false,
-        responseDate: '2024-01-15'
-      },
-      {
-        id: 2,
-        firstName: 'Jane',
-        lastName: 'Smith',
-        fullName: 'Jane Smith',
-        department: 'Audit',
-        coiStatus: 'conflicted',
-        permissionToParticipate: false,
-        responseDate: '2024-01-15'
-      }
-    ]
+    personInvolved: 'GwagwaLada'
   },
   {
     id: 4,
@@ -124,29 +60,7 @@ const CoiActivitiesData = [
     activityStatus: 'open',
     activityDate: '2024-09-22',
     uraTeamLeader: 'Nakato',
-    personInvolved: 'Kemi',
-    declarants: [
-      {
-        id: 1,
-        firstName: 'John',
-        lastName: 'Doe',
-        fullName: 'John Doe',
-        department: 'Finance',
-        coiDeclarationStatus: 'conflicted',
-        permissionToParticipate: true,
-        responseDate: '2024-01-15'
-      },
-      {
-        id: 2,
-        firstName: 'Jane',
-        lastName: 'Smith',
-        fullName: 'Jane Smith',
-        department: 'Audit',
-        coiDeclarationStatus: 'conflicted',
-        permissionToParticipate: true,
-        responseDate: '2024-01-15'
-      }
-    ]
+    personInvolved: 'Kemi'
   },
   {
     id: 5,
@@ -161,30 +75,15 @@ const CoiActivitiesData = [
     activityStatus: 'inprogress',
     activityDate: '2024-08-30',
     uraTeamLeader: 'OJ Simps',
-    personInvolved: 'Roady',
-    declarants: [
-      {
-        id: 1,
-        firstName: 'John',
-        lastName: 'Doe',
-        fullName: 'John Doe',
-        department: 'Finance',
-        coiDeclarationStatus: 'not conflicted',
-        permissionToParticipate: true,
-        responseDate: '2024-01-15'
-      },
-      {
-        id: 2,
-        firstName: 'Jane',
-        lastName: 'Smith',
-        fullName: 'Jane Smith',
-        department: 'Audit',
-        coiDeclarationStatus: 'conflicted',
-        permissionToParticipate: true,
-        responseDate: '2024-01-15'
-      }
-    ]
+    personInvolved: 'Roady'
   }
 ];
+
+CoiActivitiesData = CoiActivitiesData.map((activity) => {
+  activity.declarants = Declarations.data.filter((item) => {
+    return activity.id === item.activityId;
+  });
+  return activity;
+});
 
 export default CoiActivitiesData;
