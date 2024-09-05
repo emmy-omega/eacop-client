@@ -47,8 +47,8 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
       identificationDate: integrityRiskDetails?.identificationDate,
       integrityRisk: integrityRiskDetails?.integrityRisk,
       riskDescription: integrityRiskDetails?.riskDescription,
-      rootCauses: integrityRiskDetails?.rootCauses,
-      proposedMitigations: integrityRiskDetails?.proposedMitigations
+      rootCauses: integrityRiskDetails?.rootCauses || [],
+      proposedMitigations: integrityRiskDetails?.proposedMitigations || []
     },
     validationSchema,
     onSubmit: () => {
@@ -151,7 +151,7 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
           {/* Root Causes */}
           <Grid item xs={12}>
             <Stack spacing={2}>
-              {/* {formik.values.rootCauses.map((rootCause, index) => (
+              {formik.values.rootCauses.map((rootCause, index) => (
                 <Stack key={index} spacing={1}>
                   <InputLabel htmlFor={`rootCause-${index}`}>Root Cause {index + 1}</InputLabel>
                   <Stack direction="row" alignItems="center" spacing={1}>
@@ -182,13 +182,13 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
                     </IconButton>
                   </Stack>
                 </Stack>
-              ))} */}
+              ))}
             </Stack>
           </Grid>
           {/* Proposed Mitigation */}
           <Grid item xs={12}>
             <Stack spacing={2}>
-              {/* {formik.values.proposedMitigations.map((proposedMitigation, index) => (
+              {formik.values.proposedMitigations.map((proposedMitigation, index) => (
                 <Stack key={index} spacing={1}>
                   <InputLabel htmlFor={`proposedMitigation-${index}`}>Proposed Mitigation {index + 1}</InputLabel>
                   <Stack direction="row" alignItems="center" spacing={1}>
@@ -223,7 +223,7 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
                     </IconButton>
                   </Stack>
                 </Stack>
-              ))} */}
+              ))}
             </Stack>
           </Grid>
           <Grid item xs={12}>
