@@ -3,6 +3,7 @@ import { lazy } from 'react';
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
+import IntegrityRiskDetailsPage from 'modules/integrity-risk-profile/pages/IntegrityRiskDetailsPage';
 // render - integrity risk profile pages
 const IntegrityRiskIdentification = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskIdentification')));
 const IntegrityRisks = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRisks')));
@@ -22,6 +23,10 @@ const IntegrityRiskProfileRoutes = {
         {
           path: 'integrity-risks',
           element: <IntegrityRisks />
+        },
+        {
+          path: 'integrity-risks/{id}',
+          element: <IntegrityRiskDetailsPage />
         }
       ]
     }
