@@ -50,7 +50,7 @@ export default function DeleteIntegrityRiskModal({ open, handleClose }) {
           </Avatar>
           <Stack spacing={2}>
             <Typography variant="h4" align="center">
-              Are you sure you want to delete your Integrity Submission?
+              Are you sure you want to delete your Integrity Submission ?
             </Typography>
           </Stack>
 

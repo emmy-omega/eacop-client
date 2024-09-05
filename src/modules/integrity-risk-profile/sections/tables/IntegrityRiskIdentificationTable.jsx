@@ -13,6 +13,12 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
+import IconButton from 'components/@extended/IconButton';
+import DeleteIntegrityRiskProfileItemModal from '../modals/DeleteIntegrityRiskProfileItemModal';
+import Tooltip from '@mui/material/Tooltip';
+// assets
+import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
+import { useState } from 'react';
 
 // third-party
 import { useReactTable, getCoreRowModel, getPaginationRowModel, flexRender } from '@tanstack/react-table';
@@ -121,6 +127,20 @@ function ReactTable({ data, columns, top }) {
 export default function IntegrityRiskIdentificationTable() {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
+  const [deleteIntegrityRiskItemId, setDeleteIntegrityRiskItemId] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const handleDeleteRiskItem = (id) => {
+    setDeleteIntegrityRiskItemId(id);
+    setIsModalOpen(true);
+  };
+  const handleClose = () => {
+    setIsModalOpen(false);
+    setDeleteIntegrityRiskItemId(null);
+  };
+  const handleConfirmDelete = (id) => {
+    setData((prevData) => prevData.filter((item) => item.id !== id));
+    handleClose();
+  };
 
   const columns = useMemo(
     () => [
@@ -147,17 +167,49 @@ export default function IntegrityRiskIdentificationTable() {
       {
         header: 'Proposed Mitigation',
         accessorKey: 'proposedMitigation'
+      },
+      {
+        header: 'Proposed Mitigation',
+        accessorKey: 'proposedMitigation'
+      },
+      {
+        header: 'Action',
+        accessorKey: 'id',
+        cell: (cell) => {
+          return (
+            <Tooltip title="Delete">
+              <IconButton
+                color="error"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteRiskItem(cell.getValue());
+                }}
+              >
+                <DeleteOutlined />
+              </IconButton>
+            </Tooltip>
+          );
+        }
       }
     ],
     []
   );
-
   return (
-    <Grid container spacing={3}>
-      <Grid item xs={12}>
-        <ReactTable data={IdentifiedRisksdata} columns={columns} />
+    <>
+      <Grid container spacing={3}>
+        <Grid item xs={12}>
+          <ReactTable data={IdentifiedRisksdata} columns={columns} />
+        </Grid>
       </Grid>
-    </Grid>
+      {deleteIntegrityRiskItemId !== null && (
+        <DeleteIntegrityRiskProfileItemModal
+          id={deleteIntegrityRiskItemId}
+          open={isModalOpen}
+          handleClose={handleClose}
+          onDelete={handleConfirmDelete}
+        />
+      )}
+    </>
   );
 }
 

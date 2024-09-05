@@ -16,7 +16,7 @@ import { openSnackbar } from 'api/snackbar';
 
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-export default function DeleteIntegrityRiskProfileItemModal({ open, handleClose }) {
+export default function DeleteIntegrityRiskProfileItemModal({ id, open, handleClose, onDelete }) {
   const deletehandler = async () => {
     await deleteCustomer(id).then(() => {
       openSnackbar({
@@ -31,6 +31,9 @@ export default function DeleteIntegrityRiskProfileItemModal({ open, handleClose 
       });
       handleClose();
     });
+  };
+  const handleDelete = () => {
+    onDelete(id); // Call onDelete with the id of the item to be deleted
   };
 
   return (
@@ -50,7 +53,7 @@ export default function DeleteIntegrityRiskProfileItemModal({ open, handleClose 
           </Avatar>
           <Stack spacing={2}>
             <Typography variant="h4" align="center">
-              Are you sure you want to delete this Item?
+              Are you sure you want to delete this Item ?
             </Typography>
           </Stack>
 
@@ -58,7 +61,7 @@ export default function DeleteIntegrityRiskProfileItemModal({ open, handleClose 
             <Button fullWidth onClick={handleClose} color="secondary" variant="outlined">
               Cancel
             </Button>
-            <Button fullWidth color="error" variant="contained" onClick={deletehandler} autoFocus>
+            <Button fullWidth color="error" variant="contained" onClick={handleDelete} autoFocus>
               Delete
             </Button>
           </Stack>
@@ -68,4 +71,4 @@ export default function DeleteIntegrityRiskProfileItemModal({ open, handleClose 
   );
 }
 
-DeleteIntegrityRiskProfileItemModal.propTypes = { open: PropTypes.bool, handleClose: PropTypes.func };
+DeleteIntegrityRiskProfileItemModal.propTypes = { id: PropTypes.number, open: PropTypes.bool, handleClose: PropTypes.func };

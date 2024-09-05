@@ -9,8 +9,7 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 
 //project imports
-import CoiActivitiesData from '../data/CoiActivities';
-
+import CoiActivitiesData from 'modules/conflict-of-interest/data/CoiActivities';
 import { useNavigate, useParams } from 'react-router';
 // import CloseCoiActivityModal from '../sections/modals/CloseCoiActivityModal';
 
