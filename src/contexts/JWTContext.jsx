@@ -65,9 +65,9 @@ export const JWTProvider = ({ children }) => {
           // const response = await axios.get('/api/HeathCheck');
           // const { user } = response.data;
           let user = {
-            id: email,
-            email: email,
-            name: email
+            id: username,
+            email: username,
+            name: username
           };
           dispatch({
             type: LOGIN,
