@@ -144,25 +144,39 @@ export default function IntegrityRiskProfileTable() {
       },
       {
         header: 'Root Cause',
-        accessorKey: 'rootCause',
-        cell: (info) => (
-          <ol>
-            {info.getValue().map((cause, index) => (
-              <li key={index}>{cause}</li>
-            ))}
-          </ol>
-        )
+        accessorKey: 'rootCauses',
+        cell: (cell) => {
+          return (
+            <Box>
+              {cell.getValue().map((item, index) => {
+                return (
+                  <>
+                    {index + 1 + '. ' + item} <br />
+                    <br />{' '}
+                  </>
+                );
+              })}
+            </Box>
+          );
+        }
       },
       {
         header: 'Proposed Mitigation',
-        accessorKey: 'proposedMitigation',
-        cell: (info) => (
-          <ol>
-            {info.getValue().map((mitigation, index) => (
-              <li key={index}>{mitigation}</li>
-            ))}
-          </ol>
-        )
+        accessorKey: 'proposedMitigations',
+        cell: (cell) => {
+          return (
+            <Box>
+              {cell.getValue().map((item, index) => {
+                return (
+                  <>
+                    {index + 1 + '. ' + item} <br />
+                    <br />{' '}
+                  </>
+                );
+              })}
+            </Box>
+          );
+        }
       },
       {
         header: 'Action', // launches the IntegrityRiskProfileItemDetails page

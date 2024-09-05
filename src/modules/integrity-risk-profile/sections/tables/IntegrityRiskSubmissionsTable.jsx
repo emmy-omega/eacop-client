@@ -151,7 +151,8 @@ export default function IntegrityRiskSubmissionsTable() {
               {cell.getValue().map((item, index) => {
                 return (
                   <>
-                    {index + 1 + '. ' + item} <br />{' '}
+                    {index + 1 + '. ' + item} <br />
+                    <br />{' '}
                   </>
                 );
               })}
@@ -161,7 +162,21 @@ export default function IntegrityRiskSubmissionsTable() {
       },
       {
         header: 'Proposed Mitigation',
-        accessorKey: 'proposedMitigations'
+        accessorKey: 'proposedMitigations',
+        cell: (cell) => {
+          return (
+            <Box>
+              {cell.getValue().map((item, index) => {
+                return (
+                  <>
+                    {index + 1 + '. ' + item} <br />
+                    <br />{' '}
+                  </>
+                );
+              })}
+            </Box>
+          );
+        }
       },
       {
         header: 'Action', // launches the identifiedIntegrityRiskDetails page
