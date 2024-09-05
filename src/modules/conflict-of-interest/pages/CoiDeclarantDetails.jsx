@@ -1,36 +1,36 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-// material-ui
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
-import IconButton from '@mui/material/IconButton';
 import { Button } from '@mui/material';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-// project import
 import MainCard from 'components/MainCard';
-
-import EditOutlined from '@ant-design/icons/EditOutlined';
-import { declarantsDetails } from 'data/declarantsDetails';
-import { teamLeadResponse } from 'data/declarantsDetails';
+import Declarations from '../data/Declarations';
+import ReviewDeclarantStatus from './ReviewDeclarantsStatus';
+import teamLeadersResponse from '../data/teamLeadersData';
 export default function CoiDeclarantDetails() {
   const { id } = useParams();
   const navigation = useNavigate();
+  const [isRespondToDeclaration, setIsRespondToDeclaration] = useState(false);
+  const declarationDetails = Declarations.data.find((item) => {
+    return item['id'] == id;
+  });
   const renderStatusChip = (coiStatus) => {
-    if (coiStatus.includes('Conflicted')) {
+    if (coiStatus.includes('conflicted')) {
       return <Chip color="info" label="Conflicted" size="small" variant="light" />;
-    } else if (coiStatus.includes('Not-Conflicted')) {
+    } else if (coiStatus.includes('not-conflicted')) {
       return <Chip color="success" label="Not Conflicted" size="small" variant="light" />;
     } else {
       return <Chip color="success" label=" Not Declared " size="small" variant="light" />;
     }
   };
   const reviewedStatusChip = (coiStatus) => {
-    if (coiStatus.includes('Not-Conflicted')) {
+    if (coiStatus.includes('not-conflicted')) {
       return <Chip color="error" label="Not-Conflicted" size="small" variant="light" />;
-    } else if (coiStatus.includes('Conflicted')) {
+    } else if (coiStatus.includes('conflicted')) {
       return <Chip color="success" label="Conflicted" size="small" variant="light" />;
     } else {
       return null;
@@ -57,14 +57,21 @@ export default function CoiDeclarantDetails() {
     }
   };
   const activityStatusChip = (participatedStatus) => {
-    if (participatedStatus.includes('Open')) {
+    if (participatedStatus.includes('open')) {
       return <Chip color="success" label="Open" size="small" variant="light" />;
-    } else if (participatedStatus.includes('In Progress')) {
-      return <Chip color="error" label="Not-Closed" size="small" variant="light" />;
+    } else if (participatedStatus.includes('in-Progress')) {
+      return <Chip color="error" label="closed" size="small" variant="light" />;
     } else {
       return null;
     }
   };
+  const handleReview = () => {
+    setIsRespondToDeclaration(true);
+  };
+  const handleCloseModal = () => {
+    setIsRespondToDeclaration(false);
+  };
+  console.log('teamLeadersDetails', teamLeadersResponse);
   return (
     <>
       <MainCard>
@@ -75,11 +82,21 @@ export default function CoiDeclarantDetails() {
                 Activity Details
               </Button>
             </Box>
-            <Box sx={{ flexGrow: 0 }}>
-              <Button variant="outlined" onClick={() => navigation(``)}>
+            {declarationDetails.coiStatus === 'conflicted' && declarationDetails.permittedToParticite === '' && (
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  handleReview();
+                }}
+              >
                 Respond to Declaration
               </Button>
-            </Box>
+            )}
+            {declarationDetails.coiStatus === 'not-declared' && (
+              <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/declare-conflict-of-interest`)}>
+                Declare Conflict Of Interest
+              </Button>
+            )}
           </Stack>
           <MainCard title="Declarant's Preview Details" justifyContent="center" content={false}>
             <Stack spacing={2.5}>
@@ -87,117 +104,73 @@ export default function CoiDeclarantDetails() {
                 <Grid container spacing={2.5}>
                   <Grid item xs={12} sm={12}>
                     <MainCard>
-                      {declarantsDetails.map((declarant, index) => (
-                        <Grid container spacing={2.5}>
-                          <Grid item xs={12} md={12}>
-                            <Grid container spacing={2.5}>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Full Name:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>{declarant.DeclarantsName}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>ID No:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>{declarant.IDNo}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Activity Date:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>{declarant.ActivityDate}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Activity:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={12}>
-                                <Typography>{declarant.Activity}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Department:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>{declarant.Department}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>COI Declaration Status:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography> {renderStatusChip(declarant.coiStatus)}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Activity Status:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography> {activityStatusChip(declarant.ActivityStatus)}</Typography>
-                              </Grid>
-                            </Grid>
-                          </Grid>
-                        </Grid>
-                      ))}
-                      <br />
-                      {teamLeadResponse.map((teamLeadResponse, index) => (
-                        <Grid container spacing={2.5}>
-                          <Grid item xs={12} md={12}>
-                            <Grid container spacing={2.5}>
-                              <Grid item xs={12}>
-                                <Typography variant="h5">Team Leader's Response Details</Typography>
-                              </Grid>
-                              <Grid item xs={12}>
-                                <Divider />
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Reviewed Status:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>{reviewedStatusChip(teamLeadResponse.coiStatus)}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Reason For Changing Status:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={12}>
-                                <Typography>{teamLeadResponse.ReasonForChangingStatus}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Permitted To Participate:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>{permissionStatusChip(teamLeadResponse.PermissionStatus)}</Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>
-                                  <b>Participated:</b>
-                                </Typography>
-                              </Grid>
-                              <Grid item xs={6}>
-                                <Typography>{participatedStatusChip(teamLeadResponse.participateDetails)}</Typography>
+                      {declarationDetails?.id && (
+                        <>
+                          <Grid container spacing={2.5}>
+                            <Grid item xs={12} md={12}>
+                              <Grid container spacing={2.5}>
+                                <Grid item xs={4}>
+                                  <Typography>
+                                    <b>Full Name:</b>
+                                  </Typography>
+                                </Grid>
+                                <Grid item xs={8}>
+                                  <Typography>{declarationDetails?.declarantsName}</Typography>
+                                </Grid>
+                                <Grid item xs={4}>
+                                  <Typography>
+                                    <b>ID No:</b>
+                                  </Typography>
+                                </Grid>
+                                <Grid item xs={8}>
+                                  <Typography>{declarationDetails?.id}</Typography>
+                                </Grid>
+                                <Grid item xs={4}>
+                                  <Typography>
+                                    <b>Activity Date:</b>
+                                  </Typography>
+                                </Grid>
+                                <Grid item xs={8}>
+                                  <Typography>{declarationDetails?.activityDate}</Typography>
+                                </Grid>
+                                <Grid item xs={4}>
+                                  <Typography>
+                                    <b>Activity:</b>
+                                  </Typography>
+                                </Grid>
+                                <Grid item xs={8}>
+                                  <Typography>{declarationDetails?.activity}</Typography>
+                                </Grid>
+                                <Grid item xs={4}>
+                                  <Typography>
+                                    <b>Department:</b>
+                                  </Typography>
+                                </Grid>
+                                <Grid item xs={8}>
+                                  <Typography>{declarationDetails?.department}</Typography>
+                                </Grid>
+                                <Grid item xs={4}>
+                                  <Typography>
+                                    <b>COI Declaration Status:</b>
+                                  </Typography>
+                                </Grid>
+                                <Grid item xs={8}>
+                                  <Typography> {renderStatusChip(declarationDetails?.coiStatus)}</Typography>
+                                </Grid>
+                                <Grid item xs={4}>
+                                  <Typography>
+                                    <b>Activity Status:</b>
+                                  </Typography>
+                                </Grid>
+                                <Grid item xs={8}>
+                                  <Typography> {activityStatusChip(declarationDetails?.activityStatus)}</Typography>
+                                </Grid>
                               </Grid>
                             </Grid>
                           </Grid>
-                        </Grid>
-                      ))}
+                          <br />
+                        </>
+                      )}
                     </MainCard>
                   </Grid>
                 </Grid>
@@ -206,6 +179,65 @@ export default function CoiDeclarantDetails() {
           </MainCard>
         </Stack>
       </MainCard>
+
+      {teamLeadersResponse.coiStatus === 'conflicted' && (
+        <>
+          <Grid container spacing={2.5}>
+            <Grid item xs={12} md={12}>
+              <Grid container spacing={2.5}>
+                <Grid item xs={12}>
+                  <Typography variant="h5">Team Leader Response Details</Typography>
+                </Grid>
+                <Grid item xs={12}>
+                  <Divider />
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>
+                    <b>Reviewed Status:</b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>{teamLeadersResponse?.coiStatus}</Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>
+                    <b>Reason For Changing Status:</b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={12}>
+                  <Typography>{teamLeadersResponse?.reasonForParticipating}</Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>
+                    <b>Permitted To Participate:</b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>{teamLeadersResponse?.permittedToParticite}</Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>
+                    <b>Participated:</b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>{teamLeadersResponse?.participated}</Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>
+                    <b>Response Date:</b>
+                  </Typography>
+                </Grid>
+                <Grid item xs={6}>
+                  <Typography>{teamLeadersResponse?.responseDate}</Typography>
+                </Grid>
+              </Grid>
+            </Grid>
+          </Grid>
+        </>
+      )}
+
+      {isRespondToDeclaration && <ReviewDeclarantStatus open={isRespondToDeclaration} handleClose={handleCloseModal} />}
     </>
   );
 }

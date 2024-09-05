@@ -4,14 +4,14 @@ import { lazy } from 'react';
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import CoiCreateActivity from '../modules/conflict-of-interest/pages/CoiCreateActivity';
-//import CoiDeclarants from 'modules/conflict-of-interest/pages/CoiDeclarants';
+import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
 // render - coi pages
 // const CoiCreateActivity = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiCreateActivity')));
 const CoiActivities = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiActivities')));
 const CoiActivityDetails = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiActivityDetails')));
 const CoiDeclarantDetails = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiDeclarantDetails')));
 const CoiDeclarations = Loadable(lazy(() => import('modules/conflict-of-interest/pages/CoiDeclarations')));
-const CoiDeclarants = Loadable(lazy(()=> import ('modules/conflict-of-interest/pages/CoiDeclarants')));
+const UpdateCoiActivity = Loadable(lazy(() => import('modules/conflict-of-interest/pages/UpdateCoiActivity')));
 
 // ==============================|| CONFLICT OF INTEREST ROUTING ||============================== //
 
@@ -44,12 +44,20 @@ const ConflictOfInterestRoutes = {
           element: <CoiActivityDetails />
         },
         {
-          path: 'declarant-details/:declarationNumber',
+          path: 'declarant-details/:id',
           element: <CoiDeclarantDetails />
         },
         {
           path: 'declarations',
           element: <CoiDeclarations />
+        },
+        {
+          path: 'declare-conflict-of-interest',
+          element: <DeclareConflictOfInterestForm />
+        },
+        {
+          path: 'edit-coi-activity',
+          element: <UpdateCoiActivity />
         }
       ]
     }
