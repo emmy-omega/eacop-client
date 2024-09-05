@@ -144,11 +144,25 @@ export default function IntegrityRiskProfileTable() {
       },
       {
         header: 'Root Cause',
-        accessorKey: 'rootCause'
+        accessorKey: 'rootCause',
+        cell: (info) => (
+          <ol>
+            {info.getValue().map((cause, index) => (
+              <li key={index}>{cause}</li>
+            ))}
+          </ol>
+        )
       },
       {
         header: 'Proposed Mitigation',
-        accessorKey: 'proposedMitigation'
+        accessorKey: 'proposedMitigation',
+        cell: (info) => (
+          <ol>
+            {info.getValue().map((mitigation, index) => (
+              <li key={index}>{mitigation}</li>
+            ))}
+          </ol>
+        )
       },
       {
         header: 'Action', // launches the IntegrityRiskProfileItemDetails page
