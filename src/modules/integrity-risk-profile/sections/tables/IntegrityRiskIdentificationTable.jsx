@@ -125,6 +125,20 @@ function ReactTable({ data, columns, top }) {
 export default function IntegrityRiskIdentificationTable() {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
+  const [deleteIntegrityRiskItemId, setDeleteIntegrityRiskItemId] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const handleDeleteRiskItem = (id) => {
+    setDeleteIntegrityRiskItemId(id);
+    setIsModalOpen(true);
+  };
+  const handleClose = () => {
+    setIsModalOpen(false);
+    setDeleteIntegrityRiskItemId(null);
+  };
+  const handleConfirmDelete = (id) => {
+    setData((prevData) => prevData.filter((item) => item.id !== id));
+    handleClose();
+  };
   const data = [
     {
       functionalArea: 'Network Security',
@@ -224,7 +238,7 @@ export default function IntegrityRiskIdentificationTable() {
     <>
       <Grid container spacing={3}>
         <Grid item xs={12}>
-          <ReactTable data={IdentifiedRisksdata} columns={columns} />
+          <ReactTable data={data} columns={columns} />
         </Grid>
       </Grid>
       {deleteIntegrityRiskItemId !== null && (
