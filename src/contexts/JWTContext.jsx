@@ -35,12 +35,14 @@ const verifyToken = (serviceToken) => {
   return decoded.exp > Date.now() / 1000;
 };
 
-const setSession = (serviceToken) => {
+const setSession = (serviceToken, username) => {
   if (serviceToken) {
     localStorage.setItem('serviceToken', serviceToken);
+    localStorage.setItem('username', username);
     axios.defaults.headers.common.Authorization = `Bearer ${serviceToken}`;
   } else {
     localStorage.removeItem('serviceToken');
+    localStorage.removeItem('username');
     delete axios.defaults.headers.common.Authorization;
   }
 };
@@ -56,11 +58,17 @@ export const JWTProvider = ({ children }) => {
     const init = async () => {
       try {
         const serviceToken = window.localStorage.getItem('serviceToken');
+        const username = window.localStorage.getItem('username');
         // if (serviceToken && verifyToken(serviceToken)) {
         if (serviceToken) {
-          setSession(serviceToken);
-          const response = await axios.get('/api/HeathCheck');
-          const { user } = response.data;
+          setSession(serviceToken, username);
+          // const response = await axios.get('/api/HeathCheck');
+          // const { user } = response.data;
+          let user = {
+            id: email,
+            email: email,
+            name: email
+          };
           dispatch({
             type: LOGIN,
             payload: {
@@ -113,7 +121,7 @@ export const JWTProvider = ({ children }) => {
     }
 
     const { serviceToken, user } = userData;
-    setSession(serviceToken);
+    setSession(serviceToken, email);
     dispatch({
       type: LOGIN,
       payload: {
