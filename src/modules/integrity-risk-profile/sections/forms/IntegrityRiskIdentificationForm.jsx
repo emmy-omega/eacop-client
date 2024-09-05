@@ -40,15 +40,15 @@ const validationSchema = yup.object({
 
 // ==============================|| CREATE COI ACTIVITY FORM - INSTANT FEEDBACK FORMIK ||============================== //
 
-export default function IntegrityRiskIdentificationForm() {
+export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }) {
   const formik = useFormik({
     initialValues: {
-      functionalArea: '',
-      identificationDate: '',
-      integrityRisk: '',
-      riskDescription: '',
-      rootCauses: [''],
-      proposedMitigations: ['']
+      functionalArea: integrityRiskDetails?.functionalArea,
+      identificationDate: integrityRiskDetails?.identificationDate,
+      integrityRisk: integrityRiskDetails?.integrityRisk,
+      riskDescription: integrityRiskDetails?.riskDescription,
+      rootCauses: integrityRiskDetails?.rootCauses || [],
+      proposedMitigations: integrityRiskDetails?.proposedMitigations || []
     },
     validationSchema,
     onSubmit: () => {
@@ -66,6 +66,7 @@ export default function IntegrityRiskIdentificationForm() {
 
   return (
     <MainCard title="Integrity Risk Identification Form">
+      {JSON.stringify(integrityRiskDetails)}
       <form onSubmit={formik.handleSubmit}>
         <Grid container spacing={3}>
           {/* Functional Area */}
@@ -152,10 +153,8 @@ export default function IntegrityRiskIdentificationForm() {
             <Stack spacing={2}>
               {formik.values.rootCauses.map((rootCause, index) => (
                 <Stack key={index} spacing={1}>
-                  {/* Label above the input field */}
                   <InputLabel htmlFor={`rootCause-${index}`}>Root Cause {index + 1}</InputLabel>
                   <Stack direction="row" alignItems="center" spacing={1}>
-                    {/* Input field inline with the add and delete icons */}
                     <TextField
                       fullWidth
                       id={`rootCause-${index}`}
@@ -168,7 +167,6 @@ export default function IntegrityRiskIdentificationForm() {
                       error={formik.touched.rootCauses?.[index] && Boolean(formik.errors.rootCauses?.[index])}
                       helperText={formik.touched.rootCauses?.[index] && formik.errors.rootCauses?.[index]}
                     />
-                    {/* Only render delete button for root causes after the first one */}
                     {index > 0 && (
                       <IconButton
                         onClick={() => {
@@ -192,10 +190,8 @@ export default function IntegrityRiskIdentificationForm() {
             <Stack spacing={2}>
               {formik.values.proposedMitigations.map((proposedMitigation, index) => (
                 <Stack key={index} spacing={1}>
-                  {/* Label above the input field */}
                   <InputLabel htmlFor={`proposedMitigation-${index}`}>Proposed Mitigation {index + 1}</InputLabel>
                   <Stack direction="row" alignItems="center" spacing={1}>
-                    {/* Input field inline with the add and delete icons */}
                     <TextField
                       fullWidth
                       id={`proposedMitigation-${index}`}
@@ -208,7 +204,6 @@ export default function IntegrityRiskIdentificationForm() {
                       error={formik.touched.proposedMitigations?.[index] && Boolean(formik.errors.proposedMitigations?.[index])}
                       helperText={formik.touched.proposedMitigations?.[index] && formik.errors.proposedMitigations?.[index]}
                     />
-                    {/* Only render delete button for proposed mitigation after the first one */}
                     {index > 0 && (
                       <IconButton
                         onClick={() => {
