@@ -2,7 +2,7 @@ import { Grid, List, ListItem, ListItemText } from '@mui/material';
 import MainCard from 'components/MainCard';
 import Stack from '@mui/material/Stack';
 // import React, { useState } from 'react';
-import React from 'react';
+import React, { useState } from 'react';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import Button from '@mui/material/Button';
@@ -11,6 +11,7 @@ import Box from '@mui/material/Box';
 //project imports
 
 import { useNavigate } from 'react-router';
+import IntegrityRiskIdentificationForm from './forms/IntegrityRiskIdentificationForm';
 // import CloseCoiActivityModal from '../sections/modals/CloseCoiActivityModal';
 
 function IntegrityDetail({ integrityRiskDetails }) {
@@ -25,7 +26,9 @@ function IntegrityDetail({ integrityRiskDetails }) {
   //   setOpen(!open);
   // };
 
-  const navigation = useNavigate();
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  // const navigation = useNavigate();
   return (
     <MainCard>
       <Stack spacing={1}>
@@ -40,8 +43,13 @@ function IntegrityDetail({ integrityRiskDetails }) {
             </Button> */}
           </Box>
           <Box sx={{ flexGrow: 0 }}>
-            <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/edit-coi-activity`)}>
-              Edit Activity
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setIsEditMode((prevState) => !prevState);
+              }}
+            >
+              {isEditMode ? 'Close Form' : 'Edit Risk'}
             </Button>
             &nbsp;
             <Button
@@ -56,60 +64,64 @@ function IntegrityDetail({ integrityRiskDetails }) {
           </Box>
         </Stack>
         <Grid item xs={12}>
-          <MainCard title={integrityRiskDetails?.integrityRisk + '.'}>
-            <Grid container spacing={0}>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={0}>
-                  <Typography variant="h5">Functional Area:</Typography>
-                  <Typography color="secondary">{integrityRiskDetails?.functionalArea}</Typography>
-                </Stack>
+          {!isEditMode && (
+            <MainCard title={integrityRiskDetails?.integrityRisk}>
+              <Grid container spacing={0}>
+                <Grid item xs={12} sm={12}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Functional Area:</Typography>
+                    <Typography color="secondary">{integrityRiskDetails?.functionalArea}</Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={12}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Identification Date:</Typography>
+                    <Typography color="secondary">{integrityRiskDetails?.identificationDate}</Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={12}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Integrity Risk:</Typography>
+                    <Typography color="secondary">{integrityRiskDetails?.integrityRisk}</Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={12}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Risk Description:</Typography>
+                    <Typography color="secondary">{integrityRiskDetails?.riskDescription}</Typography>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={12}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Root Cause:</Typography>
+                    <List>
+                      {integrityRiskDetails?.rootCauses.map((cause, index) => (
+                        <ListItem key={index}>
+                          <ListItemText primary={cause} />
+                        </ListItem>
+                      ))}
+                    </List>
+                  </Stack>
+                </Grid>
+                <Grid item xs={12} sm={12}>
+                  <Stack spacing={0}>
+                    <Typography variant="h5">Proposed Mitigation:</Typography>
+                    <List>
+                      {integrityRiskDetails?.proposedMitigations.map((mitigation, index) => (
+                        <ListItem key={index}>
+                          <ListItemText primary={mitigation} />
+                        </ListItem>
+                      ))}
+                    </List>
+                  </Stack>
+                </Grid>
               </Grid>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={0}>
-                  <Typography variant="h5">Identification Date:</Typography>
-                  <Typography color="secondary">{integrityRiskDetails?.identificationDate}</Typography>
-                </Stack>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={0}>
-                  <Typography variant="h5">Integrity Risk:</Typography>
-                  <Typography color="secondary">{integrityRiskDetails?.integrityRisk}</Typography>
-                </Stack>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={0}>
-                  <Typography variant="h5">Risk Description:</Typography>
-                  <Typography color="secondary">{integrityRiskDetails?.riskDescription}</Typography>
-                </Stack>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={0}>
-                  <Typography variant="h5">Root Cause:</Typography>
-                  <List>
-                    {integrityRiskDetails?.rootCause.map((cause, index) => (
-                      <ListItem key={index}>
-                        <ListItemText primary={cause} />
-                      </ListItem>
-                    ))}
-                  </List>
-                </Stack>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={0}>
-                  <Typography variant="h5">Proposed Mitigation:</Typography>
-                  <List>
-                    {integrityRiskDetails?.proposedMitigation.map((mitigation, index) => (
-                      <ListItem key={index}>
-                        <ListItemText primary={mitigation} />
-                      </ListItem>
-                    ))}
-                  </List>
-                </Stack>
-              </Grid>
-            </Grid>
-          </MainCard>
+            </MainCard>
+          )}
         </Grid>
       </Stack>
+
+      {isEditMode && <IntegrityRiskIdentificationForm integrityRiskDetails={integrityRiskDetails} />}
       <Grid item xs={12}>
         <Divider sx={{ borderWidth: 5 }} />
       </Grid>
