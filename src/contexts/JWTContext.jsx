@@ -12,6 +12,8 @@ import authReducer from 'contexts/auth-reducer/auth';
 import Loader from 'components/Loader';
 import axios from 'utils/axios';
 
+import RoutePaths from 'routes/RoutePaths';
+
 const chance = new Chance();
 
 // constant
@@ -55,7 +57,7 @@ export const JWTProvider = ({ children }) => {
         const serviceToken = window.localStorage.getItem('serviceToken');
         if (serviceToken && verifyToken(serviceToken)) {
           setSession(serviceToken);
-          const response = await axios.get('/api/account/me');
+          const response = await axios.get('/api/HeathCheck');
           const { user } = response.data;
           dispatch({
             type: LOGIN,
@@ -65,6 +67,7 @@ export const JWTProvider = ({ children }) => {
             }
           });
         } else {
+          window.localStorage.removeItem('serviceToken');
           dispatch({
             type: LOGOUT
           });
@@ -81,8 +84,29 @@ export const JWTProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    const response = await axios.post('/api/account/login', { email, password });
-    const { serviceToken, user } = response.data;
+    let userData;
+    let response = await axios.post(RoutePaths.login, { username: email, password: password });
+
+    if (!response?.data?.accessToken) {
+      dispatch({
+        type: LOGIN_FAILED,
+        payload: {
+          error: response?.data?.accessToken || ' Error occured '
+        }
+      });
+      return;
+    } else {
+      userData = {
+        serviceToken: response?.data?.accessToken,
+        user: {
+          id: email,
+          email: email,
+          name: email
+        }
+      };
+    }
+
+    const { serviceToken, user } = userData;
     setSession(serviceToken);
     dispatch({
       type: LOGIN,
