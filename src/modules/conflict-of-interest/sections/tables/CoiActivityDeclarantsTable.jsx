@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
+import { NavLink } from 'react-router-dom';
 
 // material-ui
 import Chip from '@mui/material/Chip';
-import Grid from '@mui/material/Grid';
 import Divider from '@mui/material/Divider';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -18,7 +18,6 @@ import Stack from '@mui/material/Stack';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import Button from '@mui/material/Button';
-import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
 // third-party
 import { useReactTable, getCoreRowModel, getPaginationRowModel, flexRender } from '@tanstack/react-table';
@@ -30,6 +29,7 @@ import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
 // assets
 import PlusOutlined from '@ant-design/icons/PlusOutlined';
+import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
 // import makeData from 'data/react-table';
 import CoiActivitiesData from 'modules/conflict-of-interest/data/CoiActivities';
@@ -181,7 +181,7 @@ export default function CoiActivityDeclarantsTable() {
           switch (cell.getValue()) {
             case 'conflicted':
               return <Chip color="error" label="Conflicted" size="small" variant="light" />;
-            case 'not Conflicted':
+            case 'not conflicted':
               return <Chip color="success" label="Not Conflicted" size="small" variant="light" />;
             default:
               return <Chip color="info" label="Not Declared" size="small" variant="light" />;
@@ -215,11 +215,11 @@ export default function CoiActivityDeclarantsTable() {
         accessorKey: 'id',
         cell: (cell) => {
           return (
-            // <NavLink to={'/conflict-of-interest/activity-details/' + cell.getValue()}>
-            <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
-              Details
-            </Button>
-            // </NavLink>
+            <NavLink to={'/conflict-of-interest/declarant-details/' + cell.getValue()}>
+              <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
+                Details
+              </Button>
+            </NavLink>
           );
         }
       }
@@ -230,17 +230,17 @@ export default function CoiActivityDeclarantsTable() {
   const declarantTabGroups = [
     {
       status: 'Not Declared',
-      data: data.filter((item) => item.coiDeclarationStatus === 'not conflicted '),
-      columns: columns
-    },
-    {
-      status: 'Declared',
-      data: data.filter((item) => item.coiDeclarationStatus === 'conflicted'),
+      data: data.filter((item) => item.coiDeclarationStatus === '' && item.permissionToParticipate === false),
       columns: columns
     },
     {
       status: 'In Review',
-      data: data.filter((item) => item.coiDeclarationStatus === ''),
+      data: data.filter((item) => item.coiDeclarationStatus === 'conflicted' && item.permissionToParticipate === false),
+      columns: columns
+    },
+    {
+      status: 'All Declarants',
+      data: data,
       columns: columns
     }
   ];

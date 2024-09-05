@@ -5,6 +5,9 @@ import { REGISTER, LOGIN, LOGOUT } from './actions';
 export const initialState = {
   isLoggedIn: false,
   isInitialized: false,
+  loginLoading: false,
+  loginFailed: false,
+  loginError: '',
   user: null
 };
 
@@ -34,6 +37,14 @@ const auth = (state = initialState, action) => {
         isInitialized: true,
         isLoggedIn: false,
         user: null
+      };
+    }
+    case LOGIN_FAILED: {
+      const { error } = action.payload;
+      return {
+        ...state,
+        loginFailed: true,
+        loginError: error
       };
     }
     default: {

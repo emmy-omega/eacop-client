@@ -21,14 +21,10 @@ export default function Login() {
         <Grid item xs={12}>
           <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: { xs: -0.5, sm: 0.5 } }}>
             <Typography variant="h3">Login</Typography>
-            <Typography
-              component={Link}
-              to={isLoggedIn ? '/auth/register' : '/register'}
-              variant="body1"
-              sx={{ textDecoration: 'none' }}
-              color="primary"
-            >
-              Don&apos;t have an account?
+          </Stack>
+          <Stack>
+            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary">
+              Use URA Credentials <br></br> (Username:urausername, Passord:urapassword)
             </Typography>
           </Stack>
         </Grid>
