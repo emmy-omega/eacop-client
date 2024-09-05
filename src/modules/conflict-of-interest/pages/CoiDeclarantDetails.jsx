@@ -11,6 +11,10 @@ import MainCard from 'components/MainCard';
 import Declarations from '../data/Declarations';
 import ReviewDeclarantStatus from './ReviewDeclarantsStatus';
 import teamLeadersResponse from '../data/teamLeadersData';
+
+//project imports
+import CoiActivitiesData from '../data/CoiActivities';
+
 export default function CoiDeclarantDetails() {
   const { id } = useParams();
   const navigation = useNavigate();
@@ -19,12 +23,12 @@ export default function CoiDeclarantDetails() {
     return item['id'] == id;
   });
   const renderStatusChip = (coiStatus) => {
-    if (coiStatus.includes('conflicted')) {
-      return <Chip color="info" label="Conflicted" size="small" variant="light" />;
-    } else if (coiStatus.includes('not-conflicted')) {
+    if (coiStatus === 'conflicted') {
+      return <Chip color="warning" label="Conflicted" size="small" variant="light" />;
+    } else if (coiStatus === 'not conflicted') {
       return <Chip color="success" label="Not Conflicted" size="small" variant="light" />;
     } else {
-      return <Chip color="success" label=" Not Declared " size="small" variant="light" />;
+      return <Chip color="info" label=" Not Declared " size="small" variant="light" />;
     }
   };
   const reviewedStatusChip = (coiStatus) => {
@@ -58,9 +62,9 @@ export default function CoiDeclarantDetails() {
   };
   const activityStatusChip = (participatedStatus) => {
     if (participatedStatus.includes('open')) {
-      return <Chip color="success" label="Open" size="small" variant="light" />;
+      return <Chip color="warning" label="Open" size="small" variant="light" />;
     } else if (participatedStatus.includes('in-Progress')) {
-      return <Chip color="error" label="closed" size="small" variant="light" />;
+      return <Chip color="success" label="closed" size="small" variant="light" />;
     } else {
       return null;
     }
@@ -78,11 +82,11 @@ export default function CoiDeclarantDetails() {
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="flex-end" spacing={0}>
             <Box sx={{ flexGrow: 1 }}>
-              <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/activities`)}>
+              <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/activity-details/${1}`)}>
                 Activity Details
               </Button>
             </Box>
-            {declarationDetails.coiStatus === 'conflicted' && declarationDetails.permittedToParticite === '' && (
+            {declarationDetails.coiDeclarationStatus === 'conflicted' && declarationDetails.permissionToParticipate === '' && (
               <Button
                 variant="outlined"
                 onClick={() => {
@@ -92,7 +96,7 @@ export default function CoiDeclarantDetails() {
                 Respond to Declaration
               </Button>
             )}
-            {declarationDetails.coiStatus === 'not-declared' && (
+            {declarationDetails.coiDeclarationStatus === '' && (
               <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/declare-conflict-of-interest`)}>
                 Declare Conflict Of Interest
               </Button>
@@ -115,7 +119,7 @@ export default function CoiDeclarantDetails() {
                                   </Typography>
                                 </Grid>
                                 <Grid item xs={8}>
-                                  <Typography>{declarationDetails?.declarantsName}</Typography>
+                                  <Typography>{declarationDetails?.fullName}</Typography>
                                 </Grid>
                                 <Grid item xs={4}>
                                   <Typography>
@@ -155,7 +159,7 @@ export default function CoiDeclarantDetails() {
                                   </Typography>
                                 </Grid>
                                 <Grid item xs={8}>
-                                  <Typography> {renderStatusChip(declarationDetails?.coiStatus)}</Typography>
+                                  <Typography> {renderStatusChip(declarationDetails?.coiDeclarationStatus)}</Typography>
                                 </Grid>
                                 <Grid item xs={4}>
                                   <Typography>
