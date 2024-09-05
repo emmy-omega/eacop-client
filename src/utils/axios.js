@@ -1,4 +1,5 @@
 import axios from 'axios';
+import RoutePaths from 'routes/RoutePaths';
 
 const axiosServices = axios.create({ baseURL: import.meta.env.VITE_APP_API_URL || 'http://localhost:3010/' });
 
@@ -7,7 +8,11 @@ const axiosServices = axios.create({ baseURL: import.meta.env.VITE_APP_API_URL |
 axiosServices.interceptors.request.use(
   async (config) => {
     const accessToken = localStorage.getItem('serviceToken');
-    if (accessToken) {
+    const pathIsNotLogin = config.url !== RoutePaths.login;
+
+    console.log(' pathIsNotLogin', pathIsNotLogin, ' accessToken', accessToken);
+    if (accessToken && pathIsNotLogin) {
+      console.log(' Bearer added ', pathIsNotLogin);
       config.headers['Authorization'] = `Bearer ${accessToken}`;
     }
     return config;
