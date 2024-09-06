@@ -1,23 +1,20 @@
 import React from 'react';
 import * as Yup from 'yup';
-import { useFormik, Form } from 'formik';
+import { useFormik } from 'formik';
 import { SearchOutlined } from '@ant-design/icons';
-import Box from '@mui/material/Box';
+// import Box from '@mui/material/Box';
 import FormControl from '@mui/material/FormControl';
-import OutlinedInput from '@mui/material/OutlinedInput';
+// import OutlinedInput from '@mui/material/OutlinedInput';
 import Button from '@mui/material/Button';
 import FormHelperText from '@mui/material/FormHelperText';
-import { Grid, Input, InputLabel, ListItemText, MenuItem, Typography } from '@mui/material';
+import { Alert, Grid, Input, InputLabel } from '@mui/material';
+// import { Grid, Input, InputLabel, ListItemText, MenuItem, Typography } from '@mui/material';
 import Stack from '@mui/material/Stack';
-import Select from '@mui/material/Select';
+// import Select from '@mui/material/Select';
+import axiosServices from 'utils/axios';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
 function SearchBar({ setSearchResult, setTouchedSearch }) {
-  const dummyData = [
-    { username: 'john_doe', name: 'John Doe' },
-    { username: 'jane_smith', name: 'Jane Smith' },
-    { username: 'alice_jones', name: 'Alice Jones' },
-    { username: 'timmy_turner', name: 'Timmy Turner' }
-  ];
   const formik = useFormik({
     initialValues: {
       search: ''
@@ -26,18 +23,20 @@ function SearchBar({ setSearchResult, setTouchedSearch }) {
       search: Yup.string().required('Field is required').max(20, 'Must be 20 characters or less')
     }),
     onSubmit: (values) => {
-      const result = dummyData.find((user) => user.username.includes(values.search));
-      if (result) {
-        setSearchResult(result);
-      } else {
-        Alerts('Account does not exist in the dummy data, Please create Account first', formik);
-      }
+      IntegrityRiskProfileApis.fetchAdUserData(axiosServices, values.search)
+        .then((result) => {
+          setSearchResult(result.data);
+        })
+        .catch(() => {
+          alert('Account does not exist in the dummy data, Please create Account first');
+        });
     }
   });
 
   return (
     <>
       <form onSubmit={formik.handleSubmit}>
+        {console.log(' formik ', formik)}
         <Grid container spacing={2}>
           {/* Search Input */}
           <Grid item xs={12}>
