@@ -1,5 +1,4 @@
 import React from 'react';
-import IntegrityRiskIdentificationTable from '../sections/tables/IntegrityRiskIdentificationTable';
 import IntegrityRiskSubmissionsTable from '../sections/tables/IntegrityRiskSubmissionsTable';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';

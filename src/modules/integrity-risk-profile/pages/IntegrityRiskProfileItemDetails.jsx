@@ -9,9 +9,8 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 
 //project imports
-
-import IntegrityRiskIdentificationForm from './forms/IntegrityRiskIdentificationForm';
-import DeleteIntegrityRiskModal from './modals/DeleteIntegrityRiskModal';
+import IntegrityRiskIdentificationForm from '../sections/forms/IntegrityRiskIdentificationForm';
+import DeleteIntegrityRiskModal from '../sections/modals/DeleteIntegrityRiskModal';
 import IdentifiedRisksdata from '../data/IdentifiedRisks';
 // import CloseCoiActivityModal from '../sections/modals/CloseCoiActivityModal';
 
@@ -41,6 +40,7 @@ function IntegrityRiskProfileItemDetails({ integrityRiskDetails }) {
       }
     });
   };
+  console.log('integrityRiskDetails', integrityRiskDetails);
   return (
     <MainCard>
       <Stack spacing={1}>

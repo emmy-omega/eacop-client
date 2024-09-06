@@ -41,6 +41,7 @@ function IntegrityDetail({ integrityRiskDetails }) {
       }
     });
   };
+  console.log('risssssssssssssssssssss', integrityRiskDetails);
   return (
     <MainCard>
       <Stack spacing={1}>
