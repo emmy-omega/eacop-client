@@ -51,9 +51,9 @@ export default function Breadcrumbs({
   let customLocation = location.pathname;
 
   // only used for component demo breadcrumbs
-  if (customLocation.includes('/components-overview/breadcrumbs')) {
-    customLocation = '/apps/customer/customer-card';
-  }
+  // if (customLocation.includes('/components-overview/breadcrumbs')) {
+  //   customLocation = '/apps/customer/customer-card';
+  // }
 
   useEffect(() => {
     navigation?.items?.map((menu) => {
