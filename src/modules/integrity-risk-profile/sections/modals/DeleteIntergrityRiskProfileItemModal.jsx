@@ -16,7 +16,7 @@ import { openSnackbar } from 'api/snackbar';
 
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-export default function DeleteIntegrityRiskModal({ open, handleClose }) {
+export default function DeleteIntergrityRiskProfileItemModal({ open, handleClose }) {
   const deletehandler = async () => {
     await deleteCustomer(id).then(() => {
       openSnackbar({
@@ -50,7 +50,7 @@ export default function DeleteIntegrityRiskModal({ open, handleClose }) {
           </Avatar>
           <Stack spacing={2}>
             <Typography variant="h4" align="center">
-              Are you sure you want to delete your Integrity Submission ?
+              Are you sure you want to delete this RiskProfile Item ?
             </Typography>
           </Stack>
 
@@ -68,4 +68,4 @@ export default function DeleteIntegrityRiskModal({ open, handleClose }) {
   );
 }
 
-DeleteIntegrityRiskModal.propTypes = { open: PropTypes.bool, handleClose: PropTypes.func };
+DeleteIntergrityRiskProfileItemModal.propTypes = { open: PropTypes.bool, handleClose: PropTypes.func };

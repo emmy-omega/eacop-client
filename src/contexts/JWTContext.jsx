@@ -2,7 +2,7 @@ import React, { createContext, useEffect, useReducer } from 'react';
 
 // third-party
 import { Chance } from 'chance';
-import { jwtDecode } from 'jwt-decode';
+// import { jwtDecode } from 'jwt-decode';
 
 // reducer - state management
 import { LOGIN, LOGOUT } from 'contexts/auth-reducer/actions';
@@ -11,9 +11,7 @@ import authReducer from 'contexts/auth-reducer/auth';
 // project import
 import Loader from 'components/Loader';
 import axios from 'utils/axios';
-
 import RoutePaths from 'routes/RoutePaths';
-import { accessToken } from 'mapbox-gl';
 
 const chance = new Chance();
 
@@ -24,25 +22,25 @@ const initialState = {
   user: null
 };
 
-const verifyToken = (serviceToken) => {
-  if (!serviceToken) {
-    return false;
-  }
-  const decoded = jwtDecode(serviceToken);
-  /**
-   * Property 'exp' does not exist on type '<T = unknown>(token: string, options?: JwtDecodeOptions | undefined) => T'.
-   */
-  return decoded.exp > Date.now() / 1000;
-};
+// const verifyToken = (serviceToken) => {
+//   if (!serviceToken) {
+//     return false;
+//   }
+//   const decoded = jwtDecode(serviceToken);
+//   /**
+//    * Property 'exp' does not exist on type '<T = unknown>(token: string, options?: JwtDecodeOptions | undefined) => T'.
+//    */
+//   return decoded.exp > Date.now() / 1000;
+// };
 
-const setSession = (serviceToken, username) => {
+const setSession = (serviceToken, user) => {
   if (serviceToken) {
     localStorage.setItem('serviceToken', serviceToken);
-    localStorage.setItem('username', username);
+    localStorage.setItem('user', JSON.stringify(user));
     axios.defaults.headers.common.Authorization = `Bearer ${serviceToken}`;
   } else {
     localStorage.removeItem('serviceToken');
-    localStorage.removeItem('username');
+    localStorage.removeItem('user');
     delete axios.defaults.headers.common.Authorization;
   }
 };
@@ -58,17 +56,16 @@ export const JWTProvider = ({ children }) => {
     const init = async () => {
       try {
         const serviceToken = window.localStorage.getItem('serviceToken');
-        const username = window.localStorage.getItem('username');
-        // if (serviceToken && verifyToken(serviceToken)) {
+        const userData = window.localStorage.getItem('user');
+        let user = null;
+        if (userData) {
+          user = JSON.parse(userData ?? null);
+        }
+
+        console.log(' serviceToken ', serviceToken);
         if (serviceToken) {
-          setSession(serviceToken, username);
-          // const response = await axios.get('/api/HeathCheck');
-          // const { user } = response.data;
-          let user = {
-            id: username,
-            email: username,
-            name: username
-          };
+          // if (serviceToken && verifyToken(serviceToken)) {
+          setSession(serviceToken, user);
           dispatch({
             type: LOGIN,
             payload: {
@@ -93,35 +90,17 @@ export const JWTProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    let userData;
-    // let response = await axios.post(RoutePaths.login, { username: email, password: password });
-    let response = {
-      data: {
-        accessToken: 'sample token'
+    const response = await axios.post(RoutePaths.login, { username: email, password });
+    const accessToken = response?.data?.accessToken;
+    const { serviceToken, user } = {
+      serviceToken: accessToken,
+      user: {
+        id: email,
+        email: email,
+        name: email
       }
     };
-
-    if (!response?.data?.accessToken) {
-      dispatch({
-        type: LOGIN_FAILED,
-        payload: {
-          error: response?.data?.accessToken || ' Error occured '
-        }
-      });
-      return;
-    } else {
-      userData = {
-        serviceToken: response?.data?.accessToken,
-        user: {
-          id: email,
-          email: email,
-          name: email
-        }
-      };
-    }
-
-    const { serviceToken, user } = userData;
-    setSession(serviceToken, email);
+    setSession(serviceToken, user);
     dispatch({
       type: LOGIN,
       payload: {

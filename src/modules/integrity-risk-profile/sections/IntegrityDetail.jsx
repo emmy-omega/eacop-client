@@ -31,14 +31,16 @@ function IntegrityDetail({ integrityRiskDetails }) {
   };
 
   const confirmDelete = () => {
-    if (deleteIntegrityRiskItemId !== null) {
-      const updatedData = data.filter((item) => item.id !== deleteIntegrityRiskItemId);
-      setData(updatedData);
-      handleClose();
-    }
+    return new Promise((resolve) => {
+      if (deleteIntegrityRiskItemId !== null) {
+        const updatedData = data.filter((item) => item.id !== deleteIntegrityRiskItemId);
+        setData(updatedData);
+        resolve();
+      } else {
+        resolve();
+      }
+    });
   };
-  console.log('iddddddddd', deleteIntegrityRiskItemId);
-  // const navigation = useNavigate();
   return (
     <MainCard>
       <Stack spacing={1}>
@@ -133,7 +135,6 @@ function IntegrityDetail({ integrityRiskDetails }) {
       <Grid item xs={12}>
         <Divider sx={{ borderWidth: 5 }} />
       </Grid>
-      {/* <CloseCoiActivityModal id={id} activityName={activityData?.activityName} open={open} handleClose={handleClose} /> */}
     </MainCard>
   );
 }

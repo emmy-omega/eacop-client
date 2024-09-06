@@ -187,7 +187,7 @@ export default function TeamIntegrityRiskSubmissionsTable() {
         accessorKey: 'id',
         cell: (cell) => {
           return (
-            <NavLink to={'/conflict-of-interest/activity-details/' + cell.getValue()}>
+            <NavLink to={'' + cell.getValue()}>
               <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
                 Details
               </Button>
