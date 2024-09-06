@@ -63,7 +63,6 @@ function IntegrityDetail({ integrityRiskDetails }) {
               variant="contained"
               onClick={(e) => {
                 e.stopPropagation();
-                /* setOpen(true); */
               }}
             >
               Close Activity
@@ -101,10 +100,10 @@ function IntegrityDetail({ integrityRiskDetails }) {
                 <Grid item xs={12} sm={12}>
                   <Stack spacing={0}>
                     <Typography variant="h5">Root Cause:</Typography>
-                    <List>
+                    <List disablePadding>
                       {integrityRiskDetails?.rootCauses.map((cause, index) => (
-                        <ListItem key={index}>
-                          <ListItemText primary={cause} />
+                        <ListItem disablePadding key={index} style={{ listStyleType: 'disc' }}>
+                          <ListItemText secondary={cause} />
                         </ListItem>
                       ))}
                     </List>
@@ -113,10 +112,10 @@ function IntegrityDetail({ integrityRiskDetails }) {
                 <Grid item xs={12} sm={12}>
                   <Stack spacing={0}>
                     <Typography variant="h5">Proposed Mitigation:</Typography>
-                    <List>
+                    <List disablePadding>
                       {integrityRiskDetails?.proposedMitigations.map((mitigation, index) => (
-                        <ListItem key={index}>
-                          <ListItemText primary={mitigation} />
+                        <ListItem disablePadding key={index} style={{ listStyleType: 'disc' }}>
+                          <ListItemText secondary={mitigation} />
                         </ListItem>
                       ))}
                     </List>

@@ -144,11 +144,39 @@ export default function TeamIntegrityRiskSubmissionsTable() {
       },
       {
         header: 'Root Causes',
-        accessorKey: 'rootCause'
+        accessorKey: 'rootCauses',
+        cell: (cell) => {
+          return (
+            <Box>
+              {cell.getValue().map((item, index) => {
+                return (
+                  <>
+                    {index + 1 + '. ' + item} <br />
+                    <br />{' '}
+                  </>
+                );
+              })}
+            </Box>
+          );
+        }
       },
       {
-        header: 'Proposed Mitigation',
-        accessorKey: 'proposedMitigation'
+        header: 'Proposed Mitigations',
+        accessorKey: 'proposedMitigations',
+        cell: (cell) => {
+          return (
+            <Box>
+              {cell.getValue().map((item, index) => {
+                return (
+                  <>
+                    {index + 1 + '. ' + item} <br />
+                    <br />{' '}
+                  </>
+                );
+              })}
+            </Box>
+          );
+        }
       },
       {
         header: 'Submitted By',
