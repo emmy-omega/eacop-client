@@ -183,7 +183,7 @@ export default function IntegrityRiskProfileTable() {
         accessorKey: 'id',
         cell: (cell) => {
           return (
-            <NavLink to={'/conflict-of-interest/activity-details/' + cell.getValue()}>
+            <NavLink to={'/integrity-risk-profile/integrity-risk-profile/' + cell.getValue()}>
               <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
                 Details
               </Button>
