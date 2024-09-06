@@ -10,39 +10,40 @@ import Box from '@mui/material/Box';
 
 //project imports
 
-import { useNavigate } from 'react-router';
 import IntegrityRiskIdentificationForm from './forms/IntegrityRiskIdentificationForm';
+import DeleteIntegrityRiskModal from './modals/DeleteIntegrityRiskModal';
+import IdentifiedRisksdata from '../data/IdentifiedRisks';
 // import CloseCoiActivityModal from '../sections/modals/CloseCoiActivityModal';
 
 function IntegrityDetail({ integrityRiskDetails }) {
-  // const [open, setOpen] = useState(false);
-  // const today = new Date().toLocaleDateString('en-GB', {
-  //   month: 'numeric',
-  //   day: 'numeric',
-  //   year: 'numeric'
-  // });
-
-  // const handleClose = () => {
-  //   setOpen(!open);
-  // };
-
   const [isEditMode, setIsEditMode] = useState(false);
+  const [deleteIntegrityRiskItemId, setDeleteIntegrityRiskItemId] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [data, setData] = useState(IdentifiedRisksdata);
+  const handleDelete = () => {
+    setDeleteIntegrityRiskItemId(integrityRiskDetails.id);
+    setIsModalOpen(true);
+  };
 
+  const handleClose = () => {
+    setIsModalOpen(false);
+    setDeleteIntegrityRiskItemId(null);
+  };
+
+  const confirmDelete = () => {
+    if (deleteIntegrityRiskItemId !== null) {
+      const updatedData = data.filter((item) => item.id !== deleteIntegrityRiskItemId);
+      setData(updatedData);
+      handleClose();
+    }
+  };
+  console.log('iddddddddd', deleteIntegrityRiskItemId);
   // const navigation = useNavigate();
   return (
     <MainCard>
       <Stack spacing={1}>
         <Stack direction="row" justifyContent="flex-end" spacing={0}>
           <Box sx={{ flexGrow: 1 }}>
-            {/* <Button variant="contained" onClick={() => navigation(`/conflict-of-interest/activities`)}>
-              Team Leader Activities
-            </Button>
-            &nbsp;
-            <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/declarations`)}>
-              
-            </Button> */}
-          </Box>
-          <Box sx={{ flexGrow: 0 }}>
             <Button
               variant="outlined"
               onClick={() => {
@@ -50,6 +51,12 @@ function IntegrityDetail({ integrityRiskDetails }) {
               }}
             >
               {isEditMode ? 'Close Form' : 'Edit Risk'}
+            </Button>
+            &nbsp;
+          </Box>
+          <Box sx={{ flexGrow: 0 }}>
+            <Button variant="contained" color="error" onClick={() => handleDelete(integrityRiskDetails.id)}>
+              Delete Integrity Risk
             </Button>
             &nbsp;
             <Button
@@ -120,7 +127,9 @@ function IntegrityDetail({ integrityRiskDetails }) {
           )}
         </Grid>
       </Stack>
-
+      {deleteIntegrityRiskItemId !== null && (
+        <DeleteIntegrityRiskModal id={deleteIntegrityRiskItemId} open={isModalOpen} handleClose={handleClose} onDelete={confirmDelete} />
+      )}
       {isEditMode && <IntegrityRiskIdentificationForm integrityRiskDetails={integrityRiskDetails} />}
       <Grid item xs={12}>
         <Divider sx={{ borderWidth: 5 }} />

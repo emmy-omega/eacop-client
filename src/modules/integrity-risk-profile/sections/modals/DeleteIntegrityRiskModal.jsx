@@ -16,7 +16,7 @@ import { openSnackbar } from 'api/snackbar';
 
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-export default function DeleteIntegrityRiskProfileItemModal({ id, open, handleClose, onDelete }) {
+export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDelete }) {
   const deletehandler = async () => {
     await deleteCustomer(id).then(() => {
       openSnackbar({
@@ -33,7 +33,20 @@ export default function DeleteIntegrityRiskProfileItemModal({ id, open, handleCl
     });
   };
   const handleDelete = () => {
-    onDelete(id); // Call onDelete with the id of the item to be deleted
+    onDelete(id).then(() => {
+      openSnackbar({
+        open: true,
+        message: 'Item deleted successfully',
+        anchorOrigin: { vertical: 'top', horizontal: 'right' },
+        variant: 'alert',
+
+        alert: {
+          color: 'success'
+        }
+      });
+    });
+
+    handleClose(); // Call onDelete with the id of the item to be deleted
   };
 
   return (
@@ -71,4 +84,4 @@ export default function DeleteIntegrityRiskProfileItemModal({ id, open, handleCl
   );
 }
 
-DeleteIntegrityRiskProfileItemModal.propTypes = { id: PropTypes.number, open: PropTypes.bool, handleClose: PropTypes.func };
+DeleteIntegrityRiskModal.propTypes = { id: PropTypes.number, open: PropTypes.bool, handleClose: PropTypes.func };
