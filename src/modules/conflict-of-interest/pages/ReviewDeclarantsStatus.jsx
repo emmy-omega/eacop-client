@@ -33,24 +33,18 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
     },
     validationSchema: ReviewDeclarantConflictOfInterestSchema,
     enableReinitialize: true,
-    onSubmit: async ({ setSubmitting }) => {
-      try {
-        openSnackbar({
-          open: true,
-          message: 'Reviewed successfully.',
-          variant: 'alert',
+    onSubmit: () => {
+      openSnackbar({
+        open: true,
+        message: 'Review Added Successfully',
+        variant: 'alert',
 
-          alert: {
-            color: 'success'
-          }
-        });
-        setSubmitting(false);
-      } catch (error) {
-        console.log(error);
-      }
+        alert: {
+          color: 'success'
+        }
+      });
     }
   });
-
   const handleReviewClosure = () => {
     setHandleCloseReview(true);
   };
