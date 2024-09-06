@@ -12,6 +12,7 @@ const IntegrityRiskProfileDashboard = Loadable(lazy(() => import('modules/integr
 const IntegrityRiskProfileItemDetailsPage = Loadable(
   lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskProfileItemDetailsPage'))
 );
+const IndividualRiskProfile = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IndividualRiskProfile')));
 
 // const IntegrityRisks = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRisks')));
 // const IntegrityRiskDetails = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskDetails')));
@@ -24,6 +25,10 @@ const IntegrityRiskProfileRoutes = {
     {
       path: 'integrity-risk-profile',
       children: [
+        {
+          path: 'individual-risk-profile',
+          element: <IndividualRiskProfile />
+        },
         {
           path: 'identify-integrity-risk',
           element: <IntegrityRiskIdentification />
