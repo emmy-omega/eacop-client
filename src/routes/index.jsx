@@ -4,7 +4,7 @@ import { createBrowserRouter } from 'react-router-dom';
 // project import
 import MainRoutes from './MainRoutes';
 import LoginRoutes from './LoginRoutes';
-import ComponentsRoutes from './ComponentsRoutes';
+// import ComponentsRoutes from './ComponentsRoutes';
 import ConflictOfInterestRoutes from './ConflictOfInterestRoutes';
 import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
 
@@ -30,7 +30,6 @@ const router = createBrowserRouter(
     //   ]
     // },
     LoginRoutes,
-    ComponentsRoutes,
     MainRoutes,
     ConflictOfInterestRoutes,
     IntegrityRiskProfileRoutes
