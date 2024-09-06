@@ -26,14 +26,13 @@ import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
 // import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
 import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
 import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
-import CoiResponseModal from 'modules/conflict-of-interest/sections/modals/CoiResponseModal';
 import UpdateActivityForm from 'modules/conflict-of-interest/sections/forms/UpdateActivityForm';
-import CoiDeclarantDetails from 'modules/conflict-of-interest/pages/CoiDeclarantDetails';
 import DashboardCardWidget from './DashboardCardWidget';
 import RedditOutlined from '@ant-design/icons/RedditOutlined';
 // import { Link } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 import InviteDeclarantModal from 'modules/conflict-of-interest/sections/modals/InviteDeclarantModal';
+import StaffProfilingForm from 'modules/integrity-risk-profile/sections/forms/StaffProfilingForm';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
@@ -166,6 +165,11 @@ export default function DashboardAnalytics() {
       <Grid item xs={12} md={12} lg={12}>
         <Stack>
           <InviteDeclarantModal />
+        </Stack>
+      </Grid>
+      <Grid item xs={12} md={12} lg={12}>
+        <Stack>
+          <StaffProfilingForm />
         </Stack>
       </Grid>
     </Grid>

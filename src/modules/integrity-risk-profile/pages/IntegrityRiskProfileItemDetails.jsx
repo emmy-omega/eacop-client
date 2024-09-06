@@ -9,10 +9,9 @@ import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 
 //project imports
-
-import IntegrityRiskIdentificationForm from './forms/IntegrityRiskIdentificationForm';
-import DeleteIntegrityRiskModal from './modals/DeleteIntegrityRiskModal';
+import IntegrityRiskIdentificationForm from '../sections/forms/IntegrityRiskIdentificationForm';
 import IdentifiedRisksdata from '../data/IdentifiedRisks';
+import DeleteIntegrityRiskProfileItemModal from '../sections/modals/DeleteIntegrityRiskProfileItemModal';
 // import CloseCoiActivityModal from '../sections/modals/CloseCoiActivityModal';
 
 function IntegrityRiskProfileItemDetails({ integrityRiskDetails }) {
@@ -129,7 +128,12 @@ function IntegrityRiskProfileItemDetails({ integrityRiskDetails }) {
         </Grid>
       </Stack>
       {deleteIntegrityRiskItemId !== null && (
-        <DeleteIntegrityRiskModal id={deleteIntegrityRiskItemId} open={isModalOpen} handleClose={handleClose} onDelete={confirmDelete} />
+        <DeleteIntegrityRiskProfileItemModal
+          id={deleteIntegrityRiskItemId}
+          open={isModalOpen}
+          handleClose={handleClose}
+          onDelete={confirmDelete}
+        />
       )}
       {isEditMode && <IntegrityRiskIdentificationForm integrityRiskDetails={integrityRiskDetails} />}
       <Grid item xs={12}>

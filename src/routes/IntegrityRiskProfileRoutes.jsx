@@ -9,6 +9,10 @@ const MyIntegrityRiskSubmissions = Loadable(lazy(() => import('modules/integrity
 const TeamIntegrityRiskSubmissions = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/TeamIntegrityRiskSubmissions')));
 const IntegrityRiskProfile = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskProfile')));
 const IntegrityRiskProfileDashboard = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskProfileDashboard')));
+const IntegrityRiskProfileItemDetailsPage = Loadable(
+  lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskProfileItemDetailsPage'))
+);
+
 // const IntegrityRisks = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRisks')));
 // const IntegrityRiskDetails = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskDetails')));
 // ==============================|| INTEGRITY RISK PROFILE ROUTING ||============================== //
@@ -43,6 +47,10 @@ const IntegrityRiskProfileRoutes = {
         {
           path: 'integrity-risks-dashboard',
           element: <IntegrityRiskProfileDashboard />
+        },
+        {
+          path: 'integrity_risk_profile_items_details_page/:id',
+          element: <IntegrityRiskProfileItemDetailsPage />
         }
       ]
     }
