@@ -1,5 +1,4 @@
 import { lazy } from 'react';
-
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
