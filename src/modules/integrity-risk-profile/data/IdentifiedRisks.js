@@ -5,8 +5,15 @@ const IdentifiedRisksdata = [
     identificationDate: '2024-09-01',
     integrityRisk: 'Unauthorized access detected in critical network resources.',
     riskDescription: 'Sensitive network areas were accessed without proper authorization.',
-    rootCauses: ['Weak password policies and lack of multi-factor authentication.', 'Weak password policies and lack of multi-factor authentication.', 'Weak password policies and lack of multi-factor authentication.'],
-    proposedMitigations: ['Implement stronger password policies and enable multi-factor authentication.', 'Weak password policies and lack of multi-factor authentication.']
+    rootCauses: [
+      'Weak password policies and lack of multi-factor authentication.',
+      'Weak password policies and lack of multi-factor authentication.',
+      'Weak password policies and lack of multi-factor authentication.'
+    ],
+    proposedMitigations: [
+      'Implement stronger password policies and enable multi-factor authentication.',
+      'Weak password policies and lack of multi-factor authentication.'
+    ]
   },
   {
     id: 2,

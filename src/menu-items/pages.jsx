@@ -45,7 +45,7 @@ const pages = {
         },
         {
           id: 'coi_declarant_details',
-          title: <FormattedMessage id="COI Declarant Details" />,
+          title: <FormattedMessage id="Conflict Of Interest Declarant's Details" />,
           type: 'item',
           url: '/conflict-of-interest/declarant-details/1',
           target: true
