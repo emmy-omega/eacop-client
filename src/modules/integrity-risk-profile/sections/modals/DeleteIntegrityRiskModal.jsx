@@ -11,27 +11,11 @@ import Typography from '@mui/material/Typography';
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
 
-import { deleteCustomer } from 'api/customer';
 import { openSnackbar } from 'api/snackbar';
 
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
 export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDelete }) {
-  const deletehandler = async () => {
-    await deleteCustomer(id).then(() => {
-      openSnackbar({
-        open: true,
-        message: 'Item deleted successfully',
-        anchorOrigin: { vertical: 'top', horizontal: 'right' },
-        variant: 'alert',
-
-        alert: {
-          color: 'success'
-        }
-      });
-      handleClose();
-    });
-  };
   const handleDelete = () => {
     onDelete(id).then(() => {
       openSnackbar({
@@ -46,7 +30,7 @@ export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDele
       });
     });
 
-    handleClose(); // Call onDelete with the id of the item to be deleted
+    handleClose();
   };
 
   return (
