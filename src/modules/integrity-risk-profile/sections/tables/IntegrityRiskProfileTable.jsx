@@ -51,7 +51,7 @@ function ReactTable({ data, columns, top }) {
 
   return (
     <MainCard
-      title={top ? 'Pagination at Top' : 'My Integrity Risk Submissions'}
+      title={top ? 'Pagination at Top' : 'Integrity Risk Profile'}
       content={false}
       secondary={<CSVExport {...{ data, headers, filename: top ? 'pagination-top.csv' : 'my-integrity-risks.csv' }} />}
     >
