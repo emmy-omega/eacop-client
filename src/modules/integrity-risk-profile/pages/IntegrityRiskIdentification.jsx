@@ -23,21 +23,6 @@ function IntegrityRiskIdentification() {
                 Team Integrity Submissions
               </Button>
             </Box>
-            {/* <Box sx={{ flexGrow: 0 }}>
-              <Button variant="outlined" onClick={() => navigation(`/conflict-of-interest/edit-coi-activity`)}>
-                Edit Activity
-              </Button>
-              &nbsp;
-              <Button
-                variant="contained"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(true);
-                }}
-              >
-                Close Activity
-              </Button>
-            </Box> */}
           </Stack>
           <Stack>
             <IntegrityRiskIdentificationForm />
