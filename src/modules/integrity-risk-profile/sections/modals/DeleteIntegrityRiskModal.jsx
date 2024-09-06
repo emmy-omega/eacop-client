@@ -6,35 +6,30 @@ import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-
+import { openSnackbar } from 'api/snackbar';
 // project import
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
 import { useNavigate } from 'react-router';
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-import Swal from 'sweetalert2';
 export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDelete }) {
   const navigate = useNavigate();
   const handleDelete = () => {
-    console.log('Delete function triggered'); // Log to verify it's called
-    onDelete(id)
-      .then(() => {
-        console.log('Delete successful');
-        Swal.fire({
-          position: 'center',
-          icon: 'success',
-          title: 'Risk deleted successfully',
-          showConfirmButton: true,
-          confirmButtonText: 'OK'
-        }).then(() => {
-          navigate(`/integrity-risk-profile/integrity-risks`);
-        });
-      })
-      .catch((error) => {
-        console.error('Error during deletion:', error); // Log errors
-      });
+    onDelete(id).then(() => {
+      openSnackbar({
+        open: true,
+        message: 'Risk deleted successfully',
+        anchorOrigin: { vertical: 'top', horizontal: 'right' },
+        variant: 'alert',
 
+        alert: {
+          color: 'success'
+        }
+      }).then(() => {
+        navigate(`/integrity-risk-profile/integrity-risks`);
+      });
+    });
     handleClose();
   };
 
