@@ -1,3 +1,5 @@
+//react
+import React, { useState } from 'react';
 // material-ui
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
@@ -10,11 +12,15 @@ import { DeleteTwoTone, PlusCircleOutlined } from '@ant-design/icons';
 // project imports
 import MainCard from 'components/MainCard';
 import AnimateButton from 'components/@extended/AnimateButton';
-import { openSnackbar } from 'api/snackbar';
+
+// import { openSnackbar } from 'api/snackbar';
 
 // third-party
 import { useFormik } from 'formik';
 import * as yup from 'yup';
+
+//Modals
+import SaveIdentifiedIntegrityRisksModal from '../modals/SaveIdentifiedIntegrityRisksModal';
 
 /**
  * 'Enter your email'
@@ -41,28 +47,58 @@ const validationSchema = yup.object({
 // ==============================|| CREATE COI ACTIVITY FORM - INSTANT FEEDBACK FORMIK ||============================== //
 
 export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }) {
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const handleShowSaveModal = () => {
+    setShowSaveModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowSaveModal(false);
+  };
   const formik = useFormik({
     initialValues: {
       functionalArea: integrityRiskDetails?.functionalArea,
       identificationDate: integrityRiskDetails?.identificationDate,
       integrityRisk: integrityRiskDetails?.integrityRisk,
       riskDescription: integrityRiskDetails?.riskDescription,
-      rootCauses: integrityRiskDetails?.rootCauses || [],
-      proposedMitigations: integrityRiskDetails?.proposedMitigations || []
+      rootCauses: integrityRiskDetails?.rootCauses || [''],
+      proposedMitigations: integrityRiskDetails?.proposedMitigations || ['']
     },
     validationSchema,
-    onSubmit: () => {
-      openSnackbar({
-        open: true,
-        message: 'Integrity Risk Identified - Success',
-        variant: 'alert',
+    onSubmit: async (values, { setSubmitting }) => {
+      console.log('Submitting...'); // Check if this logs in the console
+      setSubmitting(true);
+      try {
+        // Simulate form submission logic (e.g., API calls)
+        console.log('form values', values);
 
-        alert: {
-          color: 'success'
-        }
-      });
+        // Only after form submission completes, show the modal
+        handleShowSaveModal();
+
+        // Optionally trigger the snackbar
+        openSnackbar({
+          open: true,
+          message: 'Integrity Risk Identified - Success',
+          variant: 'alert',
+          alert: {
+            color: 'success'
+          }
+        });
+      } catch (error) {
+        // Handle any errors during form submission
+        console.error('Form submission failed', error);
+      } finally {
+        setSubmitting(false); // Stop the form submitting state
+      }
     }
   });
+
+  console.log('formik is here', formik);
+
+  // const handleSaveIntegrityRisk = () => {
+  //   setIsSaveModalLaunched(false);
+  //   console.log('Integrity Risk Identification');
+  // };
 
   return (
     <MainCard title="Integrity Risk Identification Form">
@@ -228,14 +264,15 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
           <Grid item xs={12}>
             <Stack direction="row" justifyContent="flex-end">
               <AnimateButton>
-                <Button variant="contained" type="submit">
-                  Submit
+                <Button variant="contained" type="submit" disabled={formik.isSubmitting}>
+                  Save Integrity Risk
                 </Button>
               </AnimateButton>
             </Stack>
           </Grid>
         </Grid>
       </form>
+      {true && <SaveIdentifiedIntegrityRisksModal open={showSaveModal} handleClose={handleCloseModal} />}
     </MainCard>
   );
 }
