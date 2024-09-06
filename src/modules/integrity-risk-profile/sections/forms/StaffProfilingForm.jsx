@@ -21,7 +21,6 @@ import { useFormik } from 'formik';
 import useAuth from 'hooks/useAuth';
 
 import AnimateButton from 'components/@extended/AnimateButton';
-import { Card } from '@mui/material';
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
     departmentId: '',
