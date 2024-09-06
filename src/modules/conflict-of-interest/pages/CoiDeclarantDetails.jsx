@@ -75,7 +75,6 @@ export default function CoiDeclarantDetails() {
   const handleCloseModal = () => {
     setIsRespondToDeclaration(false);
   };
-  console.log('teamLeadersDetails', teamLeadersResponse);
   return (
     <>
       <MainCard>
