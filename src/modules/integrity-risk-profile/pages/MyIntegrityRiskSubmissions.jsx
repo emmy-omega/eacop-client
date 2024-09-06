@@ -1,5 +1,4 @@
-import React from 'react';
-import IntegrityRiskIdentificationTable from '../sections/tables/IntegrityRiskIdentificationTable';
+import React, { useState } from 'react';
 import IntegrityRiskSubmissionsTable from '../sections/tables/IntegrityRiskSubmissionsTable';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -7,8 +6,33 @@ import Button from '@mui/material/Button';
 import { Grid } from '@mui/material';
 import { useNavigate } from 'react-router';
 
+// assets
+import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
+
 function MyIntegrityRiskSubmissions() {
   const navigation = useNavigate();
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const handleShowSubmitModal = () => {
+    setShowSubmitModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowSubmitModal(false);
+  };
+
+  const handleIntegrityRiskSubmit = () => {
+    console.log('Submitting......');
+    handleShowSubmitModal();
+
+    openSnackbar({
+      open: true,
+      message: 'Integrity Risk Submission - Success',
+      variant: 'alert',
+      alert: {
+        color: 'success'
+      }
+    });
+  };
   return (
     <>
       <Grid item xs={12}>
@@ -26,9 +50,8 @@ function MyIntegrityRiskSubmissions() {
               &nbsp;
               <Button
                 variant="contained"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(true);
+                onClick={() => {
+                  handleIntegrityRiskSubmit();
                 }}
               >
                 Submit Integrity Risks
@@ -41,6 +64,7 @@ function MyIntegrityRiskSubmissions() {
           </Stack>
         </Stack>
       </Grid>
+      {true && <SubmitIntegrityRisksModal open={showSubmitModal} handleClose={handleCloseModal} />}
     </>
   );
 }
