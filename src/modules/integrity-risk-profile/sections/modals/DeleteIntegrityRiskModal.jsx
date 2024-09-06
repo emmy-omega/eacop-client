@@ -10,30 +10,32 @@ import Typography from '@mui/material/Typography';
 // project import
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
-
-import { deleteCustomer } from 'api/customer';
-import { openSnackbar } from 'api/snackbar';
-
+import { useNavigate } from 'react-router';
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-export default function DeleteIntegrityRiskProfileItemModal({ id, open, handleClose, onDelete }) {
-  const deletehandler = async () => {
-    await deleteCustomer(id).then(() => {
-      openSnackbar({
-        open: true,
-        message: 'Item deleted successfully',
-        anchorOrigin: { vertical: 'top', horizontal: 'right' },
-        variant: 'alert',
-
-        alert: {
-          color: 'success'
-        }
-      });
-      handleClose();
-    });
-  };
+import Swal from 'sweetalert2';
+export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDelete }) {
+  const navigate = useNavigate();
   const handleDelete = () => {
-    onDelete(id); // Call onDelete with the id of the item to be deleted
+    console.log('Delete function triggered'); // Log to verify it's called
+    onDelete(id)
+      .then(() => {
+        console.log('Delete successful');
+        Swal.fire({
+          position: 'center',
+          icon: 'success',
+          title: 'Risk deleted successfully',
+          showConfirmButton: true,
+          confirmButtonText: 'OK'
+        }).then(() => {
+          navigate(`/integrity-risk-profile/integrity-risks`);
+        });
+      })
+      .catch((error) => {
+        console.error('Error during deletion:', error); // Log errors
+      });
+
+    handleClose();
   };
 
   return (
@@ -71,4 +73,4 @@ export default function DeleteIntegrityRiskProfileItemModal({ id, open, handleCl
   );
 }
 
-DeleteIntegrityRiskProfileItemModal.propTypes = { id: PropTypes.number, open: PropTypes.bool, handleClose: PropTypes.func };
+DeleteIntegrityRiskModal.propTypes = { id: PropTypes.number, open: PropTypes.bool, handleClose: PropTypes.func };
