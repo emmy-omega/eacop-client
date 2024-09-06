@@ -22,6 +22,8 @@ import * as yup from 'yup';
 //Modals
 import SaveIdentifiedIntegrityRisksModal from '../modals/SaveIdentifiedIntegrityRisksModal';
 
+//Endpoint service
+import { submitIntegrityRiskForm } from 'modules/integrity-risk-profile/api/IntegrityRiskSubmissionServices';
 /**
  * 'Enter your email'
  * yup.string Expected 0 arguments, but got 1 */
@@ -65,17 +67,42 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
       proposedMitigations: integrityRiskDetails?.proposedMitigations || ['']
     },
     validationSchema,
+    // onSubmit: async (values, { setSubmitting }) => {
+    //   console.log('Submitting...'); // Check if this logs in the console
+    //   setSubmitting(true);
+    //   try {
+    //     // Simulate form submission logic (e.g., API calls)
+    //     console.log('form values', values);
+
+    //     // Only after form submission completes, show the modal
+    //     handleShowSaveModal();
+
+    //     // Optionally trigger the snackbar
+    //     openSnackbar({
+    //       open: true,
+    //       message: 'Integrity Risk Identified - Success',
+    //       variant: 'alert',
+    //       alert: {
+    //         color: 'success'
+    //       }
+    //     });
+    //   } catch (error) {
+    //     // Handle any errors during form submission
+    //     console.error('Form submission failed', error);
+    //   } finally {
+    //     setSubmitting(false); // Stop the form submitting state
+    //   }
+    // }
     onSubmit: async (values, { setSubmitting }) => {
-      console.log('Submitting...'); // Check if this logs in the console
+      console.log('Submitting...');
       setSubmitting(true);
       try {
-        // Simulate form submission logic (e.g., API calls)
-        console.log('form values', values);
+        const result = await submitIntegrityRiskForm(values);
+        console.log('Form submitted successfully:', result);
 
         // Only after form submission completes, show the modal
         handleShowSaveModal();
 
-        // Optionally trigger the snackbar
         openSnackbar({
           open: true,
           message: 'Integrity Risk Identified - Success',
@@ -85,10 +112,17 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
           }
         });
       } catch (error) {
-        // Handle any errors during form submission
         console.error('Form submission failed', error);
+        openSnackbar({
+          open: true,
+          message: 'Form submission failed. Please try again.',
+          variant: 'alert',
+          alert: {
+            color: 'error'
+          }
+        });
       } finally {
-        setSubmitting(false); // Stop the form submitting state
+        setSubmitting(false);
       }
     }
   });
