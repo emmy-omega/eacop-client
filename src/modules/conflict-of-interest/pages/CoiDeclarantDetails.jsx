@@ -13,7 +13,6 @@ import ReviewDeclarantStatus from './ReviewDeclarantsStatus';
 import teamLeadersResponse from '../data/teamLeadersData';
 
 //project imports
-import CoiActivitiesData from '../data/CoiActivities';
 
 export default function CoiDeclarantDetails() {
   const { id } = useParams();

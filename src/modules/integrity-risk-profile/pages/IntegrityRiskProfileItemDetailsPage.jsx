@@ -6,7 +6,7 @@ import { useParams } from 'react-router';
 
 function IntegrityRiskProfileItemDetailsPage() {
   const { id } = useParams();
-  const integrityRiskDetails = IdentifiedRisksdata?.[id];
+  const integrityRiskDetails = IdentifiedRisksdata.find((item) => item.id === parseInt(id));
   return (
     <div>
       {' '}
