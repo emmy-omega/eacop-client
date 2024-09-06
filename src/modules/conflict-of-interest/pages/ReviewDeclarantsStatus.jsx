@@ -22,12 +22,14 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
   const [handleCloseReview, setHandleCloseReview] = useState(false);
   const ReviewDeclarantConflictOfInterestSchema = Yup.object().shape({
     reasonForDeclarantsParticipation: Yup.string().required('Enter Reason for Changing Conflict Status'),
-    participationStatus: Yup.string().required('Participation Status is required')
+    participationStatus: Yup.string().required('Participation Status is required'),
+    ResponseDate: Yup.date().required('Date is required')
   });
   const formik = useFormik({
     initialValues: {
       reasonForDeclarantsParticipation: '',
-      participationStatus: ''
+      participationStatus: '',
+      ResponseDate: ''
     },
     validationSchema: ReviewDeclarantConflictOfInterestSchema,
     enableReinitialize: true,
@@ -48,9 +50,7 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
       }
     }
   });
-  const handleReviewSubmit = () => {
-    setIsResponse(true);
-  };
+
   const handleReviewClosure = () => {
     setHandleCloseReview(true);
   };
@@ -94,13 +94,35 @@ export default function ReviewDeclarantStatus({ open, handleClose }) {
                       </Grid>
                     </Grid>
                   </Grid>
+                  {/* Identification Date */}
+                  <Grid item xs={12}>
+                    <Stack spacing={1}>
+                      <InputLabel htmlFor="identificationDate">Response Date</InputLabel>
+                      <TextField
+                        id="ResponseDate"
+                        name="ResponseDate"
+                        placeholder="Identification Date"
+                        type="date"
+                        defaultValue="2024-01-01"
+                        // sx={{ width: 220 }}
+                        InputLabelProps={{
+                          shrink: true
+                        }}
+                        value={formik.values.ResponseDate}
+                        onChange={formik.handleChange}
+                        onBlur={formik.handleBlur}
+                        error={formik.touched.ResponseDate && Boolean(formik.errors.ResponseDate)}
+                        helperText={formik.touched.ResponseDate && formik.errors.ResponseDate}
+                      />
+                    </Stack>
+                  </Grid>
                 </Grid>
                 <br />
                 <Grid item xs={12}>
                   <Stack spacing={1}>
                     <InputLabel>
                       <b>
-                        Reason for Declarant's Participation:
+                        Reason for Declarant&lsquo;s Participation:
                         <span style={{ color: 'red' }}>*</span>
                       </b>
                     </InputLabel>

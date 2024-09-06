@@ -11,26 +11,25 @@ import Typography from '@mui/material/Typography';
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
 
-import { deleteCustomer } from 'api/customer';
 import { openSnackbar } from 'api/snackbar';
 
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-export default function DeleteIntergrityRiskProfileItemModal({ open, handleClose }) {
-  const deletehandler = async () => {
-    await deleteCustomer(id).then(() => {
-      openSnackbar({
-        open: true,
-        message: 'Integrity Submission deleted successfully',
-        anchorOrigin: { vertical: 'top', horizontal: 'right' },
-        variant: 'alert',
-
-        alert: {
-          color: 'success'
-        }
-      });
-      handleClose();
+export default function DeleteIntegrityRiskProfileItemModal({ id, open, handleClose }) {
+  const handleDelete = async () => {
+    await onDelete(id);
+    openSnackbar({
+      open: true,
+      message: 'Risk Item deleted successfully',
+      anchorOrigin: { vertical: 'top', horizontal: 'right' },
+      variant: 'alert',
+      alert: {
+        color: 'success'
+      }
     });
+
+    handleClose();
+    navigate(`/integrity-risk-profile/integrity-risks`);
   };
 
   return (
@@ -50,7 +49,7 @@ export default function DeleteIntergrityRiskProfileItemModal({ open, handleClose
           </Avatar>
           <Stack spacing={2}>
             <Typography variant="h4" align="center">
-              Are you sure you want to delete this RiskProfile Item ?
+              Are you sure you want to delete this Item ?
             </Typography>
           </Stack>
 
@@ -58,7 +57,7 @@ export default function DeleteIntergrityRiskProfileItemModal({ open, handleClose
             <Button fullWidth onClick={handleClose} color="secondary" variant="outlined">
               Cancel
             </Button>
-            <Button fullWidth color="error" variant="contained" onClick={deletehandler} autoFocus>
+            <Button fullWidth color="error" variant="contained" onClick={handleDelete} autoFocus>
               Delete
             </Button>
           </Stack>
@@ -68,4 +67,4 @@ export default function DeleteIntergrityRiskProfileItemModal({ open, handleClose
   );
 }
 
-DeleteIntergrityRiskProfileItemModal.propTypes = { open: PropTypes.bool, handleClose: PropTypes.func };
+DeleteIntegrityRiskProfileItemModal.propTypes = { id: PropTypes.number, open: PropTypes.bool, handleClose: PropTypes.func };

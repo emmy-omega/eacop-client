@@ -96,10 +96,10 @@ const pages = {
           url: '/integrity-risk-profile/integrity-risks/0'
         },
         {
-          id: 'integrity_details_page',
-          title: <FormattedMessage id="IntegrityRiskProfileItemDetails" />,
+          id: 'integrity_risk_profile_details_page',
+          title: <FormattedMessage id="Integrity Risks Profile Items Details" />,
           type: 'item',
-          url: '/integrity-risk-profile/integrity-risks/0'
+          url: '/integrity-risk-profile/integrity_risk_profile_items_details_page/0'
         }
       ]
     }
