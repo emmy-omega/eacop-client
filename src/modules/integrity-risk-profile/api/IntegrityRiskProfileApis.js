@@ -18,11 +18,10 @@ const createProfile = async (data) => {
 
 const createIntegrityRisk = async (formData) => {
   try {
-    const endpoint = BaseUrl + '/' + RoutePaths.createIntegrityRisk;
 
     const response = await axios.post(BaseUrl + '/' + RoutePaths.createIntegrityRisk, formData, {
       headers: {
-        'Content-Type': 'application/json'
+        // 'Content-Type': 'application/json'
       }
     });
 
@@ -33,10 +32,26 @@ const createIntegrityRisk = async (formData) => {
     throw error; // Rethrow the error so it can be handled in the form
   }
 };
+//service sends the created integrity risks
+const updateIntegrityRisk = async (data) => {
+  try {
+    const response = await axios.post(BaseUrl + '/' + RoutePaths.updateRiskProfile, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    // Return response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error submitting the integrity risks:', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
 
 const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
   createIntegrityRisk,
+  updateIntegrityRisk
 };
 export default IntegrityRiskProfileApis;
