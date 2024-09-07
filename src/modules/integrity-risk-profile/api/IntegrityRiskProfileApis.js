@@ -16,6 +16,7 @@ const createProfile = async (data) => {
   return response;
 };
 
+//service submit created risk profile
 const createIntegrityRisk = async (formData) => {
   try {
 
@@ -32,6 +33,7 @@ const createIntegrityRisk = async (formData) => {
     throw error; // Rethrow the error so it can be handled in the form
   }
 };
+
 //service sends the created integrity risks
 const updateIntegrityRisk = async (data) => {
   try {
