@@ -73,14 +73,14 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
             </Grid>
 
             {/* Search Button */}
-            <Grid>
+            <Grid item xs={1}>
               {!searchResult && (
-                <Button variant="contained" size="small" type="submit" fullWidth>
-                  <SearchOutlined size={30} />
+                <Button variant="contained" type="submit" fullWidth>
+                  <SearchOutlined size={40} />
                 </Button>
               )}
               {searchResult && (
-                <Button color="error" variant="contained" size="small" type="submit" fullWidth onClick={handleClearSearchResults}>
+                <Button color="error" variant="contained" type="submit" fullWidth onClick={handleClearSearchResults}>
                   <CloseOutlined size={30} />
                 </Button>
               )}

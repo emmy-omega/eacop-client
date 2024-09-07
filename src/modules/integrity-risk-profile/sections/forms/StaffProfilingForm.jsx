@@ -189,7 +189,6 @@ function StaffProfilingForm({ profilingValues }) {
       setStaffRank(result);
     });
   }, []);
-  const integrityRiskProfileId = window.localStorage.getItem('integrityRiskProfileId');
 
   const { errors, touched, getFieldProps, setFieldValue } = formik;
 
@@ -203,7 +202,7 @@ function StaffProfilingForm({ profilingValues }) {
           searchResult={searchResult}
         />
         {searchResult && <SearchResultList searchResult={searchResult} />}
-        {!searchResult && touchedSearch && <span className="text-danger"> No Results Found</span>}
+        {!searchResult && touchedSearch && <CircularProgress size={30} />}
       </Stack>
       {searchResult && (
         <form onSubmit={formik.handleSubmit}>
