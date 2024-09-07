@@ -74,7 +74,7 @@ function StaffProfilingForm({ profilingValues }) {
         setIsSubmitting(true);
         IntegrityRiskProfileApis.createProfile(values)
           .then((result) => {
-            navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data.integrityRiskProfileId}`);
+            navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data?.integrityRiskProfileId}`);
             setIsSubmitting(false);
           })
           .catch((error) => {
@@ -349,7 +349,7 @@ function StaffProfilingForm({ profilingValues }) {
               <Stack direction="row" justifyContent="flex-end">
                 <AnimateButton>
                   <Button variant="contained" type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Submitting...' : 'Submit'}
+                    {isSubmitting ? 'Submitting...' : 'Next'}
                   </Button>
                 </AnimateButton>
               </Stack>
