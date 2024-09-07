@@ -23,6 +23,8 @@ import useAuth from 'hooks/useAuth';
 import AnimateButton from 'components/@extended/AnimateButton';
 import { Box, CircularProgress } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
+import { useNavigate } from 'react-router';
+
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
     departmentId: '',
@@ -50,6 +52,7 @@ function StaffProfilingForm({ profilingValues }) {
   const [isDivisionLoading, setIsDivisionLoading] = useState(false);
   const [isSectionLoading, setIsSectionLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigation = useNavigate();
 
   const profilingSchema = Yup.object().shape({
     departmentId: Yup.string().required('Department is required'),
@@ -184,11 +187,13 @@ function StaffProfilingForm({ profilingValues }) {
     let data = { isDeleted: false, fieldName: 'StaffRank', pageSize: 100 };
     //fetch Staff Rank
     IntegrityRiskProfileApis.fetchMenuItems(data).then((result) => {
-      console.log(' result ', result);
+      console.log(' StaffRank ', result);
 
       setStaffRank(result);
     });
   }, []);
+
+  const integrityRiskProfileId = window.localStorage.getItem('integrityRiskProfileId');
 
   const { errors, touched, getFieldProps, setFieldValue } = formik;
 
@@ -351,7 +356,12 @@ function StaffProfilingForm({ profilingValues }) {
             <Grid item xs={12}>
               <Stack direction="row" justifyContent="flex-end">
                 <AnimateButton>
-                  <Button variant="contained" type="submit" disabled={isSubmitting}>
+                  <Button
+                    variant="contained"
+                    type="submit"
+                    disabled={isSubmitting}
+                    onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${integrityRiskProfileId}`)}
+                  >
                     {isSubmitting ? 'Submitting...' : 'Submit'}
                   </Button>
                 </AnimateButton>
