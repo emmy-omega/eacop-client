@@ -72,7 +72,12 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
       console.log('Submitting...');
       setSubmitting(true);
       try {
-        const result = await IntegrityRiskProfileApis.createIntegrityRisk(values);
+        let form_data = { ...values };
+
+        form_data.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause);
+        form_data.integrityRiskMitigation = JSON.stringify(values.integrityRiskMitigation);
+
+        const result = await IntegrityRiskProfileApis.createIntegrityRisk(form_data);
         console.log('Form submitted successfully:', result);
 
         // Only after form submission completes, show the modal
