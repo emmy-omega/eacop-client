@@ -1,24 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import StaffProfileDetails from '../sections/widgets/StaffProfileDetails';
 import StaffProfilingForm from '../sections/forms/StaffProfilingForm';
-import DashboardCardWidget from 'pages/dashboard/DashboardCardWidget';
 import { Button, Chip, Tab, Tabs } from '@mui/material';
-import { Stack, Box } from '@mui/material';
+import { Box } from '@mui/material';
 
-import Grid from '@mui/material/Grid';
-
-import RedditOutlined from '@ant-design/icons/RedditOutlined';
-import { NavLink } from 'react-router-dom';
 import MainCard from 'components/MainCard';
 import MyIntegrityRiskSubmissions from './MyIntegrityRiskSubmissions';
 import TeamIntegrityRiskSubmissions from './TeamIntegrityRiskSubmissions';
+import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
+import useAuth from 'hooks/useAuth';
 
 function IndividualRiskProfile() {
   const [isProfileCreated, setIsProfileCreated] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
+  const [profile, setUserProfile] = useState({});
+  const [userProfileId, setUserProfileId] = useState('');
+  const { user } = useAuth();
 
   const [mySubmissions, setMySubmissions] = useState(false);
   const [myteamsSubmissions, setMyTeamsSubmissions] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      IntegrityRiskProfileApis.fetchUserProfile(user.email).then((profile) => {
+        setUserProfile(profile?.[0]);
+        setUserProfileId(profile?.[0]?.['integrityRiskProfileId']);
+      });
+    }
+  }, []);
 
   const groups = [
     {
@@ -49,9 +58,11 @@ function IndividualRiskProfile() {
   };
   return (
     <>
+      {JSON.stringify(profile)}
+      {JSON.str}
       {/* staff profile form here  */}
       {/* hide this form after successful submission  */}
-      {isProfileCreated ? (
+      {userProfileId ? (
         <div>
           {/* staff profile details component  */}
           {/* component only shows when the staff profile form has been successfully submitted  */}
