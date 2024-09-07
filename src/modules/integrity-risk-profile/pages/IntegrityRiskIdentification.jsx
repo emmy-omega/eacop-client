@@ -17,13 +17,13 @@ function IntegrityRiskIdentification() {
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="flex-end" spacing={1}>
             <Box sx={{ flexGrow: 1 }}>
-              <Button variant="contained" onClick={() => navigation(`/integrity-risk-profile/integrity-risks`)}>
+              <Button variant="contained" onClick={() => navigation(`/integrity-risk-profile/individual-risk-profile`)}>
                 My Integrity Risks
               </Button>
               &nbsp;
-              <Button variant="outlined" onClick={() => navigation(`/integrity-risk-profile/team-integrity-risks`)}>
+              {/* <Button variant="outlined" onClick={() => navigation(`/integrity-risk-profile/team-integrity-risks`)}>
                 Team Integrity Submissions
-              </Button>
+              </Button> */}
             </Box>
           </Stack>
           <Stack>

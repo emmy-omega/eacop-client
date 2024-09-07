@@ -82,7 +82,19 @@ const getIdentifiedRisksList = async (id) => {
     // Return response from the server
     return response.data;
   } catch (error) {
-    console.error('Error fetching my integrity risk :', error);
+    console.error('Error fetching getIdentifiedRisksList :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+const fetchMenuItems = async (data) => {
+  try {
+    const response = await axios.post(BaseUrl + '/' + RoutePaths.fetchMenuItemList, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    })
+  } catch (error) {
+    console.error('Error fetching getIdentifiedRisksList :', error);
     throw error; // Rethrow the error so it can be handled in the form
   }
 };
@@ -115,5 +127,6 @@ const IntegrityRiskProfileApis = {
   getIdentifiedRisksList,
   getTeamRisksList,
   getTeamRisksList,
+  fetchMenuItems
 };
 export default IntegrityRiskProfileApis;

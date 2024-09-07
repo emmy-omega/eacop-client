@@ -24,6 +24,7 @@ function IndividualRiskProfile() {
       IntegrityRiskProfileApis.fetchUserProfile(user.email).then((profile) => {
         setUserProfile(profile?.[0]);
         setUserProfileId(profile?.[0]?.['integrityRiskProfileId']);
+        window.localStorage.setItem('integrityRiskProfileId', profile?.[0]?.['integrityRiskProfileId']);
       });
     }
   }, []);

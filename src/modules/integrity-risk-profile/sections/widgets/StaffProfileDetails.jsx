@@ -4,7 +4,6 @@ import Stack from '@mui/material/Stack';
 import { Button, Grid, useTheme } from '@mui/material';
 import Typography from '@mui/material/Typography';
 import MainCard from 'components/MainCard';
-import ProfileRadialChart from 'sections/apps/profiles/user/ProfileRadialChart';
 import { ThemeDirection } from 'config';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
@@ -15,9 +14,6 @@ function StaffProfileDetails({ profile }) {
   const theme = useTheme();
   const downSM = useMediaQuery(theme.breakpoints.down('sm'));
   const [showStaffDetails, setShowStaffDetails] = useState(false);
-  const handleShowStaffDetails = () => {
-    setShowStaffDetails(true);
-  };
   return (
     <>
       <MainCard border={false} content={false} sx={{ bgcolor: 'primary.lighter', position: 'relative' }}>
@@ -68,7 +64,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Mugabe Timothy</Typography>
+                                      <Typography>{profile.submittedByName}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -76,7 +72,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Officer</Typography>
+                                      <Typography>{profile.staffRank}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -84,7 +80,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Information Technology</Typography>
+                                      <Typography>{profile.department}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -92,7 +88,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Enterprise Architecture</Typography>
+                                      <Typography>{profile.division}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -100,7 +96,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Software Enginnering</Typography>
+                                      <Typography>{profile.section}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -108,7 +104,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography> Mr. Extra Extraaa Time URA</Typography>
+                                      <Typography> {profile.submittedToName}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -116,7 +112,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography> Supervisor</Typography>
+                                      <Typography> {profile.staffRank}</Typography>
                                     </Grid>
                                   </Grid>
                                 </Grid>
