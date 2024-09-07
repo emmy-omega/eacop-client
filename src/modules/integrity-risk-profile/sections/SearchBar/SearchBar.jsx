@@ -31,6 +31,7 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
   const handleClearSearchResults = () => {
     setSearchResult(null);
     formik.setFieldValue('search', '');
+    setTouchedSearch(false);
   };
 
   return (
@@ -63,6 +64,12 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
                   value={formik.values.search}
                 />
               </FormControl>
+              {/* Error Message */}
+              {formik.touched.search && formik.errors.search && (
+                <FormHelperText error sx={{ pl: 1.75 }}>
+                  {formik.errors.search}
+                </FormHelperText>
+              )}
             </Grid>
 
             {/* Search Button */}
@@ -79,13 +86,6 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
               )}
             </Grid>
           </Grid>
-
-          {/* Error Message */}
-          {formik.touched.search && formik.errors.search && (
-            <FormHelperText error sx={{ pl: 1.75 }}>
-              {formik.errors.search}
-            </FormHelperText>
-          )}
         </Grid>
       </form>
     </>
