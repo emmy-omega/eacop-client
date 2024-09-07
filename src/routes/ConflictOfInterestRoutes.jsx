@@ -43,7 +43,7 @@ const ConflictOfInterestRoutes = {
           element: <CoiDeclarantDetails />
         },
         {
-          path: 'declarastions',
+          path: 'declarations',
           element: <CoiDeclarations />
         },
         {
