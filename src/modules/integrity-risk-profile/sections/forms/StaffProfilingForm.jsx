@@ -21,6 +21,7 @@ import { useFormik } from 'formik';
 import useAuth from 'hooks/useAuth';
 
 import AnimateButton from 'components/@extended/AnimateButton';
+import { Card } from '@mui/material';
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
     departmentId: '',
@@ -189,7 +190,6 @@ function StaffProfilingForm({ profilingValues }) {
             console.log(' result of create profile ', result);
           })
           .catch(() => {});
-        alert(' caksnkjankjxnkjsnkxansc ');
         setSubmitting(true);
         console.log('Form values:', values);
         setSubmitting(false);
@@ -203,149 +203,143 @@ function StaffProfilingForm({ profilingValues }) {
   const { errors, touched, isSubmitting, getFieldProps, setFieldValue } = formik;
 
   return (
-    <MainCard sx={{ textAlign: 'center' }} title="Staff Profiling Form">
-      <SearchBar setSearchResult={setSearchResult} touchedSearch={touchedSearch} setTouchedSearch={setTouchedSearch} />
-      {searchResult && <SearchResultList searchResult={searchResult} />}
-      {!searchResult && touchedSearch && <span className="text-danger"> No Results Found</span>}
+    <MainCard title="Staff Profiling Form">
+      <Stack spacing={0}>
+        <SearchBar
+          setSearchResult={setSearchResult}
+          touchedSearch={touchedSearch}
+          setTouchedSearch={setTouchedSearch}
+          searchResult={searchResult}
+        />
+        {searchResult && <SearchResultList searchResult={searchResult} />}
+        {!searchResult && touchedSearch && <span className="text-danger"> No Results Found</span>}
+      </Stack>
       {searchResult && (
         <form onSubmit={formik.handleSubmit}>
-          <Grid container spacing={2}>
+          <Grid container spacing={3}>
             {/* Department */}
-            <Grid item xs={12}>
-              <Grid container spacing={2} alignItems="center">
-                <Grid item xs={12} sm={4}>
-                  <InputLabel> Select Department: </InputLabel>
-                </Grid>
-                <Grid item xs={12} sm={8}>
-                  <FormControl fullWidth>
-                    <Select
-                      id="departmentId-select"
-                      displayEmpty
-                      {...getFieldProps('departmentId')}
-                      onChange={formik.handleChange}
-                      input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
-                          return <Typography variant="subtitle1">Select Department</Typography>;
-                        }
-                        const selectedDepartment = departments.find((item) => item['id'] === selected);
-                        return <Typography variant="subtitle2">{selectedDepartment ? selectedDepartment.fieldValue : 'ITID'}</Typography>;
-                      }}
-                    >
-                      {departments.map((column) => (
-                        <MenuItem key={column['id']} value={column['id']}>
-                          <ListItemText primary={column.fieldValue} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  {touched.departmentId && errors.departmentId && <FormHelperText error>{errors.departmentId}</FormHelperText>}
-                </Grid>
-              </Grid>
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Department: </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="departmentId-select"
+                    displayEmpty
+                    {...getFieldProps('departmentId')}
+                    onChange={formik.handleChange}
+                    size={'small'}
+                    input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Department</Typography>;
+                      }
+                      const selectedDepartment = departments.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedDepartment ? selectedDepartment.fieldValue : 'ITID'}</Typography>;
+                    }}
+                  >
+                    {departments.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.departmentId && errors.departmentId && <FormHelperText error>{errors.departmentId}</FormHelperText>}
+              </Stack>
             </Grid>
 
             {/* Division */}
-            <Grid item xs={12}>
-              <Grid container spacing={2} alignItems="center">
-                <Grid item xs={12} sm={4}>
-                  <InputLabel> Select Division: </InputLabel>
-                </Grid>
-                <Grid item xs={12} sm={8}>
-                  <FormControl fullWidth>
-                    <Select
-                      id="divisionId-select"
-                      displayEmpty
-                      {...getFieldProps('divisionId')}
-                      onChange={(event) => setFieldValue('divisionId', event.target.value)}
-                      input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
-                          return <Typography variant="subtitle1">Select Division</Typography>;
-                        }
-                        const selectedDivision = divisions.find((item) => item['id'] === selected);
-                        return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : 'EA'}</Typography>;
-                      }}
-                    >
-                      {divisions.map((column) => (
-                        <MenuItem key={column['id']} value={column['id']}>
-                          <ListItemText primary={column.fieldValue} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
-                </Grid>
-              </Grid>
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Division: </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="divisionId-select"
+                    displayEmpty
+                    size={'small'}
+                    {...getFieldProps('divisionId')}
+                    onChange={(event) => setFieldValue('divisionId', event.target.value)}
+                    input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Division</Typography>;
+                      }
+                      const selectedDivision = divisions.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : 'EA'}</Typography>;
+                    }}
+                  >
+                    {divisions.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
+              </Stack>
             </Grid>
 
             {/* Section */}
-            <Grid item xs={12}>
-              <Grid container spacing={2} alignItems="center">
-                <Grid item xs={12} sm={4}>
-                  <InputLabel> Select Section: </InputLabel>
-                </Grid>
-                <Grid item xs={12} sm={8}>
-                  <FormControl fullWidth>
-                    <Select
-                      id="sectionId-select"
-                      displayEmpty
-                      {...getFieldProps('sectionId')}
-                      onChange={(event) => setFieldValue('sectionId', event.target.value)}
-                      input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
-                          return <Typography variant="subtitle1">Select Section</Typography>;
-                        }
-                        const selectedSection = sections.find((item) => item['id'] === selected);
-                        return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : 'ITID'}</Typography>;
-                      }}
-                    >
-                      {sections.map((column) => (
-                        <MenuItem key={column['id']} value={column['id']}>
-                          <ListItemText primary={column.fieldValue} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
-                </Grid>
-              </Grid>
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Section: </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="sectionId-select"
+                    displayEmpty
+                    size={'small'}
+                    {...getFieldProps('sectionId')}
+                    onChange={(event) => setFieldValue('sectionId', event.target.value)}
+                    input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Section</Typography>;
+                      }
+                      const selectedSection = sections.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {sections.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
+              </Stack>
             </Grid>
 
             {/* Rank */}
-            <Grid item xs={12}>
-              <Grid container spacing={2} alignItems="center">
-                <Grid item xs={12} sm={4}>
-                  <InputLabel> Select Rank: </InputLabel>
-                </Grid>
-                <Grid item xs={12} sm={8}>
-                  <FormControl fullWidth>
-                    <Select
-                      id="staffRankId-select"
-                      displayEmpty
-                      {...getFieldProps('staffRankId')}
-                      onChange={(event) => setFieldValue('staffRankId', event.target.value)}
-                      input={<OutlinedInput id="select-staffRankId" placeholder="Select Rank" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
-                          return <Typography variant="subtitle1">Select Rank</Typography>;
-                        }
-                        const selectedRank = ranks.find((item) => item['id'] === selected);
-                        return <Typography variant="subtitle2">{selectedRank ? selectedRank.fieldValue : 'ITID'}</Typography>;
-                      }}
-                    >
-                      {ranks.map((column) => (
-                        <MenuItem key={column['id']} value={column['id']}>
-                          <ListItemText primary={column.fieldValue} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  {touched.staffRankId && errors.staffRankId && <FormHelperText error>{errors.staffRankId}</FormHelperText>}
-                </Grid>
-              </Grid>
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Rank: </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="staffRankId-select"
+                    displayEmpty
+                    size={'small'}
+                    {...getFieldProps('staffRankId')}
+                    onChange={(event) => setFieldValue('staffRankId', event.target.value)}
+                    input={<OutlinedInput id="select-staffRankId" placeholder="Select Rank" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Rank</Typography>;
+                      }
+                      const selectedRank = ranks.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedRank ? selectedRank.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {ranks.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.staffRankId && errors.staffRankId && <FormHelperText error>{errors.staffRankId}</FormHelperText>}
+              </Stack>
             </Grid>
-
             {/* Submit button */}
             <Grid item xs={12}>
               <Stack direction="row" justifyContent="flex-end">

@@ -13,16 +13,8 @@ function TeamIntegrityRiskSubmissions() {
       <Grid item xs={12}>
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="flex-end" spacing={1}>
-            <Box sx={{ flexGrow: 1 }}>
-              <Button variant="contained" onClick={() => navigation(`/dashboard/analytics`)}>
-                Main Page
-              </Button>
-              &nbsp;
-              <Button variant="outlined" onClick={() => navigation(`/integrity-risk-profile/integrity-risk-profile`)}>
-                Integrity Risk Profile
-              </Button>
-            </Box>
-            <Box sx={{ flexGrow: 0 }}>
+            <Box sx={{ flexGrow: 1 }}></Box>
+            {/* <Box sx={{ flexGrow: 0 }}>
               <Button variant="outlined" onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk`)}>
                 Identify Integrity Risk Form
               </Button>
@@ -36,7 +28,7 @@ function TeamIntegrityRiskSubmissions() {
               >
                 Submit Integrity Risks
               </Button>
-            </Box>
+            </Box> */}
           </Stack>
 
           <Stack>

@@ -2,17 +2,45 @@ import React, { useState } from 'react';
 import StaffProfileDetails from '../sections/widgets/StaffProfileDetails';
 import StaffProfilingForm from '../sections/forms/StaffProfilingForm';
 import DashboardCardWidget from 'pages/dashboard/DashboardCardWidget';
-import { Button } from '@mui/material';
+import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { Stack, Box } from '@mui/material';
 
 import RedditOutlined from '@ant-design/icons/RedditOutlined';
 import { NavLink } from 'react-router-dom';
+import MainCard from 'components/MainCard';
+import MyIntegrityRiskSubmissions from './MyIntegrityRiskSubmissions';
+import TeamIntegrityRiskSubmissions from './TeamIntegrityRiskSubmissions';
 
 function IndividualRiskProfile() {
   const [isProfileCreated, setIsProfileCreated] = useState(false);
+  const [activeTab, setActiveTab] = useState(0);
+
+  const [mySubmissions, setMySubmissions] = useState(false);
+  const [myteamsSubmissions, setMyTeamsSubmissions] = useState(false);
+
+  const groups = [
+    {
+      status: 'My Team Submissions',
+      data: myteamsSubmissions,
+      columns: []
+    },
+    {
+      status: 'My Submission',
+      data: mySubmissions,
+      columns: []
+    }
+  ];
 
   //useEffect that checks if the user profile is already created on initial load
+  function CustomTabPanel(props) {
+    const { children, value, index, ...other } = props;
 
+    return (
+      <div role="tabpanel" hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
+        {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
+      </div>
+    );
+  }
   const handleShowStaffProfileDetails = () => {
     alert('Profile has been created');
     setIsProfileCreated(true);
@@ -28,32 +56,33 @@ function IndividualRiskProfile() {
           {/* Two tabs: My Risk Profile and My Team Risk Profile */}
           <StaffProfileDetails />
           <br />
-          <Stack direction="row" justifyContent="flex-end" spacing={2}>
-            <Box sx={{ flexGrow: 1 }}>
-              <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/integrity-risk-profile/integrity-risks">
-                <DashboardCardWidget primary="My Integrity Risks" secondary="" iconPrimary={RedditOutlined} color="primary.dark" />
-              </NavLink>
-            </Box>
-            <Box sx={{ flexGrow: 1 }}>
-              <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/integrity-risk-profile/team-integrity-risks">
-                <DashboardCardWidget primary="Team Integrity Risks" secondary="" iconPrimary={RedditOutlined} color="warning.dark" />
-              </NavLink>
-            </Box>
-            <Box sx={{ flexGrow: 1 }}>
-              <NavLink
-                className="no-decoration-link"
-                style={{ textDecoration: 'none' }}
-                to="/integrity-risk-profile/integrity-risks-dashboard"
-              >
-                <DashboardCardWidget
-                  primary="Integrity Risks Profile Summary"
-                  secondary=""
-                  iconPrimary={RedditOutlined}
-                  color="secondary.dark"
-                />
-              </NavLink>
-            </Box>
-          </Stack>
+          <div>
+            <MainCard content={false}>
+              <Box sx={{ p: 2.5, pb: 0, width: '100%' }}>
+                <Tabs value={activeTab} onChange={(e, value) => setActiveTab(value)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  {groups.map((item, index) => (
+                    <Tab
+                      key={index}
+                      label={item.status}
+                      value={index}
+                      icon={<Chip label={item.data?.length || '0'} color={'primary'} variant="dark" size="small" />}
+                      iconPosition="end"
+                    />
+                  ))}
+                </Tabs>
+              </Box>
+              {activeTab === 0 && (
+                <CustomTabPanel>
+                  <TeamIntegrityRiskSubmissions></TeamIntegrityRiskSubmissions>
+                </CustomTabPanel>
+              )}
+              {activeTab === 1 && (
+                <CustomTabPanel>
+                  <MyIntegrityRiskSubmissions></MyIntegrityRiskSubmissions>
+                </CustomTabPanel>
+              )}
+            </MainCard>
+          </div>
         </div>
       ) : (
         <div>
