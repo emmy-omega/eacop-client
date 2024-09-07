@@ -11,7 +11,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 // material-ui
 
 // project import
-function StaffProfileDetails() {
+function StaffProfileDetails({ profile }) {
   const theme = useTheme();
   const downSM = useMediaQuery(theme.breakpoints.down('sm'));
   const [showStaffDetails, setShowStaffDetails] = useState(false);
@@ -35,13 +35,11 @@ function StaffProfileDetails() {
         <Grid container justifyContent="space-between" alignItems="center" sx={{ position: 'relative', zIndex: 5 }}>
           <Grid item>
             <Stack direction="row" spacing={{ xs: 1, sm: 2 }} alignItems="center">
-              <Box sx={{ ml: { xs: 0, sm: 1 } }}>
-                <ProfileRadialChart />
-              </Box>
+              <Box sx={{ ml: { xs: 0, sm: 1 } }}>{/* <ProfileRadialChart /> */}</Box>
               <Stack spacing={0.75}>
-                <Typography variant="h5">Welcome Mugabe Timothy</Typography>
+                <Typography variant="h5">Welcome {profile?.submittedByName}</Typography>
                 <Typography variant="body2" color="secondary">
-                  7252
+                  {profile?.staffRank}
                 </Typography>
               </Stack>
             </Stack>

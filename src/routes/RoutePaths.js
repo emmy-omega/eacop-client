@@ -4,7 +4,8 @@ const RoutePaths = {
   searchAdUser: 'api/UserManagement/get-ad-details/',
   createProfile: 'api/IntegrityRiskAssessment/create-risk-profile',
   createIntegrityRisk: 'api/IntegrityRiskAssessment/create-risk',
-  updateRiskProfile: '/api/IntegrityRiskAssessment/update-risk-profile'
+  updateRiskProfile: '/api/IntegrityRiskAssessment/update-risk-profile',
+  fetchUserProfile: 'api/IntegrityRiskAssessment/list-risk-profiles'
 };
 
 export default RoutePaths;
