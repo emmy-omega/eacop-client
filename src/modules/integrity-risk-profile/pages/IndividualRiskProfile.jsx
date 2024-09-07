@@ -11,13 +11,13 @@ import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 import useAuth from 'hooks/useAuth';
 
 function IndividualRiskProfile() {
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState(1);
   const [profile, setUserProfile] = useState({});
   const [userProfileId, setUserProfileId] = useState('');
   const { user } = useAuth();
 
-  const [mySubmissions, setMySubmissions] = useState(false);
-  const [myteamsSubmissions, setMyTeamsSubmissions] = useState(false);
+  const [mySubmissionsCount, setMySubmissionsCount] = useState(false);
+  const [myteamsSubmissionsCount, setMyTeamsSubmissionsCount] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -28,19 +28,6 @@ function IndividualRiskProfile() {
       });
     }
   }, []);
-
-  const groups = [
-    {
-      status: 'My Team Submissions',
-      data: myteamsSubmissions,
-      columns: []
-    },
-    {
-      status: 'My Submission',
-      data: mySubmissions,
-      columns: []
-    }
-  ];
 
   //useEffect that checks if the user profile is already created on initial load
   function CustomTabPanel(props) {
@@ -70,25 +57,33 @@ function IndividualRiskProfile() {
             <MainCard content={false}>
               <Box sx={{ p: 2.5, pb: 0, width: '100%' }}>
                 <Tabs value={activeTab} onChange={(e, value) => setActiveTab(value)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  {groups.map((item, index) => (
-                    <Tab
-                      key={index}
-                      label={item.status}
-                      value={index}
-                      icon={<Chip label={item.data?.length || '0'} color={'primary'} variant="dark" size="small" />}
-                      iconPosition="end"
-                    />
-                  ))}
+                  <Tab
+                    key={1}
+                    label={' My Submissions'}
+                    value={1}
+                    icon={<Chip label={mySubmissionsCount} color={'primary'} variant="dark" size="small" />}
+                    iconPosition="end"
+                  />
+                  <Tab
+                    key={0}
+                    label={' My Teams Submissions'}
+                    value={0}
+                    icon={<Chip label={myteamsSubmissionsCount} color={'primary'} variant="dark" size="small" />}
+                    iconPosition="end"
+                  />
                 </Tabs>
               </Box>
               {activeTab === 0 && (
                 <CustomTabPanel>
-                  <TeamIntegrityRiskSubmissions profile={profile}></TeamIntegrityRiskSubmissions>
+                  <TeamIntegrityRiskSubmissions
+                    profile={profile}
+                    setMyTeamsSubmissionsCount={setMyTeamsSubmissionsCount}
+                  ></TeamIntegrityRiskSubmissions>
                 </CustomTabPanel>
               )}
               {activeTab === 1 && (
                 <CustomTabPanel>
-                  <MyIntegrityRiskSubmissions profile={profile}></MyIntegrityRiskSubmissions>
+                  <MyIntegrityRiskSubmissions profile={profile} setMySubmissionsCount={setMySubmissionsCount}></MyIntegrityRiskSubmissions>
                 </CustomTabPanel>
               )}
             </MainCard>

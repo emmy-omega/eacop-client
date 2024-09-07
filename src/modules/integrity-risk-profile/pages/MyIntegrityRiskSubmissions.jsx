@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router';
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 
-function MyIntegrityRiskSubmissions({ profile }) {
+function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount }) {
   const navigation = useNavigate();
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const handleShowSubmitModal = () => {
@@ -64,7 +64,7 @@ function MyIntegrityRiskSubmissions({ profile }) {
           </Stack>
 
           <Stack>
-            <IntegrityRiskSubmissionsTable profile={profile} />
+            <IntegrityRiskSubmissionsTable profile={profile} setMySubmissionsCount={setMySubmissionsCount} />
           </Stack>
         </Stack>
       </Grid>

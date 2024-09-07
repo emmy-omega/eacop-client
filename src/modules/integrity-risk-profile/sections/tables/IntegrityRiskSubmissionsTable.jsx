@@ -122,7 +122,7 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable({ profile }) {
+export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
@@ -131,6 +131,7 @@ export default function IntegrityRiskSubmissionsTable({ profile }) {
     if (profile) {
       IntegrityRiskProfileApis.getIdentifiedRisksList(profile?.integrityRiskProfileId).then((result) => {
         setMyRisks(result);
+        setMySubmissionsCount(result?.length || 0);
       });
     } else {
       console.log('First create a profile');
