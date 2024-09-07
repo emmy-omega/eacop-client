@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router';
 
 // assets
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
+import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 
 function MyIntegrityRiskSubmissions() {
   const navigation = useNavigate();

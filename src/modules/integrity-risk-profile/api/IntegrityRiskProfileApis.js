@@ -33,7 +33,7 @@ const createIntegrityRisk = async (formData) => {
 };
 
 //service sends the created integrity risks
-const updateIntegrityRisk = async (data) => {
+const updateRiskProfile = async (data) => {
   try {
     const response = await axios.post(BaseUrl + '/' + RoutePaths.updateRiskProfile, data, {
       headers: {
@@ -71,7 +71,7 @@ const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
   createIntegrityRisk,
-  updateIntegrityRisk,
-  fetchUserProfile
+  fetchUserProfile,
+  updateRiskProfile
 };
 export default IntegrityRiskProfileApis;

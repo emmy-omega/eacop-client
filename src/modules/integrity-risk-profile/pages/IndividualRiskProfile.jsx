@@ -4,8 +4,6 @@ import StaffProfilingForm from '../sections/forms/StaffProfilingForm';
 import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { Box } from '@mui/material';
 
-import RedditOutlined from '@ant-design/icons/RedditOutlined';
-import { NavLink } from 'react-router-dom';
 import MainCard from 'components/MainCard';
 import MyIntegrityRiskSubmissions from './MyIntegrityRiskSubmissions';
 import TeamIntegrityRiskSubmissions from './TeamIntegrityRiskSubmissions';
@@ -60,8 +58,6 @@ function IndividualRiskProfile() {
   };
   return (
     <>
-      {JSON.stringify(profile)}
-      {JSON.str}
       {/* staff profile form here  */}
       {/* hide this form after successful submission  */}
       {userProfileId ? (
@@ -69,7 +65,7 @@ function IndividualRiskProfile() {
           {/* staff profile details component  */}
           {/* component only shows when the staff profile form has been successfully submitted  */}
           {/* Two tabs: My Risk Profile and My Team Risk Profile */}
-          <StaffProfileDetails />
+          <StaffProfileDetails profile={profile} />
           <br />
           <div>
             <MainCard content={false}>

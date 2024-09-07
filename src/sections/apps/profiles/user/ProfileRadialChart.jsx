@@ -47,7 +47,7 @@ export default function ProfileRadialChart() {
   const grey500 = theme.palette.grey[500];
   const grey200 = theme.palette.grey[200];
 
-  const [series] = useState([30]);
+  const [series] = useState([100]);
   const [options, setOptions] = useState(redialBarChartOptions);
 
   useEffect(() => {
