@@ -39,9 +39,10 @@ export default function SaveIdentifiedIntegrityRisksModal({ open, handleClose })
       onClose={handleClose}
       keepMounted
       TransitionComponent={PopupTransition}
-      maxWidth="xs"
+      maxWidth="false"
       aria-labelledby="column-delete-title"
       aria-describedby="column-delete-description"
+      tyle={{ width: '90%' }}
     >
       <DialogContent sx={{ mt: 2, my: 1 }}>
         <Stack alignItems="center" spacing={3.5}>
@@ -55,11 +56,27 @@ export default function SaveIdentifiedIntegrityRisksModal({ open, handleClose })
           </Stack>
 
           <Stack direction="row" spacing={2} sx={{ width: 1 }}>
-            {/* <Button fullWidth onClick={handleClose} color="primary" variant="contained">
-              Ok
-            </Button> */}
-            <Button fullWidth color="success" variant="contained" onClick={handleSave} autoFocus>
-              ok
+            <Button
+              fullWidth
+              onClick={() => {
+                window.location.href = '/integrity-risk-profile/individual-risk-profile';
+              }}
+              color="primary"
+              variant="contained"
+            >
+              View Saved Risks
+            </Button>
+
+            <Button
+              fullWidth
+              color="success"
+              variant="contained"
+              onClick={() => {
+                window.location.reload();
+              }}
+              autoFocus
+            >
+              Add Another Risk
             </Button>
           </Stack>
         </Stack>
