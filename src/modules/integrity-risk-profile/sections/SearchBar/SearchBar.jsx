@@ -46,7 +46,7 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
             </Grid>
 
             {/* Input Field */}
-            <Grid item xs={3}>
+            <Grid item xs={5}>
               <FormControl fullWidth>
                 <Input
                   placeholder="Enter Username and Search..."

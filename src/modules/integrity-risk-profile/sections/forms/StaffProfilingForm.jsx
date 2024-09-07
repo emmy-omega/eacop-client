@@ -231,7 +231,7 @@ function StaffProfilingForm({ profilingValues }) {
                       return <Typography variant="subtitle2">{selectedRank ? selectedRank.fieldValue : ''}</Typography>;
                     }}
                   >
-                    {ranks.map((column) => (
+                    {ranks?.map((column) => (
                       <MenuItem key={column['id']} value={column['id']}>
                         <ListItemText primary={column.fieldValue} />
                       </MenuItem>
@@ -262,7 +262,7 @@ function StaffProfilingForm({ profilingValues }) {
                       return <Typography variant="subtitle2">{selectedDepartment ? selectedDepartment.fieldValue : ''}</Typography>;
                     }}
                   >
-                    {departments.map((column) => (
+                    {departments?.map((column) => (
                       <MenuItem key={column['id']} value={column['id']}>
                         <ListItemText primary={column.fieldValue} />
                       </MenuItem>
@@ -299,7 +299,7 @@ function StaffProfilingForm({ profilingValues }) {
                       return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
                     }}
                   >
-                    {divisions.map((column) => (
+                    {divisions?.map((column) => (
                       <MenuItem key={column['id']} value={column['id']}>
                         <ListItemText primary={column.fieldValue} />
                       </MenuItem>
@@ -336,7 +336,7 @@ function StaffProfilingForm({ profilingValues }) {
                       return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
                     }}
                   >
-                    {sections.map((column) => (
+                    {sections?.map((column) => (
                       <MenuItem key={column['id']} value={column['id']}>
                         <ListItemText primary={column.fieldValue} />
                       </MenuItem>
