@@ -3,7 +3,7 @@ import IntegrityRiskSubmissionsTable from '../sections/tables/IntegrityRiskSubmi
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import { Grid } from '@mui/material';
+import { Alert, Grid } from '@mui/material';
 import { useNavigate } from 'react-router';
 
 // assets
@@ -44,23 +44,31 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount }) {
                 Main Page
               </Button>
             </Box> */}
-            <Box sx={{ flexGrow: 0 }}>
-              <Button
-                variant="outlined"
-                onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
-              >
-                Identify Integrity Risk Form
-              </Button>
-              &nbsp;
-              <Button
-                variant="contained"
-                onClick={() => {
-                  handleIntegrityRiskSubmit();
-                }}
-              >
-                Submit Integrity Risks
-              </Button>
-            </Box>
+            {!profile.isSubmitted && (
+              <Box sx={{ flexGrow: 0 }}>
+                <Button
+                  variant="outlined"
+                  onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
+                >
+                  + Add New Integrity Risk
+                </Button>
+                &nbsp;
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  onClick={() => {
+                    handleIntegrityRiskSubmit();
+                  }}
+                >
+                  {'Submit Integrity Risks'}
+                </Button>
+              </Box>
+            )}
+            {profile.isSubmitted && (
+              <Box sx={{ flexGrow: 0 }}>
+                <Alert severity="success">Integrity Risks Submitted Already</Alert>
+              </Box>
+            )}
           </Stack>
 
           <Stack>
