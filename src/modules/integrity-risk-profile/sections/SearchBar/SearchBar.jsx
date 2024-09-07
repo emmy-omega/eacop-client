@@ -1,16 +1,15 @@
 import React from 'react';
 import * as Yup from 'yup';
 import { useFormik } from 'formik';
-import { SearchOutlined } from '@ant-design/icons';
+import { CloseOutlined, SearchOutlined } from '@ant-design/icons';
 import FormControl from '@mui/material/FormControl';
 import Button from '@mui/material/Button';
 import FormHelperText from '@mui/material/FormHelperText';
 import { Grid, Input, InputLabel } from '@mui/material';
-import Stack from '@mui/material/Stack';
 import axiosServices from 'utils/axios';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
-function SearchBar({ setSearchResult, setTouchedSearch }) {
+function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
   const formik = useFormik({
     initialValues: {
       search: ''
@@ -29,14 +28,24 @@ function SearchBar({ setSearchResult, setTouchedSearch }) {
     }
   });
 
+  const handleClearSearchResults = () => {
+    setSearchResult(null);
+    formik.setFieldValue('search', '');
+  };
+
   return (
     <>
       <form onSubmit={formik.handleSubmit}>
-        <Grid container spacing={2}>
-          {/* Search Input */}
-          <Grid item xs={12} sm={12}>
-            <Stack spacing={1}>
-              <InputLabel> Enter Supervisor Username: </InputLabel>
+        {/* Search Input and Button on the Same Line */}
+        <Grid item xs={12} pb={2}>
+          <Grid container spacing={2} alignItems="center">
+            {/* Input Label */}
+            <Grid item xs={3}>
+              <InputLabel>Enter Supervisor Username:</InputLabel>
+            </Grid>
+
+            {/* Input Field */}
+            <Grid item xs={3}>
               <FormControl fullWidth>
                 <Input
                   placeholder="Enter Username and Search..."
@@ -54,21 +63,29 @@ function SearchBar({ setSearchResult, setTouchedSearch }) {
                   value={formik.values.search}
                 />
               </FormControl>
-              {formik.touched.search && formik.errors.search && (
-                <FormHelperText error sx={{ pl: 1.75 }}>
-                  {formik.errors.search}
-                </FormHelperText>
+            </Grid>
+
+            {/* Search Button */}
+            <Grid>
+              {!searchResult && (
+                <Button variant="contained" size="small" type="submit" fullWidth>
+                  <SearchOutlined size={30} />
+                </Button>
               )}
-              {/* Submit Button */}
-              <Grid item xs={12}>
-                <Stack direction="row" justifyContent="flex-end">
-                  <Button variant="contained" size="small" type="submit">
-                    <SearchOutlined size={50} />
-                  </Button>
-                </Stack>
-              </Grid>
-            </Stack>
+              {searchResult && (
+                <Button color="error" variant="contained" size="small" type="submit" fullWidth onClick={handleClearSearchResults}>
+                  <CloseOutlined size={30} />
+                </Button>
+              )}
+            </Grid>
           </Grid>
+
+          {/* Error Message */}
+          {formik.touched.search && formik.errors.search && (
+            <FormHelperText error sx={{ pl: 1.75 }}>
+              {formik.errors.search}
+            </FormHelperText>
+          )}
         </Grid>
       </form>
     </>

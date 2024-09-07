@@ -204,9 +204,14 @@ function StaffProfilingForm({ profilingValues }) {
   const { errors, touched, isSubmitting, getFieldProps, setFieldValue } = formik;
 
   return (
-    <MainCard sx={{ textAlign: 'center' }} title="Staff Profiling Form">
-      <Stack spacing={1}>
-        <SearchBar setSearchResult={setSearchResult} touchedSearch={touchedSearch} setTouchedSearch={setTouchedSearch} />
+    <MainCard title="Staff Profiling Form">
+      <Stack spacing={0}>
+        <SearchBar
+          setSearchResult={setSearchResult}
+          touchedSearch={touchedSearch}
+          setTouchedSearch={setTouchedSearch}
+          searchResult={searchResult}
+        />
         {searchResult && <SearchResultList searchResult={searchResult} />}
         {!searchResult && touchedSearch && <span className="text-danger"> No Results Found</span>}
       </Stack>
