@@ -21,7 +21,7 @@ import { useFormik } from 'formik';
 import useAuth from 'hooks/useAuth';
 
 import AnimateButton from 'components/@extended/AnimateButton';
-import { Box, CircularProgress } from '@mui/material';
+import { Box, CircularProgress, Divider } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
 import { useNavigate } from 'react-router';
 
@@ -71,17 +71,12 @@ function StaffProfilingForm({ profilingValues }) {
     onSubmit: async (values) => {
       try {
         values.submittedTo = searchResult.userName;
-
-        console.log(' searchResult', searchResult);
         setIsSubmitting(true);
-
         IntegrityRiskProfileApis.createProfile(values)
           .then((result) => {
-            console.log(' result of create profile ', result);
             setIsSubmitting(false);
           })
           .catch((error) => {
-            console.error('Form submission error:', error);
             setIsSubmitting(false);
             openSnackbar({
               open: true,
@@ -94,7 +89,6 @@ function StaffProfilingForm({ profilingValues }) {
             });
           });
       } catch (error) {
-        console.error('Form submission error:', error);
         setIsSubmitting(false);
       }
     }
@@ -109,7 +103,6 @@ function StaffProfilingForm({ profilingValues }) {
         setDepartments(result);
       } catch (error) {
         if (error.name === 'AbortError') {
-          console.log('Fetch aborted');
         } else {
           console.error(error);
         }
@@ -128,7 +121,6 @@ function StaffProfilingForm({ profilingValues }) {
     if (!departmentId) return;
     formik.setFieldValue('divisionId', '');
     formik.setFieldValue('sectionId', '');
-    console.log(' departmentId ', departmentId);
     setIsDivisionLoading(true);
     const controller = new AbortController();
     const fetchData = async () => {
@@ -187,8 +179,6 @@ function StaffProfilingForm({ profilingValues }) {
     let data = { isDeleted: false, fieldName: 'StaffRank', pageSize: 100 };
     //fetch Staff Rank
     IntegrityRiskProfileApis.fetchMenuItems(data).then((result) => {
-      console.log(' StaffRank ', result);
-
       setStaffRank(result);
     });
   }, []);
@@ -209,6 +199,7 @@ function StaffProfilingForm({ profilingValues }) {
         {searchResult && <SearchResultList searchResult={searchResult} />}
         {!searchResult && touchedSearch && <CircularProgress size={30} />}
       </Stack>
+      <Divider sx={{ borderBottomWidth: 2, borderColor: 'black' }} />
       {searchResult && (
         <form onSubmit={formik.handleSubmit}>
           <Typography variant="body1" textAlign="center" style={{ fontSize: '20px' }}>

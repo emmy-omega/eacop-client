@@ -92,7 +92,8 @@ const fetchMenuItems = async (data) => {
       headers: {
         // 'Content-Type': 'application/json'
       }
-    })
+    });
+    return response.data;
   } catch (error) {
     console.error('Error fetching getIdentifiedRisksList :', error);
     throw error; // Rethrow the error so it can be handled in the form
