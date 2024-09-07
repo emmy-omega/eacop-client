@@ -190,7 +190,6 @@ function StaffProfilingForm({ profilingValues }) {
             console.log(' result of create profile ', result);
           })
           .catch(() => {});
-        alert(' caksnkjankjxnkjsnkxansc ');
         setSubmitting(true);
         console.log('Form values:', values);
         setSubmitting(false);
