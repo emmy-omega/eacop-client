@@ -68,7 +68,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Mugabe Timothy</Typography>
+                                      <Typography>{profile.submittedByName}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -76,7 +76,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Officer</Typography>
+                                      <Typography>{profile.staffRank}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -84,7 +84,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Information Technology</Typography>
+                                      <Typography>{profile.department}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -92,7 +92,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Enterprise Architecture</Typography>
+                                      <Typography>{profile.division}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -100,7 +100,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography>Software Enginnering</Typography>
+                                      <Typography>{profile.section}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -108,7 +108,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography> Mr. Extra Extraaa Time URA</Typography>
+                                      <Typography> {profile.submittedToName}</Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography>
@@ -116,7 +116,7 @@ function StaffProfileDetails({ profile }) {
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
-                                      <Typography> Supervisor</Typography>
+                                      <Typography> {profile.staffRank}</Typography>
                                     </Grid>
                                   </Grid>
                                 </Grid>

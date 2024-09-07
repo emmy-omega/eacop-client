@@ -164,8 +164,9 @@ const ranks = [
 function StaffProfilingForm({ profilingValues }) {
   const [searchResult, setSearchResult] = useState(null);
   const [touchedSearch, setTouchedSearch] = useState(false);
-
+  // const [integrityRiskProfileId, setIntegrityRiskProfileId] = useState(false);
   const { user } = useAuth();
+  const integrityRiskProfileId = window.localStorage.getItem('integrityRiskProfileId');
 
   const profilingSchema = Yup.object().shape({
     departmentId: Yup.string().required('Department is required'),
