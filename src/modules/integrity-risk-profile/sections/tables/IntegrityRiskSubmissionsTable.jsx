@@ -128,68 +128,70 @@ export default function IntegrityRiskSubmissionsTable() {
     () => [
       {
         header: 'Functional Area',
-        accessorKey: 'functionalArea'
+        accessorKey: 'functionalArea',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Identification Date',
-        accessorKey: 'identificationDate'
+        accessorKey: 'identificationDate',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
-        header: 'integrity Risk',
-        accessorKey: 'integrityRisk'
+        header: 'Integrity Risk',
+        accessorKey: 'integrityRisk',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Risk Description',
-        accessorKey: 'riskDescription'
+        accessorKey: 'riskDescription',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Root Cause',
         accessorKey: 'rootCauses',
-        cell: (cell) => {
-          return (
-            <Box>
-              {cell.getValue().map((item, index) => {
-                return (
-                  <>
-                    {index + 1 + '. ' + item} <br />
-                    <br />{' '}
-                  </>
-                );
-              })}
-            </Box>
-          );
-        }
+        cell: (cell) => (
+          <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+            {cell.getValue().map((item, index) => (
+              <Box key={index} sx={{ marginBottom: '4px' }}>
+                {index + 1 + '. ' + item}
+              </Box>
+            ))}
+          </Box>
+        )
       },
       {
         header: 'Proposed Mitigation',
         accessorKey: 'proposedMitigations',
-        cell: (cell) => {
-          return (
-            <Box>
-              {cell.getValue().map((item, index) => {
-                return (
-                  <>
-                    {index + 1 + '. ' + item} <br />
-                    <br />{' '}
-                  </>
-                );
-              })}
-            </Box>
-          );
-        }
+        cell: (cell) => (
+          <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+            {cell.getValue().map((item, index) => (
+              <Box key={index} sx={{ marginBottom: '4px' }}>
+                {index + 1 + '. ' + item}
+              </Box>
+            ))}
+          </Box>
+        )
       },
       {
-        header: 'Action', // launches the identifiedIntegrityRiskDetails page
+        header: 'Action',
         accessorKey: 'id',
-        cell: (cell) => {
-          return (
-            <NavLink to={'/integrity-risk-profile/integrity-risks/' + cell.getValue()}>
-              <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
-                Details
-              </Button>
-            </NavLink>
-          );
-        }
+        cell: (cell) => (
+          <NavLink to={'/integrity-risk-profile/integrity-risks/' + cell.getValue()}>
+            <Button
+              variant="outlined"
+              size="small"
+              sx={{
+                fontSize: '0.75rem',
+                padding: '2px 4px',
+                minWidth: 'auto'
+              }}
+              color="primary"
+              endIcon={<MenuOutlined fontSize="small" />}
+            >
+              Details
+            </Button>
+          </NavLink>
+        )
       }
     ],
     []
