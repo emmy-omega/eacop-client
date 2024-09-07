@@ -1,6 +1,7 @@
 import { useTheme } from '@mui/material/styles';
-import logoIconDark from 'assets/images/ura.svg';
-import logoIcon from 'assets/images/ura.svg';
+// import logoIconDark from 'assets/images/ura.svg';
+// import logoIcon from 'assets/images/ura.svg';
+import AltLogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 export default function LogoIcon() {
   const theme = useTheme();
@@ -10,7 +11,7 @@ export default function LogoIcon() {
      * Uncomment the following <img> tag to use images instead of SVG.
      * The theme's palette mode determines which logo is used.
      */
-    <img src={theme.palette.mode === 'dark' ? logoIconDark : logoIcon} alt="CMS Logo" width="50" />
+    <img src={theme.palette.mode === 'dark' ? AltLogo : AltLogo} alt="CMS Logo" width="50" />
 
     // Comment out or remove the following SVG block if using the image version.
     /*
