@@ -79,27 +79,9 @@ const pages = {
       children: [
         {
           id: 'identify_integrity_risks',
-          title: <FormattedMessage id="Identify Integrity Risks" />,
-          type: 'item',
-          url: '/integrity-risk-profile/identify-integrity-risk'
-        },
-        {
-          id: 'integrity_risks',
           title: <FormattedMessage id="Integrity Risks" />,
           type: 'item',
-          url: '/integrity-risk-profile/integrity-risks'
-        },
-        {
-          id: 'integrity_details_page',
-          title: <FormattedMessage id="Integrity Risks Details" />,
-          type: 'item',
-          url: '/integrity-risk-profile/integrity-risks/0'
-        },
-        {
-          id: 'integrity_risk_profile_details_page',
-          title: <FormattedMessage id="Integrity Risks Profile Items Details" />,
-          type: 'item',
-          url: '/integrity-risk-profile/integrity_risk_profile_items_details_page/0'
+          url: '/integrity-risk-profile/individual-risk-profile'
         }
       ]
     }
