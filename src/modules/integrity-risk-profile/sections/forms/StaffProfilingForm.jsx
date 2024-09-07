@@ -190,7 +190,6 @@ function StaffProfilingForm({ profilingValues }) {
             console.log(' result of create profile ', result);
           })
           .catch(() => {});
-        alert(' caksnkjankjxnkjsnkxansc ');
         setSubmitting(true);
         console.log('Form values:', values);
         setSubmitting(false);
@@ -204,9 +203,14 @@ function StaffProfilingForm({ profilingValues }) {
   const { errors, touched, isSubmitting, getFieldProps, setFieldValue } = formik;
 
   return (
-    <MainCard sx={{ textAlign: 'center' }} title="Staff Profiling Form">
-      <Stack spacing={1}>
-        <SearchBar setSearchResult={setSearchResult} touchedSearch={touchedSearch} setTouchedSearch={setTouchedSearch} />
+    <MainCard title="Staff Profiling Form">
+      <Stack spacing={0}>
+        <SearchBar
+          setSearchResult={setSearchResult}
+          touchedSearch={touchedSearch}
+          setTouchedSearch={setTouchedSearch}
+          searchResult={searchResult}
+        />
         {searchResult && <SearchResultList searchResult={searchResult} />}
         {!searchResult && touchedSearch && <span className="text-danger"> No Results Found</span>}
       </Stack>
@@ -223,6 +227,7 @@ function StaffProfilingForm({ profilingValues }) {
                     displayEmpty
                     {...getFieldProps('departmentId')}
                     onChange={formik.handleChange}
+                    size={'small'}
                     input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
                     renderValue={(selected) => {
                       if (!selected) {
@@ -251,6 +256,7 @@ function StaffProfilingForm({ profilingValues }) {
                   <Select
                     id="divisionId-select"
                     displayEmpty
+                    size={'small'}
                     {...getFieldProps('divisionId')}
                     onChange={(event) => setFieldValue('divisionId', event.target.value)}
                     input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
@@ -281,6 +287,7 @@ function StaffProfilingForm({ profilingValues }) {
                   <Select
                     id="sectionId-select"
                     displayEmpty
+                    size={'small'}
                     {...getFieldProps('sectionId')}
                     onChange={(event) => setFieldValue('sectionId', event.target.value)}
                     input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
@@ -311,6 +318,7 @@ function StaffProfilingForm({ profilingValues }) {
                   <Select
                     id="staffRankId-select"
                     displayEmpty
+                    size={'small'}
                     {...getFieldProps('staffRankId')}
                     onChange={(event) => setFieldValue('staffRankId', event.target.value)}
                     input={<OutlinedInput id="select-staffRankId" placeholder="Select Rank" />}
