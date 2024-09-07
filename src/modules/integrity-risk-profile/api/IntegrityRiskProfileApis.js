@@ -67,11 +67,53 @@ const fetchUserProfile = async (username) => {
   }
 };
 
+const getIdentifiedRisksList = async (id) => {
+  try {
+    const data = {
+      integrityRiskProfileId: id,
+      isDeleted: false
+    };
+
+    const response = await axios.post(BaseUrl + '/' + RoutePaths.identifiedRisksList, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    // Return response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching my integrity risk :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
+const getTeamRisksList = async (submittedTo) => {
+  try {
+    const data = {
+      submittedTo: submittedTo,
+      isDeleted: false
+    };
+
+    const response = await axios.post(BaseUrl + '/' + RoutePaths.teamRiskList, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    // Return response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching team integrity risks :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
 const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
   createIntegrityRisk,
   fetchUserProfile,
-  updateRiskProfile
+  updateRiskProfile,
+  getIdentifiedRisksList,
+  getTeamRisksList,
+  getTeamRisksList,
 };
 export default IntegrityRiskProfileApis;
