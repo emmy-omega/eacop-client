@@ -6,9 +6,11 @@ import Button from '@mui/material/Button';
 import { Grid } from '@mui/material';
 
 import { useNavigate } from 'react-router';
+import { useParams } from 'react-router';
 
 function IntegrityRiskIdentification() {
   const navigation = useNavigate();
+  const { id } = useParams();
   return (
     <>
       <Grid item xs={12}>
@@ -25,7 +27,7 @@ function IntegrityRiskIdentification() {
             </Box>
           </Stack>
           <Stack>
-            <IntegrityRiskIdentificationForm />
+            <IntegrityRiskIdentificationForm integrityRiskProfileId={id} />
           </Stack>
         </Stack>
       </Grid>

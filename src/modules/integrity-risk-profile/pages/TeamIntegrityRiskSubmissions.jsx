@@ -6,8 +6,10 @@ import Button from '@mui/material/Button';
 import { Grid } from '@mui/material';
 import { useNavigate } from 'react-router';
 
-function TeamIntegrityRiskSubmissions() {
+function TeamIntegrityRiskSubmissions({ profile }) {
   const navigation = useNavigate();
+
+  console.log('here is my profile', profile);
   return (
     <>
       <Grid item xs={12}>
@@ -32,7 +34,7 @@ function TeamIntegrityRiskSubmissions() {
           </Stack>
 
           <Stack>
-            <TeamIntegrityRiskSubmissionsTable />
+            <TeamIntegrityRiskSubmissionsTable profile={profile} />
           </Stack>
         </Stack>
       </Grid>

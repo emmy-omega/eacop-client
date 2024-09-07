@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router';
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 
-function MyIntegrityRiskSubmissions() {
+function MyIntegrityRiskSubmissions({ profile }) {
   const navigation = useNavigate();
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const handleShowSubmitModal = () => {
@@ -45,7 +45,10 @@ function MyIntegrityRiskSubmissions() {
               </Button>
             </Box> */}
             <Box sx={{ flexGrow: 0 }}>
-              <Button variant="outlined" onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk`)}>
+              <Button
+                variant="outlined"
+                onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
+              >
                 Identify Integrity Risk Form
               </Button>
               &nbsp;
@@ -61,7 +64,7 @@ function MyIntegrityRiskSubmissions() {
           </Stack>
 
           <Stack>
-            <IntegrityRiskSubmissionsTable />
+            <IntegrityRiskSubmissionsTable profile={profile} />
           </Stack>
         </Stack>
       </Grid>

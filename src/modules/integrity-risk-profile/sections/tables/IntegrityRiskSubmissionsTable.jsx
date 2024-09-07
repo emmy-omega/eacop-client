@@ -1,3 +1,4 @@
+import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
 
@@ -25,7 +26,8 @@ import MainCard from 'components/MainCard';
 //import LinearWithLabel from 'components/@extended/progress/LinearWithLabel';
 import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
-import IdentifiedRisksdata from 'modules/integrity-risk-profile/data/IdentifiedRisks';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+// import IntegrityRiskDetailsModal from '../modals/IntegrityRiskDetailsModal';
 
 //import makeData from 'data/react-table';
 
@@ -120,78 +122,101 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable() {
+export default function IntegrityRiskSubmissionsTable({ profile }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
+  const [myRisks, setMyRisks] = useState([]);
+
+  useEffect(() => {
+    if (profile) {
+      IntegrityRiskProfileApis.getIdentifiedRisksList(profile?.integrityRiskProfileId).then((result) => {
+        setMyRisks(result);
+      });
+    } else {
+      console.log('First create a profile');
+    }
+  }, []);
+
+  console.log('my profile is', myRisks);
 
   const columns = useMemo(
     () => [
       {
         header: 'Functional Area',
-        accessorKey: 'functionalArea',
+        accessorKey: 'integrityRiskFunctionalArea',
         cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
-      {
-        header: 'Identification Date',
-        accessorKey: 'identificationDate',
-        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
-      },
+      // {
+      //   header: 'Identification Date',
+      //   accessorKey: 'identificationDate',
+      //   cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
+      // },
       {
         header: 'Integrity Risk',
-        accessorKey: 'integrityRisk',
+        accessorKey: 'integrityRiskIdentified',
         cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Risk Description',
-        accessorKey: 'riskDescription',
+        accessorKey: 'integrityRiskDesc',
         cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Root Cause',
-        accessorKey: 'rootCauses',
-        cell: (cell) => (
-          <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
-            {cell.getValue().map((item, index) => (
-              <Box key={index} sx={{ marginBottom: '4px' }}>
-                {index + 1 + '. ' + item}
-              </Box>
-            ))}
-          </Box>
-        )
+        accessorKey: 'integrityRiskRootCause',
+        cell: (cell) => {
+          let integrityRiskRootCauses = JSON.parse(cell.getValue() || '[]');
+          return (
+            <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+              {integrityRiskRootCauses.map((item, index) => (
+                <Box key={index} sx={{ marginBottom: '4px' }}>
+                  {index + 1 + '. ' + item}
+                </Box>
+              ))}
+            </Box>
+          );
+        }
       },
       {
         header: 'Proposed Mitigation',
-        accessorKey: 'proposedMitigations',
-        cell: (cell) => (
-          <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
-            {cell.getValue().map((item, index) => (
-              <Box key={index} sx={{ marginBottom: '4px' }}>
-                {index + 1 + '. ' + item}
-              </Box>
-            ))}
-          </Box>
-        )
+        accessorKey: 'integrityRiskMitigation',
+        cell: (cell) => {
+          let integrityRiskMitigations = JSON.parse(cell.getValue() || '[]');
+          return (
+            <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+              {integrityRiskMitigations.map((item, index) => (
+                <Box key={index} sx={{ marginBottom: '4px' }}>
+                  {index + 1 + '. ' + item}
+                </Box>
+              ))}
+            </Box>
+          );
+        }
       },
       {
         header: 'Action',
         accessorKey: 'id',
-        cell: (cell) => (
-          <NavLink to={'/integrity-risk-profile/integrity-risks/' + cell.getValue()}>
-            <Button
-              variant="outlined"
-              size="small"
-              sx={{
-                fontSize: '0.75rem',
-                padding: '2px 4px',
-                minWidth: 'auto'
-              }}
-              color="primary"
-              endIcon={<MenuOutlined fontSize="small" />}
-            >
-              Details
-            </Button>
-          </NavLink>
-        )
+        cell: (cell) => {
+          //const rowValues = cell.row.original;
+          return (
+            <NavLink to={'/integrity-risk-profile/integrity-risks/'}>
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{
+                  fontSize: '0.75rem',
+                  padding: '2px 4px',
+                  minWidth: 'auto'
+                }}
+                color="primary"
+                endIcon={<MenuOutlined fontSize="small" />}
+              >
+                Details
+              </Button>
+            </NavLink>
+            // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
+          );
+        }
       }
     ],
     []
@@ -200,7 +225,7 @@ export default function IntegrityRiskSubmissionsTable() {
   return (
     <Grid container spacing={3}>
       <Grid item xs={12}>
-        <ReactTable data={IdentifiedRisksdata} columns={columns} />
+        <ReactTable data={myRisks} columns={columns} />
       </Grid>
     </Grid>
   );
