@@ -4,7 +4,6 @@ import Stack from '@mui/material/Stack';
 import { Button, Grid, useTheme } from '@mui/material';
 import Typography from '@mui/material/Typography';
 import MainCard from 'components/MainCard';
-import ProfileRadialChart from 'sections/apps/profiles/user/ProfileRadialChart';
 import { ThemeDirection } from 'config';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
@@ -15,9 +14,6 @@ function StaffProfileDetails({ profile }) {
   const theme = useTheme();
   const downSM = useMediaQuery(theme.breakpoints.down('sm'));
   const [showStaffDetails, setShowStaffDetails] = useState(false);
-  const handleShowStaffDetails = () => {
-    setShowStaffDetails(true);
-  };
   return (
     <>
       <MainCard border={false} content={false} sx={{ bgcolor: 'primary.lighter', position: 'relative' }}>
