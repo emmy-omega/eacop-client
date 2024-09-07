@@ -2,7 +2,7 @@ import MainCard from 'components/MainCard';
 import React from 'react';
 import SearchBar from '../SearchBar/SearchBar';
 import { SearchResultList } from '../SearchBar/SearchResultList';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import * as Yup from 'yup';
@@ -21,7 +21,8 @@ import { useFormik } from 'formik';
 import useAuth from 'hooks/useAuth';
 
 import AnimateButton from 'components/@extended/AnimateButton';
-import { Card } from '@mui/material';
+import { Box, CircularProgress } from '@mui/material';
+import { openSnackbar } from 'api/snackbar';
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
     departmentId: '',
@@ -37,136 +38,18 @@ const getInitialValues = (profilingValues) => {
   return newProfilingValues;
 };
 
-console.log(' ');
-
-const departments = [
-  {
-    id: 1,
-    parentId: null,
-    fieldName: 'Department',
-    fieldValue: 'Domestic Taxes Department',
-    fieldDesc: 'Department',
-    createdAt: '2024-04-29T08:38:02.3211',
-    lastUpdatedAt: null,
-    isDeleted: false
-  },
-  {
-    id: 2,
-    parentId: null,
-    fieldName: 'Department',
-    fieldValue: 'Information Technology and Innovation Department',
-    fieldDesc: 'Department',
-    createdAt: '2024-04-29T08:38:57.8905844',
-    lastUpdatedAt: null,
-    isDeleted: false
-  },
-  {
-    id: 3,
-    parentId: null,
-    fieldName: 'Department',
-    fieldValue: 'Customs Department',
-    fieldDesc: 'Department',
-    createdAt: '2024-05-02T16:52:39.8410911',
-    lastUpdatedAt: null,
-    isDeleted: false
-  },
-  {
-    id: 4,
-    parentId: null,
-    fieldName: 'Department',
-    fieldValue: "Commisioner General's Office",
-    fieldDesc: 'Department',
-    createdAt: '2024-05-03T08:49:42.579648',
-    lastUpdatedAt: null,
-    isDeleted: false
-  }
-];
-
-const divisions = [
-  {
-    id: 1014,
-    parentId: 2,
-    fieldName: 'Division',
-    fieldValue: 'Enterprise Architecture',
-    fieldDesc: 'Division',
-    createdAt: '2024-09-05T22:58:03.8464135',
-    lastUpdatedAt: null,
-    isDeleted: false
-  }
-];
-
-const sections = [
-  {
-    id: 1015,
-    parentId: 1014,
-    fieldName: 'Section',
-    fieldValue: 'Software Engineering',
-    fieldDesc: 'Section',
-    createdAt: '2024-09-05T22:58:53.7740462',
-    lastUpdatedAt: null,
-    isDeleted: false
-  }
-];
-
-const ranks = [
-  {
-    id: 1009,
-    parentId: null,
-    fieldName: 'StaffRank',
-    fieldValue: 'Officer',
-    fieldDesc: 'StaffRank',
-    createdAt: '2024-09-05T22:54:30.2780405',
-    lastUpdatedAt: null,
-    isDeleted: false
-  },
-  {
-    id: 1010,
-    parentId: null,
-    fieldName: 'StaffRank',
-    fieldValue: 'Supervisor',
-    fieldDesc: 'StaffRank',
-    createdAt: '2024-09-05T22:54:54.9438557',
-    lastUpdatedAt: null,
-    isDeleted: false
-  },
-  {
-    id: 1011,
-    parentId: null,
-    fieldName: 'StaffRank',
-    fieldValue: 'Manager',
-    fieldDesc: 'StaffRank',
-    createdAt: '2024-09-05T22:55:07.6612886',
-    lastUpdatedAt: null,
-    isDeleted: false
-  },
-  {
-    id: 1012,
-    parentId: null,
-    fieldName: 'StaffRank',
-    fieldValue: 'Assistant Commissioner',
-    fieldDesc: 'StaffRank',
-    createdAt: '2024-09-05T22:55:37.65876',
-    lastUpdatedAt: null,
-    isDeleted: false
-  },
-  {
-    id: 1013,
-    parentId: null,
-    fieldName: 'StaffRank',
-    fieldValue: 'Commissioner',
-    fieldDesc: 'StaffRank',
-    createdAt: '2024-09-05T22:55:42.7575351',
-    lastUpdatedAt: null,
-    isDeleted: false
-  }
-];
-
 function StaffProfilingForm({ profilingValues }) {
   const [searchResult, setSearchResult] = useState(null);
   const [touchedSearch, setTouchedSearch] = useState(false);
-  // const [integrityRiskProfileId, setIntegrityRiskProfileId] = useState(false);
+
+  const [departments, setDepartments] = useState([]);
+  const [divisions, setDivisions] = useState([]);
+  const [sections, setSections] = useState([]);
+  const [ranks, setStaffRank] = useState([]);
   const { user } = useAuth();
-  const integrityRiskProfileId = window.localStorage.getItem('integrityRiskProfileId');
+  const [isDivisionLoading, setIsDivisionLoading] = useState(false);
+  const [isSectionLoading, setIsSectionLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const profilingSchema = Yup.object().shape({
     departmentId: Yup.string().required('Department is required'),
@@ -177,31 +60,138 @@ function StaffProfilingForm({ profilingValues }) {
 
   const form_initial_data = getInitialValues(profilingValues);
   form_initial_data.submittedBy = user?.name;
+
   const formik = useFormik({
     initialValues: form_initial_data,
     validationSchema: profilingSchema,
     enableReinitialize: true,
-    onSubmit: async (values, { setSubmitting }) => {
+    onSubmit: async (values) => {
       try {
         values.submittedTo = searchResult.userName;
 
         console.log(' searchResult', searchResult);
+        setIsSubmitting(true);
+
         IntegrityRiskProfileApis.createProfile(values)
           .then((result) => {
             console.log(' result of create profile ', result);
+            setIsSubmitting(false);
           })
-          .catch(() => {});
-        setSubmitting(true);
-        console.log('Form values:', values);
-        setSubmitting(false);
-        alert('Form submitted successfully!');
+          .catch((error) => {
+            console.error('Form submission error:', error);
+            setIsSubmitting(false);
+            openSnackbar({
+              open: true,
+              message: error?.response?.data || 'Error occured',
+              variant: 'alert',
+
+              alert: {
+                color: 'error'
+              }
+            });
+          });
       } catch (error) {
         console.error('Form submission error:', error);
-        setSubmitting(false);
+        setIsSubmitting(false);
       }
     }
   });
-  const { errors, touched, isSubmitting, getFieldProps, setFieldValue } = formik;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        let data = { isDeleted: false, fieldName: 'Department' };
+        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+        setDepartments(result);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          console.log('Fetch aborted');
+        } else {
+          console.error(error);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, []);
+
+  useEffect(() => {
+    let departmentId = formik.values.departmentId;
+    if (!departmentId) return;
+    formik.setFieldValue('divisionId', '');
+    formik.setFieldValue('sectionId', '');
+    console.log(' departmentId ', departmentId);
+    setIsDivisionLoading(true);
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        let data = { isDeleted: false, fieldName: 'Division', parentId: formik.values.departmentId };
+        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+        setDivisions(result);
+        setIsDivisionLoading(false);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          console.log('Fetch aborted');
+        } else {
+          setIsDivisionLoading(false);
+          console.error(error);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, [formik.values.departmentId]);
+
+  useEffect(() => {
+    let divisionId = formik.values.divisionId;
+    if (!divisionId) return;
+    formik.setFieldValue('sectionId', '');
+    setIsSectionLoading(true);
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        let data = { isDeleted: false, fieldName: 'Section', parentId: formik.values.divisionId };
+        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+        setSections(result);
+        setIsSectionLoading(false);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          console.log('Fetch aborted');
+        } else {
+          setIsSectionLoading(false);
+          console.error(error);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, [formik.values.divisionId]);
+
+  useEffect(() => {
+    let data = { isDeleted: false, fieldName: 'StaffRank', pageSize: 100 };
+    //fetch Staff Rank
+    IntegrityRiskProfileApis.fetchMenuItems(data).then((result) => {
+      console.log(' result ', result);
+
+      setStaffRank(result);
+    });
+  }, []);
+  const integrityRiskProfileId = window.localStorage.getItem('integrityRiskProfileId');
+
+  const { errors, touched, getFieldProps, setFieldValue } = formik;
 
   return (
     <MainCard title="Staff Profiling Form">
@@ -217,104 +207,15 @@ function StaffProfilingForm({ profilingValues }) {
       </Stack>
       {searchResult && (
         <form onSubmit={formik.handleSubmit}>
+          <Typography variant="body1" textAlign="center" style={{ fontSize: '20px' }}>
+            <strong>My Details:</strong>
+          </Typography>
+          <br />
           <Grid container spacing={3}>
-            {/* Department */}
-            <Grid item xs={12} sm={3}>
-              <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Department: </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="departmentId-select"
-                    displayEmpty
-                    {...getFieldProps('departmentId')}
-                    onChange={formik.handleChange}
-                    size={'small'}
-                    input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Department</Typography>;
-                      }
-                      const selectedDepartment = departments.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedDepartment ? selectedDepartment.fieldValue : 'ITID'}</Typography>;
-                    }}
-                  >
-                    {departments.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {touched.departmentId && errors.departmentId && <FormHelperText error>{errors.departmentId}</FormHelperText>}
-              </Stack>
-            </Grid>
-
-            {/* Division */}
-            <Grid item xs={12} sm={3}>
-              <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Division: </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="divisionId-select"
-                    displayEmpty
-                    size={'small'}
-                    {...getFieldProps('divisionId')}
-                    onChange={(event) => setFieldValue('divisionId', event.target.value)}
-                    input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Division</Typography>;
-                      }
-                      const selectedDivision = divisions.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : 'EA'}</Typography>;
-                    }}
-                  >
-                    {divisions.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
-              </Stack>
-            </Grid>
-
-            {/* Section */}
-            <Grid item xs={12} sm={3}>
-              <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Section: </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="sectionId-select"
-                    displayEmpty
-                    size={'small'}
-                    {...getFieldProps('sectionId')}
-                    onChange={(event) => setFieldValue('sectionId', event.target.value)}
-                    input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Section</Typography>;
-                      }
-                      const selectedSection = sections.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
-                    }}
-                  >
-                    {sections.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
-              </Stack>
-            </Grid>
-
             {/* Rank */}
             <Grid item xs={12} sm={3}>
               <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Rank: </InputLabel>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Your Rank: </InputLabel>
                 <FormControl fullWidth>
                   <Select
                     id="staffRankId-select"
@@ -341,6 +242,112 @@ function StaffProfilingForm({ profilingValues }) {
                 {touched.staffRankId && errors.staffRankId && <FormHelperText error>{errors.staffRankId}</FormHelperText>}
               </Stack>
             </Grid>
+
+            {/* Department */}
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Department: </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="departmentId-select"
+                    displayEmpty
+                    {...getFieldProps('departmentId')}
+                    onChange={formik.handleChange}
+                    size={'small'}
+                    input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Department</Typography>;
+                      }
+                      const selectedDepartment = departments.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedDepartment ? selectedDepartment.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {departments.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.departmentId && errors.departmentId && <FormHelperText error>{errors.departmentId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
+            {/* Division */}
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  Select Division:
+                  <Box p={0} m={0}>
+                    {isDivisionLoading && <CircularProgress size={15} />}
+                  </Box>
+                </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="divisionId-select"
+                    displayEmpty
+                    disabled={isDivisionLoading}
+                    size={'small'}
+                    {...getFieldProps('divisionId')}
+                    onChange={(event) => setFieldValue('divisionId', event.target.value)}
+                    input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Division</Typography>;
+                      }
+                      const selectedDivision = divisions.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {divisions.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
+            {/* Section */}
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  Select Section:
+                  <Box p={0} m={0}>
+                    {isSectionLoading && <CircularProgress size={15} />}
+                  </Box>
+                </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="sectionId-select"
+                    displayEmpty
+                    size={'small'}
+                    {...getFieldProps('sectionId')}
+                    disabled={isSectionLoading}
+                    onChange={(event) => setFieldValue('sectionId', event.target.value)}
+                    input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Section</Typography>;
+                      }
+                      const selectedSection = sections.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {sections.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
             {/* Submit button */}
             <Grid item xs={12}>
               <Stack direction="row" justifyContent="flex-end">

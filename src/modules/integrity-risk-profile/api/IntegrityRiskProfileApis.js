@@ -67,11 +67,27 @@ const fetchUserProfile = async (username) => {
   }
 };
 
+const fetchMenuItems = async (data) => {
+  try {
+    const response = await axios.post(BaseUrl + '/' + RoutePaths.fetchMenuItemList, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    // Return response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching user profile :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
 const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
   createIntegrityRisk,
   fetchUserProfile,
-  updateRiskProfile
+  updateRiskProfile,
+  fetchMenuItems
 };
 export default IntegrityRiskProfileApis;
