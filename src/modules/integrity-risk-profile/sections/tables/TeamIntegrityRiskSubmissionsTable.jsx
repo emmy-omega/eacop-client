@@ -1,3 +1,4 @@
+import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useMemo } from 'react';
 
@@ -25,8 +26,8 @@ import MainCard from 'components/MainCard';
 //import LinearWithLabel from 'components/@extended/progress/LinearWithLabel';
 import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
-import IdentifiedRisksdata from 'modules/integrity-risk-profile/data/IdentifiedRisks';
-
+// import IdentifiedRisksdata from 'modules/integrity-risk-profile/data/IdentifiedRisks';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 //import makeData from 'data/react-table';
 
 // ==============================|| REACT TABLE ||============================== //
@@ -120,75 +121,172 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function TeamIntegrityRiskSubmissionsTable() {
+export default function TeamIntegrityRiskSubmissionsTable({ profile }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
+  const [teamRisks, setTeamRisks] = useState([]);
+
+  useEffect(() => {
+    if (profile) {
+      IntegrityRiskProfileApis.getTeamRisksList(profile?.submittedBy).then((result) => {
+        setTeamRisks(result);
+      });
+    } else {
+      console.log('First create a profile');
+    }
+  }, []);
+
+  console.log('myprofile: ', profile);
+  console.log('see my team: ', teamRisks);
+
+  // const columns = useMemo(
+  //   () => [
+  //     {
+  //       header: 'Functional Area',
+  //       accessorKey: 'functionalArea'
+  //     },
+  //     {
+  //       header: 'Identification Date',
+  //       accessorKey: 'identificationDate'
+  //     },
+  //     {
+  //       header: 'integrity Risk',
+  //       accessorKey: 'integrityRisk'
+  //     },
+  //     {
+  //       header: 'Risk Description',
+  //       accessorKey: 'riskDescription'
+  //     },
+  //     {
+  //       header: 'Root Causes',
+  //       accessorKey: 'rootCauses',
+  //       cell: (cell) => {
+  //         return (
+  //           <Box>
+  //             {cell.getValue().map((item, index) => {
+  //               return (
+  //                 <>
+  //                   {index + 1 + '. ' + item} <br />
+  //                   <br />{' '}
+  //                 </>
+  //               );
+  //             })}
+  //           </Box>
+  //         );
+  //       }
+  //     },
+  //     {
+  //       header: 'Proposed Mitigations',
+  //       accessorKey: 'proposedMitigations',
+  //       cell: (cell) => {
+  //         return (
+  //           <Box>
+  //             {cell.getValue().map((item, index) => {
+  //               return (
+  //                 <>
+  //                   {index + 1 + '. ' + item} <br />
+  //                   <br />{' '}
+  //                 </>
+  //               );
+  //             })}
+  //           </Box>
+  //         );
+  //       }
+  //     },
+  //     {
+  //       header: 'Submitted By',
+  //       accessorKey: 'submittedBy'
+  //     },
+  //     {
+  //       header: 'Action', //launches identifiedIntegrityRiskDetails page
+  //       accessorKey: 'id',
+  //       cell: (cell) => {
+  //         return (
+  //           <NavLink to={'' + cell.getValue()}>
+  //             <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
+  //               Details
+  //             </Button>
+  //           </NavLink>
+  //         );
+  //       }
+  //     }
+  //   ],
+  //   []
+  // );
 
   const columns = useMemo(
     () => [
       {
         header: 'Functional Area',
-        accessorKey: 'functionalArea'
+        accessorKey: 'integrityRiskFunctionalArea',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
+      // {
+      //   header: 'Identification Date',
+      //   accessorKey: 'identificationDate',
+      //   cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
+      // },
       {
-        header: 'Identification Date',
-        accessorKey: 'identificationDate'
-      },
-      {
-        header: 'integrity Risk',
-        accessorKey: 'integrityRisk'
+        header: 'Integrity Risk',
+        accessorKey: 'integrityRiskIdentified',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Risk Description',
-        accessorKey: 'riskDescription'
+        accessorKey: 'integrityRiskDesc',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
-        header: 'Root Causes',
-        accessorKey: 'rootCauses',
+        header: 'Root Cause',
+        accessorKey: 'integrityRiskRootCause',
         cell: (cell) => {
+          let integrityRiskRootCauses = JSON.parse(cell.getValue() || '[]');
           return (
-            <Box>
-              {cell.getValue().map((item, index) => {
-                return (
-                  <>
-                    {index + 1 + '. ' + item} <br />
-                    <br />{' '}
-                  </>
-                );
-              })}
+            <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+              {integrityRiskRootCauses.map((item, index) => (
+                <Box key={index} sx={{ marginBottom: '4px' }}>
+                  {index + 1 + '. ' + item}
+                </Box>
+              ))}
             </Box>
           );
         }
       },
       {
-        header: 'Proposed Mitigations',
-        accessorKey: 'proposedMitigations',
+        header: 'Proposed Mitigation',
+        accessorKey: 'integrityRiskMitigation',
         cell: (cell) => {
+          let integrityRiskMitigations = JSON.parse(cell.getValue() || '[]');
           return (
-            <Box>
-              {cell.getValue().map((item, index) => {
-                return (
-                  <>
-                    {index + 1 + '. ' + item} <br />
-                    <br />{' '}
-                  </>
-                );
-              })}
+            <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+              {integrityRiskMitigations.map((item, index) => (
+                <Box key={index} sx={{ marginBottom: '4px' }}>
+                  {index + 1 + '. ' + item}
+                </Box>
+              ))}
             </Box>
           );
         }
       },
       {
-        header: 'Submitted By',
-        accessorKey: 'submittedBy'
-      },
-      {
-        header: 'Action', //launches identifiedIntegrityRiskDetails page
+        header: 'Action',
         accessorKey: 'id',
         cell: (cell) => {
+          // console.log('Row values: ', cell.row.original);
+          const rowValues = cell.row.original;
           return (
-            <NavLink to={'' + cell.getValue()}>
-              <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
+            <NavLink to={'/integrity-risk-profile/integrity-risks/' + rowValues.integrityRiskId}>
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{
+                  fontSize: '0.75rem',
+                  padding: '2px 4px',
+                  minWidth: 'auto'
+                }}
+                color="primary"
+                endIcon={<MenuOutlined fontSize="small" />}
+              >
                 Details
               </Button>
             </NavLink>
@@ -202,7 +300,7 @@ export default function TeamIntegrityRiskSubmissionsTable() {
   return (
     <Grid container spacing={3}>
       <Grid item xs={12}>
-        <ReactTable data={IdentifiedRisksdata} columns={columns} />
+        <ReactTable data={teamRisks} columns={columns} />
       </Grid>
     </Grid>
   );

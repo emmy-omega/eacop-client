@@ -30,7 +30,7 @@ const IntegrityRiskProfileRoutes = {
           element: <IndividualRiskProfile />
         },
         {
-          path: 'identify-integrity-risk',
+          path: 'identify-integrity-risk/:id',
           element: <IntegrityRiskIdentification />
         },
         {

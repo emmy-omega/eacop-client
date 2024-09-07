@@ -48,12 +48,12 @@ const validationSchema = yup.object({
 
 // ==============================|| CREATE COI ACTIVITY FORM - INSTANT FEEDBACK FORMIK ||============================== //
 
-export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }) {
-  const [integrityRiskProfileId, setIntegrityRiskProfileId] = useState(false);
-  useEffect(() => {
-    let profileId = window.localStorage.getItem('integrityRiskProfileId');
-    setIntegrityRiskProfileId(profileId);
-  }, []);
+export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, integrityRiskProfileId }) {
+  // const [integrityRiskProfileId, setIntegrityRiskProfileId] = useState(false);
+  // useEffect(() => {
+  //   let profileId = window.localStorage.getItem('integrityRiskProfileId');
+  //   setIntegrityRiskProfileId(profileId);
+  // }, []);
 
   const [showSaveModal, setShowSaveModal] = useState(false);
   const handleShowSaveModal = () => {
@@ -65,7 +65,7 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails }
   };
   const formik = useFormik({
     initialValues: {
-      integrityRiskProfileId: 1,
+      integrityRiskProfileId: integrityRiskProfileId,
       integrityRiskFunctionalArea: integrityRiskDetails?.integrityRiskFunctionalArea,
       //identificationDate: integrityRiskDetails?.identificationDate,
       integrityRiskIdentified: integrityRiskDetails?.integrityRiskIdentified,

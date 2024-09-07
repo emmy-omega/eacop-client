@@ -11,7 +11,6 @@ import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 import useAuth from 'hooks/useAuth';
 
 function IndividualRiskProfile() {
-  const [isProfileCreated, setIsProfileCreated] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [profile, setUserProfile] = useState({});
   const [userProfileId, setUserProfileId] = useState('');
@@ -55,7 +54,6 @@ function IndividualRiskProfile() {
   }
   const handleShowStaffProfileDetails = () => {
     alert('Profile has been created');
-    setIsProfileCreated(true);
   };
   return (
     <>
@@ -85,12 +83,12 @@ function IndividualRiskProfile() {
               </Box>
               {activeTab === 0 && (
                 <CustomTabPanel>
-                  <TeamIntegrityRiskSubmissions></TeamIntegrityRiskSubmissions>
+                  <TeamIntegrityRiskSubmissions profile={profile}></TeamIntegrityRiskSubmissions>
                 </CustomTabPanel>
               )}
               {activeTab === 1 && (
                 <CustomTabPanel>
-                  <MyIntegrityRiskSubmissions></MyIntegrityRiskSubmissions>
+                  <MyIntegrityRiskSubmissions profile={profile}></MyIntegrityRiskSubmissions>
                 </CustomTabPanel>
               )}
             </MainCard>
