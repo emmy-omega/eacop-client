@@ -116,6 +116,17 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     setAnchorEl(event.currentTarget);
   };
 
+  const handleAlertClose = () => {
+    setOpenAlert(!openAlert);
+    handleMenuClose();
+  };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+    openMenu = Boolean(null);
+  };
+  console.log('hera are the details statement', integrityRiskDetails);
+
   return (
     <>
       <Dialog
