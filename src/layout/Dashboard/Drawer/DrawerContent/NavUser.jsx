@@ -75,30 +75,30 @@ export default function NavUser() {
       <List disablePadding>
         <ListItem
           disablePadding
-          secondaryAction={
-            <ExpandMore
-              theme={theme}
-              expand={open}
-              drawerOpen={drawerOpen}
-              id="basic-button"
-              aria-controls={open ? 'basic-menu' : undefined}
-              aria-haspopup="true"
-              aria-expanded={open ? 'true' : undefined}
-              onClick={handleClick}
-              aria-label="show more"
-            >
-              <RightOutlined style={{ fontSize: '0.625rem' }} />
-            </ExpandMore>
-          }
+          // secondaryAction={
+          //   <ExpandMore
+          //     theme={theme}
+          //     expand={open}
+          //     drawerOpen={drawerOpen}
+          //     id="basic-button"
+          //     aria-controls={open ? 'basic-menu' : undefined}
+          //     aria-haspopup="true"
+          //     aria-expanded={open ? 'true' : undefined}
+          //     onClick={handleClick}
+          //     aria-label="show more"
+          //   >
+          //     <RightOutlined style={{ fontSize: '0.625rem' }} />
+          //   </ExpandMore>
+          // }
           sx={{ '& .MuiListItemSecondaryAction-root': { right: !drawerOpen ? -20 : -16 } }}
         >
           <ListItemAvatar>
             <Avatar alt="Avatar" src={avatar1} sx={{ ...(drawerOpen && { width: 46, height: 46 }) }} />
           </ListItemAvatar>
-          <ListItemText primary={user?.name} secondary="UI/UX Designer" />
+          <ListItemText primary={user?.name} />
         </ListItem>
       </List>
-      <Menu
+      {/* <Menu
         id="basic-menu"
         anchorEl={anchorEl}
         open={open}
@@ -114,7 +114,7 @@ export default function NavUser() {
         <MenuItem component={Link} to="/apps/profiles/account/basic" onClick={handleClose}>
           My account
         </MenuItem>
-      </Menu>
+      </Menu> */}
     </Box>
   );
 }

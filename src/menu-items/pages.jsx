@@ -19,58 +19,58 @@ const pages = {
   // title: <FormattedMessage id="pages" />,
   type: 'group',
   children: [
-    {
-      id: 'conflict_of_intereset',
-      title: <FormattedMessage id="Conflict Of Interest" />,
-      type: 'collapse',
-      icon: icons.LoginOutlined,
-      children: [
-        {
-          id: 'create_coi_activity',
-          title: <FormattedMessage id="Create COI Activity" />,
-          type: 'item',
-          url: '/conflict-of-interest/create-activity'
-        },
-        {
-          id: 'coi_activities',
-          title: <FormattedMessage id="COI Activities" />,
-          type: 'item',
-          url: '/conflict-of-interest/activities'
-        },
-        {
-          id: 'coi_activity_details',
-          title: <FormattedMessage id="COI Activity Details" />,
-          type: 'item',
-          url: '/conflict-of-interest/activity-details'
-        },
-        {
-          id: 'coi_declarant_details',
-          title: <FormattedMessage id="Conflict Of Interest Declarant's Details" />,
-          type: 'item',
-          url: '/conflict-of-interest/declarant-details/1',
-          target: true
-        },
-        {
-          id: 'coi_declarations',
-          title: <FormattedMessage id="COI Declarations" />,
-          type: 'item',
-          url: '/conflict-of-interest/declarations'
-        },
-        {
-          id: 'declare-conflict-of-interest',
-          title: <FormattedMessage id="Declare Conflict Of Interest" />,
-          type: 'item',
-          url: '/conflict-of-interest/declare-conflict-of-interest',
-          target: true
-        },
-        {
-          id: 'edit_coi_activity',
-          title: <FormattedMessage id="Edit COI Activity" />,
-          type: 'item',
-          url: '/conflict-of-interest/edit-coi-activity'
-        }
-      ]
-    },
+    // {
+    //   id: 'conflict_of_intereset',
+    //   title: <FormattedMessage id="Conflict Of Interest" />,
+    //   type: 'collapse',
+    //   icon: icons.LoginOutlined,
+    //   children: [
+    //     {
+    //       id: 'create_coi_activity',
+    //       title: <FormattedMessage id="Create COI Activity" />,
+    //       type: 'item',
+    //       url: '/conflict-of-interest/create-activity'
+    //     },
+    //     {
+    //       id: 'coi_activities',
+    //       title: <FormattedMessage id="COI Activities" />,
+    //       type: 'item',
+    //       url: '/conflict-of-interest/activities'
+    //     },
+    //     {
+    //       id: 'coi_activity_details',
+    //       title: <FormattedMessage id="COI Activity Details" />,
+    //       type: 'item',
+    //       url: '/conflict-of-interest/activity-details'
+    //     },
+    //     {
+    //       id: 'coi_declarant_details',
+    //       title: <FormattedMessage id="Conflict Of Interest Declarant's Details" />,
+    //       type: 'item',
+    //       url: '/conflict-of-interest/declarant-details/1',
+    //       target: true
+    //     },
+    //     {
+    //       id: 'coi_declarations',
+    //       title: <FormattedMessage id="COI Declarations" />,
+    //       type: 'item',
+    //       url: '/conflict-of-interest/declarations'
+    //     },
+    //     {
+    //       id: 'declare-conflict-of-interest',
+    //       title: <FormattedMessage id="Declare Conflict Of Interest" />,
+    //       type: 'item',
+    //       url: '/conflict-of-interest/declare-conflict-of-interest',
+    //       target: true
+    //     },
+    //     {
+    //       id: 'edit_coi_activity',
+    //       title: <FormattedMessage id="Edit COI Activity" />,
+    //       type: 'item',
+    //       url: '/conflict-of-interest/edit-coi-activity'
+    //     }
+    //   ]
+    // },
     {
       id: 'integrity_risk_profile',
       title: <FormattedMessage id="Integrity Risk Profile" />,

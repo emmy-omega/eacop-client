@@ -6,11 +6,15 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 export default function Footer() {
+  let currentYear = new Date().getFullYear();
   return (
-    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ p: '24px 16px 0px', mt: 'auto' }}>
-      <Typography variant="caption">&copy; All rights reserved</Typography>
-      <Stack spacing={1.5} direction="row" justifyContent="space-between" alignItems="center">
-        <Link component={RouterLink} to="#" target="_blank" variant="caption" color="text.primary">
+    <Stack spacing={2} direction="row" justifyContent="center" alignItems="center" sx={{ p: '30px 20px 0px', mt: 'auto' }}>
+      <Typography textAlign="center" variant="caption">
+        URA Development Team.
+        <br />
+        &copy; {currentYear} &nbsp;
+      </Typography>
+      {/* <Link component={RouterLink} to="#" target="_blank" variant="caption" color="text.primary">
           About us
         </Link>
         <Link component={RouterLink} to="#" target="_blank" variant="caption" color="text.primary">
@@ -18,8 +22,7 @@ export default function Footer() {
         </Link>
         <Link component={RouterLink} to="#" target="_blank" variant="caption" color="text.primary">
           Terms
-        </Link>
-      </Stack>
+        </Link> */}
     </Stack>
   );
 }

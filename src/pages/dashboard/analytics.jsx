@@ -28,7 +28,7 @@ import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections
 import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
 import UpdateActivityForm from 'modules/conflict-of-interest/sections/forms/UpdateActivityForm';
 import DashboardCardWidget from './DashboardCardWidget';
-import RedditOutlined from '@ant-design/icons/RedditOutlined';
+import FileAddFilled from '@ant-design/icons/FileAddFilled';
 // import { Link } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 import InviteDeclarantModal from 'modules/conflict-of-interest/sections/modals/InviteDeclarantModal';
@@ -44,7 +44,7 @@ export default function DashboardAnalytics() {
       </Grid>
 
       {/* row 1 */}
-      <Grid item xs={12} lg={4} sm={6}>
+      {/* <Grid item xs={12} lg={4} sm={6}>
         <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/create-activity">
           <DashboardCardWidget
             primary="Create Conflict Of Interest Activity"
@@ -53,25 +53,25 @@ export default function DashboardAnalytics() {
             color="primary.dark"
           />
         </NavLink>
-      </Grid>
+      </Grid> */}
 
-      <Grid item xs={12} lg={4} sm={6}>
+      {/* <Grid item xs={12} lg={4} sm={6}>
         <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/declare-conflict-of-interest">
           <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="warning.dark" />
         </NavLink>
-      </Grid>
+      </Grid> */}
 
-      <Grid item xs={12} lg={4} sm={6}>
-        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/integrity-risk-profile/identify-integrity-risk">
-          <DashboardCardWidget primary="Submit Integrity Risks" secondary="" iconPrimary={RedditOutlined} color="secondary.dark" />
+      <Grid item xs={4}>
+        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/integrity-risk-profile/individual-risk-profile">
+          <DashboardCardWidget primary="Submit Integrity Risks" secondary="" iconPrimary={FileAddFilled} color="secondary.dark" />
         </NavLink>
       </Grid>
 
-      <Grid item xs={12} lg={4} sm={6}>
+      {/* <Grid item xs={12} lg={4} sm={6}>
         <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="default.dark" />
-      </Grid>
+      </Grid> */}
 
-      <Grid item md={8} sx={{ display: { sm: 'none', md: 'block', lg: 'none' } }} />
+      {/* <Grid item md={8} sx={{ display: { sm: 'none', md: 'block', lg: 'none' } }} /> */}
 
       {/* row 2 */}
       {/* <Grid item xs={12} md={7} lg={8}>
@@ -142,27 +142,27 @@ export default function DashboardAnalytics() {
       </Grid> */}
 
       {/* row 6 */}
-      <Grid item xs={12} md={7} lg={12}>
+      {/* <Grid item xs={12} md={7} lg={12}>
         <Stack spacing={3}>
           <DeclareConflictOfInterestForm />
         </Stack>
-      </Grid>
+      </Grid> */}
 
-      <Grid item xs={12} md={12} lg={12}>
+      {/* <Grid item xs={12} md={12} lg={12}>
         <Stack spacing={3}>
           <ReviewDeclarantStatusForm />
         </Stack>
-      </Grid>
-      <Grid item xs={12} md={12} lg={12}>
-        <Stack>{/* <CoiResponseModal /> */}</Stack>
-      </Grid>
+      </Grid> */}
+      {/* <Grid item xs={12} md={12} lg={12}>
+        <Stack><CoiResponseModal /></Stack>
+      </Grid> */}
 
-      <Grid item xs={12} md={12} lg={12}>
+      {/* <Grid item xs={12} md={12} lg={12}>
         <Stack>
           <UpdateActivityForm />
         </Stack>
-      </Grid>
-      <Grid item xs={12} md={12} lg={12}>
+      </Grid> */}
+      {/* <Grid item xs={12} md={12} lg={12}>
         <Stack>
           <InviteDeclarantModal />
         </Stack>
@@ -171,7 +171,7 @@ export default function DashboardAnalytics() {
         <Stack>
           <StaffProfilingForm />
         </Stack>
-      </Grid>
+      </Grid> */}
     </Grid>
   );
 }

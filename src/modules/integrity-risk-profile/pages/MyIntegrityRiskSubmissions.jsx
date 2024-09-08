@@ -47,15 +47,15 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount }) {
             {!profile.isSubmitted && (
               <Box sx={{ flexGrow: 0 }}>
                 <Button
-                  variant="outlined"
+                  variant="contained"
                   onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
                 >
                   + Add New Integrity Risk
                 </Button>
                 &nbsp;
                 <Button
-                  variant="outlined"
-                  color="primary"
+                  variant="contained"
+                  color="success"
                   onClick={() => {
                     handleIntegrityRiskSubmit();
                   }}

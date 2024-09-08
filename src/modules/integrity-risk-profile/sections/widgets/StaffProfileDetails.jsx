@@ -40,93 +40,74 @@ function StaffProfileDetails({ profile }) {
               </Stack>
             </Stack>
           </Grid>
+          <br />
           <Grid item sx={{ mx: { xs: 2, sm: 3 }, my: { xs: 1, sm: 0 }, mb: { xs: 2, sm: 0 } }} xs={downSM ? 12 : 'auto'}>
-            <Box sx={{ flexGrow: 1 }}>
-              <Button variant="contained" onClick={() => setShowStaffDetails((_prev) => !_prev)} size="small">
-                {showStaffDetails ? 'Hide ' : 'View Details'}
-              </Button>
-            </Box>
-            <Box sx={{ flexGrow: 0 }}>
-              {showStaffDetails && (
-                <>
-                  <MainCard justifyContent="center" content={false}>
-                    <Stack spacing={1}>
-                      <Box sx={{ p: 0.2 }}>
-                        <Grid container spacing={1}>
-                          <Grid item xs={12} sm={6}>
-                            <MainCard>
-                              <Grid container spacing={1}>
-                                <Grid item xs={3} md={9}>
-                                  <Grid container spacing={1}>
-                                    <Grid item xs={6}>
-                                      <Typography>
-                                        <b>Full Name:</b>
-                                      </Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>{profile.submittedByName}</Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>
-                                        <b>Rank:</b>
-                                      </Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>{profile.staffRank}</Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>
-                                        <b>Department:</b>
-                                      </Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>{profile.department}</Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>
-                                        <b>Division:</b>
-                                      </Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>{profile.division}</Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>
-                                        <b>Section:</b>
-                                      </Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>{profile.section}</Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography>
-                                        <b>Line Supervisor&lsquo;s Name:</b>
-                                      </Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
-                                      <Typography> {profile.submittedToName}</Typography>
-                                    </Grid>
-                                    <Grid item xs={6}>
+            <Button variant="contained" onClick={() => setShowStaffDetails((_prev) => !_prev)} size="small">
+              {showStaffDetails ? 'Hide ' : 'View Details'}
+            </Button>
+            {showStaffDetails && (
+              <>
+                <Grid container spacing={2}>
+                  <Grid item xs={6}>
+                    <Typography>
+                      <b>Full Name:</b>
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>{profile.submittedByName}</Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>
+                      <b>Rank:</b>
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>{profile.staffRank}</Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>
+                      <b>Department:</b>
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>{profile.department}</Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>
+                      <b>Division:</b>
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>{profile.division}</Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>
+                      <b>Section:</b>
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>{profile.section}</Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography>
+                      <b>Line Supervisor&lsquo;s Name:</b>
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={6}>
+                    <Typography> {profile.submittedToName}</Typography>
+                  </Grid>
+                  {/* <Grid item xs={6}>
                                       <Typography>
                                         <b>Rank:</b>
                                       </Typography>
                                     </Grid>
                                     <Grid item xs={6}>
                                       <Typography> {profile.staffRank}</Typography>
-                                    </Grid>
-                                  </Grid>
-                                </Grid>
-                              </Grid>
-                              <br />
-                            </MainCard>
-                          </Grid>
-                        </Grid>
-                      </Box>
-                    </Stack>
-                  </MainCard>
-                </>
-              )}
-            </Box>
+                                    </Grid> */}
+                </Grid>
+                <br />
+              </>
+            )}
           </Grid>
         </Grid>
         <Box
