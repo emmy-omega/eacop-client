@@ -63,7 +63,12 @@ export default function DashboardAnalytics() {
 
       <Grid item xs={4}>
         <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/integrity-risk-profile/individual-risk-profile">
-          <DashboardCardWidget primary="Submit Integrity Risks" secondary="" iconPrimary={FileAddFilled} color="secondary.dark" />
+          <DashboardCardWidget
+            primary={<b style={{ fontSize: '20px' }}>Submit Integrity Risks</b>}
+            secondary=""
+            iconPrimary={FileAddFilled}
+            color="green"
+          />
         </NavLink>
       </Grid>
 

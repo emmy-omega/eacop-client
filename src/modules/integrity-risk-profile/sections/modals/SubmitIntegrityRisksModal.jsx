@@ -30,23 +30,20 @@ export default function SubmitIntegrityRisksModal({ profile, open, handleClose, 
 
   const handleSave = () => {
     const form_data = { ...profile, isSubmitted: true };
-    IntegrityRiskProfileApis.updateRiskProfile(form_data)
-      .then(() => {
-        setUserProfile(form_data);
-        openSnackbar({
-          open: true,
-          message: 'Integrity risks submitted successfully',
-          anchorOrigin: { vertical: 'top', horizontal: 'right' },
-          variant: 'alert',
+    IntegrityRiskProfileApis.updateRiskProfile(form_data).then(() => {
+      setUserProfile(form_data);
+      openSnackbar({
+        open: true,
+        message: 'Integrity risks submitted successfully',
+        anchorOrigin: { vertical: 'top', horizontal: 'right' },
+        variant: 'alert',
 
-          alert: {
-            color: 'success'
-          }
-        });
-      })
-      .then(() => {
-        handleShowSubmitSuccessModal();
+        alert: {
+          color: 'success'
+        }
       });
+      window.location.reload();
+    });
   };
 
   return (

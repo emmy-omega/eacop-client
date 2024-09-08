@@ -152,8 +152,11 @@ export default function Profile() {
                       </Grid>
                       <Grid item>
                         <Tooltip title="Logout">
-                          <IconButton size="large" sx={{ color: 'text.primary' }} onClick={handleLogout}>
+                          <IconButton size="small" sx={{ color: 'text.primary' }} onClick={handleLogout}>
                             <LogoutOutlined />
+                            <Typography variant="body2" sx={{ ml: 1 }}>
+                              Logout
+                            </Typography>
                           </IconButton>
                         </Tooltip>
                       </Grid>
