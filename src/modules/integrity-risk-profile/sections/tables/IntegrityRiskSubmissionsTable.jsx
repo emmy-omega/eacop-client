@@ -135,7 +135,6 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
   const handleClickOpen = (rowValues) => {
     setSelectedRow(rowValues); // Store the row values in the state
     setOpen(true);
-    console.log('These are rows....', rowValues);
   };
 
   const handleClose = () => {
@@ -160,8 +159,6 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     setAnchorEl(null);
   };
 
-  console.log('here is my profile', profile);
-
   useEffect(() => {
     if (profile) {
       IntegrityRiskProfileApis.getIdentifiedRisksList(profile?.integrityRiskProfileId).then((result) => {
@@ -172,8 +169,6 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
       console.log('First create a profile');
     }
   }, [noOfRisksChanges, profile, setMySubmissionsCount]);
-
-  console.log('my profile is', myRisks);
 
   const columns = useMemo(
     () => [

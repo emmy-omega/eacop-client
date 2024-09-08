@@ -16,6 +16,7 @@ export default function CSVExport({ data, filename, headers }) {
     <CSVLink data={data} filename={filename} headers={headers}>
       <Tooltip title="CSV Export">
         <DownloadOutlined style={{ fontSize: '24px', color: theme.palette.text.secondary, marginTop: 4, marginRight: 4, marginLeft: 4 }} />
+        Download
       </Tooltip>
     </CSVLink>
   );
