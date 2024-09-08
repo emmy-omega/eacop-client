@@ -9,7 +9,8 @@ const RoutePaths = {
   identifiedRisksList: 'api/IntegrityRiskAssessment/list-risks',
   teamRiskList: 'api/IntegrityRiskAssessment/list-detailed-risks',
   fetchMenuItemList: 'api/ConfigurationItem/get-items',
-  deleteIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk'
+  deleteIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk',
+  updateIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk'
 };
 
 export default RoutePaths;
