@@ -30,25 +30,23 @@ export default function SubmitIntegrityRisksModal({ profile, open, handleClose, 
 
   const handleSave = () => {
     const form_data = { ...profile, isSubmitted: true };
-    IntegrityRiskProfileApis.updateRiskProfile(form_data).then(() => {
-      setUserProfile(form_data);
-      openSnackbar({
-        open: true,
-        message: 'Integrity risks submitted successfully',
-        anchorOrigin: { vertical: 'top', horizontal: 'right' },
-        variant: 'alert',
+    IntegrityRiskProfileApis.updateRiskProfile(form_data)
+      .then(() => {
+        setUserProfile(form_data);
+        openSnackbar({
+          open: true,
+          message: 'Integrity risks submitted successfully',
+          anchorOrigin: { vertical: 'top', horizontal: 'right' },
+          variant: 'alert',
 
-        alert: {
-          color: 'success'
-        }
+          alert: {
+            color: 'success'
+          }
+        });
+      })
+      .then(() => {
+        handleShowSubmitSuccessModal();
       });
-    });
-    //onDelete(id).then(() => {
-
-    //});
-
-    handleClose();
-    handleShowSubmitSuccessModal();
   };
 
   return (
@@ -74,11 +72,11 @@ export default function SubmitIntegrityRisksModal({ profile, open, handleClose, 
             </Stack>
 
             <Stack direction="row" spacing={2} sx={{ width: 1 }}>
-              {/* <Button fullWidth onClick={handleClose} color="primary" variant="contained">
-              Ok
-            </Button> */}
-              <Button fullWidth color="warning" variant="contained" onClick={handleSave} autoFocus>
-                ok
+              <Button fullWidth onClick={handleClose} color="primary" variant="contained">
+                Cancel
+              </Button>
+              <Button fullWidth color="success" variant="contained" onClick={handleSave} autoFocus>
+                Submit
               </Button>
             </Stack>
           </Stack>

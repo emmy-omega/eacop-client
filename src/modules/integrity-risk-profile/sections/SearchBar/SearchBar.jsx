@@ -9,7 +9,7 @@ import { Grid, Input, InputLabel } from '@mui/material';
 import axiosServices from 'utils/axios';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
-function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
+function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearchIsLoading, adSearchIsLoading }) {
   const formik = useFormik({
     initialValues: {
       search: ''
@@ -18,12 +18,15 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
       search: Yup.string().required('Field is required').max(20, 'Must be 20 characters or less')
     }),
     onSubmit: (values) => {
+      setAdSearchIsLoading(true);
       IntegrityRiskProfileApis.fetchAdUserData(axiosServices, values.search)
         .then((result) => {
           setSearchResult(result.data);
+          setAdSearchIsLoading(false);
         })
         .catch(() => {
           alert('Account does not exist in the dummy data, Please create Account first');
+          setAdSearchIsLoading(false);
         });
     }
   });

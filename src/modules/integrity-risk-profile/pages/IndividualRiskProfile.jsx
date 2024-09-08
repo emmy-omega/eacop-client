@@ -96,14 +96,6 @@ function IndividualRiskProfile() {
         </div>
       ) : (
         <div>
-          Create Profile:{' '}
-          <Button
-            onClick={() => {
-              handleShowStaffProfileDetails();
-            }}
-          >
-            Click to create Profile
-          </Button>{' '}
           <StaffProfilingForm />
         </div>
       )}

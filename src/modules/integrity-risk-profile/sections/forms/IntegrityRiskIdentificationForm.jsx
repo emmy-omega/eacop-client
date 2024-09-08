@@ -252,7 +252,7 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
             <Stack spacing={2}>
               {formik.values.integrityRiskMitigation.map((proposedMitigation, index) => (
                 <Stack key={index} spacing={1}>
-                  <InputLabel htmlFor={`proposedMitigation-${index}`}>Proposed Mitigation {index + 1}</InputLabel>
+                  <InputLabel htmlFor={`proposedMitigation-${index}`}>Proposed Mitigation Strategy {index + 1}</InputLabel>
                   <Stack direction="row" alignItems="center" spacing={1}>
                     <TextField
                       fullWidth
