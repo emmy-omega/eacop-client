@@ -1,0 +1,362 @@
+import MainCard from 'components/MainCard';
+import React from 'react';
+import SearchBar from '../SearchBar/SearchBar';
+import { SearchResultList } from '../SearchBar/SearchResultList';
+import { useState, useEffect } from 'react';
+import Grid from '@mui/material/Grid';
+import Stack from '@mui/material/Stack';
+import * as Yup from 'yup';
+import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
+import InputLabel from '@mui/material/InputLabel';
+import ListItemText from '@mui/material/ListItemText';
+import MenuItem from '@mui/material/MenuItem';
+import OutlinedInput from '@mui/material/OutlinedInput';
+import Select from '@mui/material/Select';
+import Typography from '@mui/material/Typography';
+import Button from '@mui/material/Button';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+
+import { useFormik } from 'formik';
+import useAuth from 'hooks/useAuth';
+
+import AnimateButton from 'components/@extended/AnimateButton';
+import { Box, CircularProgress, Divider } from '@mui/material';
+import { openSnackbar } from 'api/snackbar';
+import { useNavigate } from 'react-router';
+
+const getInitialValues = (profilingValues) => {
+  const newProfilingValues = {
+    departmentId: '',
+    divisionId: '',
+    sectionId: '',
+    staffRankId: ''
+  };
+
+  if (profilingValues) {
+    return _.merge({}, newProfilingValues, profilingValues);
+  }
+
+  return newProfilingValues;
+};
+
+function EditUserRiskProfileForm({ profilingValues }) {
+  const [searchResult, setSearchResult] = useState(null);
+  const [touchedSearch, setTouchedSearch] = useState(false);
+
+  const [departments, setDepartments] = useState([]);
+  const [divisions, setDivisions] = useState([]);
+  const [sections, setSections] = useState([]);
+  const [ranks, setStaffRank] = useState([]);
+  const { user } = useAuth();
+  const [isDivisionLoading, setIsDivisionLoading] = useState(false);
+  const [isSectionLoading, setIsSectionLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigation = useNavigate();
+
+  const profilingSchema = Yup.object().shape({
+    departmentId: Yup.string().required('Department is required'),
+    divisionId: Yup.string().required('Division is required'),
+    sectionId: Yup.string().required('Section is required'),
+    staffRankId: Yup.string().required('Rank is required')
+  });
+
+  const form_initial_data = getInitialValues(profilingValues);
+  form_initial_data.submittedBy = user?.name;
+
+  const formik = useFormik({
+    initialValues: form_initial_data,
+    validationSchema: profilingSchema,
+    enableReinitialize: true,
+    onSubmit: async (values) => {
+      try {
+        values.submittedTo = searchResult.userName;
+        setIsSubmitting(true);
+        IntegrityRiskProfileApis.createProfile(values)
+          .then((result) => {
+            navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data?.integrityRiskProfileId}`);
+            setIsSubmitting(false);
+          })
+          .catch((error) => {
+            setIsSubmitting(false);
+            openSnackbar({
+              open: true,
+              message: error?.response?.data || 'Error occured',
+              variant: 'alert',
+
+              alert: {
+                color: 'error'
+              }
+            });
+          });
+      } catch (error) {
+        setIsSubmitting(false);
+      }
+    }
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        let data = { isDeleted: false, fieldName: 'Department' };
+        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+        setDepartments(result);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+        } else {
+          console.error(error);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, []);
+
+  useEffect(() => {
+    let departmentId = formik.values.departmentId;
+    if (!departmentId) return;
+    formik.setFieldValue('divisionId', '');
+    formik.setFieldValue('sectionId', '');
+    setIsDivisionLoading(true);
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        let data = { isDeleted: false, fieldName: 'Division', parentId: formik.values.departmentId };
+        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+        setDivisions(result);
+        setIsDivisionLoading(false);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          console.log('Fetch aborted');
+        } else {
+          setIsDivisionLoading(false);
+          console.error(error);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, [formik.values.departmentId]);
+
+  useEffect(() => {
+    let divisionId = formik.values.divisionId;
+    if (!divisionId) return;
+    formik.setFieldValue('sectionId', '');
+    setIsSectionLoading(true);
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        let data = { isDeleted: false, fieldName: 'Section', parentId: formik.values.divisionId };
+        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+        setSections(result);
+        setIsSectionLoading(false);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          console.log('Fetch aborted');
+        } else {
+          setIsSectionLoading(false);
+          console.error(error);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, [formik.values.divisionId]);
+
+  useEffect(() => {
+    let data = { isDeleted: false, fieldName: 'StaffRank', pageSize: 100 };
+    //fetch Staff Rank
+    IntegrityRiskProfileApis.fetchMenuItems(data).then((result) => {
+      setStaffRank(result);
+    });
+  }, []);
+
+  const { errors, touched, getFieldProps, setFieldValue } = formik;
+
+  return (
+    <MainCard title="Staff Profiling Form">
+      <Stack spacing={0}>
+        <SearchBar
+          setSearchResult={setSearchResult}
+          touchedSearch={touchedSearch}
+          setTouchedSearch={setTouchedSearch}
+          searchResult={searchResult}
+        />
+        {searchResult && <SearchResultList searchResult={searchResult} />}
+        {!searchResult && touchedSearch && <CircularProgress size={30} />}
+      </Stack>
+      <Divider sx={{ borderBottomWidth: 2, borderColor: 'black' }} />
+      {searchResult && (
+        <form onSubmit={formik.handleSubmit}>
+          <Typography variant="body1" textAlign="center" style={{ fontSize: '20px' }}>
+            <strong>My Details:</strong>
+          </Typography>
+          <br />
+          <Grid container spacing={3}>
+            {/* Rank */}
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Your Rank: </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="staffRankId-select"
+                    displayEmpty
+                    size={'small'}
+                    {...getFieldProps('staffRankId')}
+                    onChange={(event) => setFieldValue('staffRankId', event.target.value)}
+                    input={<OutlinedInput id="select-staffRankId" placeholder="Select Rank" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Rank</Typography>;
+                      }
+                      const selectedRank = ranks.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedRank ? selectedRank.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {ranks?.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.staffRankId && errors.staffRankId && <FormHelperText error>{errors.staffRankId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
+            {/* Department */}
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}> Select Department: </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="departmentId-select"
+                    displayEmpty
+                    {...getFieldProps('departmentId')}
+                    onChange={formik.handleChange}
+                    size={'small'}
+                    input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Department</Typography>;
+                      }
+                      const selectedDepartment = departments.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedDepartment ? selectedDepartment.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {departments?.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.departmentId && errors.departmentId && <FormHelperText error>{errors.departmentId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
+            {/* Division */}
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  Select Division:
+                  <Box p={0} m={0}>
+                    {isDivisionLoading && <CircularProgress size={15} />}
+                  </Box>
+                </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="divisionId-select"
+                    displayEmpty
+                    disabled={isDivisionLoading}
+                    size={'small'}
+                    {...getFieldProps('divisionId')}
+                    onChange={(event) => setFieldValue('divisionId', event.target.value)}
+                    input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Division</Typography>;
+                      }
+                      const selectedDivision = divisions.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {divisions?.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
+            {/* Section */}
+            <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  Select Section:
+                  <Box p={0} m={0}>
+                    {isSectionLoading && <CircularProgress size={15} />}
+                  </Box>
+                </InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="sectionId-select"
+                    displayEmpty
+                    size={'small'}
+                    {...getFieldProps('sectionId')}
+                    disabled={isSectionLoading}
+                    onChange={(event) => setFieldValue('sectionId', event.target.value)}
+                    input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
+                    renderValue={(selected) => {
+                      if (!selected) {
+                        return <Typography variant="subtitle1">Select Section</Typography>;
+                      }
+                      const selectedSection = sections.find((item) => item['id'] === selected);
+                      return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {sections?.map((column) => (
+                      <MenuItem key={column['id']} value={column['id']}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
+            {/* Submit button */}
+            <Grid item xs={12}>
+              <Stack direction="row" justifyContent="flex-end">
+                <AnimateButton>
+                  <Button variant="contained" type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? 'Submitting...' : 'Next'}
+                  </Button>
+                </AnimateButton>
+              </Stack>
+            </Grid>
+          </Grid>
+        </form>
+      )}
+    </MainCard>
+  );
+}
+
+export default EditUserRiskProfileForm;
