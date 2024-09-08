@@ -48,17 +48,7 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
                 Main Page
               </Button>
             </Box> */}
-            {profile.isSubmitted ? (
-              <Box sx={{ flexGrow: 0 }}>
-                <Chip
-                  color="success"
-                  label="Risk(s) submitted already"
-                  size="small"
-                  variant="dark"
-                  sx={{ fontSize: '1rem', height: '32px' }}
-                />
-              </Box>
-            ) : (
+            {!profile.isSubmitted && (
               <Box sx={{ flexGrow: 0 }}>
                 <Button
                   variant="contained"
