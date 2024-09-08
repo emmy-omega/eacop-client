@@ -8,8 +8,7 @@ import { useNavigate } from 'react-router';
 
 // assets
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
-import Chip from '@mui/material/Chip';
-import { CheckOutlined, PlusCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { CheckOutlined, PlusOutlined } from '@ant-design/icons';
 
 function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount, setUserProfile }) {
   const navigation = useNavigate();
