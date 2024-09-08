@@ -29,7 +29,9 @@ import { CSVExport, TablePagination } from 'components/third-party/react-table';
 // import IdentifiedRisksdata from 'modules/integrity-risk-profile/data/IdentifiedRisks';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 //import makeData from 'data/react-table';
-
+import IntegrityRiskDetailsPreviewModal from '../modals/IntegrityRiskDetailsPreviewModal';
+import DeleteIntegrityRiskModal from '../modals/DeleteIntegrityRiskModal';
+import TeamIntegrityRiskDetailsPreviewModal from '../modals/TeamIntegrityRiskDetailsPreviewModal';
 // ==============================|| REACT TABLE ||============================== //
 
 function ReactTable({ data, columns, top }) {
@@ -121,10 +123,40 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsSubmissionsCount }) {
+export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsSubmissionsCount, noOfRisksChanges, setNoOfRisksChanges }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [teamRisks, setTeamRisks] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [selectedRow, setSelectedRow] = useState(null); // To store selected row details
+
+  const handleClickOpen = (rowValues) => {
+    setSelectedRow(rowValues); // Store the row values in the state
+    setOpen(true);
+    console.log('These are rows....', rowValues);
+  };
+
+  const handleClose = () => {
+    setOpen(false); //close modal
+    setSelectedRow(null); // Clear selected row
+  };
+
+  const [openAlert, setOpenAlert] = useState(false);
+
+  const handleAlertClose = () => {
+    setOpenAlert(!openAlert);
+    handleMenuClose();
+  };
+
+  // const [anchorEl, setAnchorEl] = useState(null);
+  // const openMenu = Boolean(anchorEl);
+  // const handleMenuClick = (event) => {
+  //   setAnchorEl(event.currentTarget);
+  // };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
 
   useEffect(() => {
     if (profile) {
@@ -135,7 +167,7 @@ export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsS
     } else {
       console.log('First create a profile');
     }
-  }, []);
+  }, [noOfRisksChanges, profile, setMyTeamsSubmissionsCount]);
 
   console.log('myprofile: ', profile);
   console.log('see my team: ', teamRisks);
@@ -270,27 +302,47 @@ export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsS
         }
       },
       {
+        header: 'Submitted By',
+        accessorKey: 'submittedByName',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
+      },
+      {
         header: 'Action',
         accessorKey: 'id',
         cell: (cell) => {
           // console.log('Row values: ', cell.row.original);
           const rowValues = cell.row.original;
           return (
-            <NavLink to={'/integrity-risk-profile/integrity-risks/' + rowValues.integrityRiskId}>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{
-                  fontSize: '0.75rem',
-                  padding: '2px 4px',
-                  minWidth: 'auto'
-                }}
-                color="primary"
-                endIcon={<MenuOutlined fontSize="small" />}
-              >
-                Details
-              </Button>
-            </NavLink>
+            // <NavLink to={'/integrity-risk-profile/integrity-risks/' + rowValues.integrityRiskId}>
+            <Button
+              variant="outlined"
+              size="small"
+              sx={{
+                fontSize: '0.75rem',
+                padding: '2px 4px',
+                minWidth: 'auto'
+              }}
+              color="primary"
+              endIcon={<MenuOutlined fontSize="small" />}
+              onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
+            >
+              Details
+            </Button>
+            // <Button
+            //   variant="outlined"
+            //   size="small"
+            //   sx={{
+            //     fontSize: '0.75rem',
+            //     padding: '2px 4px',
+            //     minWidth: 'auto'
+            //   }}
+            //   color="primary"
+            //   endIcon={<MenuOutlined fontSize="small" />}
+            // >
+            //   Details
+            // </Button>
+
+            // </NavLink>
           );
         }
       }
@@ -299,11 +351,20 @@ export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsS
   );
 
   return (
-    <Grid container spacing={3}>
-      <Grid item xs={12}>
-        <ReactTable data={teamRisks} columns={columns} />
+    <>
+      <Grid container spacing={3}>
+        <Grid item xs={12}>
+          <ReactTable data={teamRisks} columns={columns} />
+        </Grid>
       </Grid>
-    </Grid>
+
+      {selectedRow && (
+        <>
+          <TeamIntegrityRiskDetailsPreviewModal open={open} onClose={handleClose} integrityRiskDetails={selectedRow} profile={profile} />
+          <DeleteIntegrityRiskModal id={selectedRow.integrityRiskId} open={openAlert} handleClose={handleAlertClose} profile={profile} />
+        </>
+      )}
+    </>
   );
 }
 
