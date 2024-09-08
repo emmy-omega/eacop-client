@@ -192,7 +192,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
 
                         {!isEditMode && (
                           <Button variant="outlined" color="warning" onClick={onClose}>
-                            Close Modal <CloseOutlined />
+                            Close &nbsp; <CloseOutlined />
                           </Button>
                         )}
                       </Stack>

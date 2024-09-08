@@ -33,7 +33,7 @@ export default function WelcomeBanner() {
         <Grid item md={6} sm={6} xs={12}>
           <Stack spacing={2} sx={{ padding: 3.4 }}>
             <Typography variant="h2" color="background.paper">
-              Welcome to Compliance Management System
+              Welcome To The URA Integrity Objective Tracker
             </Typography>
             {/* <Typography variant="h6" color="background.paper">
               
