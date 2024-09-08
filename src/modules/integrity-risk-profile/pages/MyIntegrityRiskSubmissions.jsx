@@ -3,7 +3,7 @@ import IntegrityRiskSubmissionsTable from '../sections/tables/IntegrityRiskSubmi
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import { Alert, Grid } from '@mui/material';
+import { Alert, Grid, Typography } from '@mui/material';
 import { useNavigate } from 'react-router';
 
 // assets
@@ -86,7 +86,9 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
             {profile.isSubmitted && (
               <>
                 <Box sx={{ flexGrow: 0 }}>
-                  <Alert severity="success">Integrity Risks Submitted Already</Alert>
+                  <Alert severity="success">
+                    <Typography variant="h4">Integrity Risk Submitted Successfully.</Typography>
+                  </Alert>
                 </Box>
               </>
             )}

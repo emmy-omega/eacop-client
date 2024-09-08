@@ -23,7 +23,7 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult }) {
           setSearchResult(result.data);
         })
         .catch(() => {
-          alert('Account does not exist in the dummy data, Please create Account first');
+          // alert('Account does not exist in the dummy data, Please create Account first');
         });
     }
   });
