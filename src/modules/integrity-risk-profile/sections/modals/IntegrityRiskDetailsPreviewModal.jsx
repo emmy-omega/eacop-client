@@ -74,6 +74,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     setAnchorEl(null);
     openMenu = Boolean(null);
   };
+  console.log('hera are the details statement', integrityRiskDetails);
 
   return (
     <>
@@ -92,15 +93,15 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                 disablePadding
                 secondaryAction={
                   <>
-                    <IconButton
+                    {/* <IconButton
                       edge="end"
                       aria-label="comments"
                       color="secondary"
                       onClick={handleMenuClick}
                       sx={{ display: { xs: 'block', sm: 'none' } }}
                     >
-                      {/* <MoreOutlined style={{ fontSize: '1.15rem' }} /> */}
-                    </IconButton>
+
+                    </IconButton> */}
                     <Stack
                       direction="row"
                       alignItems="center"
@@ -120,7 +121,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                           <EditOutlined />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Delete" onClick={handleClose}>
+                      <Tooltip title="Delete" onClick={handleAlertClose}>
                         {/* handleAlertClose */}
                         <IconButton color="error">
                           <DeleteOutlined />

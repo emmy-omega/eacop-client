@@ -1,5 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+
 // material-ui
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -7,32 +8,15 @@ import DialogContent from '@mui/material/DialogContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { openSnackbar } from 'api/snackbar';
+
 // project import
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
-// import { useNavigate } from 'react-router';
+
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 export default function DeleteIntegrityRiskModal({ id, open, handleClose }) {
-  // const handleDelete = () => {
-  //   onDelete(id).then(() => {
-  //     openSnackbar({
-  //       open: true,
-  //       message: 'Risk deleted successfully',
-  //       anchorOrigin: { vertical: 'top', horizontal: 'right' },
-  //       variant: 'alert',
-
-  //       alert: {
-  //         color: 'success'
-  //       }
-  //     }).then(() => {
-  //       navigate(`/integrity-risk-profile/integrity-risks`);
-  //     });
-  //   });
-  //   handleClose();
-  // };
-
   const deletehandler = async () => {
     await IntegrityRiskProfileApis.deleteIntegrityRisk(id).then((result) => {
       console.log('here are the delete results', result);
