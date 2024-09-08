@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router';
 // assets
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
 import Chip from '@mui/material/Chip';
+import { CheckOutlined, PlusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 
 function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount }) {
   const navigation = useNavigate();
@@ -50,7 +51,7 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
                 Main Page
               </Button>
             </Box> */}
-            {!profile.isSubmitted ? (
+            {profile.isSubmitted ? (
               <Box sx={{ flexGrow: 0 }}>
                 <Chip
                   color="success"
@@ -59,24 +60,6 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
                   variant="dark"
                   sx={{ fontSize: '1rem', height: '32px' }}
                 />
-                {/* <Button
-                  variant="contained"
-                  onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
-                >
-                  + Add New Integrity Risk
-                </Button>
-                &nbsp;
-                {submissionCountToText > 0 && (
-                  <Button
-                    variant="contained"
-                    color="success"
-                    onClick={() => {
-                      handleIntegrityRiskSubmit();
-                    }}
-                  >
-                    {'Submit Integrity Risks'}
-                  </Button>
-                )} */}
               </Box>
             ) : (
               <Box sx={{ flexGrow: 0 }}>
@@ -84,7 +67,8 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
                   variant="contained"
                   onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
                 >
-                  + Add New Integrity Risk
+                  <PlusOutlined />
+                  Add New Integrity Risk
                 </Button>
                 &nbsp;
                 {submissionCountToText > 0 && (
@@ -95,6 +79,7 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
                       handleIntegrityRiskSubmit();
                     }}
                   >
+                    <CheckOutlined />
                     {'Submit Integrity Risks'}
                   </Button>
                 )}
