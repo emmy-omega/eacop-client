@@ -45,7 +45,12 @@ import EditOutlined from '@ant-design/icons/EditOutlined';
 // import MoreOutlined from '@ant-design/icons/MoreOutlined';
 
 import DeleteIntegrityRiskModal from './DeleteIntegrityRiskModal';
+import EditIntegrityRiskForm from '../forms/EditIntegrityRiskForm';
+import { useFormik } from 'formik';
+import * as yup from 'yup';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+import { openSnackbar } from 'api/snackbar';
+import { CloseOutlined } from '@ant-design/icons';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
 
@@ -67,14 +72,60 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
   }, []);
 
   console.log('submit status is here', submitStatus);
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  const validationSchema = yup.object({
+    integrityRiskFunctionalArea: yup.string().required('Functional Area is required'),
+    integrityRiskIdentified: yup.string().required('Integrity Risk is required'),
+    integrityRiskDesc: yup.string().required('Description is required'),
+    integrityRiskRootCause: yup
+      .array()
+      .of(yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('A root cause is required'))
+      .min(1, 'At least one root cause is required')
+      // .max(5, 'You can only have up to 5 tags')
+      .required('A root cause are required'),
+    integrityRiskMitigation: yup
+      .array()
+      .of(yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('A mitigation strategy is required'))
+      .min(1, 'At least one mitigation strategy is required')
+      // .max(5, 'You can only have up to 5 tags')
+      .required('Mitigation strategies are required')
+  });
+
+  const updateIntegrityRisk = (values) => {
+    let formData = { ...values };
+    formData.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause);
+    formData.integrityRiskMitigation = JSON.stringify(values.integrityRiskMitigation);
+    IntegrityRiskProfileApis.updateIntegrityRisk(formData);
+    openSnackbar({
+      open: true,
+      message: 'Integrity Risk Identified - Success',
+      variant: 'alert',
+
+      alert: {
+        color: 'success'
+      }
+    });
+  };
+
+  const formData = {
+    ...integrityRiskDetails,
+    integrityRiskRootCause: JSON.parse(integrityRiskDetails.integrityRiskRootCause),
+    integrityRiskMitigation: JSON.parse(integrityRiskDetails.integrityRiskMitigation)
+  };
+  const formik = useFormik({
+    initialValues: formData,
+    enableReinitialize: true,
+    validationSchema,
+    onSubmit: (values) => {
+      updateIntegrityRisk(values);
+    }
+  });
 
   const handleClose = () => {
     setOpenAlert(!openAlert);
     onClose();
   };
-
-  const [anchorEl, setAnchorEl] = useState(null);
-  let openMenu = Boolean(anchorEl);
 
   const handleMenuClick = (event) => {
     setAnchorEl(event.currentTarget);
@@ -102,163 +153,148 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
         sx={{ '& .MuiDialog-paper': { width: 1024, maxWidth: 1, m: { xs: 1.75, sm: 2.5, md: 4 } } }}
       >
         <Box id="PopupPrint" sx={{ px: { xs: 2, sm: 3, md: 5 }, py: 1 }}>
-          <DialogTitle sx={{ px: 0 }}>
-            <List sx={{ width: 1, p: 0 }}>
-              <ListItem
-                disablePadding
-                secondaryAction={
-                  <>
-                    {/* <IconButton
-                      edge="end"
-                      aria-label="comments"
-                      color="secondary"
-                      onClick={handleMenuClick}
-                      sx={{ display: { xs: 'block', sm: 'none' } }}
-                    >
+          {!isEditMode && (
+            <DialogTitle m={2}>
+              <List>
+                <ListItem
+                  disablePadding
+                  secondaryAction={
+                    <>
+                      <IconButton
+                        edge="end"
+                        aria-label="comments"
+                        color="secondary"
+                        onClick={handleMenuClick}
+                        sx={{ display: 'block' }}
+                      ></IconButton>
+                      <Stack direction="row" alignItems="center" justifyContent="center" spacing={0} m={2}>
+                        {!submitStatus && (
+                          <>
+                            <Tooltip title="Edit">
+                              <Button
+                                variant="outlined"
+                                color="secondary"
+                                onClick={() => {
+                                  setIsEditMode((_prev) => !_prev);
+                                }}
+                              >
+                                Edit <EditOutlined />
+                              </Button>
+                            </Tooltip>
+                            <Tooltip title="Delete" onClick={handleClose}>
+                              <Button variant="outlined" color="error">
+                                Delete <DeleteOutlined />
+                              </Button>
+                            </Tooltip>
+                          </>
+                        )}
 
-                    </IconButton> */}
-                    <Stack
-                      direction="row"
-                      alignItems="center"
-                      justifyContent="center"
-                      spacing={0}
-                      sx={{ display: { xs: 'none', sm: 'flex' } }}
-                    >
-                      {/* <PDFDownloadLink document={<ListCard customer={customer} />} fileName={`Customer-${customer.name}.pdf`}>
-                        <Tooltip title="Export">
-                          <IconButton color="secondary">
-                            <DownloadOutlined />
-                          </IconButton>
-                        </Tooltip>
-                      </PDFDownloadLink> */}
-                      <Tooltip title="Edit">
-                        <IconButton color="secondary">
-                          <EditOutlined />
-                        </IconButton>
-                      </Tooltip>
-                      {!submitStatus && (
-                        <Tooltip title="Delete" onClick={handleAlertClose}>
-                          {/* handleAlertClose */}
-                          <IconButton color="error">
-                            <DeleteOutlined />
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                    </Stack>
-                  </>
-                }
-              >
-                {/* <ListItemAvatar sx={{ mr: 0.75 }}>
-                  <Avatar
-                    alt={customer.name}
-                    size="lg"
-                    src={getImageUrl(`avatar-${!customer.avatar ? 1 : customer.avatar}.png`, ImagePath.USERS)}
-                  />
-                </ListItemAvatar> */}
-                {/* <ListItemText
-                  primary={<Typography variant="h5">{customer.name}</Typography>}
-                  secondary={<Typography color="secondary">{customer.role}</Typography>}
-                /> */}
-              </ListItem>
-            </List>
-          </DialogTitle>
-          <Menu
-            id="fade-menu"
-            MenuListProps={{
-              'aria-labelledby': 'fade-button'
-            }}
-            anchorEl={anchorEl}
-            open={openMenu}
-            onClose={handleMenuClose}
-            TransitionComponent={Fade}
-            anchorOrigin={{
-              vertical: 'bottom',
-              horizontal: 'right'
-            }}
-            transformOrigin={{
-              vertical: 'top',
-              horizontal: 'right'
-            }}
-          >
-            <MenuItem sx={{ a: { textDecoration: 'none', color: 'inherit' } }}>
-              {/* <PDFDownloadLink document={<ListSmallCard customer={customer} />} fileName={`Customer-${customer.name}.pdf`}>
-                Export PDF
-              </PDFDownloadLink> */}
-            </MenuItem>
-            <MenuItem>Edit</MenuItem>
-            <MenuItem onClick={handleAlertClose}>Delete</MenuItem>
-          </Menu>
-          <DialogContent dividers sx={{ px: 0 }}>
-            <SimpleBar sx={{ height: 'calc(100vh - 290px)' }}>
-              <Grid container spacing={3}>
-                <Grid item xs={12} sm={12} xl={12}>
-                  <Grid container spacing={2.25}>
-                    <Grid item xs={12}>
-                      <MainCard title="Integrity Risk Details">
-                        <List sx={{ py: 0 }}>
-                          <ListItem divider>
-                            <Grid container spacing={matchDownMD ? 0.5 : 3}>
-                              <Grid item xs={12} md={6}>
-                                <Stack spacing={0.5}>
-                                  <Typography color="secondary">Functional Area:</Typography>
-                                  <Typography>{integrityRiskDetails.integrityRiskFunctionalArea}</Typography>
-                                </Stack>
+                        {!isEditMode && (
+                          <Button variant="outlined" color="warning" onClick={onClose}>
+                            Close Modal <CloseOutlined />
+                          </Button>
+                        )}
+                      </Stack>
+                    </>
+                  }
+                ></ListItem>
+              </List>
+            </DialogTitle>
+          )}
+          <DialogContent mt={2}>
+            {!isEditMode && (
+              <SimpleBar sx={{ height: 'calc(100vh - 290px)' }}>
+                <Grid container spacing={3}>
+                  <Grid item xs={12} sm={12} xl={12}>
+                    <Grid container spacing={2.25}>
+                      <Grid item xs={12}>
+                        <MainCard title="Integrity Risk Details">
+                          <List sx={{ py: 0 }}>
+                            <ListItem divider>
+                              <Grid container spacing={matchDownMD ? 0.5 : 3}>
+                                <Grid item xs={12} md={6}>
+                                  <Stack spacing={0.5}>
+                                    <Typography color="secondary">Functional Area:</Typography>
+                                    <Typography>{integrityRiskDetails.integrityRiskFunctionalArea}</Typography>
+                                  </Stack>
+                                </Grid>
                               </Grid>
-                            </Grid>
-                          </ListItem>
-                          <ListItem divider>
-                            <Grid container spacing={matchDownMD ? 0.5 : 3}>
-                              <Grid item xs={12} md={6}>
-                                <Stack spacing={0.5}>
-                                  <Typography color="secondary">Risk Identified:</Typography>
-                                  <Typography>{integrityRiskDetails.integrityRiskIdentified}</Typography>
-                                </Stack>
+                            </ListItem>
+                            <ListItem divider>
+                              <Grid container spacing={matchDownMD ? 0.5 : 3}>
+                                <Grid item xs={12} md={6}>
+                                  <Stack spacing={0.5}>
+                                    <Typography color="secondary">Risk Identified:</Typography>
+                                    <Typography>{integrityRiskDetails.integrityRiskIdentified}</Typography>
+                                  </Stack>
+                                </Grid>
                               </Grid>
-                            </Grid>
-                          </ListItem>
-                          <ListItem divider>
-                            <Grid container spacing={matchDownMD ? 0.5 : 3}>
-                              <Grid item xs={12} md={6}>
-                                <Stack spacing={0.5}>
-                                  <Typography color="secondary">Risk Description:</Typography>
-                                  <Typography>{integrityRiskDetails.integrityRiskDesc}</Typography>
-                                </Stack>
+                            </ListItem>
+                            <ListItem divider>
+                              <Grid container spacing={matchDownMD ? 0.5 : 3}>
+                                <Grid item xs={12} md={6}>
+                                  <Stack spacing={0.5}>
+                                    <Typography color="secondary">Risk Description:</Typography>
+                                    <Typography>{integrityRiskDetails.integrityRiskDesc}</Typography>
+                                  </Stack>
+                                </Grid>
                               </Grid>
-                            </Grid>
-                          </ListItem>
-                          <ListItem divider>
-                            <Grid container spacing={matchDownMD ? 0.5 : 3}>
-                              <Grid item xs={12} md={6}>
-                                <Stack spacing={0.5}>
-                                  <Typography color="secondary">Root Cause:</Typography>
-                                  <Typography>{JSON.parse(integrityRiskDetails.integrityRiskRootCause).join(', ')}</Typography>
-                                </Stack>
+                            </ListItem>
+                            <ListItem divider>
+                              <Grid container spacing={matchDownMD ? 0.5 : 3}>
+                                <Grid item xs={12} md={6}>
+                                  <Stack spacing={0.5}>
+                                    <Typography color="secondary">Root Cause:</Typography>
+                                    <Typography>{JSON.parse(integrityRiskDetails.integrityRiskRootCause).join(', ')}</Typography>
+                                  </Stack>
+                                </Grid>
                               </Grid>
-                            </Grid>
-                          </ListItem>
-                          <ListItem>
-                            <Grid container spacing={matchDownMD ? 0.5 : 3}>
-                              <Grid item xs={12} md={6}>
-                                <Stack spacing={0.5}>
-                                  <Typography color="secondary">Mitigation:</Typography>
-                                  <Typography>{JSON.parse(integrityRiskDetails.integrityRiskMitigation).join(', ')}</Typography>
-                                </Stack>
+                            </ListItem>
+                            <ListItem>
+                              <Grid container spacing={matchDownMD ? 0.5 : 3}>
+                                <Grid item xs={12} md={6}>
+                                  <Stack spacing={0.5}>
+                                    <Typography color="secondary">Mitigation:</Typography>
+                                    <Typography>{JSON.parse(integrityRiskDetails.integrityRiskMitigation).join(', ')}</Typography>
+                                  </Stack>
+                                </Grid>
                               </Grid>
-                            </Grid>
-                          </ListItem>
-                        </List>
-                      </MainCard>
+                            </ListItem>
+                          </List>
+                        </MainCard>
+                      </Grid>
                     </Grid>
                   </Grid>
                 </Grid>
-              </Grid>
-            </SimpleBar>
+              </SimpleBar>
+            )}
+            {isEditMode && (
+              <EditIntegrityRiskForm
+                formik={formik}
+                integrityRiskDetails={integrityRiskDetails}
+                updateIntegrityRisk={updateIntegrityRisk}
+              ></EditIntegrityRiskForm>
+            )}
           </DialogContent>
 
-          <DialogActions>
-            <Button color="error" onClick={onClose}>
-              Close
-            </Button>
+          <DialogActions mx={5}>
+            {isEditMode && (
+              <Button
+                variant="contained"
+                color="error"
+                onClick={() => {
+                  setIsEditMode((_prev) => !_prev);
+                }}
+              >
+                Close Form
+              </Button>
+            )}
+
+            {isEditMode && (
+              <Button variant="contained" color="success" onClick={formik.handleSubmit}>
+                Update Risk
+              </Button>
+            )}
           </DialogActions>
         </Box>
       </Dialog>
