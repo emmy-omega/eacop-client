@@ -71,7 +71,6 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     }
   }, []);
 
-  console.log('submit status is here', submitStatus);
   const [isEditMode, setIsEditMode] = useState(false);
 
   const validationSchema = yup.object({
@@ -106,6 +105,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
         color: 'success'
       }
     });
+    window.location.reload();
   };
 
   const formData = {
@@ -181,7 +181,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                                 Edit <EditOutlined />
                               </Button>
                             </Tooltip>
-                            <Tooltip title="Delete" onClick={handleClose}>
+                            <Tooltip title="Delete" onClick={() => setOpenAlert(true)}>
                               <Button variant="outlined" color="error">
                                 Delete <DeleteOutlined />
                               </Button>

@@ -125,7 +125,7 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount }) {
+export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount, noOfRisksChanges, setNoOfRisksChanges }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
@@ -169,7 +169,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     } else {
       console.log('First create a profile');
     }
-  }, []);
+  }, [noOfRisksChanges, profile, setMySubmissionsCount]);
 
   console.log('my profile is', myRisks);
 
@@ -267,7 +267,13 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
 
       {selectedRow && (
         <>
-          <IntegrityRiskDetailsPreviewModal open={open} onClose={handleClose} integrityRiskDetails={selectedRow} profile={profile} />
+          <IntegrityRiskDetailsPreviewModal
+            open={open}
+            onClose={handleClose}
+            integrityRiskDetails={selectedRow}
+            profile={profile}
+            setNoOfRisksChanges={setNoOfRisksChanges}
+          />
           <DeleteIntegrityRiskModal id={selectedRow.integrityRiskId} open={openAlert} handleClose={handleAlertClose} profile={profile} />
         </>
       )}

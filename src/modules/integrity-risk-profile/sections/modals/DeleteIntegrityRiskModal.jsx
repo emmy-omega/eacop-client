@@ -19,8 +19,6 @@ import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/Integri
 export default function DeleteIntegrityRiskModal({ id, open, handleClose }) {
   const deletehandler = async () => {
     await IntegrityRiskProfileApis.deleteIntegrityRisk(id).then((result) => {
-      console.log('here are the delete results', result);
-
       openSnackbar({
         open: true,
         message: 'Integrity Risk deleted successfully',
@@ -32,6 +30,7 @@ export default function DeleteIntegrityRiskModal({ id, open, handleClose }) {
         }
       });
       handleClose();
+      window.location.reload();
     });
   };
 
