@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
@@ -45,13 +45,28 @@ import EditOutlined from '@ant-design/icons/EditOutlined';
 // import MoreOutlined from '@ant-design/icons/MoreOutlined';
 
 import DeleteIntegrityRiskModal from './DeleteIntegrityRiskModal';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
 
-export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails, open, onClose }) {
+export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails, open, onClose, profile }) {
   //, customer,  editCustomer
   const matchDownMD = useMediaQuery((theme) => theme.breakpoints.down('md'));
   const [openAlert, setOpenAlert] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState();
+
+  useEffect(() => {
+    if (profile) {
+      IntegrityRiskProfileApis.getIntegrityRiskProfile(profile?.integrityRiskProfileId).then((result) => {
+        const status = result.isSubmitted;
+        setSubmitStatus(status);
+      });
+    } else {
+      console.log('No profile yet!!!!');
+    }
+  }, []);
+
+  console.log('submit status is here', submitStatus);
 
   const handleClose = () => {
     setOpenAlert(!openAlert);
@@ -121,12 +136,14 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                           <EditOutlined />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Delete" onClick={handleAlertClose}>
-                        {/* handleAlertClose */}
-                        <IconButton color="error">
-                          <DeleteOutlined />
-                        </IconButton>
-                      </Tooltip>
+                      {!submitStatus && (
+                        <Tooltip title="Delete" onClick={handleAlertClose}>
+                          {/* handleAlertClose */}
+                          <IconButton color="error">
+                            <DeleteOutlined />
+                          </IconButton>
+                        </Tooltip>
+                      )}
                     </Stack>
                   </>
                 }

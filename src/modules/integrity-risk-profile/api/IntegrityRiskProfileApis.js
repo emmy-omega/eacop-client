@@ -139,6 +139,26 @@ const deleteIntegrityRisk = async (id) => {
     throw error; // Rethrow the error so it can be handled in the form
   }
 };
+
+const getIntegrityRiskProfile = async (id) => {
+  try {
+    // Construct the URL with the query parameter for riskProfileId
+    const url = `${BaseUrl}/${RoutePaths.getIntegrityRiskProfile}?riskProfileId=${id}`;
+
+    // Send the GET request with the constructed URL
+    const response = await axios.post(url, {
+      headers: {
+        // Add any required headers if necessary
+      }
+    });
+
+    // Return the response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error getting integrity risk profile:', error);
+    throw error; // Rethrow the error to handle it elsewhere
+  }
+};
 const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
@@ -149,6 +169,7 @@ const IntegrityRiskProfileApis = {
   getTeamRisksList,
   getTeamRisksList,
   fetchMenuItems,
-  deleteIntegrityRisk
+  deleteIntegrityRisk,
+  getIntegrityRiskProfile
 };
 export default IntegrityRiskProfileApis;
