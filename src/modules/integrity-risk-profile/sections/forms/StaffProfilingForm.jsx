@@ -52,6 +52,7 @@ function StaffProfilingForm({ profilingValues }) {
   const [isDivisionLoading, setIsDivisionLoading] = useState(false);
   const [isSectionLoading, setIsSectionLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [adSearchIsLoading, setAdSearchIsLoading] = useState(false);
   const navigation = useNavigate();
 
   const profilingSchema = Yup.object().shape({
@@ -194,15 +195,17 @@ function StaffProfilingForm({ profilingValues }) {
           touchedSearch={touchedSearch}
           setTouchedSearch={setTouchedSearch}
           searchResult={searchResult}
+          adSearchIsLoading={adSearchIsLoading}
+          setAdSearchIsLoading={setAdSearchIsLoading}
         />
         {searchResult && <SearchResultList searchResult={searchResult} />}
-        {!searchResult && touchedSearch && <CircularProgress size={30} />}
+        {adSearchIsLoading && <CircularProgress size={20} />}
       </Stack>
       <Divider sx={{ borderBottomWidth: 2, borderColor: 'black' }} />
       {searchResult && (
         <form onSubmit={formik.handleSubmit}>
-          <Typography variant="body1" textAlign="center" style={{ fontSize: '20px' }}>
-            <strong>My Details:</strong>
+          <Typography variant="body1" textAlign="left" mt={4} style={{ fontSize: '18px' }}>
+            <strong>Enter Your Personal Details:</strong>
           </Typography>
           <br />
           <Grid container spacing={3}>

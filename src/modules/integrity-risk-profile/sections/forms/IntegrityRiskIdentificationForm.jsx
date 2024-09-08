@@ -226,12 +226,22 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
                         <DeleteTwoTone />
                       </IconButton>
                     )}
-                    <IconButton
+                    <AnimateButton>
+                      <Button
+                        variant="contained"
+                        type="submit"
+                        disabled={formik.isSubmitting}
+                        onClick={() => formik.setFieldValue('integrityRiskRootCause', [...formik.values.integrityRiskRootCause, ''])}
+                      >
+                        Add
+                      </Button>
+                    </AnimateButton>
+                    {/* <IconButton
                       variant="contained"
                       onClick={() => formik.setFieldValue('integrityRiskRootCause', [...formik.values.integrityRiskRootCause, ''])}
                     >
                       <PlusCircleOutlined />
-                    </IconButton>
+                    </IconButton> */}
                   </Stack>
                 </Stack>
               ))}
@@ -267,12 +277,23 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
                       </IconButton>
                     )}
 
-                    <IconButton
+                    {/* <IconButton
                       variant="contained"
                       onClick={() => formik.setFieldValue('integrityRiskMitigation', [...formik.values.integrityRiskMitigation, ''])}
                     >
                       <PlusCircleOutlined />
-                    </IconButton>
+                    </IconButton> */}
+
+                    <AnimateButton>
+                      <Button
+                        variant="contained"
+                        type="submit"
+                        disabled={formik.isSubmitting}
+                        onClick={() => formik.setFieldValue('integrityRiskMitigation', [...formik.values.integrityRiskMitigation, ''])}
+                      >
+                        Add
+                      </Button>
+                    </AnimateButton>
                   </Stack>
                 </Stack>
               ))}
