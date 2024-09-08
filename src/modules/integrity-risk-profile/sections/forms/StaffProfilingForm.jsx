@@ -184,8 +184,6 @@ function StaffProfilingForm({ profilingValues }) {
     });
   }, []);
 
-  const integrityRiskProfileId = window.localStorage.getItem('integrityRiskProfileId');
-
   const { errors, touched, getFieldProps, setFieldValue } = formik;
 
   return (
