@@ -8,7 +8,8 @@ const RoutePaths = {
   fetchUserProfile: 'api/IntegrityRiskAssessment/list-risk-profiles',
   identifiedRisksList: 'api/IntegrityRiskAssessment/list-risks',
   teamRiskList: 'api/IntegrityRiskAssessment/list-detailed-risks',
-  fetchMenuItemList: 'api/ConfigurationItem/get-items'
+  fetchMenuItemList: 'api/ConfigurationItem/get-items',
+  deleteIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk'
 };
 
 export default RoutePaths;

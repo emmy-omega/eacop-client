@@ -119,6 +119,26 @@ const getTeamRisksList = async (submittedTo) => {
     throw error; // Rethrow the error so it can be handled in the form
   }
 };
+
+//service delets a saved integrity risks
+const deleteIntegrityRisk = async (id) => {
+  const data = {
+    integrityRiskId: id,
+    isDeleted: true
+  }
+  try {
+    const response = await axios.post(BaseUrl + '/' + RoutePaths.deleteIntegrityRisk, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    // Return response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error submitting the integrity risks:', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
 const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
@@ -128,6 +148,7 @@ const IntegrityRiskProfileApis = {
   getIdentifiedRisksList,
   getTeamRisksList,
   getTeamRisksList,
-  fetchMenuItems
+  fetchMenuItems,
+  deleteIntegrityRisk
 };
 export default IntegrityRiskProfileApis;

@@ -31,6 +31,9 @@ import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/Integri
 
 //import makeData from 'data/react-table';
 
+import IntegrityRiskDetailsPreviewModal from '../modals/IntegrityRiskDetailsPreviewModal';
+import DeleteIntegrityRiskModal from '../modals/DeleteIntegrityRiskModal';
+
 // ==============================|| REACT TABLE ||============================== //
 
 function ReactTable({ data, columns, top }) {
@@ -126,6 +129,36 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [selectedRow, setSelectedRow] = useState(null); // To store selected row details
+
+  const handleClickOpen = (rowValues) => {
+    setSelectedRow(rowValues); // Store the row values in the state
+    setOpen(true);
+    console.log('These are rows....', rowValues);
+  };
+
+  const handleClose = () => {
+    setOpen(false); //close modal
+    setSelectedRow(null); // Clear selected row
+  };
+
+  const [openAlert, setOpenAlert] = useState(false);
+
+  const handleAlertClose = () => {
+    setOpenAlert(!openAlert);
+    handleMenuClose();
+  };
+
+  // const [anchorEl, setAnchorEl] = useState(null);
+  // const openMenu = Boolean(anchorEl);
+  // const handleMenuClick = (event) => {
+  //   setAnchorEl(event.currentTarget);
+  // };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
 
   useEffect(() => {
     if (profile) {
@@ -198,23 +231,24 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
         header: 'Action',
         accessorKey: 'id',
         cell: (cell) => {
-          //const rowValues = cell.row.original;
+          const rowValues = cell.row.original;
           return (
-            <NavLink to={'/integrity-risk-profile/integrity-risks/'}>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{
-                  fontSize: '0.75rem',
-                  padding: '2px 4px',
-                  minWidth: 'auto'
-                }}
-                color="primary"
-                endIcon={<MenuOutlined fontSize="small" />}
-              >
-                Details
-              </Button>
-            </NavLink>
+            // <NavLink to={'/integrity-risk-profile/integrity-risks/'}>
+            <Button
+              variant="outlined"
+              size="small"
+              sx={{
+                fontSize: '0.75rem',
+                padding: '2px 4px',
+                minWidth: 'auto'
+              }}
+              color="primary"
+              endIcon={<MenuOutlined fontSize="small" />}
+              onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
+            >
+              Details
+            </Button>
+            // </NavLink>
             // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
           );
         }
@@ -224,11 +258,20 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
   );
 
   return (
-    <Grid container spacing={3}>
-      <Grid item xs={12}>
-        <ReactTable data={myRisks} columns={columns} />
+    <>
+      <Grid container spacing={3}>
+        <Grid item xs={12}>
+          <ReactTable data={myRisks} columns={columns} />
+        </Grid>
       </Grid>
-    </Grid>
+
+      {selectedRow && (
+        <>
+          <IntegrityRiskDetailsPreviewModal open={open} onClose={handleClose} integrityRiskDetails={selectedRow} />
+          <DeleteIntegrityRiskModal id={selectedRow.integrityRiskId} open={openAlert} handleClose={handleAlertClose} />
+        </>
+      )}
+    </>
   );
 }
 

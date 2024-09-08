@@ -10,27 +10,45 @@ import { openSnackbar } from 'api/snackbar';
 // project import
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
-import { useNavigate } from 'react-router';
+// import { useNavigate } from 'react-router';
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDelete }) {
-  const navigate = useNavigate();
-  const handleDelete = () => {
-    onDelete(id).then(() => {
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+export default function DeleteIntegrityRiskModal({ id, open, handleClose }) {
+  // const handleDelete = () => {
+  //   onDelete(id).then(() => {
+  //     openSnackbar({
+  //       open: true,
+  //       message: 'Risk deleted successfully',
+  //       anchorOrigin: { vertical: 'top', horizontal: 'right' },
+  //       variant: 'alert',
+
+  //       alert: {
+  //         color: 'success'
+  //       }
+  //     }).then(() => {
+  //       navigate(`/integrity-risk-profile/integrity-risks`);
+  //     });
+  //   });
+  //   handleClose();
+  // };
+
+  const deletehandler = async () => {
+    await IntegrityRiskProfileApis.deleteIntegrityRisk(id).then((result) => {
+      console.log('here are the delete results', result);
+
       openSnackbar({
         open: true,
-        message: 'Risk deleted successfully',
+        message: 'Integrity Risk deleted successfully',
         anchorOrigin: { vertical: 'top', horizontal: 'right' },
         variant: 'alert',
 
         alert: {
           color: 'success'
         }
-      }).then(() => {
-        navigate(`/integrity-risk-profile/integrity-risks`);
       });
+      handleClose();
     });
-    handleClose();
   };
 
   return (
@@ -39,7 +57,7 @@ export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDele
       onClose={handleClose}
       keepMounted
       TransitionComponent={PopupTransition}
-      maxWidth="xs"
+      maxWidth="lg"
       aria-labelledby="column-delete-title"
       aria-describedby="column-delete-description"
     >
@@ -52,13 +70,14 @@ export default function DeleteIntegrityRiskModal({ id, open, handleClose, onDele
             <Typography variant="h4" align="center">
               Are you sure you want to delete this Item ?
             </Typography>
+            <Typography align="center">By deleting this integrity Risk, you will not be able to submit it.</Typography>
           </Stack>
 
           <Stack direction="row" spacing={2} sx={{ width: 1 }}>
             <Button fullWidth onClick={handleClose} color="secondary" variant="outlined">
               Cancel
             </Button>
-            <Button fullWidth color="error" variant="contained" onClick={handleDelete} autoFocus>
+            <Button fullWidth color="error" variant="contained" onClick={deletehandler} autoFocus>
               Delete
             </Button>
           </Stack>
