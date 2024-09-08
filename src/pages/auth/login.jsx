@@ -9,6 +9,8 @@ import Typography from '@mui/material/Typography';
 import useAuth from 'hooks/useAuth';
 import AuthWrapper from 'sections/auth/AuthWrapper';
 import AuthLogin from 'sections/auth/auth-forms/AuthLogin';
+import AltLogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import { Box } from '@mui/material';
 
 // ================================|| LOGIN ||================================ //
 
@@ -18,15 +20,23 @@ export default function Login() {
   return (
     <AuthWrapper>
       <Grid container spacing={3}>
+        <Grid item xs={12}></Grid>
+
         <Grid item xs={12}>
-          <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: { xs: -0.5, sm: 0.5 } }}>
-            <Typography variant="h3" color={'primary'}>
-              Intergrity Objective Tracker Login
+          <Box display="flex" justifyContent="center">
+            <img src={AltLogo} alt="CMS Logo" width="200" />
+          </Box>
+          <Stack direction="row" justifyContent="center" alignItems="center">
+            <Typography variant="h3" color="primary">
+              Integrity Objective Tracker
             </Typography>
           </Stack>
-          <Stack>
-            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary">
-              Use URA Credentials <br></br> (Username:urausername, Passord:urapassword)
+          <Stack direction="column" justifyContent="center" alignItems="center">
+            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
+              Credentials
+            </Typography>
+            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
+              (Username: urausername, Password: urapassword)
             </Typography>
           </Stack>
         </Grid>
