@@ -27,8 +27,6 @@ export default function IntegrityRiskSumbissionSuccessModal({ open, handleClose 
         color: 'success'
       }
     });
-
-    handleClose();
   };
 
   return (
