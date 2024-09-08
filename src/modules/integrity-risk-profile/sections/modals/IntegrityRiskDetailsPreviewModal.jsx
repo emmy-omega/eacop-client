@@ -50,6 +50,7 @@ import { useFormik } from 'formik';
 import * as yup from 'yup';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 import { openSnackbar } from 'api/snackbar';
+import { CloseOutlined } from '@ant-design/icons';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
 
@@ -169,6 +170,11 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                             Delete <DeleteOutlined />
                           </Button>
                         </Tooltip>
+                        {!isEditMode && (
+                          <Button variant="outlined" color="warning" onClick={onClose}>
+                            Close Modal <CloseOutlined />
+                          </Button>
+                        )}
                       </Stack>
                     </>
                   }
@@ -253,11 +259,6 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
           </DialogContent>
 
           <DialogActions mx={5}>
-            {!isEditMode && (
-              <Button variant="contained" color="error" onClick={onClose}>
-                Close Details
-              </Button>
-            )}
             {isEditMode && (
               <Button
                 variant="contained"
