@@ -142,8 +142,6 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     openMenu = Boolean(null);
   };
 
-  console.log('hera are the details statement', integrityRiskDetails);
-
   return (
     <>
       <Dialog
