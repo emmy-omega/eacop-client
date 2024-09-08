@@ -32,11 +32,11 @@ export default function Login() {
             </Typography>
           </Stack>
           <Stack direction="column" justifyContent="center" alignItems="center">
-            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
+            {/* <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
               Credentials
-            </Typography>
+            </Typography> */}
             <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
-              (Username: urausername, Password: urapassword)
+              Login Using Your URA Username and Password{' '}
             </Typography>
           </Stack>
         </Grid>
