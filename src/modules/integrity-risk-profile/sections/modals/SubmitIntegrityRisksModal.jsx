@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 // material-ui
 import Button from '@mui/material/Button';
@@ -14,57 +14,78 @@ import { openSnackbar } from 'api/snackbar';
 
 // assets
 import InfoCircleFilled from '@ant-design/icons/InfoCircleFilled';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+import IntegrityRiskSumbissionSuccessModal from './IntegrityRiskSumbissionSuccessModal';
 
-export default function SubmitIntegrityRisksModal({ open, handleClose }) {
+export default function SubmitIntegrityRisksModal({ profile, open, handleClose, setUserProfile }) {
+  const [showSubmitSuccessModal, setShowSubmitSuccessModal] = useState(false);
+
+  const handleShowSubmitSuccessModal = () => {
+    setShowSubmitSuccessModal(true);
+  };
+
+  const handleCloseSubmitSuccessModal = () => {
+    setShowSubmitSuccessModal(false);
+  };
+
   const handleSave = () => {
-    //onDelete(id).then(() => {
-    openSnackbar({
-      open: true,
-      message: 'Integrirty risks submitted successfully',
-      anchorOrigin: { vertical: 'top', horizontal: 'right' },
-      variant: 'alert',
+    const form_data = { ...profile, isSubmitted: true };
+    IntegrityRiskProfileApis.updateRiskProfile(form_data).then(() => {
+      setUserProfile(form_data);
+      openSnackbar({
+        open: true,
+        message: 'Integrity risks submitted successfully',
+        anchorOrigin: { vertical: 'top', horizontal: 'right' },
+        variant: 'alert',
 
-      alert: {
-        color: 'success'
-      }
+        alert: {
+          color: 'success'
+        }
+      });
     });
+    //onDelete(id).then(() => {
+
     //});
 
     handleClose();
+    handleShowSubmitSuccessModal();
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      keepMounted
-      TransitionComponent={PopupTransition}
-      maxWidth="xs"
-      aria-labelledby="column-delete-title"
-      aria-describedby="column-delete-description"
-    >
-      <DialogContent sx={{ mt: 2, my: 1 }}>
-        <Stack alignItems="center" spacing={3.5}>
-          <Avatar color="warning" sx={{ width: 100, height: 100, fontSize: '1.75rem' }}>
-            <InfoCircleFilled />
-          </Avatar>
-          <Stack spacing={2}>
-            <Typography variant="h4" align="center">
-              You are about to submit your Integrity Risks. This action canot be undone!
-            </Typography>
-          </Stack>
+    <>
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        keepMounted
+        TransitionComponent={PopupTransition}
+        maxWidth="xs"
+        aria-labelledby="column-delete-title"
+        aria-describedby="column-delete-description"
+      >
+        <DialogContent sx={{ mt: 2, my: 1 }}>
+          <Stack alignItems="center" spacing={3.5}>
+            <Avatar color="warning" sx={{ width: 100, height: 100, fontSize: '1.75rem' }}>
+              <InfoCircleFilled />
+            </Avatar>
+            <Stack spacing={2}>
+              <Typography variant="h4" align="center">
+                You are about to submit your Integrity Risks. This action cannot be undone!
+              </Typography>
+            </Stack>
 
-          <Stack direction="row" spacing={2} sx={{ width: 1 }}>
-            {/* <Button fullWidth onClick={handleClose} color="primary" variant="contained">
+            <Stack direction="row" spacing={2} sx={{ width: 1 }}>
+              {/* <Button fullWidth onClick={handleClose} color="primary" variant="contained">
               Ok
             </Button> */}
-            <Button fullWidth color="warning" variant="contained" onClick={handleSave} autoFocus>
-              ok
-            </Button>
+              <Button fullWidth color="warning" variant="contained" onClick={handleSave} autoFocus>
+                ok
+              </Button>
+            </Stack>
           </Stack>
-        </Stack>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+      <IntegrityRiskSumbissionSuccessModal open={showSubmitSuccessModal} handleClose={handleCloseSubmitSuccessModal} />
+    </>
   );
 }
 

@@ -141,6 +141,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     setAnchorEl(null);
     openMenu = Boolean(null);
   };
+
   console.log('hera are the details statement', integrityRiskDetails);
 
   return (
@@ -181,11 +182,13 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                               >
                                 Edit <EditOutlined />
                               </Button>
+                              &nbsp;
                             </Tooltip>
                             <Tooltip title="Delete" onClick={() => setOpenAlert(true)}>
                               <Button variant="outlined" color="error">
                                 Delete <DeleteOutlined />
                               </Button>
+                              &nbsp;
                             </Tooltip>
                           </>
                         )}

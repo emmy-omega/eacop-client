@@ -8,10 +8,9 @@ import { useNavigate } from 'react-router';
 
 // assets
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
-import Chip from '@mui/material/Chip';
-import { CheckOutlined, PlusCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { CheckOutlined, PlusOutlined } from '@ant-design/icons';
 
-function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount }) {
+function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount, setUserProfile }) {
   const navigation = useNavigate();
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const handleShowSubmitModal = () => {
@@ -35,33 +34,32 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
       }
     });
   };
-  console.log('mySubmissionsCount', mySubmissionsCount);
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+
+    const day = date.getDate();
+    const dayWithSuffix = day + getDaySuffix(day);
+    const month = date.toLocaleString('default', { month: 'short' });
+    const year = date.getFullYear();
+
+    return `${dayWithSuffix} ${month} ${year}`;
+  };
+  const getDaySuffix = (day) => {
+    if (day % 10 === 1 && day !== 11) return 'st';
+    if (day % 10 === 2 && day !== 12) return 'nd';
+    if (day % 10 === 3 && day !== 13) return 'rd';
+    return 'th';
+  };
 
   const submissionCountToText = parseInt(mySubmissionsCount);
-
-  console.log('is submitted', profile.isSubmitted); //false
 
   return (
     <>
       <Grid item xs={12}>
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="flex-end" spacing={1}>
-            {/* <Box sx={{ flexGrow: 1 }}>
-              <Button variant="contained" onClick={() => navigation(`/integrity-risk-profile/individual-risk-profile`)}>
-                Main Page
-              </Button>
-            </Box> */}
-            {profile.isSubmitted ? (
-              <Box sx={{ flexGrow: 0 }}>
-                <Chip
-                  color="success"
-                  label="Risk(s) submitted already"
-                  size="small"
-                  variant="dark"
-                  sx={{ fontSize: '1rem', height: '32px' }}
-                />
-              </Box>
-            ) : (
+            {!profile.isSubmitted && (
               <Box sx={{ flexGrow: 0 }}>
                 <Button
                   variant="contained"
@@ -86,18 +84,32 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
               </Box>
             )}
             {profile.isSubmitted && (
-              <Box sx={{ flexGrow: 0 }}>
-                <Alert severity="success">Integrity Risks Submitted Already</Alert>
-              </Box>
+              <>
+                <Box sx={{ flexGrow: 0 }}>
+                  <Alert severity="success">Integrity Risks Submitted Already</Alert>
+                </Box>
+              </>
             )}
           </Stack>
+          {profile?.dateSubmitted && (
+            <b>
+              <p style={{ color: 'green', textAlign: 'right' }}>Date Submitted: {formatDate(profile?.dateSubmitted)}</p>
+            </b>
+          )}
 
           <Stack>
             <IntegrityRiskSubmissionsTable profile={profile} setMySubmissionsCount={setMySubmissionsCount} />
           </Stack>
         </Stack>
       </Grid>
-      {true && <SubmitIntegrityRisksModal open={showSubmitModal} handleClose={handleCloseModal} />}
+      {
+        <SubmitIntegrityRisksModal
+          open={showSubmitModal}
+          handleClose={handleCloseModal}
+          profile={profile}
+          setUserProfile={setUserProfile}
+        />
+      }
     </>
   );
 }
