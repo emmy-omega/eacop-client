@@ -160,6 +160,8 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     setAnchorEl(null);
   };
 
+  console.log('here is my profile', profile);
+
   useEffect(() => {
     if (profile) {
       IntegrityRiskProfileApis.getIdentifiedRisksList(profile?.integrityRiskProfileId).then((result) => {
