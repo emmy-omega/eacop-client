@@ -95,7 +95,10 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
           </Stack>
           {profile?.dateSubmitted && (
             <b>
-              <p style={{ color: 'green', textAlign: 'right' }}>Date Submitted: {formatDate(profile?.dateSubmitted)}</p>
+              <Typography variant="h5">
+                {' '}
+                <p style={{ color: 'green', textAlign: 'right' }}>Date Submitted: {formatDate(profile?.dateSubmitted)}</p>
+              </Typography>{' '}
             </b>
           )}
 
