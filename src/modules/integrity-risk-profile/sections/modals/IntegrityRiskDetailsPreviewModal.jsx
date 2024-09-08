@@ -71,7 +71,6 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     }
   }, []);
 
-  console.log('submit status is here', submitStatus);
   const [isEditMode, setIsEditMode] = useState(false);
 
   const validationSchema = yup.object({
@@ -96,15 +95,17 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     let formData = { ...values };
     formData.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause);
     formData.integrityRiskMitigation = JSON.stringify(values.integrityRiskMitigation);
-    IntegrityRiskProfileApis.updateIntegrityRisk(formData);
-    openSnackbar({
-      open: true,
-      message: 'Integrity Risk Identified - Success',
-      variant: 'alert',
+    IntegrityRiskProfileApis.updateIntegrityRisk(formData).then(() => {
+      openSnackbar({
+        open: true,
+        message: 'Integrity Risk Identified - Success',
+        variant: 'alert',
 
-      alert: {
-        color: 'success'
-      }
+        alert: {
+          color: 'success'
+        }
+      });
+      window.location.reload();
     });
   };
 
@@ -180,11 +181,13 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                               >
                                 Edit <EditOutlined />
                               </Button>
+                              &nbsp;
                             </Tooltip>
-                            <Tooltip title="Delete" onClick={handleClose}>
+                            <Tooltip title="Delete" onClick={() => setOpenAlert(true)}>
                               <Button variant="outlined" color="error">
                                 Delete <DeleteOutlined />
                               </Button>
+                              &nbsp;
                             </Tooltip>
                           </>
                         )}
