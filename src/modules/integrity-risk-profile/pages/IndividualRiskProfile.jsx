@@ -87,6 +87,7 @@ function IndividualRiskProfile() {
                     profile={profile}
                     setMySubmissionsCount={setMySubmissionsCount}
                     mySubmissionsCount={mySubmissionsCount}
+                    setUserProfile={setUserProfile}
                   ></MyIntegrityRiskSubmissions>
                 </CustomTabPanel>
               )}

@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router';
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
 import Chip from '@mui/material/Chip';
 
-function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount }) {
+function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount, setUserProfile }) {
   const navigation = useNavigate();
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const handleShowSubmitModal = () => {
@@ -34,11 +34,8 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
       }
     });
   };
-  console.log('mySubmissionsCount', mySubmissionsCount);
 
   const submissionCountToText = parseInt(mySubmissionsCount);
-
-  console.log('is submitted', profile.isSubmitted); //false
 
   return (
     <>
@@ -59,24 +56,6 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
                   variant="dark"
                   sx={{ fontSize: '1rem', height: '32px' }}
                 />
-                {/* <Button
-                  variant="contained"
-                  onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
-                >
-                  + Add New Integrity Risk
-                </Button>
-                &nbsp;
-                {submissionCountToText > 0 && (
-                  <Button
-                    variant="contained"
-                    color="success"
-                    onClick={() => {
-                      handleIntegrityRiskSubmit();
-                    }}
-                  >
-                    {'Submit Integrity Risks'}
-                  </Button>
-                )} */}
               </Box>
             ) : (
               <Box sx={{ flexGrow: 0 }}>
@@ -112,7 +91,14 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
           </Stack>
         </Stack>
       </Grid>
-      {true && <SubmitIntegrityRisksModal open={showSubmitModal} handleClose={handleCloseModal} />}
+      {
+        <SubmitIntegrityRisksModal
+          open={showSubmitModal}
+          handleClose={handleCloseModal}
+          profile={profile}
+          setUserProfile={setUserProfile}
+        />
+      }
     </>
   );
 }

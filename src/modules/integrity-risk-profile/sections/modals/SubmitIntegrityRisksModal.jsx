@@ -11,23 +11,30 @@ import Typography from '@mui/material/Typography';
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
 import { openSnackbar } from 'api/snackbar';
+// import IntegrityRiskSumbissionSuccessModal from '../sections/modals/IntegrityRiskSumbissionSuccessModal';
 
 // assets
 import InfoCircleFilled from '@ant-design/icons/InfoCircleFilled';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
-export default function SubmitIntegrityRisksModal({ open, handleClose }) {
+export default function SubmitIntegrityRisksModal({ profile, open, handleClose, setUserProfile }) {
   const handleSave = () => {
-    //onDelete(id).then(() => {
-    openSnackbar({
-      open: true,
-      message: 'Integrirty risks submitted successfully',
-      anchorOrigin: { vertical: 'top', horizontal: 'right' },
-      variant: 'alert',
+    const form_data = { ...profile, isSubmitted: true };
+    IntegrityRiskProfileApis.updateRiskProfile(form_data).then(() => {
+      setUserProfile(form_data);
+      openSnackbar({
+        open: true,
+        message: 'Integrity risks submitted successfully',
+        anchorOrigin: { vertical: 'top', horizontal: 'right' },
+        variant: 'alert',
 
-      alert: {
-        color: 'success'
-      }
+        alert: {
+          color: 'success'
+        }
+      });
     });
+    //onDelete(id).then(() => {
+
     //});
 
     handleClose();
@@ -50,7 +57,7 @@ export default function SubmitIntegrityRisksModal({ open, handleClose }) {
           </Avatar>
           <Stack spacing={2}>
             <Typography variant="h4" align="center">
-              You are about to submit your Integrity Risks. This action canot be undone!
+              You are about to submit your Integrity Risks. This action cannot be undone!
             </Typography>
           </Stack>
 
