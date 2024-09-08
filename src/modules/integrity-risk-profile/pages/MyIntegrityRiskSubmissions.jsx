@@ -8,9 +8,9 @@ import { useNavigate } from 'react-router';
 
 // assets
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
-import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
+import Chip from '@mui/material/Chip';
 
-function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount }) {
+function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount }) {
   const navigation = useNavigate();
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const handleShowSubmitModal = () => {
@@ -34,6 +34,12 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount }) {
       }
     });
   };
+  console.log('mySubmissionsCount', mySubmissionsCount);
+
+  const submissionCountToText = parseInt(mySubmissionsCount);
+
+  console.log('is submitted', profile.isSubmitted); //false
+
   return (
     <>
       <Grid item xs={12}>
@@ -44,7 +50,35 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount }) {
                 Main Page
               </Button>
             </Box> */}
-            {!profile.isSubmitted && (
+            {!profile.isSubmitted ? (
+              <Box sx={{ flexGrow: 0 }}>
+                <Chip
+                  color="success"
+                  label="Risk(s) submitted already"
+                  size="small"
+                  variant="dark"
+                  sx={{ fontSize: '1rem', height: '32px' }}
+                />
+                {/* <Button
+                  variant="contained"
+                  onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
+                >
+                  + Add New Integrity Risk
+                </Button>
+                &nbsp;
+                {submissionCountToText > 0 && (
+                  <Button
+                    variant="contained"
+                    color="success"
+                    onClick={() => {
+                      handleIntegrityRiskSubmit();
+                    }}
+                  >
+                    {'Submit Integrity Risks'}
+                  </Button>
+                )} */}
+              </Box>
+            ) : (
               <Box sx={{ flexGrow: 0 }}>
                 <Button
                   variant="contained"
@@ -53,15 +87,17 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount }) {
                   + Add New Integrity Risk
                 </Button>
                 &nbsp;
-                <Button
-                  variant="contained"
-                  color="success"
-                  onClick={() => {
-                    handleIntegrityRiskSubmit();
-                  }}
-                >
-                  {'Submit Integrity Risks'}
-                </Button>
+                {submissionCountToText > 0 && (
+                  <Button
+                    variant="contained"
+                    color="success"
+                    onClick={() => {
+                      handleIntegrityRiskSubmit();
+                    }}
+                  >
+                    {'Submit Integrity Risks'}
+                  </Button>
+                )}
               </Box>
             )}
             {profile.isSubmitted && (

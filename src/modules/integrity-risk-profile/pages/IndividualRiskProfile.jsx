@@ -83,7 +83,11 @@ function IndividualRiskProfile() {
               )}
               {activeTab === 1 && (
                 <CustomTabPanel>
-                  <MyIntegrityRiskSubmissions profile={profile} setMySubmissionsCount={setMySubmissionsCount}></MyIntegrityRiskSubmissions>
+                  <MyIntegrityRiskSubmissions
+                    profile={profile}
+                    setMySubmissionsCount={setMySubmissionsCount}
+                    mySubmissionsCount={mySubmissionsCount}
+                  ></MyIntegrityRiskSubmissions>
                 </CustomTabPanel>
               )}
             </MainCard>
