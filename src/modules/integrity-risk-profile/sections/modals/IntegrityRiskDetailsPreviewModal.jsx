@@ -180,11 +180,13 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                               >
                                 Edit <EditOutlined />
                               </Button>
+                              &nbsp;
                             </Tooltip>
                             <Tooltip title="Delete" onClick={handleClose}>
                               <Button variant="outlined" color="error">
                                 Delete <DeleteOutlined />
                               </Button>
+                              &nbsp;
                             </Tooltip>
                           </>
                         )}
