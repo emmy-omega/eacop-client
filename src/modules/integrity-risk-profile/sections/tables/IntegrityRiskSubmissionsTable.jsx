@@ -267,8 +267,8 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
 
       {selectedRow && (
         <>
-          <IntegrityRiskDetailsPreviewModal open={open} onClose={handleClose} integrityRiskDetails={selectedRow} />
-          <DeleteIntegrityRiskModal id={selectedRow.integrityRiskId} open={openAlert} handleClose={handleAlertClose} />
+          <IntegrityRiskDetailsPreviewModal open={open} onClose={handleClose} integrityRiskDetails={selectedRow} profile={profile} />
+          <DeleteIntegrityRiskModal id={selectedRow.integrityRiskId} open={openAlert} handleClose={handleAlertClose} profile={profile} />
         </>
       )}
     </>

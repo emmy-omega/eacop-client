@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
@@ -54,10 +54,24 @@ import { CloseOutlined } from '@ant-design/icons';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
 
-export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails, open, onClose }) {
+export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails, open, onClose, profile }) {
   //, customer,  editCustomer
   const matchDownMD = useMediaQuery((theme) => theme.breakpoints.down('md'));
   const [openAlert, setOpenAlert] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState();
+
+  useEffect(() => {
+    if (profile) {
+      IntegrityRiskProfileApis.getIntegrityRiskProfile(profile?.integrityRiskProfileId).then((result) => {
+        const status = result.isSubmitted;
+        setSubmitStatus(status);
+      });
+    } else {
+      console.log('No profile yet!!!!');
+    }
+  }, []);
+
+  console.log('submit status is here', submitStatus);
   const [isEditMode, setIsEditMode] = useState(false);
 
   const validationSchema = yup.object({
@@ -154,22 +168,27 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
                         sx={{ display: 'block' }}
                       ></IconButton>
                       <Stack direction="row" alignItems="center" justifyContent="center" spacing={0} m={2}>
-                        <Tooltip title="Edit">
-                          <Button
-                            variant="outlined"
-                            color="secondary"
-                            onClick={() => {
-                              setIsEditMode((_prev) => !_prev);
-                            }}
-                          >
-                            Edit <EditOutlined />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip title="Delete" onClick={handleClose}>
-                          <Button variant="outlined" color="error">
-                            Delete <DeleteOutlined />
-                          </Button>
-                        </Tooltip>
+                        {!submitStatus && (
+                          <>
+                            <Tooltip title="Edit">
+                              <Button
+                                variant="outlined"
+                                color="secondary"
+                                onClick={() => {
+                                  setIsEditMode((_prev) => !_prev);
+                                }}
+                              >
+                                Edit <EditOutlined />
+                              </Button>
+                            </Tooltip>
+                            <Tooltip title="Delete" onClick={handleClose}>
+                              <Button variant="outlined" color="error">
+                                Delete <DeleteOutlined />
+                              </Button>
+                            </Tooltip>
+                          </>
+                        )}
+
                         {!isEditMode && (
                           <Button variant="outlined" color="warning" onClick={onClose}>
                             Close Modal <CloseOutlined />
