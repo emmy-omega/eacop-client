@@ -3,7 +3,7 @@ import IntegrityRiskSubmissionsTable from '../sections/tables/IntegrityRiskSubmi
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import { Alert, Grid } from '@mui/material';
+import { Alert, Grid, Typography } from '@mui/material';
 import { useNavigate } from 'react-router';
 
 // assets
@@ -34,6 +34,23 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
       }
     });
   };
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+
+    const day = date.getDate();
+    const dayWithSuffix = day + getDaySuffix(day);
+    const month = date.toLocaleString('default', { month: 'short' });
+    const year = date.getFullYear();
+
+    return `${dayWithSuffix} ${month} ${year}`;
+  };
+  const getDaySuffix = (day) => {
+    if (day % 10 === 1 && day !== 11) return 'st';
+    if (day % 10 === 2 && day !== 12) return 'nd';
+    if (day % 10 === 3 && day !== 13) return 'rd';
+    return 'th';
+  };
 
   const submissionCountToText = parseInt(mySubmissionsCount);
 
@@ -42,11 +59,6 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
       <Grid item xs={12}>
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="flex-end" spacing={1}>
-            {/* <Box sx={{ flexGrow: 1 }}>
-              <Button variant="contained" onClick={() => navigation(`/integrity-risk-profile/individual-risk-profile`)}>
-                Main Page
-              </Button>
-            </Box> */}
             {!profile.isSubmitted && (
               <Box sx={{ flexGrow: 0 }}>
                 <Button
@@ -72,11 +84,23 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
               </Box>
             )}
             {profile.isSubmitted && (
-              <Box sx={{ flexGrow: 0 }}>
-                <Alert severity="success">Integrity Risks Submitted Already</Alert>
-              </Box>
+              <>
+                <Box sx={{ flexGrow: 0 }}>
+                  <Alert severity="success">
+                    <Typography variant="h4">Integrity Risk Submitted Successfully.</Typography>
+                  </Alert>
+                </Box>
+              </>
             )}
           </Stack>
+          {profile?.dateSubmitted && (
+            <b>
+              <Typography variant="h5">
+                {' '}
+                <p style={{ color: 'green', textAlign: 'right' }}>Date Submitted: {formatDate(profile?.dateSubmitted)}</p>
+              </Typography>{' '}
+            </b>
+          )}
 
           <Stack>
             <IntegrityRiskSubmissionsTable profile={profile} setMySubmissionsCount={setMySubmissionsCount} />

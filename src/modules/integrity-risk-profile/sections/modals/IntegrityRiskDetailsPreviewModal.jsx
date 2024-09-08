@@ -141,6 +141,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
     setAnchorEl(null);
     openMenu = Boolean(null);
   };
+
   console.log('hera are the details statement', integrityRiskDetails);
 
   return (
@@ -194,7 +195,7 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
 
                         {!isEditMode && (
                           <Button variant="outlined" color="warning" onClick={onClose}>
-                            Close Modal <CloseOutlined />
+                            Close &nbsp; <CloseOutlined />
                           </Button>
                         )}
                       </Stack>
