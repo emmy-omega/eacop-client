@@ -1,15 +1,18 @@
 import React from 'react';
 import * as Yup from 'yup';
 import { useFormik } from 'formik';
-import { CloseOutlined, SearchOutlined } from '@ant-design/icons';
+import { CloseOutlined, FallOutlined, SearchOutlined } from '@ant-design/icons';
 import FormControl from '@mui/material/FormControl';
 import Button from '@mui/material/Button';
 import FormHelperText from '@mui/material/FormHelperText';
-import { Grid, Input, InputLabel } from '@mui/material';
+import { CircularProgress, Grid, Input, InputLabel } from '@mui/material';
 import axiosServices from 'utils/axios';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+import { openSnackbar } from 'api/snackbar';
 
 function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearchIsLoading, adSearchIsLoading }) {
+  let adSearchAbortController; // Declare a variable to hold the AbortController
+
   const formik = useFormik({
     initialValues: {
       search: ''
@@ -18,15 +21,33 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearc
       search: Yup.string().required('Field is required').max(20, 'Must be 20 characters or less')
     }),
     onSubmit: (values) => {
+      if (adSearchAbortController) {
+        adSearchAbortController.abort(); // Abort the previous request
+      }
+      // Create a new AbortController for the new request
+      adSearchAbortController = new AbortController();
+      const { signal } = adSearchAbortController; // Get the signal to attach to the request
       setAdSearchIsLoading(true);
-      IntegrityRiskProfileApis.fetchAdUserData(axiosServices, values.search)
+      IntegrityRiskProfileApis.fetchAdUserData(axiosServices, values.search, { signal })
         .then((result) => {
           setSearchResult(result.data);
           setAdSearchIsLoading(false);
         })
-        .catch(() => {
-          alert('Account does not exist in the dummy data, Please create Account first');
-          setAdSearchIsLoading(false);
+        .catch((error) => {
+          if (error.name === 'AbortError') {
+          } else {
+            setAdSearchIsLoading(false);
+            openSnackbar({
+              open: true,
+              message: 'Username not found in Active Directory',
+              variant: 'alert',
+              anchorOrigin: { vertical: 'top', horizontal: 'right' },
+              alert: {
+                color: 'error',
+                icon: null
+              }
+            });
+          }
         });
     }
   });
@@ -78,8 +99,8 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearc
             {/* Search Button */}
             <Grid item xs={1}>
               {!searchResult && (
-                <Button variant="contained" type="submit" fullWidth>
-                  <SearchOutlined size={40} />
+                <Button variant="contained" type="submit" disabled={adSearchIsLoading} fullWidth>
+                  {adSearchIsLoading ? <CircularProgress size={20} /> : <SearchOutlined size={20} />}
                 </Button>
               )}
               {searchResult && (

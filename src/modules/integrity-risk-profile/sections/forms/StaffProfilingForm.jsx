@@ -199,7 +199,6 @@ function StaffProfilingForm({ profilingValues }) {
           setAdSearchIsLoading={setAdSearchIsLoading}
         />
         {searchResult && <SearchResultList searchResult={searchResult} />}
-        {adSearchIsLoading && <CircularProgress size={20} />}
       </Stack>
       <Divider sx={{ borderBottomWidth: 2, borderColor: 'black' }} />
       {searchResult && (
