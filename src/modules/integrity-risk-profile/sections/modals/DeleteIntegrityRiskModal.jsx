@@ -18,7 +18,7 @@ import DeleteFilled from '@ant-design/icons/DeleteFilled';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 export default function DeleteIntegrityRiskModal({ id, open, handleClose }) {
   const deletehandler = async () => {
-    await IntegrityRiskProfileApis.deleteIntegrityRisk(id).then((result) => {
+    await IntegrityRiskProfileApis.deleteIntegrityRisk(id).then(() => {
       openSnackbar({
         open: true,
         message: 'Integrity Risk deleted successfully',
