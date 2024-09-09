@@ -131,7 +131,6 @@ export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsS
   const handleClickOpen = (rowValues) => {
     setSelectedRow(rowValues); // Store the row values in the state
     setOpen(true);
-    console.log('These are rows....', rowValues);
   };
 
   const handleClose = () => {
@@ -168,7 +167,6 @@ export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsS
   }, [noOfRisksChanges, profile, setMyTeamsSubmissionsCount]);
 
   console.log('myprofile: ', profile);
-  console.log('see my team: ', teamRisks);
 
   const columns = useMemo(
     () => [

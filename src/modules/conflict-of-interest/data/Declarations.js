@@ -261,8 +261,6 @@ const data = [
   }
 ];
 
-console.log(data);
-
 const response = {
   data: data
 };

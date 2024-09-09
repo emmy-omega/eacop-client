@@ -10,9 +10,7 @@ axiosServices.interceptors.request.use(
     const accessToken = localStorage.getItem('serviceToken');
     const pathIsNotLogin = config.url !== RoutePaths.login;
 
-    console.log(' pathIsNotLogin', pathIsNotLogin, ' accessToken', accessToken);
     if (accessToken && pathIsNotLogin) {
-      console.log(' Bearer added ', pathIsNotLogin);
       config.headers['Authorization'] = `Bearer ${accessToken}`;
     }
     return config;
