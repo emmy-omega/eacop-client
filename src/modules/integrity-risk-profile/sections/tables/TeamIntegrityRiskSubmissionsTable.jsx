@@ -28,8 +28,6 @@ import { CSVExport, TablePagination } from 'components/third-party/react-table';
 
 // import IdentifiedRisksdata from 'modules/integrity-risk-profile/data/IdentifiedRisks';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
-//import makeData from 'data/react-table';
-import IntegrityRiskDetailsPreviewModal from '../modals/IntegrityRiskDetailsPreviewModal';
 import DeleteIntegrityRiskModal from '../modals/DeleteIntegrityRiskModal';
 import TeamIntegrityRiskDetailsPreviewModal from '../modals/TeamIntegrityRiskDetailsPreviewModal';
 // ==============================|| REACT TABLE ||============================== //
@@ -171,81 +169,6 @@ export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsS
 
   console.log('myprofile: ', profile);
   console.log('see my team: ', teamRisks);
-
-  // const columns = useMemo(
-  //   () => [
-  //     {
-  //       header: 'Functional Area',
-  //       accessorKey: 'functionalArea'
-  //     },
-  //     {
-  //       header: 'Identification Date',
-  //       accessorKey: 'identificationDate'
-  //     },
-  //     {
-  //       header: 'integrity Risk',
-  //       accessorKey: 'integrityRisk'
-  //     },
-  //     {
-  //       header: 'Risk Description',
-  //       accessorKey: 'riskDescription'
-  //     },
-  //     {
-  //       header: 'Root Causes',
-  //       accessorKey: 'rootCauses',
-  //       cell: (cell) => {
-  //         return (
-  //           <Box>
-  //             {cell.getValue().map((item, index) => {
-  //               return (
-  //                 <>
-  //                   {index + 1 + '. ' + item} <br />
-  //                   <br />{' '}
-  //                 </>
-  //               );
-  //             })}
-  //           </Box>
-  //         );
-  //       }
-  //     },
-  //     {
-  //       header: 'Proposed Mitigations',
-  //       accessorKey: 'proposedMitigations',
-  //       cell: (cell) => {
-  //         return (
-  //           <Box>
-  //             {cell.getValue().map((item, index) => {
-  //               return (
-  //                 <>
-  //                   {index + 1 + '. ' + item} <br />
-  //                   <br />{' '}
-  //                 </>
-  //               );
-  //             })}
-  //           </Box>
-  //         );
-  //       }
-  //     },
-  //     {
-  //       header: 'Submitted By',
-  //       accessorKey: 'submittedBy'
-  //     },
-  //     {
-  //       header: 'Action', //launches identifiedIntegrityRiskDetails page
-  //       accessorKey: 'id',
-  //       cell: (cell) => {
-  //         return (
-  //           <NavLink to={'' + cell.getValue()}>
-  //             <Button variant="outlined" size="extraSmall" color="primary" endIcon={<MenuOutlined />}>
-  //               Details
-  //             </Button>
-  //           </NavLink>
-  //         );
-  //       }
-  //     }
-  //   ],
-  //   []
-  // );
 
   const columns = useMemo(
     () => [
