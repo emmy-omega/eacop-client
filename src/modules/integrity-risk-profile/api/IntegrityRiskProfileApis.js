@@ -1,16 +1,17 @@
 import RoutePaths from 'routes/RoutePaths';
 import axios from 'axios';
+import axiosServices from 'utils/axios';
 
 const BaseUrl = import.meta.env.VITE_APP_API_URL;
 
-const fetchAdUserData = async (not_used, username) => {
-  const response = await axios.get(BaseUrl + '/' + RoutePaths.searchAdUser + username);
+const fetchAdUserData = async (axios, username) => {
+  const response = await axiosServices.get(BaseUrl + '/' + RoutePaths.searchAdUser + username);
 
   return response;
 };
 
 const createProfile = async (data) => {
-  const response = await axios.post(BaseUrl + '/' + RoutePaths.createProfile, data);
+  const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.createProfile, data);
 
   return response;
 };
@@ -18,11 +19,7 @@ const createProfile = async (data) => {
 //service submit created risk profile
 const createIntegrityRisk = async (formData) => {
   try {
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.createIntegrityRisk, formData, {
-      headers: {
-        // 'Content-Type': 'application/json'
-      }
-    });
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.createIntegrityRisk, formData);
 
     // Return response from the server
     return response.data;
@@ -35,7 +32,7 @@ const createIntegrityRisk = async (formData) => {
 //service sends the created integrity risks
 const updateRiskProfile = async (data) => {
   try {
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.updateRiskProfile, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateRiskProfile, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -54,11 +51,7 @@ const fetchUserProfile = async (username) => {
       submittedBy: username
     };
 
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.fetchUserProfile, data, {
-      headers: {
-        // 'Content-Type': 'application/json'
-      }
-    });
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.fetchUserProfile, data);
     // Return response from the server
     return response.data;
   } catch (error) {
@@ -74,7 +67,7 @@ const getIdentifiedRisksList = async (id) => {
       isDeleted: false
     };
 
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.identifiedRisksList, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.identifiedRisksList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -88,7 +81,7 @@ const getIdentifiedRisksList = async (id) => {
 };
 const fetchMenuItems = async (data) => {
   try {
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.fetchMenuItemList, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.fetchMenuItemList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -102,7 +95,7 @@ const fetchMenuItems = async (data) => {
 
 const updateIntegrityRisk = async (data) => {
   try {
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.updateIntegrityRisk, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateIntegrityRisk, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -121,7 +114,7 @@ const getTeamRisksList = async (submittedTo) => {
       isDeleted: false
     };
 
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.teamRiskList, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.teamRiskList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -141,7 +134,7 @@ const deleteIntegrityRisk = async (id) => {
     isDeleted: true
   };
   try {
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.deleteIntegrityRisk, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.deleteIntegrityRisk, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -160,11 +153,7 @@ const getIntegrityRiskProfile = async (id) => {
     const url = `${BaseUrl}/${RoutePaths.getIntegrityRiskProfile}?riskProfileId=${id}`;
 
     // Send the GET request with the constructed URL
-    const response = await axios.post(url, {
-      headers: {
-        // Add any required headers if necessary
-      }
-    });
+    const response = await axiosServices.post(url);
 
     // Return the response from the server
     return response.data;
