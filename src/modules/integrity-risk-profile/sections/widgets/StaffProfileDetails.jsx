@@ -1,65 +1,49 @@
 import React, { useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Grid,
-  IconButton,
-  List,
-  ListItem,
-  Tooltip,
-  useTheme
-} from '@mui/material';
+import { Button, Dialog, DialogContent, DialogTitle, Grid, Tooltip, useTheme } from '@mui/material';
 import Typography from '@mui/material/Typography';
 import MainCard from 'components/MainCard';
 import { ThemeDirection } from 'config';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { CloseOutlined, EditOutlined } from '@ant-design/icons';
-import SimpleBar from 'components/third-party/SimpleBar';
 import { PopupTransition } from 'components/@extended/Transitions';
 import EditUserRiskProfileForm from '../forms/EditUserRiskProfileForm';
-import { update, values } from 'lodash';
-import { useFormik } from 'formik';
-import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
-import { openSnackbar } from 'api/snackbar';
+
 // material-ui
 
 // project import
-function StaffProfileDetails({ profile, open, onClose, setOpenModal }) {
+function StaffProfileDetails({ profile, onClose }) {
   const theme = useTheme();
   const downSM = useMediaQuery(theme.breakpoints.down('sm'));
   const [showStaffDetails, setShowStaffDetails] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
-  const handleMenuClick = (event) => {
-    setAnchorEl(event.currentTarget);
+
+  const getInitialValues = (updatedProfileValues) => {
+    const newProfilingValues = {
+      departmentId: '',
+      divisionId: '',
+      sectionId: '',
+      staffRankId: ''
+    };
+
+    if (updatedProfileValues) {
+      return _.merge({}, newProfilingValues, updatedProfileValues);
+    }
+
+    return newProfilingValues;
   };
 
-  const updateUserRiskProfile = (values) => {
-    let formData = { ...values, isDeleted: false };
-    IntegrityRiskProfileApis.updateUserRiskProfile(formData).then(() => {
-      openSnackbar({
-        open: true,
-        message: 'Risk Profile Updated Successfully',
-        variant: 'alert',
-        alert: {
-          color: 'success'
-        }
-      });
-      window.location.reload();
-    });
+  const [updatedProfileValues, setUpdatedProfileValues] = useState(getInitialValues());
+
+  const handleOpenModal = () => {
+    setShowStaffDetails(true);
   };
-  const formik = useFormik({
-    initialValues: profile,
-    enableReinitialize: true,
-    validationSchema,
-    onSubmit: (values) => {
-      updateUserRiskProfile(values);
-    }
-  });
+  const handleCloseModal = () => {
+    setShowStaffDetails(false);
+    setUpdatedProfileValues(getInitialValues());
+  };
+
   return (
     <>
       <MainCard border={false} content={false} sx={{ bgcolor: 'primary.lighter', position: 'relative' }}>
@@ -88,109 +72,109 @@ function StaffProfileDetails({ profile, open, onClose, setOpenModal }) {
           </Grid>
           <br />
           <Grid item sx={{ mx: { xs: 2, sm: 3 }, my: { xs: 1, sm: 0 }, mb: { xs: 2, sm: 0 } }} xs={downSM ? 12 : 'auto'}>
-            <Button variant="contained" onClick={setOpenModal} size="small">
+            <Button variant="contained" onClick={handleOpenModal} size="small">
               {/* {showStaffDetails ? 'Hide ' : 'View Details'} */}
               View Details
             </Button>
-            {showStaffDetails && (
-              <>
-                <Dialog
-                  open={open}
-                  TransitionComponent={PopupTransition}
-                  keepMounted
-                  onClose={onClose}
-                  aria-describedby="alert-dialog-slide-description"
-                  sx={{ '& .MuiDialog-paper': { width: 1024, maxWidth: 1, m: { xs: 1.75, sm: 2.5, md: 4 } } }}
-                >
-                  <DialogTitle sx={{ px: { xs: 2, sm: 3, md: 5 }, py: 2 }}>
-                    <Stack direction="row" alignItems="center" justifyContent="space-between">
-                      <Typography variant="h3">Staff Profile Details</Typography>
-                      <Stack direction="row" spacing={2}>
-                        <Tooltip title="Edit">
-                          <Button
-                            variant="outlined"
-                            color="secondary"
-                            onClick={() => {
-                              setIsEditMode((_prev) => !_prev);
-                            }}
-                          >
-                            Edit <EditOutlined />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip title="Close">
-                          <Button variant="outlined" color="warning" onClick={onClose}>
-                            Close &nbsp; <CloseOutlined />
-                          </Button>
-                        </Tooltip>
-                      </Stack>
+            {/* {showStaffDetails && ( */}
+            <>
+              <Dialog
+                open={showStaffDetails}
+                TransitionComponent={PopupTransition}
+                keepMounted
+                onClose={onClose}
+                aria-describedby="alert-dialog-slide-description"
+                sx={{ '& .MuiDialog-paper': { width: 1024, maxWidth: 1, m: { xs: 1.75, sm: 2.5, md: 4 } } }}
+              >
+                <DialogTitle sx={{ px: { xs: 2, sm: 3, md: 5 }, py: 2 }}>
+                  <Stack direction="row" alignItems="center" justifyContent="space-between">
+                    <Typography variant="h3">Staff Profile Details</Typography>
+                    <Stack direction="row" spacing={2}>
+                      <Tooltip title="Edit">
+                        <Button
+                          variant={!isEditMode ? 'outlined' : 'contained'}
+                          color={!isEditMode ? 'secondary' : 'error'}
+                          onClick={() => {
+                            setIsEditMode((_prev) => !_prev);
+                          }}
+                        >
+                          {!isEditMode ? 'Edit' : 'Cancel'} <EditOutlined />
+                        </Button>
+                      </Tooltip>
+                      <Tooltip title="Close">
+                        <Button variant="outlined" color="warning" onClick={handleCloseModal}>
+                          Close &nbsp; <CloseOutlined />
+                        </Button>
+                      </Tooltip>
                     </Stack>
-                  </DialogTitle>
-                  <Box id="PopupPrint" sx={{ px: { xs: 2, sm: 3, md: 5 }, py: 1 }}>
-                    <DialogContent mt={2}>
-                      {!isEditMode && (
-                        <>
-                          <Grid container spacing={2}>
-                            <Grid item xs={6}>
-                              <Typography>
-                                <b>Full Name:</b>
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>{profile.submittedByName}</Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>
-                                <b>Rank:</b>
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>{profile.staffRank}</Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>
-                                <b>Department:</b>
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>{profile.department}</Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>
-                                <b>Division:</b>
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>{profile.division}</Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>
-                                <b>Section:</b>
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>{profile.section}</Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>
-                                <b>Line Supervisor&lsquo;s Name:</b>
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              <Typography>{profile.submittedToName}</Typography>
-                            </Grid>
+                  </Stack>
+                </DialogTitle>
+                <Box id="PopupPrint" sx={{ px: { xs: 2, sm: 3, md: 5 }, py: 1 }}>
+                  <DialogContent mt={2}>
+                    {!isEditMode && (
+                      <>
+                        <Grid container spacing={2}>
+                          <Grid item xs={6}>
+                            <Typography>
+                              <b>Full Name:</b>
+                            </Typography>
                           </Grid>
-                        </>
-                      )}
-                      {isEditMode && (
-                        <>
-                          <EditUserRiskProfileForm formik={formik} profile={profile} updateUserRiskProfile={updateUserRiskProfile} />
-                        </>
-                      )}
-                    </DialogContent>
-                  </Box>
-                </Dialog>
-              </>
-            )}
+                          <Grid item xs={6}>
+                            <Typography>{profile.submittedByName}</Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>
+                              <b>Rank:</b>
+                            </Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>{profile.staffRank}</Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>
+                              <b>Department:</b>
+                            </Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>{profile.department}</Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>
+                              <b>Division:</b>
+                            </Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>{profile.division}</Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>
+                              <b>Section:</b>
+                            </Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>{profile.section}</Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>
+                              <b>Line Supervisor&lsquo;s Name:</b>
+                            </Typography>
+                          </Grid>
+                          <Grid item xs={6}>
+                            <Typography>{profile.submittedToName}</Typography>
+                          </Grid>
+                        </Grid>
+                      </>
+                    )}
+                    {isEditMode && (
+                      <>
+                        <EditUserRiskProfileForm updatedProfileValues={updatedProfileValues} />
+                      </>
+                    )}
+                  </DialogContent>
+                </Box>
+              </Dialog>
+            </>
+            {/* )} */}
           </Grid>
         </Grid>
         <Box

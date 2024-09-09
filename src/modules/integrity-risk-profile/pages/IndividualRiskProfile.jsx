@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import StaffProfileDetails from '../sections/widgets/StaffProfileDetails';
 import StaffProfilingForm from '../sections/forms/StaffProfilingForm';
-import { Button, Chip, Tab, Tabs } from '@mui/material';
+import { Chip, Tab, Tabs } from '@mui/material';
 import { Box } from '@mui/material';
 
 import MainCard from 'components/MainCard';
@@ -19,12 +19,7 @@ function IndividualRiskProfile() {
   const [mySubmissionsCount, setMySubmissionsCount] = useState(false);
   const [myteamsSubmissionsCount, setMyTeamsSubmissionsCount] = useState(false);
   const [openModal, setOpenModal] = useState(false);
-  const handleOpenModal = () => {
-    setOpenModal(true);
-  };
-  const handleCloseModal = () => {
-    setOpenModal(false);
-  };
+
   useEffect(() => {
     if (user) {
       IntegrityRiskProfileApis.fetchUserProfile(user.email).then((profile) => {
@@ -34,6 +29,7 @@ function IndividualRiskProfile() {
       });
     }
   }, []);
+  console.log('oppppppppp', openModal);
 
   //useEffect that checks if the user profile is already created on initial load
   function CustomTabPanel(props) {
@@ -57,7 +53,7 @@ function IndividualRiskProfile() {
           {/* staff profile details component  */}
           {/* component only shows when the staff profile form has been successfully submitted  */}
           {/* Two tabs: My Risk Profile and My Team Risk Profile */}
-          <StaffProfileDetails profile={profile} open={openModal} onClose={handleCloseModal} setOpenModal={setOpenModal} />
+          <StaffProfileDetails profile={profile} open={openModal} setOpenModal={setOpenModal} />
           <br />
           <div>
             <MainCard content={false}>
