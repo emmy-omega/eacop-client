@@ -114,6 +114,20 @@ const updateIntegrityRisk = async (data) => {
   }
 };
 
+const updateUserRiskProfile = async (data) => {
+  try {
+    const response = await axios.post(BaseUrl + '/' + RoutePaths.updateUserRiskProfile, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching getIdentifiedRisksList :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
 const getTeamRisksList = async (submittedTo) => {
   try {
     const data = {
@@ -184,6 +198,7 @@ const IntegrityRiskProfileApis = {
   fetchMenuItems,
   deleteIntegrityRisk,
   getIntegrityRiskProfile,
-  updateIntegrityRisk
+  updateIntegrityRisk,
+  updateUserRiskProfile
 };
 export default IntegrityRiskProfileApis;
