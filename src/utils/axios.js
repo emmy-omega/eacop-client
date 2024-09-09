@@ -25,6 +25,12 @@ axiosServices.interceptors.request.use(
 axiosServices.interceptors.response.use(
   (response) => response,
   (error) => {
+    console.log(' Error ', error);
+    if (error?.code === 'ERR_NETWORK') {
+      window.localStorage.removeItem('user'); // Remove 'user' item from localStorage
+      window.localStorage.removeItem('serviceToken'); // Remove 'serviceToken' item from localStorage
+      window.location.pathname = '/login'; // Redirect to login
+    }
     if (error.response.status === 401 && !window.location.href.includes('/login')) {
       window.location.pathname = '/maintenance/500';
     }
