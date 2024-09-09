@@ -34,8 +34,7 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearc
           setAdSearchIsLoading(false);
         })
         .catch((error) => {
-          if (error.name === 'AbortError') {
-          } else {
+          if (error.name !== 'AbortError') {
             setAdSearchIsLoading(false);
             openSnackbar({
               open: true,

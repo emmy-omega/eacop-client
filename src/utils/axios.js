@@ -10,9 +10,7 @@ axiosServices.interceptors.request.use(
     const accessToken = localStorage.getItem('serviceToken');
     const pathIsNotLogin = config.url !== RoutePaths.login;
 
-    console.log(' pathIsNotLogin', pathIsNotLogin, ' accessToken', accessToken);
     if (accessToken && pathIsNotLogin) {
-      console.log(' Bearer added ', pathIsNotLogin);
       config.headers['Authorization'] = `Bearer ${accessToken}`;
     }
     return config;
@@ -25,6 +23,12 @@ axiosServices.interceptors.request.use(
 axiosServices.interceptors.response.use(
   (response) => response,
   (error) => {
+    console.log(' Error ', error);
+    if (error?.code === 'ERR_NETWORK') {
+      window.localStorage.removeItem('user'); // Remove 'user' item from localStorage
+      window.localStorage.removeItem('serviceToken'); // Remove 'serviceToken' item from localStorage
+      window.location.pathname = '/login'; // Redirect to login
+    }
     if (error.response.status === 401 && !window.location.href.includes('/login')) {
       window.location.pathname = '/maintenance/500';
     }

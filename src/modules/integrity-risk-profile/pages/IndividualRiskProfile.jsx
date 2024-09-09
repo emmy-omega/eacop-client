@@ -21,13 +21,30 @@ function IndividualRiskProfile() {
   const [openModal, setOpenModal] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      IntegrityRiskProfileApis.fetchUserProfile(user.email).then((profile) => {
-        setUserProfile(profile?.[0]);
-        setUserProfileId(profile?.[0]?.['integrityRiskProfileId']);
-        window.localStorage.setItem('integrityRiskProfileId', profile?.[0]?.['integrityRiskProfileId']);
-      });
-    }
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        if (user) {
+          IntegrityRiskProfileApis.fetchUserProfile(user.email).then((profile) => {
+            setUserProfile(profile?.[0]);
+            setUserProfileId(profile?.[0]?.['integrityRiskProfileId']);
+            window.localStorage.setItem('integrityRiskProfileId', profile?.[0]?.['integrityRiskProfileId']);
+          });
+        }
+      } catch (error) {
+        if (error.name === 'AbortError') {
+        } else {
+          console.error(error);
+        }
+      } finally {
+        // setLoading(false);
+      }
+    };
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
   }, []);
   console.log('oppppppppp', openModal);
 

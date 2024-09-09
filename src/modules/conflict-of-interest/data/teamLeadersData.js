@@ -40,7 +40,6 @@ const data = [
     responseDate: '2024-07-31'
   }
 ];
-console.log(data);
 
 const teamLeadersresponse = {
   data: data

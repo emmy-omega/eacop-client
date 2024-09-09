@@ -62,7 +62,6 @@ export const JWTProvider = ({ children }) => {
           user = JSON.parse(userData ?? null);
         }
 
-        console.log(' serviceToken ', serviceToken);
         if (serviceToken) {
           // if (serviceToken && verifyToken(serviceToken)) {
           setSession(serviceToken, user);

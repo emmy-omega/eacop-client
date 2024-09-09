@@ -12,8 +12,6 @@ import MainCard from 'components/MainCard';
 // ==============================|| CREATE COI ACTIVITY FORM - INSTANT FEEDBACK FORMIK ||============================== //
 
 export default function EditIntegrityRiskForm({ formik }) {
-  console.log(' formik ', formik);
-
   return (
     <MainCard title="Integrity Risk Identification Form">
       <form onSubmit={formik.handleSubmit}>
