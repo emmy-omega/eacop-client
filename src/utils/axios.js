@@ -30,7 +30,9 @@ axiosServices.interceptors.response.use(
       window.location.pathname = '/login'; // Redirect to login
     }
     if (error.response.status === 401 && !window.location.href.includes('/login')) {
-      window.location.pathname = '/maintenance/500';
+      window.localStorage.removeItem('user'); // Remove 'user' item from localStorage
+      window.localStorage.removeItem('serviceToken'); // Remove 'serviceToken' item from localStorage
+      window.location.pathname = '/login'; // Redirect to login
     }
     return Promise.reject((error.response && error.response.data) || 'Wrong Services');
   }
