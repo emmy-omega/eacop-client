@@ -1,5 +1,4 @@
 // material-ui
-import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import InputLabel from '@mui/material/InputLabel';
 import TextField from '@mui/material/TextField';
@@ -9,7 +8,6 @@ import { DeleteTwoTone, PlusCircleOutlined } from '@ant-design/icons';
 
 // project imports
 import MainCard from 'components/MainCard';
-import AnimateButton from 'components/@extended/AnimateButton';
 
 // ==============================|| CREATE COI ACTIVITY FORM - INSTANT FEEDBACK FORMIK ||============================== //
 
