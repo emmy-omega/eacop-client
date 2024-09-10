@@ -328,7 +328,7 @@ function EditUserRiskProfileForm({ updatedProfileValues }) {
               <Stack direction="row" justifyContent="flex-end">
                 <AnimateButton>
                   <Button variant="contained" type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Submitting...' : 'Next'}
+                    {isSubmitting ? 'Submitting...' : 'Update'}
                   </Button>
                 </AnimateButton>
               </Stack>
