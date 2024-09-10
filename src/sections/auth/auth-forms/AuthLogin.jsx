@@ -85,7 +85,10 @@ export default function AuthLogin({ isDemo = false }) {
             <Grid container spacing={3}>
               <Grid item xs={12}>
                 <Stack spacing={1}>
-                  <InputLabel htmlFor="user-name">Username</InputLabel>
+                  <InputLabel htmlFor="user-name">
+                    Username
+                    <span style={{ color: 'red' }}>*</span>
+                  </InputLabel>
                   <OutlinedInput
                     id="user-name"
                     type="text"
@@ -106,7 +109,10 @@ export default function AuthLogin({ isDemo = false }) {
               </Grid>
               <Grid item xs={12}>
                 <Stack spacing={1}>
-                  <InputLabel htmlFor="password-login">Password</InputLabel>
+                  <InputLabel htmlFor="password-login">
+                    Password
+                    <span style={{ color: 'red' }}>*</span>
+                  </InputLabel>
                   <OutlinedInput
                     fullWidth
                     error={Boolean(touched.password && errors.password)}

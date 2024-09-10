@@ -190,7 +190,10 @@ function EditUserRiskProfileForm({ profile }) {
             {/* Rank */}
             <Grid item xs={12} sm={3}>
               <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Your Rank: </InputLabel>
+                <InputLabel sx={{ textAlign: 'left' }}>
+                  {' '}
+                  Select Your Rank: <span style={{ color: 'red' }}>*</span>{' '}
+                </InputLabel>
                 <FormControl fullWidth>
                   <Select
                     id="staffRankId-select"
@@ -221,7 +224,10 @@ function EditUserRiskProfileForm({ profile }) {
             {/* Department */}
             <Grid item xs={12} sm={3}>
               <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Department: </InputLabel>
+                <InputLabel sx={{ textAlign: 'left' }}>
+                  {' '}
+                  Select Department: <span style={{ color: 'red' }}>*</span>{' '}
+                </InputLabel>
                 <FormControl fullWidth>
                   <Select
                     id="departmentId-select"
@@ -253,6 +259,7 @@ function EditUserRiskProfileForm({ profile }) {
             <Grid item xs={12} sm={3}>
               <Stack spacing={1}>
                 <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ color: 'red' }}>*</span>
                   Select Division:
                   <Box p={0} m={0}>
                     {isDivisionLoading && <CircularProgress size={15} />}
@@ -269,7 +276,11 @@ function EditUserRiskProfileForm({ profile }) {
                     input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
                     renderValue={(selected) => {
                       if (!selected) {
-                        return <Typography variant="subtitle1">Select Division</Typography>;
+                        return (
+                          <Typography variant="subtitle1">
+                            Select Division <span style={{ color: 'red' }}>*</span>
+                          </Typography>
+                        );
                       }
                       const selectedDivision = divisions.find((item) => item['id'] === selected);
                       return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
@@ -291,6 +302,7 @@ function EditUserRiskProfileForm({ profile }) {
               <Stack spacing={1}>
                 <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   Select Section:
+                  <span style={{ color: 'red' }}>*</span>
                   <Box p={0} m={0}>
                     {isSectionLoading && <CircularProgress size={15} />}
                   </Box>
@@ -306,7 +318,12 @@ function EditUserRiskProfileForm({ profile }) {
                     input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
                     renderValue={(selected) => {
                       if (!selected) {
-                        return <Typography variant="subtitle1">Select Section</Typography>;
+                        return (
+                          <Typography variant="subtitle1">
+                            Select Section
+                            <span style={{ color: 'red' }}>*</span>
+                          </Typography>
+                        );
                       }
                       const selectedSection = sections.find((item) => item['id'] === selected);
                       return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
