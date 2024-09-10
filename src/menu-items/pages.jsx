@@ -73,13 +73,13 @@ const pages = {
     // },
     {
       id: 'integrity_risk_profile',
-      title: <FormattedMessage id="Integrity Risk Profile" />,
+      title: 'Integrity Risk Profile',
       type: 'collapse',
       icon: icons.RocketOutlined,
       children: [
         {
           id: 'identify_integrity_risks',
-          title: <FormattedMessage id="Integrity Risks" />,
+          title: 'Integrity Risks',
           type: 'item',
           url: '/integrity-risk-profile/individual-risk-profile'
         }

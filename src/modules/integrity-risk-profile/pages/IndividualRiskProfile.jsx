@@ -18,8 +18,8 @@ function IndividualRiskProfile() {
   const [userProfileId, setUserProfileId] = useState(null);
   const { user } = useAuth();
 
-  const [mySubmissionsCount, setMySubmissionsCount] = useState(false);
-  const [myteamsSubmissionsCount, setMyTeamsSubmissionsCount] = useState(false);
+  const [mySubmissionsCount, setMySubmissionsCount] = useState(0);
+  const [myteamsSubmissionsCount, setMyTeamsSubmissionsCount] = useState(0);
   const [openModal, setOpenModal] = useState(false);
 
   useEffect(() => {
