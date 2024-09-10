@@ -130,22 +130,35 @@ export const JWTProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    const response = await axios.post(RoutePaths.login, { username: email, password });
-    const accessToken = response?.data?.accessToken;
-    const { serviceToken, user } = {
-      serviceToken: accessToken,
-      user: {
-        id: email,
-        email: email,
-        name: email
-      }
-    };
-    setSession(serviceToken, user);
-    dispatch({
-      type: LOGIN,
-      payload: {
-        isLoggedIn: true,
-        user
+    await axios.post(RoutePaths.login, { username: email, password }).then((response) => {
+      console.log(
+        ' response ==  response',
+        response,
+        'response?.data',
+        response?.data,
+        'response?.data?.accessToken',
+        response?.data?.accessToken
+      );
+      const accessToken = response?.data?.accessToken;
+      if (accessToken) {
+        const { serviceToken, user } = {
+          serviceToken: accessToken,
+          user: {
+            id: email,
+            email: email,
+            name: email
+          }
+        };
+        setSession(serviceToken, user);
+        dispatch({
+          type: LOGIN,
+          payload: {
+            isLoggedIn: true,
+            user
+          }
+        });
+      } else {
+        throw response?.data?.responseText || ' Error occured on login ';
       }
     });
   };

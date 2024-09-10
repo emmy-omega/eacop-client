@@ -31,7 +31,7 @@ import EyeInvisibleOutlined from '@ant-design/icons/EyeInvisibleOutlined';
 
 // ============================|| JWT - LOGIN ||============================ //
 
-const AuthLogin = ({ isDemo = false }: { isDemo?: boolean }) => {
+const AuthLogin = ({ isDemo = false }) => {
   const [checked, setChecked] = React.useState(false);
 
   const { login } = useAuth();
@@ -42,7 +42,7 @@ const AuthLogin = ({ isDemo = false }: { isDemo?: boolean }) => {
     setShowPassword(!showPassword);
   };
 
-  const handleMouseDownPassword = (event: React.SyntheticEvent) => {
+  const handleMouseDownPassword = (event) => {
     event.preventDefault();
   };
 
@@ -65,7 +65,7 @@ const AuthLogin = ({ isDemo = false }: { isDemo?: boolean }) => {
               setStatus({ success: true });
               setSubmitting(false);
             }
-          } catch (err: any) {
+          } catch (err) {
             console.error(err);
             if (scriptedRef.current) {
               setStatus({ success: false });
