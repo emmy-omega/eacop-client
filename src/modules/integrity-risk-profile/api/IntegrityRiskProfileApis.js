@@ -45,18 +45,47 @@ const updateRiskProfile = async (data) => {
   }
 };
 
-const fetchUserProfile = async (username) => {
+const checkIfTokenIsOkay = async (token, username) => {
   try {
     const data = {
       submittedBy: username
     };
 
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.fetchUserProfile, data);
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.fetchUserProfile, data, {
+      headers: {
+        Authorization: 'Bearer ' + token
+      }
+    });
     // Return response from the server
     return response.data;
   } catch (error) {
     console.error('Error fetching user profile :', error);
     throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
+const fetchUserProfile = async (signal, username) => {
+  try {
+    const data = {
+      submittedBy: username
+    };
+
+    // Pass the signal along with the request data
+    const response = await axiosServices.post(
+      BaseUrl + '/' + RoutePaths.fetchUserProfile,
+      data,
+      { signal } // Add signal here to allow aborting the request
+    );
+
+    // Return the response data from the server
+    return response.data;
+  } catch (error) {
+    if (axios.isCancel(error)) {
+      console.log('Request canceled', error.message);
+    } else {
+      console.error('Error fetching user profile:', error);
+      throw error; // Rethrow the error so it can be handled
+    }
   }
 };
 

@@ -13,7 +13,9 @@ import useAuth from 'hooks/useAuth';
 function IndividualRiskProfile() {
   const [activeTab, setActiveTab] = useState(1);
   const [profile, setUserProfile] = useState({});
-  const [userProfileId, setUserProfileId] = useState('');
+  const [fetchingProfile, setFetchingProfile] = useState(false);
+  const [teamRisks, setTeamRisks] = useState([]);
+  const [userProfileId, setUserProfileId] = useState(null);
   const { user } = useAuth();
 
   const [mySubmissionsCount, setMySubmissionsCount] = useState(false);
@@ -21,32 +23,41 @@ function IndividualRiskProfile() {
   const [openModal, setOpenModal] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
+    setFetchingProfile(true);
+    const controller = new AbortController(); // Create an AbortController instance
+
     const fetchData = async () => {
       try {
-        if (user) {
-          IntegrityRiskProfileApis.fetchUserProfile(user.email).then((profile) => {
-            setUserProfile(profile?.[0]);
-            setUserProfileId(profile?.[0]?.['integrityRiskProfileId']);
-            window.localStorage.setItem('integrityRiskProfileId', profile?.[0]?.['integrityRiskProfileId']);
-          });
+        if (user.email) {
+          const profile = await IntegrityRiskProfileApis.fetchUserProfile(controller.signal, user.email);
+          let usersProfile = profile?.[0];
+          let profileId = usersProfile?.['integrityRiskProfileId'];
+          setUserProfile(usersProfile);
+          setUserProfileId(profileId);
         }
       } catch (error) {
-        if (error.name === 'AbortError') {
-        } else {
-          console.error(error);
+        if (error.name !== 'AbortError') {
+          console.error('Failed to fetch profile:', error);
         }
       } finally {
-        // setLoading(false);
+        setFetchingProfile(false); // Ensure fetching flag is reset
       }
     };
     fetchData();
-
+    // Cleanup function: Abort fetch on component unmount or dependency change
     return () => {
-      controller.abort(); // Clean up on unmount or when dependencies change
+      controller.abort();
     };
-  }, []);
-  console.log('oppppppppp', openModal);
+  }, [user.email]);
+
+  useEffect(() => {
+    if (profile?.submittedBy) {
+      IntegrityRiskProfileApis.getTeamRisksList(profile?.submittedBy).then((result) => {
+        setTeamRisks(result);
+        setMyTeamsSubmissionsCount(result?.length || '0');
+      });
+    }
+  }, [profile?.submittedBy]);
 
   //useEffect that checks if the user profile is already created on initial load
   function CustomTabPanel(props) {
@@ -58,9 +69,6 @@ function IndividualRiskProfile() {
       </div>
     );
   }
-  const handleShowStaffProfileDetails = () => {
-    alert('Profile has been created');
-  };
   return (
     <>
       {/* staff profile form here  */}

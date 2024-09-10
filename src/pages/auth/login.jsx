@@ -15,8 +15,6 @@ import { Box } from '@mui/material';
 // ================================|| LOGIN ||================================ //
 
 export default function Login() {
-  const { isLoggedIn } = useAuth();
-
   return (
     <AuthWrapper>
       <Grid container spacing={3}>
@@ -41,7 +39,7 @@ export default function Login() {
           </Stack>
         </Grid>
         <Grid item xs={12}>
-          <AuthLogin isDemo={isLoggedIn} />
+          <AuthLogin />
         </Grid>
       </Grid>
     </AuthWrapper>

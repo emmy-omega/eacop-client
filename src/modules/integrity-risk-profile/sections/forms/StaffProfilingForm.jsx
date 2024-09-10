@@ -82,7 +82,7 @@ function StaffProfilingForm({ profilingValues }) {
             setIsSubmitting(false);
             openSnackbar({
               open: true,
-              message: error?.response?.data || 'Error occured',
+              message: error?.response?.data || error || 'Error occured',
               variant: 'alert',
 
               alert: {

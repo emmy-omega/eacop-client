@@ -12,6 +12,7 @@ import authReducer from 'contexts/auth-reducer/auth';
 import Loader from 'components/Loader';
 import axios from 'utils/axios';
 import RoutePaths from 'routes/RoutePaths';
+import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
 const chance = new Chance();
 
@@ -52,6 +53,37 @@ const JWTContext = createContext(null);
 export const JWTProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
+  // useEffect(() => {
+  //   const init = async () => {
+  //     try {
+  //       const serviceToken = window.localStorage.getItem('serviceToken');
+  //       if (serviceToken && verifyToken(serviceToken)) {
+  //         setSession(serviceToken);
+  //         const response = await axios.get('/api/account/me');
+  //         const { user } = response.data;
+  //         dispatch({
+  //           type: LOGIN,
+  //           payload: {
+  //             isLoggedIn: true,
+  //             user
+  //           }
+  //         });
+  //       } else {
+  //         dispatch({
+  //           type: LOGOUT
+  //         });
+  //       }
+  //     } catch (err) {
+  //       console.error(err);
+  //       dispatch({
+  //         type: LOGOUT
+  //       });
+  //     }
+  //   };
+
+  //   init();
+  // }, []);
+
   useEffect(() => {
     const init = async () => {
       try {
@@ -63,6 +95,15 @@ export const JWTProvider = ({ children }) => {
         }
 
         if (serviceToken) {
+          const response = await IntegrityRiskProfileApis.checkIfTokenIsOkay(serviceToken, user.email);
+          if (response.status === 200)
+            dispatch({
+              type: LOGIN,
+              payload: {
+                isLoggedIn: true,
+                user
+              }
+            });
           // if (serviceToken && verifyToken(serviceToken)) {
           setSession(serviceToken, user);
           dispatch({
