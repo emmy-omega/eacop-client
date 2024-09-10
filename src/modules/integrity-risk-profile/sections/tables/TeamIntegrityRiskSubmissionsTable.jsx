@@ -121,10 +121,15 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsSubmissionsCount, noOfRisksChanges, setNoOfRisksChanges }) {
+export default function TeamIntegrityRiskSubmissionsTable({
+  profile,
+  setMyTeamsSubmissionsCount,
+  noOfRisksChanges,
+  setTeamRisks,
+  teamRisks
+}) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
-  const [teamRisks, setTeamRisks] = useState([]);
   const [open, setOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null); // To store selected row details
 
@@ -154,17 +159,6 @@ export default function TeamIntegrityRiskSubmissionsTable({ profile, setMyTeamsS
   const handleMenuClose = () => {
     setAnchorEl(null);
   };
-
-  useEffect(() => {
-    if (profile) {
-      IntegrityRiskProfileApis.getTeamRisksList(profile?.submittedBy).then((result) => {
-        setTeamRisks(result);
-        setMyTeamsSubmissionsCount(result?.length || '0');
-      });
-    } else {
-      console.log('First create a profile');
-    }
-  }, [noOfRisksChanges, profile, setMyTeamsSubmissionsCount]);
 
   console.log('myprofile: ', profile);
 

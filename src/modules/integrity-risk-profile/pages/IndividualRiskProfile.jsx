@@ -14,39 +14,49 @@ function IndividualRiskProfile() {
   const [activeTab, setActiveTab] = useState(1);
   const [profile, setUserProfile] = useState({});
   const [fetchingProfile, setFetchingProfile] = useState(false);
-  const [userProfileId, setUserProfileId] = useState('');
+  const [teamRisks, setTeamRisks] = useState([]);
+  const [userProfileId, setUserProfileId] = useState(null);
   const { user } = useAuth();
 
   const [mySubmissionsCount, setMySubmissionsCount] = useState(false);
   const [myteamsSubmissionsCount, setMyTeamsSubmissionsCount] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
+    setFetchingProfile(true);
+    const controller = new AbortController(); // Create an AbortController instance
+
     const fetchData = async () => {
       try {
-        if (user) {
-          IntegrityRiskProfileApis.fetchUserProfile(user.email).then((profile) => {
-            setFetchingProfile(false);
-            setUserProfile(profile?.[0]);
-            setUserProfileId(profile?.[0]?.['integrityRiskProfileId']);
-            window.localStorage.setItem('integrityRiskProfileId', profile?.[0]?.['integrityRiskProfileId']);
-          });
+        if (user.email) {
+          const profile = await IntegrityRiskProfileApis.fetchUserProfile(controller.signal, user.email);
+          let usersProfile = profile?.[0];
+          let profileId = usersProfile?.['integrityRiskProfileId'];
+          setUserProfile(usersProfile);
+          setUserProfileId(profileId);
         }
       } catch (error) {
         if (error.name !== 'AbortError') {
-          setFetchingProfile(false);
-          console.error(error);
+          console.error('Failed to fetch profile:', error);
         }
       } finally {
-        setFetchingProfile(false);
+        setFetchingProfile(false); // Ensure fetching flag is reset
       }
     };
     fetchData();
-
+    // Cleanup function: Abort fetch on component unmount or dependency change
     return () => {
-      controller.abort(); // Clean up on unmount or when dependencies change
+      controller.abort();
     };
-  }, []);
+  }, [user.email]);
+
+  useEffect(() => {
+    if (profile?.submittedBy) {
+      IntegrityRiskProfileApis.getTeamRisksList(profile?.submittedBy).then((result) => {
+        setTeamRisks(result);
+        setMyTeamsSubmissionsCount(result?.length || '0');
+      });
+    }
+  }, [profile?.submittedBy]);
 
   //useEffect that checks if the user profile is already created on initial load
   function CustomTabPanel(props) {
@@ -60,20 +70,18 @@ function IndividualRiskProfile() {
   }
   return (
     <>
+      {JSON.stringify(fetchingProfile)}
       {fetchingProfile && (
         <Box sx={{ position: 'fixed', top: 0, left: 0, zIndex: 2001, width: '100%' }}>
           <LinearProgress color="primary" />
         </Box>
       )}
-      {/* staff profile form here  */}
-      {/* hide this form after successful submission  */}
       {!fetchingProfile && (
         <>
-          {userProfileId ? (
+          {/* Check if the profile exists */}
+          {userProfileId && (
             <div>
-              {/* staff profile details component  */}
-              {/* component only shows when the staff profile form has been successfully submitted  */}
-              {/* Two tabs: My Risk Profile and My Team Risk Profile */}
+              {/* staff profile details component */}
               <StaffProfileDetails profile={profile} />
               <br />
               <div>
@@ -101,7 +109,9 @@ function IndividualRiskProfile() {
                       <TeamIntegrityRiskSubmissions
                         profile={profile}
                         setMyTeamsSubmissionsCount={setMyTeamsSubmissionsCount}
-                      ></TeamIntegrityRiskSubmissions>
+                        teamRisks={teamRisks}
+                        setTeamRisks={setTeamRisks}
+                      />
                     </CustomTabPanel>
                   )}
                   {activeTab === 1 && (
@@ -111,13 +121,15 @@ function IndividualRiskProfile() {
                         setMySubmissionsCount={setMySubmissionsCount}
                         mySubmissionsCount={mySubmissionsCount}
                         setUserProfile={setUserProfile}
-                      ></MyIntegrityRiskSubmissions>
+                      />
                     </CustomTabPanel>
                   )}
                 </MainCard>
               </div>
             </div>
-          ) : (
+          )}
+          {!userProfileId && (
+            // Render the form only if there is no userProfileId after fetching
             <div>
               <StaffProfilingForm />
             </div>

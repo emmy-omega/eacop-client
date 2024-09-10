@@ -95,7 +95,7 @@ export const JWTProvider = ({ children }) => {
         }
 
         if (serviceToken) {
-          const response = await IntegrityRiskProfileApis.fetchUserProfile(user.email);
+          const response = await IntegrityRiskProfileApis.checkIfTokenIsOkay(serviceToken, user.email);
           if (response.status === 200)
             dispatch({
               type: LOGIN,
