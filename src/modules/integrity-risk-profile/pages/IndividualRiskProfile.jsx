@@ -70,7 +70,6 @@ function IndividualRiskProfile() {
   }
   return (
     <>
-      {JSON.stringify(fetchingProfile)}
       {fetchingProfile && (
         <Box sx={{ position: 'fixed', top: 0, left: 0, zIndex: 2001, width: '100%' }}>
           <LinearProgress color="primary" />
