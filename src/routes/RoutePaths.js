@@ -11,7 +11,8 @@ const RoutePaths = {
   fetchMenuItemList: 'api/ConfigurationItem/get-items',
   deleteIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk',
   getIntegrityRiskProfile: 'api/IntegrityRiskAssessment/get-risk-profile',
-  updateIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk'
+  updateIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk',
+  updateUserRiskProfile: 'api/IntegrityRiskAssessment/update-risk-profile'
 };
 
 export default RoutePaths;

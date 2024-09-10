@@ -23,25 +23,9 @@ import useAuth from 'hooks/useAuth';
 import AnimateButton from 'components/@extended/AnimateButton';
 import { Box, CircularProgress, Divider } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
-import { useNavigate } from 'react-router';
 
-const getInitialValues = (profilingValues) => {
-  const newProfilingValues = {
-    departmentId: '',
-    divisionId: '',
-    sectionId: '',
-    staffRankId: ''
-  };
-
-  if (profilingValues) {
-    return _.merge({}, newProfilingValues, profilingValues);
-  }
-
-  return newProfilingValues;
-};
-
-function EditUserRiskProfileForm({ profilingValues }) {
-  const [searchResult, setSearchResult] = useState(null);
+function EditUserRiskProfileForm({ profile }) {
+  const [searchResult, setSearchResult] = useState();
   const [touchedSearch, setTouchedSearch] = useState(false);
 
   const [departments, setDepartments] = useState([]);
@@ -52,7 +36,7 @@ function EditUserRiskProfileForm({ profilingValues }) {
   const [isDivisionLoading, setIsDivisionLoading] = useState(false);
   const [isSectionLoading, setIsSectionLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const navigation = useNavigate();
+  const [adSearchIsLoading, setAdSearchIsLoading] = useState(false);
 
   const profilingSchema = Yup.object().shape({
     departmentId: Yup.string().required('Department is required'),
@@ -60,40 +44,37 @@ function EditUserRiskProfileForm({ profilingValues }) {
     sectionId: Yup.string().required('Section is required'),
     staffRankId: Yup.string().required('Rank is required')
   });
-
-  const form_initial_data = getInitialValues(profilingValues);
-  form_initial_data.submittedBy = user?.name;
+  const updatedFormData = { ...profile };
+  updatedFormData.integrityRiskProfileId = profile.integrityRiskProfileId;
+  updatedFormData.isDeleted = false;
+  updatedFormData.submittedBy = user?.name;
+  updatedFormData.submittedTo = searchResult?.userName;
 
   const formik = useFormik({
-    initialValues: form_initial_data,
+    initialValues: updatedFormData,
     validationSchema: profilingSchema,
     enableReinitialize: true,
     onSubmit: async (values) => {
       try {
-        values.submittedTo = searchResult.userName;
+        let formData = { ...values };
         setIsSubmitting(true);
-        IntegrityRiskProfileApis.createProfile(values)
-          .then((result) => {
-            navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data?.integrityRiskProfileId}`);
-            setIsSubmitting(false);
-          })
-          .catch((error) => {
-            setIsSubmitting(false);
-            openSnackbar({
-              open: true,
-              message: error?.response?.data || 'Error occured',
-              variant: 'alert',
-
-              alert: {
-                color: 'error'
-              }
-            });
+        IntegrityRiskProfileApis.updateUserRiskProfile(formData).then(() => {
+          openSnackbar({
+            open: true,
+            message: 'Risk Profile Updated Successfully',
+            variant: 'alert',
+            alert: {
+              color: 'success'
+            }
           });
+          window.location.reload();
+        });
       } catch (error) {
         setIsSubmitting(false);
       }
     }
   });
+  console.log('searchResult', searchResult);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -185,7 +166,6 @@ function EditUserRiskProfileForm({ profilingValues }) {
   }, []);
 
   const { errors, touched, getFieldProps, setFieldValue } = formik;
-
   return (
     <MainCard title="Staff Profiling Form">
       <Stack spacing={0}>
@@ -194,15 +174,16 @@ function EditUserRiskProfileForm({ profilingValues }) {
           touchedSearch={touchedSearch}
           setTouchedSearch={setTouchedSearch}
           searchResult={searchResult}
+          adSearchIsLoading={adSearchIsLoading}
+          setAdSearchIsLoading={setAdSearchIsLoading}
         />
         {searchResult && <SearchResultList searchResult={searchResult} />}
-        {!searchResult && touchedSearch && <CircularProgress size={30} />}
       </Stack>
       <Divider sx={{ borderBottomWidth: 2, borderColor: 'black' }} />
       {searchResult && (
         <form onSubmit={formik.handleSubmit}>
-          <Typography variant="body1" textAlign="center" style={{ fontSize: '20px' }}>
-            <strong>My Details:</strong>
+          <Typography variant="body1" textAlign="left" mt={4} style={{ fontSize: '18px' }}>
+            <strong>Enter Your Personal Details:</strong>
           </Typography>
           <br />
           <Grid container spacing={3}>
@@ -275,7 +256,7 @@ function EditUserRiskProfileForm({ profilingValues }) {
                   Select Division:
                   <Box p={0} m={0}>
                     {isDivisionLoading && <CircularProgress size={15} />}
-                  </Box>
+                  </Box>{' '}
                 </InputLabel>
                 <FormControl fullWidth>
                   <Select
@@ -347,7 +328,7 @@ function EditUserRiskProfileForm({ profilingValues }) {
               <Stack direction="row" justifyContent="flex-end">
                 <AnimateButton>
                   <Button variant="contained" type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Submitting...' : 'Next'}
+                    {isSubmitting ? 'Submitting...' : 'Update'}
                   </Button>
                 </AnimateButton>
               </Stack>
