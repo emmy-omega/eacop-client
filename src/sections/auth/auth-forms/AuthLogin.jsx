@@ -64,19 +64,16 @@ export default function AuthLogin({ isDemo = false }) {
         })}
         onSubmit={async (values, { setErrors, setStatus, setSubmitting }) => {
           try {
-            await login(values.email, values.password);
-            if (scriptedRef.current) {
-              setStatus({ success: true });
-              setSubmitting(false);
-              preload('api/menu/dashboard', fetcher); // load menu on login success
-            }
+            let response = await login(values.email, values.password);
+            console.log(' response ==== ', response);
+
+            setStatus({ success: true });
+            setSubmitting(false);
+            preload('api/menu/dashboard', fetcher); // load menu on login success
           } catch (err) {
-            console.error(err);
-            if (scriptedRef.current) {
-              setStatus({ success: false });
-              setErrors({ submit: err.message });
-              setSubmitting(false);
-            }
+            setStatus({ success: false });
+            setErrors({ submit: err });
+            setSubmitting(false);
           }
         }}
       >
