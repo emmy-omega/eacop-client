@@ -65,7 +65,9 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearc
           <Grid container spacing={2} alignItems="center">
             {/* Input Label */}
             <Grid item xs={3}>
-              <InputLabel>Enter Supervisor Username:</InputLabel>
+              <InputLabel>
+                Enter Supervisor Username: <span style={{ color: 'red' }}>*</span>
+              </InputLabel>
             </Grid>
 
             {/* Input Field */}
