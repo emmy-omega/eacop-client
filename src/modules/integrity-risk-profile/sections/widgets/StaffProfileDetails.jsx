@@ -19,22 +19,22 @@ function StaffProfileDetails({ profile, onClose }) {
   const [showStaffDetails, setShowStaffDetails] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
 
-  const getInitialValues = (updatedProfileValues) => {
-    const newProfilingValues = {
-      departmentId: '',
-      divisionId: '',
-      sectionId: '',
-      staffRankId: ''
-    };
+  // const getInitialValues = (updatedProfileValues) => {
+  //   const newProfilingValues = {
+  //     departmentId: '',
+  //     divisionId: '',
+  //     sectionId: '',
+  //     staffRankId: ''
+  //   };
 
-    if (updatedProfileValues) {
-      return _.merge({}, newProfilingValues, updatedProfileValues);
-    }
+  //   if (updatedProfileValues) {
+  //     return _.merge({}, newProfilingValues, updatedProfileValues);
+  //   }
 
-    return newProfilingValues;
-  };
+  //   return newProfilingValues;
+  // };
 
-  const [updatedProfileValues, setUpdatedProfileValues] = useState(getInitialValues());
+  // const [updatedProfileValues, setUpdatedProfileValues] = useState(getInitialValues());
 
   const handleOpenModal = () => {
     setShowStaffDetails(true);
@@ -90,17 +90,22 @@ function StaffProfileDetails({ profile, onClose }) {
                   <Stack direction="row" alignItems="center" justifyContent="space-between">
                     <Typography variant="h3">Staff Profile Details</Typography>
                     <Stack direction="row" spacing={2}>
-                      <Tooltip title="Edit">
-                        <Button
-                          variant={!isEditMode ? 'outlined' : 'contained'}
-                          color={!isEditMode ? 'secondary' : 'error'}
-                          onClick={() => {
-                            setIsEditMode((_prev) => !_prev);
-                          }}
-                        >
-                          {!isEditMode ? 'Edit' : 'Cancel'} <EditOutlined />
-                        </Button>
-                      </Tooltip>
+                      {profile?.isSubmitted === false && (
+                        <>
+                          <Tooltip title="Edit Profile">
+                            <Button
+                              variant={!isEditMode ? 'outlined' : 'contained'}
+                              color={!isEditMode ? 'secondary' : 'error'}
+                              onClick={() => {
+                                setIsEditMode((_prev) => !_prev);
+                              }}
+                            >
+                              {!isEditMode ? 'Edit Profile' : 'Cancel'} <EditOutlined />
+                            </Button>
+                          </Tooltip>
+                        </>
+                      )}
+
                       <Tooltip title="Close">
                         <Button variant="outlined" color="warning" onClick={handleCloseModal}>
                           Close &nbsp; <CloseOutlined />
@@ -167,7 +172,7 @@ function StaffProfileDetails({ profile, onClose }) {
                     )}
                     {isEditMode && (
                       <>
-                        <EditUserRiskProfileForm updatedProfileValues={updatedProfileValues} />
+                        <EditUserRiskProfileForm profile={profile} />
                       </>
                     )}
                   </DialogContent>

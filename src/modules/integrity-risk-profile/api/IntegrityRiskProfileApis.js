@@ -138,7 +138,7 @@ const updateIntegrityRisk = async (data) => {
 
 const updateUserRiskProfile = async (data) => {
   try {
-    const response = await axios.post(BaseUrl + '/' + RoutePaths.updateUserRiskProfile, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateUserRiskProfile, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -217,6 +217,7 @@ const IntegrityRiskProfileApis = {
   deleteIntegrityRisk,
   getIntegrityRiskProfile,
   updateIntegrityRisk,
+  checkIfTokenIsOkay,
   updateUserRiskProfile
 };
 export default IntegrityRiskProfileApis;

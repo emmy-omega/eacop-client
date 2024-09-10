@@ -24,8 +24,8 @@ import AnimateButton from 'components/@extended/AnimateButton';
 import { Box, CircularProgress, Divider } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
 
-function EditUserRiskProfileForm({ updatedProfileValues }) {
-  const [searchResult, setSearchResult] = useState(null);
+function EditUserRiskProfileForm({ profile }) {
+  const [searchResult, setSearchResult] = useState();
   const [touchedSearch, setTouchedSearch] = useState(false);
 
   const [departments, setDepartments] = useState([]);
@@ -44,7 +44,8 @@ function EditUserRiskProfileForm({ updatedProfileValues }) {
     sectionId: Yup.string().required('Section is required'),
     staffRankId: Yup.string().required('Rank is required')
   });
-  const updatedFormData = updatedProfileValues;
+  const updatedFormData = { ...profile };
+  updatedFormData.integrityRiskProfileId = profile.integrityRiskProfileId;
   updatedFormData.isDeleted = false;
   updatedFormData.submittedBy = user?.name;
   updatedFormData.submittedTo = searchResult?.userName;
@@ -165,7 +166,6 @@ function EditUserRiskProfileForm({ updatedProfileValues }) {
   }, []);
 
   const { errors, touched, getFieldProps, setFieldValue } = formik;
-
   return (
     <MainCard title="Staff Profiling Form">
       <Stack spacing={0}>
