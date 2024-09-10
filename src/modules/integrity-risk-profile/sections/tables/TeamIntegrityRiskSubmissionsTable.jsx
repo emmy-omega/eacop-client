@@ -32,7 +32,7 @@ import DeleteIntegrityRiskModal from '../modals/DeleteIntegrityRiskModal';
 import TeamIntegrityRiskDetailsPreviewModal from '../modals/TeamIntegrityRiskDetailsPreviewModal';
 // ==============================|| REACT TABLE ||============================== //
 
-function ReactTable({ data, columns, top }) {
+export function ReactTable({ data, columns, top }) {
   const table = useReactTable({
     data,
     columns,
@@ -41,6 +41,19 @@ function ReactTable({ data, columns, top }) {
     debugTable: true
   });
 
+  const cleanData = (data) => {
+    return data.map((item) => {
+      let result = { ...item };
+      result.integrityRiskRootCause = JSON.parse(item.integrityRiskRootCause)
+        .map((cause, index) => `${index + 1}. ${(cause || '')?.trim()}`)
+        .join('\n');
+      result.integrityRiskMitigation = JSON.parse(item.integrityRiskMitigation)
+        .map((cause, index) => `${index + 1}. ${(cause || '').trim()}`)
+        .join('\n');
+
+      return result;
+    });
+  };
   let headers = [];
   table.getAllColumns().map((columns) =>
     headers.push({
@@ -52,9 +65,9 @@ function ReactTable({ data, columns, top }) {
 
   return (
     <MainCard
-      title={top ? 'Pagination at Top' : 'Team Integrity Risk Submissions'}
+      title={'Team Integrity Risk Submissions'}
       content={false}
-      secondary={<CSVExport {...{ data, headers, filename: top ? 'pagination-top.csv' : 'team-integrity-risks.csv' }} />}
+      secondary={<CSVExport {...{ data: cleanData(data), headers, filename: 'team-integrity-risks.csv' }} />}
     >
       <ScrollX>
         <Stack>

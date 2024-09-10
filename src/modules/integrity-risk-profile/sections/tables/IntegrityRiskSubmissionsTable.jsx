@@ -13,7 +13,6 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
-import { NavLink } from 'react-router-dom';
 import { Button } from '@mui/material';
 import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
@@ -54,11 +53,25 @@ function ReactTable({ data, columns, top }) {
     })
   );
 
+  const cleanData = (data) => {
+    return data.map((item) => {
+      let result = { ...item };
+      result.integrityRiskRootCause = JSON.parse(item.integrityRiskRootCause)
+        .map((cause, index) => `${index + 1}. ${(cause || '')?.trim()}`)
+        .join('\n');
+      result.integrityRiskMitigation = JSON.parse(item.integrityRiskMitigation)
+        .map((cause, index) => `${index + 1}. ${(cause || '').trim()}`)
+        .join('\n');
+
+      return result;
+    });
+  };
+
   return (
     <MainCard
-      title={top ? 'Pagination at Top' : 'My Integrity Risk Submissions'}
+      title={'My Integrity Risk Submissions'}
       content={false}
-      secondary={<CSVExport {...{ data, headers, filename: top ? 'pagination-top.csv' : 'my-integrity-risks.csv' }} />}
+      secondary={<CSVExport {...{ data: cleanData(data), headers, filename: 'my-integrity-risks.csv' }} />}
     >
       <ScrollX>
         <Stack>
@@ -125,7 +138,7 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount, noOfRisksChanges, setNoOfRisksChanges }) {
+export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount, noOfRisksChanges }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
