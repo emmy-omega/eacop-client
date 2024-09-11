@@ -10,7 +10,8 @@ import authReducer from 'contexts/auth-reducer/auth';
 
 // project import
 import Loader from 'components/Loader';
-import axios from 'utils/axios';
+import axiosService from 'utils/axios';
+import axios from 'axios';
 import RoutePaths from 'routes/RoutePaths';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
@@ -38,11 +39,11 @@ const setSession = (serviceToken, user) => {
   if (serviceToken) {
     localStorage.setItem('serviceToken', serviceToken);
     localStorage.setItem('user', JSON.stringify(user));
-    axios.defaults.headers.common.Authorization = `Bearer ${serviceToken}`;
+    axiosService.defaults.headers.common.Authorization = `Bearer ${serviceToken}`;
   } else {
     localStorage.removeItem('serviceToken');
     localStorage.removeItem('user');
-    delete axios.defaults.headers.common.Authorization;
+    delete axiosService.defaults.headers.common.Authorization;
   }
 };
 
@@ -104,7 +105,6 @@ export const JWTProvider = ({ children }) => {
                 user
               }
             });
-          // if (serviceToken && verifyToken(serviceToken)) {
           setSession(serviceToken, user);
           dispatch({
             type: LOGIN,
@@ -130,15 +130,8 @@ export const JWTProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    await axios.post(RoutePaths.login, { username: email, password }).then((response) => {
-      console.log(
-        ' response ==  response',
-        response,
-        'response?.data',
-        response?.data,
-        'response?.data?.accessToken',
-        response?.data?.accessToken
-      );
+    const BaseUrl = import.meta.env.VITE_APP_API_URL;
+    await axios.post(BaseUrl + RoutePaths.login, { username: email, password }).then((response) => {
       const accessToken = response?.data?.accessToken;
       if (accessToken) {
         const { serviceToken, user } = {
@@ -158,7 +151,7 @@ export const JWTProvider = ({ children }) => {
           }
         });
       } else {
-        throw response?.data?.responseText || ' Error occured on login ';
+        throw response;
       }
     });
   };
@@ -166,7 +159,7 @@ export const JWTProvider = ({ children }) => {
   const register = async (email, password, firstName, lastName) => {
     // todo: this flow need to be recode as it not verified
     const id = chance.bb_pin();
-    const response = await axios.post('/api/account/register', {
+    const response = await axiosService.post('/api/account/register', {
       id,
       email,
       password,
