@@ -173,8 +173,6 @@ export default function TeamIntegrityRiskSubmissionsTable({
     setAnchorEl(null);
   };
 
-  console.log('myprofile: ', profile);
-
   const columns = useMemo(
     () => [
       {

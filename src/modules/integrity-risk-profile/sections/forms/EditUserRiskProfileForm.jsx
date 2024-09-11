@@ -71,12 +71,19 @@ function EditUserRiskProfileForm({ profile }) {
             window.location.reload();
           })
           .catch((error) => {
+            let message = '';
+            if (typeof error === 'object' && error?.response?.data) {
+              message = error.response.data;
+            } else if (typeof error === 'string') {
+              message = error;
+            } else {
+              message = 'An error occurred';
+            }
             setIsSubmitting(false);
             openSnackbar({
               open: true,
-              message: error?.response?.data || error || 'Error occured',
+              message: message,
               variant: 'alert',
-
               alert: {
                 color: 'error'
               }
