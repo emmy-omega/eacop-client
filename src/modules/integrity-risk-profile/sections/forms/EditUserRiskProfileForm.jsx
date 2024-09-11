@@ -58,17 +58,37 @@ function EditUserRiskProfileForm({ profile }) {
       try {
         let formData = { ...values };
         setIsSubmitting(true);
-        IntegrityRiskProfileApis.updateUserRiskProfile(formData).then(() => {
-          openSnackbar({
-            open: true,
-            message: 'Risk Profile Updated Successfully',
-            variant: 'alert',
-            alert: {
-              color: 'success'
+        IntegrityRiskProfileApis.updateUserRiskProfile(formData)
+          .then(() => {
+            openSnackbar({
+              open: true,
+              message: 'Risk Profile Updated Successfully',
+              variant: 'alert',
+              alert: {
+                color: 'success'
+              }
+            });
+            window.location.reload();
+          })
+          .catch((error) => {
+            let message = '';
+            if (typeof error === 'object' && error?.response?.data) {
+              message = error.response.data;
+            } else if (typeof error === 'string') {
+              message = error;
+            } else {
+              message = 'An error occurred';
             }
+            setIsSubmitting(false);
+            openSnackbar({
+              open: true,
+              message: message,
+              variant: 'alert',
+              alert: {
+                color: 'error'
+              }
+            });
           });
-          window.location.reload();
-        });
       } catch (error) {
         setIsSubmitting(false);
       }
