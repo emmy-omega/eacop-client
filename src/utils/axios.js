@@ -29,11 +29,11 @@ axiosServices.interceptors.response.use(
       window.localStorage.removeItem('serviceToken'); // Remove 'serviceToken' item from localStorage
       window.location.pathname = '/login'; // Redirect to login
     }
-    if (error?.code === 'ERR_NETWORK') {
-      window.localStorage.removeItem('user'); // Remove 'user' item from localStorage
-      window.localStorage.removeItem('serviceToken'); // Remove 'serviceToken' item from localStorage
-      window.location.pathname = '/login'; // Redirect to login
-    }
+    // if (error?.code === 'ERR_NETWORK' && !window.location.href.includes('/login') && !window.location.href.includes('/get-ad-details')) {
+    //   window.localStorage.removeItem('user'); // Remove 'user' item from localStorage
+    //   window.localStorage.removeItem('serviceToken'); // Remove 'serviceToken' item from localStorage
+    //   window.location.pathname = '/login'; // Redirect to login
+    // }
 
     return Promise.reject((error.response && error.response.data) || 'Wrong Services');
   }

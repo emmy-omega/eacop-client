@@ -6,11 +6,12 @@ import DollarOutlined from '@ant-design/icons/DollarOutlined';
 import LoginOutlined from '@ant-design/icons/LoginOutlined';
 import PhoneOutlined from '@ant-design/icons/PhoneOutlined';
 import RocketOutlined from '@ant-design/icons/RocketOutlined';
+import { UserOutlined } from '@ant-design/icons';
 
 // type
 
 // icons
-const icons = { DollarOutlined, LoginOutlined, PhoneOutlined, RocketOutlined };
+const icons = { DollarOutlined, LoginOutlined, PhoneOutlined, RocketOutlined, UserOutlined };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
 
@@ -84,7 +85,7 @@ const pages = {
           url: '/integrity-risk-profile/individual-risk-profile'
         }
       ]
-    }
+    },
     // {
     //   id: 'maintenance',
     //   title: <FormattedMessage id="maintenance" />,
@@ -137,6 +138,33 @@ const pages = {
     //   url: '/pricing',
     //   icon: icons.DollarOutlined
     // }
+    {
+      id: 'usermgt',
+      title: 'User Management',
+      type: 'collapse',
+      icon: icons.UserOutlined,
+      path: '/usermgt',
+      children: [
+        {
+          id: 'register_user',
+          title: 'Register User',
+          type: 'item',
+          url: '/usermgt/register_user'
+        },
+        {
+          id: 'user_list',
+          title: 'Users List',
+          type: 'item',
+          url: '/usermgt/users_list'
+        },
+        {
+          id: 'roles',
+          title: 'Roles',
+          type: 'item',
+          url: '/usermgt/roles'
+        }
+      ]
+    }
   ]
 };
 

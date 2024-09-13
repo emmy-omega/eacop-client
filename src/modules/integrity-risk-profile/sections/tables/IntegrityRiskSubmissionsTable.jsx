@@ -258,8 +258,6 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
             >
               Details
             </Button>
-            // </NavLink>
-            // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
           );
         }
       }

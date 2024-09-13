@@ -7,6 +7,7 @@ import LoginRoutes from './LoginRoutes';
 // import ComponentsRoutes from './ComponentsRoutes';
 import ConflictOfInterestRoutes from './ConflictOfInterestRoutes';
 import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
+import UserMgtRoutes from './UserMgtRoutes';
 
 // import { SimpleLayoutType } from 'config';
 // import SimpleLayout from 'layout/Simple';
@@ -29,6 +30,7 @@ const router = createBrowserRouter(
     //     }
     //   ]
     // },
+    UserMgtRoutes,
     LoginRoutes,
     MainRoutes,
     ConflictOfInterestRoutes,
