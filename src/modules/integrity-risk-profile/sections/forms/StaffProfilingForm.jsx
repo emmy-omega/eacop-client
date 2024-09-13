@@ -3,27 +3,29 @@ import React from 'react';
 import SearchBar from '../SearchBar/SearchBar';
 import { SearchResultList } from '../SearchBar/SearchResultList';
 import { useState, useEffect } from 'react';
-import Grid from '@mui/material/Grid';
+// import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import * as Yup from 'yup';
-import FormControl from '@mui/material/FormControl';
-import FormHelperText from '@mui/material/FormHelperText';
-import InputLabel from '@mui/material/InputLabel';
-import ListItemText from '@mui/material/ListItemText';
-import MenuItem from '@mui/material/MenuItem';
-import OutlinedInput from '@mui/material/OutlinedInput';
-import Select from '@mui/material/Select';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
+// import FormControl from '@mui/material/FormControl';
+// import FormHelperText from '@mui/material/FormHelperText';
+// import InputLabel from '@mui/material/InputLabel';
+// import ListItemText from '@mui/material/ListItemText';
+// import MenuItem from '@mui/material/MenuItem';
+// import OutlinedInput from '@mui/material/OutlinedInput';
+// import Select from '@mui/material/Select';
+// import Typography from '@mui/material/Typography';
+// import Button from '@mui/material/Button';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 
 import { useFormik } from 'formik';
 import useAuth from 'hooks/useAuth';
 
-import AnimateButton from 'components/@extended/AnimateButton';
-import { Box, CircularProgress, Divider } from '@mui/material';
+// import AnimateButton from 'components/@extended/AnimateButton';
+// import { Box, CircularProgress, Divider } from '@mui/material';
+import { Divider } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
 import { useNavigate } from 'react-router';
+import UserProfileFilterForm from './UserProfileFilterForm';
 
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
@@ -185,7 +187,7 @@ function StaffProfilingForm({ profilingValues }) {
     });
   }, []);
 
-  const { errors, touched, getFieldProps, setFieldValue } = formik;
+  // const { errors, touched, getFieldProps, setFieldValue } = formik;
 
   return (
     <MainCard title="Staff Profiling Form">
@@ -202,160 +204,19 @@ function StaffProfilingForm({ profilingValues }) {
       </Stack>
       <Divider sx={{ borderBottomWidth: 2, borderColor: 'black' }} />
       {searchResult && (
-        <form onSubmit={formik.handleSubmit}>
-          <Typography variant="body1" textAlign="left" mt={4} style={{ fontSize: '18px' }}>
-            <strong>Enter Your Personal Details:</strong>
-          </Typography>
-          <br />
-          <Grid container spacing={3}>
-            {/* Rank */}
-            <Grid item xs={12} sm={3}>
-              <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Your Rank: </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="staffRankId-select"
-                    displayEmpty
-                    size={'small'}
-                    {...getFieldProps('staffRankId')}
-                    onChange={(event) => setFieldValue('staffRankId', event.target.value)}
-                    input={<OutlinedInput id="select-staffRankId" placeholder="Select Rank" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Rank</Typography>;
-                      }
-                      const selectedRank = ranks.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedRank ? selectedRank.fieldValue : ''}</Typography>;
-                    }}
-                  >
-                    {ranks?.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {touched.staffRankId && errors.staffRankId && <FormHelperText error>{errors.staffRankId}</FormHelperText>}
-              </Stack>
-            </Grid>
-
-            {/* Department */}
-            <Grid item xs={12} sm={3}>
-              <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Department: </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="departmentId-select"
-                    displayEmpty
-                    {...getFieldProps('departmentId')}
-                    onChange={formik.handleChange}
-                    size={'small'}
-                    input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Department</Typography>;
-                      }
-                      const selectedDepartment = departments.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedDepartment ? selectedDepartment.fieldValue : ''}</Typography>;
-                    }}
-                  >
-                    {departments?.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {touched.departmentId && errors.departmentId && <FormHelperText error>{errors.departmentId}</FormHelperText>}
-              </Stack>
-            </Grid>
-
-            {/* Division */}
-            <Grid item xs={12} sm={3}>
-              <Stack spacing={1}>
-                <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  Select Division:
-                  <Box p={0} m={0}>
-                    {isDivisionLoading && <CircularProgress size={15} />}
-                  </Box>
-                </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="divisionId-select"
-                    displayEmpty
-                    disabled={isDivisionLoading}
-                    size={'small'}
-                    {...getFieldProps('divisionId')}
-                    onChange={(event) => setFieldValue('divisionId', event.target.value)}
-                    input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Division</Typography>;
-                      }
-                      const selectedDivision = divisions.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
-                    }}
-                  >
-                    {divisions?.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
-              </Stack>
-            </Grid>
-
-            {/* Section */}
-            <Grid item xs={12} sm={3}>
-              <Stack spacing={1}>
-                <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  Select Section:
-                  <Box p={0} m={0}>
-                    {isSectionLoading && <CircularProgress size={15} />}
-                  </Box>
-                </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="sectionId-select"
-                    displayEmpty
-                    size={'small'}
-                    {...getFieldProps('sectionId')}
-                    disabled={isSectionLoading}
-                    onChange={(event) => setFieldValue('sectionId', event.target.value)}
-                    input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Section</Typography>;
-                      }
-                      const selectedSection = sections.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
-                    }}
-                  >
-                    {sections?.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
-              </Stack>
-            </Grid>
-
-            {/* Submit button */}
-            <Grid item xs={12}>
-              <Stack direction="row" justifyContent="flex-end">
-                <AnimateButton>
-                  <Button variant="contained" type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? 'Submitting...' : 'Next'}
-                  </Button>
-                </AnimateButton>
-              </Stack>
-            </Grid>
-          </Grid>
-        </form>
+        <UserProfileFilterForm
+          formTitle={'Enter Your Personal Details:'}
+          buttonLabel={'Next'}
+          formik={formik}
+          departments={departments}
+          divisions={divisions}
+          sections={sections}
+          ranks={ranks}
+          isDivisionLoading={isDivisionLoading}
+          isSectionLoading={isSectionLoading}
+          isSubmitting={isSubmitting}
+          setFieldValue={formik.setFieldValue}
+        />
       )}
     </MainCard>
   );
