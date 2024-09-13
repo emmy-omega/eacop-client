@@ -12,7 +12,9 @@ const RoutePaths = {
   deleteIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk',
   getIntegrityRiskProfile: 'api/IntegrityRiskAssessment/get-risk-profile',
   updateIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk',
-  updateUserRiskProfile: 'api/IntegrityRiskAssessment/update-risk-profile'
+  updateUserRiskProfile: 'api/IntegrityRiskAssessment/update-risk-profile',
+  getListAllStaffRiskProfiles: 'api/IntegrityRiskAssessment/list-risk-profiles-all-staff',
+  createIntegrityRiskDeadLine: 'api/IntegrityRiskAssessment/create-deadline'
 };
 
 export default RoutePaths;
