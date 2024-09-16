@@ -67,10 +67,12 @@ function RolesList() {
         {/* <Box sx={{ p: 2.5, pb: 0, width: '100%' }}>Roles List</Box> */}
         <Box sx={{ position: 'relative', p: 2.5, pb: 0, width: '100%', marginBottom: 5 }}>
           <Stack direction="row" spacing={2} sx={{ position: 'absolute', top: 8, right: 8 }}>
-            <Button variant="contained" size="small" color="primary">
-              <PlusOutlined />
-              Add Role
-            </Button>
+            <NavLink to="/usermgt/roles/register_role">
+              <Button variant="contained" size="small" color="primary">
+                <PlusOutlined />
+                Add Role
+              </Button>
+            </NavLink>
             {/* <Button variant="outlined" color="secondary">
               Export
             </Button> */}

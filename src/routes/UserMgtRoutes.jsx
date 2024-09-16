@@ -5,6 +5,7 @@ import DashboardLayout from 'layout/Dashboard';
 import RolesList from 'modules/usermgt/RolesList';
 import UserDetails from 'modules/usermgt/UserDetails';
 import RolesDetails from 'modules/usermgt/RolesDetails';
+import RegisterRole from 'modules/usermgt/RegisterRole';
 // import UsersList from 'modules/usermgt/UsersList';
 // import RegisterUser from 'modules/usermgt/RegisterUser';
 
@@ -36,6 +37,10 @@ const UserMgtRoutes = {
         {
           path: 'user_list/:userName',
           element: <UserDetails />
+        },
+        {
+          path: 'roles/register_role',
+          element: <RegisterRole />
         },
         {
           path: 'roles/:id',
