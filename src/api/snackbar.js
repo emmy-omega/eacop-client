@@ -16,7 +16,9 @@ const initialState = {
   variant: 'default',
   alert: {
     color: 'primary',
-    variant: 'filled'
+    variant: 'filled',
+    severity: 'success',
+    sx: { padding: '30px' }
   },
   transition: 'Fade',
   close: false,
@@ -55,7 +57,9 @@ export function openSnackbar(snackbar) {
         variant: variant || initialState.variant,
         alert: {
           color: alert?.color || initialState.alert.color,
-          variant: alert?.variant || initialState.alert.variant
+          variant: alert?.variant || initialState.alert.variant,
+          severity: alert?.severity || initialState.alert.severity,
+          sx: alert?.sx || initialState.alert.sx
         },
         transition: transition || initialState.transition,
         close: close || initialState.close,

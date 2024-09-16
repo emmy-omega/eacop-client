@@ -19,7 +19,7 @@ const createUser = async (formData) => {
 
 const updateUser = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateUser, data, {
+    const response = await axiosServices.post(BaseUrl + RoutePaths.updateUser, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -33,7 +33,7 @@ const updateUser = async (data) => {
 
 const getUsersList = async (data, signal) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getUsersList, data, {
+    const response = await axiosServices.post(BaseUrl + RoutePaths.getUsersList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       },
@@ -48,7 +48,7 @@ const getUsersList = async (data, signal) => {
 
 const getRolesList = async (data, signal) => {
   try {
-    const response = await axiosServices.get(BaseUrl + '/' + RoutePaths.getRolesList, data, {
+    const response = await axiosServices.get(BaseUrl + RoutePaths.getRolesList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       },
@@ -76,9 +76,24 @@ const getRoleClaims = async (data, signal) => {
   }
 };
 
+const addRoleClaims = async (data, signal) => {
+  try {
+    const response = await axiosServices.post(BaseUrl + RoutePaths.addRoleClaims, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      },
+      signal: signal
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching users list :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
 const getUserDetails = async (username, signal) => {
   try {
-    const response = await axiosServices.get(BaseUrl + '/' + RoutePaths.getUserByName + '/' + username, {
+    const response = await axiosServices.get(BaseUrl + RoutePaths.getUserByName + username, {
       headers: {
         // 'Content-Type': 'application/json'
       },
@@ -98,7 +113,7 @@ const deleteUser = async (id) => {
     isDeleted: true
   };
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.deleteUser, data, {
+    const response = await axiosServices.post(BaseUrl + RoutePaths.deleteUser, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -118,6 +133,7 @@ const UserMgtApis = {
   getUsersList,
   getRolesList,
   getUserDetails,
-  getRoleClaims
+  getRoleClaims,
+  addRoleClaims
 };
 export default UserMgtApis;

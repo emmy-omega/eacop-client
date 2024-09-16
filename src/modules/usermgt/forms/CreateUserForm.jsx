@@ -71,12 +71,13 @@ export default function CreateUserForm() {
         if (response?.status === 200) {
           openSnackbar({
             open: true,
-            message: 'User registered successfully',
+            message: 'User Registered successfully', // Fallback for error message
             variant: 'alert',
             alert: {
-              color: 'success'
+              color: 'success',
+              sx: { padding: '30px' }
             }
-          }); // Added closing brace here
+          });
           resetForm(); // This will now be executed after the snackbar opens
         } else {
           throw new Error('Error occurred registering user'); // Use Error for better handling
@@ -89,7 +90,8 @@ export default function CreateUserForm() {
           message: err.errorMessage || err.message || 'An unexpected error occurred', // Fallback for error message
           variant: 'alert',
           alert: {
-            color: 'error'
+            color: 'error',
+            sx: { padding: '30px' }
           }
         });
         setStatus({ success: false });

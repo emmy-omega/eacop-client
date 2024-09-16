@@ -5,6 +5,8 @@ import DashboardLayout from 'layout/Dashboard';
 import RolesList from 'modules/usermgt/RolesList';
 import UserDetails from 'modules/usermgt/UserDetails';
 import RolesDetails from 'modules/usermgt/RolesDetails';
+// import UsersList from 'modules/usermgt/UsersList';
+// import RegisterUser from 'modules/usermgt/RegisterUser';
 
 const RegisterUser = Loadable(lazy(() => import('modules/usermgt/RegisterUser')));
 const UsersList = Loadable(lazy(() => import('modules/usermgt/UsersList')));

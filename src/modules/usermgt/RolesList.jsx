@@ -4,12 +4,13 @@ import { Box } from '@mui/system';
 // import Tabs from '@mui/material/Tabs';
 // import Tab from '@mui/material/Tab';
 // import Chip from '@mui/material/Chip';
-import { Button } from '@mui/material';
+import { Button, Stack } from '@mui/material';
 import MenuOutlined from '@ant-design/icons/MenuOutlined';
 import { NavLink } from 'react-router-dom';
 // import DetailsIcon from '@mui/icons-material/Details';
 import UserMgtApis from './UserMgtApis';
 import RolesTable from './tables/RolesTable';
+import { PlusOutlined } from '@ant-design/icons';
 
 function RolesList() {
   const [data, setData] = useState([]);
@@ -63,7 +64,19 @@ function RolesList() {
   return (
     <div>
       <MainCard content={false}>
-        <Box sx={{ p: 2.5, pb: 0, width: '100%' }}>Roles List</Box>
+        {/* <Box sx={{ p: 2.5, pb: 0, width: '100%' }}>Roles List</Box> */}
+        <Box sx={{ position: 'relative', p: 2.5, pb: 0, width: '100%', marginBottom: 5 }}>
+          <Stack direction="row" spacing={2} sx={{ position: 'absolute', top: 8, right: 8 }}>
+            <Button variant="contained" size="small" color="primary">
+              <PlusOutlined />
+              Add Role
+            </Button>
+            {/* <Button variant="outlined" color="secondary">
+              Export
+            </Button> */}
+          </Stack>
+          {/* Role List Table */}
+        </Box>
         <RolesTable data={data} columns={columns}></RolesTable>
       </MainCard>
     </div>
