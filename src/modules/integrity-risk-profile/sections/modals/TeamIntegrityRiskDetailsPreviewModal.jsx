@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useState, useEffect } from 'react';
 
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -9,40 +8,19 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import Fade from '@mui/material/Fade';
 import Grid from '@mui/material/Grid';
 // import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
-// import ListItemAvatar from '@mui/material/ListItemAvatar';
-import ListItemText from '@mui/material/ListItemText';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import Tooltip from '@mui/material/Tooltip';
 
 // third-party
-// import { PatternFormat } from 'react-number-format';
-// import { PDFDownloadLink } from '@react-pdf/renderer';
-
-// project import
-// import AlertCustomerDelete from './AlertCustomerDelete';
-// import ListCard from './exportpdf/ListCard';
-// import ListSmallCard from './exportpdf/ListSmallCard';
 
 import MainCard from 'components/MainCard';
-// import Avatar from 'components/@extended/Avatar';
 import IconButton from 'components/@extended/IconButton';
 import SimpleBar from 'components/third-party/SimpleBar';
 import { PopupTransition } from 'components/@extended/Transitions';
-// import { getImageUrl, ImagePath } from 'utils/getImageUrl';
-
-// assets
-import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
-// import DownloadOutlined from '@ant-design/icons/DownloadOutlined';
-import EditOutlined from '@ant-design/icons/EditOutlined';
-// import MoreOutlined from '@ant-design/icons/MoreOutlined';
 
 import DeleteIntegrityRiskModal from './DeleteIntegrityRiskModal';
 import EditIntegrityRiskForm from '../forms/EditIntegrityRiskForm';
