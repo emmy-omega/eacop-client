@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import IntegrityRiskSubmissionDeadlinesTable from '../sections/tables/IntegrityRiskSubmissionDeadlinesTable';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 import { Box, Button, Grid, Stack } from '@mui/material';
-import AddIntegrityRiskSubmissionModal from '../sections/modals/AddIntegrityRiskSubmissionModal';
+import AddIntegrityRiskSubmissionDeadlineModal from '../sections/modals/AddIntegrityRiskDeadlineSubmissionModal';
 
 function IntegrityRiskModuleConfiguration() {
   const [deadlineList, setDeadlineList] = useState([]);
@@ -57,7 +57,7 @@ function IntegrityRiskModuleConfiguration() {
         </Stack>
       </Grid>
 
-      {showDeadlineForm && <AddIntegrityRiskSubmissionModal open={showDeadlineForm} onClose={handleCloseDeadlineForm} />}
+      {showDeadlineForm && <AddIntegrityRiskSubmissionDeadlineModal open={showDeadlineForm} onClose={handleCloseDeadlineForm} />}
 
       <br />
     </>
