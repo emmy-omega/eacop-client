@@ -1,10 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import CreateIntegrityRiskDeadlineForm from '../sections/forms/CreateIntegrityRiskDeadlineForm';
+// import CreateIntegrityRiskDeadlineForm from '../sections/forms/CreateIntegrityRiskDeadlineForm';
 import IntegrityRiskSubmissionDeadlinesTable from '../sections/tables/IntegrityRiskSubmissionDeadlinesTable';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
+import { Box, Button, Grid, Stack } from '@mui/material';
+import AddIntegrityRiskSubmissionModal from '../sections/modals/AddIntegrityRiskSubmissionModal';
 
 function IntegrityRiskModuleConfiguration() {
   const [deadlineList, setDeadlineList] = useState([]);
+  const [showDeadlineForm, setShowDeadlineForm] = useState(false);
+
+  const handleShowDeadlineForm = () => {
+    setShowDeadlineForm(true);
+  };
+
+  const handleCloseDeadlineForm = () => {
+    setShowDeadlineForm(false);
+  };
 
   // Handle fetching submission dealine list
   useEffect(() => {
@@ -31,10 +42,24 @@ function IntegrityRiskModuleConfiguration() {
 
   return (
     <>
-      <div>IntegrityRiskModuleConfiguration</div>
-      <CreateIntegrityRiskDeadlineForm />
+      <Grid item xs={12}>
+        <Stack spacing={2}>
+          <Stack direction="row" justifyContent="flex-end" spacing={1}>
+            <Box sx={{ flexGrow: 1 }}>
+              <Button variant="contained" onClick={() => handleShowDeadlineForm()}>
+                Add Integrity Risk Submission Deadline
+              </Button>
+            </Box>
+          </Stack>
+          <Stack>
+            <IntegrityRiskSubmissionDeadlinesTable deadlineList={deadlineList} />
+          </Stack>
+        </Stack>
+      </Grid>
+
+      {showDeadlineForm && <AddIntegrityRiskSubmissionModal open={showDeadlineForm} onClose={handleCloseDeadlineForm} />}
+
       <br />
-      <IntegrityRiskSubmissionDeadlinesTable deadlineList={deadlineList} />
     </>
   );
 }
