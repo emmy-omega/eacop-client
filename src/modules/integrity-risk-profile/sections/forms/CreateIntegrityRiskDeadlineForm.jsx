@@ -23,6 +23,7 @@ import * as yup from 'yup';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 import SuccessMessageModal from '../modals/SuccessMessageModal';
 import FailMessageModal from '../modals/FailMessageModal';
+import MainCard from 'components/MainCard';
 
 const validationSchema = yup.object({
   submissionYear: yup.string().required('Submission year is required'),
@@ -101,91 +102,93 @@ export default function CreateIntegrityRiskDeadlineForm() {
 
   return (
     <>
-      <form onSubmit={formik.handleSubmit}>
-        <Grid container spacing={3}>
-          {/* Submission Year */}
-          <Grid item xs={12}>
-            <Stack spacing={1}>
-              <InputLabel htmlFor="submissionYear">Submission Year</InputLabel>
-              <Select
-                fullWidth
-                id="submissionYear"
-                name="submissionYear"
-                value={formik.values.submissionYear}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                error={formik.touched.submissionYear && Boolean(formik.errors.submissionYear)}
-                // helperText={formik.touched.submissionYear && formik.errors.submissionYear}
-              >
-                <MenuItem value="2024">2024</MenuItem>
-              </Select>
-              {touched.submissionYear && errors.submissionYear && <FormHelperText error>{errors.submissionYear}</FormHelperText>}
-            </Stack>
-          </Grid>
-
-          {/* Deadline Date */}
-          <Grid item xs={12}>
-            <Stack spacing={1}>
-              <InputLabel htmlFor="deadLineDate">Deadline Date</InputLabel>
-              <TextField
-                fullWidth
-                id="deadLineDate"
-                name="deadLineDate"
-                type="date"
-                value={formik.values.deadLineDate}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                error={formik.touched.deadLineDate && Boolean(formik.errors.deadLineDate)}
-                // helperText={formik.touched.deadLineDate && formik.errors.deadLineDate}
-                InputLabelProps={{
-                  shrink: true
-                }}
-              />
-            </Stack>
-            {touched.deadLineDate && errors.deadLineDate && <FormHelperText error>{errors.deadLineDate}</FormHelperText>}
-          </Grid>
-
-          {/* Rank */}
-          <Grid item xs={12}>
-            <Stack spacing={1}>
-              <InputLabel sx={{ textAlign: 'left' }}>Select Your Rank:</InputLabel>
-              <FormControl fullWidth>
+      <MainCard title="Integrity Risk Submission Deadline Form">
+        <form onSubmit={formik.handleSubmit}>
+          <Grid container spacing={3}>
+            {/* Submission Year */}
+            <Grid item xs={12}>
+              <Stack spacing={1}>
+                <InputLabel htmlFor="submissionYear">Submission Year</InputLabel>
                 <Select
-                  id="staffRankId-select"
-                  displayEmpty
-                  size="small"
-                  {...getFieldProps('staffRankId')}
-                  onChange={(event) => setFieldValue('staffRankId', event.target.value)}
-                  input={<OutlinedInput id="select-staffRankId" placeholder="Select Rank" />}
-                  renderValue={(selected) => {
-                    if (!selected) return <Typography variant="subtitle1">Select Rank</Typography>;
-                    const selectedRank = staffRanks.find((item) => item.id === selected);
-                    return <Typography variant="subtitle2">{selectedRank ? selectedRank.fieldValue : ''}</Typography>;
-                  }}
+                  fullWidth
+                  id="submissionYear"
+                  name="submissionYear"
+                  value={formik.values.submissionYear}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.submissionYear && Boolean(formik.errors.submissionYear)}
+                  // helperText={formik.touched.submissionYear && formik.errors.submissionYear}
                 >
-                  {staffRanks?.map((column) => (
-                    <MenuItem key={column.id} value={column.id}>
-                      <ListItemText primary={column.fieldValue} />
-                    </MenuItem>
-                  ))}
+                  <MenuItem value="2024">2024</MenuItem>
                 </Select>
-              </FormControl>
-              {touched.staffRankId && errors.staffRankId && <FormHelperText error>{errors.staffRankId}</FormHelperText>}
-            </Stack>
-          </Grid>
+                {touched.submissionYear && errors.submissionYear && <FormHelperText error>{errors.submissionYear}</FormHelperText>}
+              </Stack>
+            </Grid>
 
-          {/* Submit Button */}
-          <Grid item xs={12}>
-            <Stack direction="row" justifyContent="flex-end">
-              <AnimateButton>
-                <Button variant="contained" type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Submitting...' : 'Submit'}
-                </Button>
-              </AnimateButton>
-            </Stack>
+            {/* Deadline Date */}
+            <Grid item xs={12}>
+              <Stack spacing={1}>
+                <InputLabel htmlFor="deadLineDate">Deadline Date</InputLabel>
+                <TextField
+                  fullWidth
+                  id="deadLineDate"
+                  name="deadLineDate"
+                  type="date"
+                  value={formik.values.deadLineDate}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.deadLineDate && Boolean(formik.errors.deadLineDate)}
+                  // helperText={formik.touched.deadLineDate && formik.errors.deadLineDate}
+                  InputLabelProps={{
+                    shrink: true
+                  }}
+                />
+              </Stack>
+              {touched.deadLineDate && errors.deadLineDate && <FormHelperText error>{errors.deadLineDate}</FormHelperText>}
+            </Grid>
+
+            {/* Rank */}
+            <Grid item xs={12}>
+              <Stack spacing={1}>
+                <InputLabel sx={{ textAlign: 'left' }}>Select Your Rank:</InputLabel>
+                <FormControl fullWidth>
+                  <Select
+                    id="staffRankId-select"
+                    displayEmpty
+                    size="small"
+                    {...getFieldProps('staffRankId')}
+                    onChange={(event) => setFieldValue('staffRankId', event.target.value)}
+                    input={<OutlinedInput id="select-staffRankId" placeholder="Select Rank" />}
+                    renderValue={(selected) => {
+                      if (!selected) return <Typography variant="subtitle1">Select Rank</Typography>;
+                      const selectedRank = staffRanks.find((item) => item.id === selected);
+                      return <Typography variant="subtitle2">{selectedRank ? selectedRank.fieldValue : ''}</Typography>;
+                    }}
+                  >
+                    {staffRanks?.map((column) => (
+                      <MenuItem key={column.id} value={column.id}>
+                        <ListItemText primary={column.fieldValue} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {touched.staffRankId && errors.staffRankId && <FormHelperText error>{errors.staffRankId}</FormHelperText>}
+              </Stack>
+            </Grid>
+
+            {/* Submit Button */}
+            <Grid item xs={12}>
+              <Stack direction="row" justifyContent="flex-end">
+                <AnimateButton>
+                  <Button variant="contained" type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? 'Submitting...' : 'Submit'}
+                  </Button>
+                </AnimateButton>
+              </Stack>
+            </Grid>
           </Grid>
-        </Grid>
-      </form>
+        </form>
+      </MainCard>
 
       {showSuccessModal && (
         <SuccessMessageModal
