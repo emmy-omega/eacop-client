@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import useAuth from 'hooks/useAuth';
 // material-ui components
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
 import FormHelperText from '@mui/material/FormHelperText';
 import Grid from '@mui/material/Grid';
@@ -29,7 +26,6 @@ import UserMgtApis from '../UserMgtApis';
 import { openSnackbar } from 'api/snackbar';
 
 export default function CreateUserForm() {
-  const inputRef = useOutletContext();
   const [roles, setRoles] = useState([]);
   const [searchResult, setSearchResult] = useState(false);
   const [touchedSearch, setTouchedSearch] = useState(false);
@@ -38,7 +34,6 @@ export default function CreateUserForm() {
   const [departments, setDepartments] = useState([]);
   const [divisions, setDivisions] = useState([]);
   const [sections, setSections] = useState([]);
-  const { user } = useAuth();
   const [isDivisionLoading, setIsDivisionLoading] = useState(false);
   const [isSectionLoading, setIsSectionLoading] = useState(false);
 
@@ -68,12 +63,15 @@ export default function CreateUserForm() {
         console.log(' apiData ', apiData);
         let response = await UserMgtApis.createUser(apiData);
 
-        if (response?.status === 200) {
+        console.log(' response ', response);
+
+        if (response?.userName) {
           openSnackbar({
             open: true,
             message: 'User Registered successfully', // Fallback for error message
             variant: 'alert',
             alert: {
+              severity: 'success',
               color: 'success',
               sx: { padding: '30px' }
             }
@@ -90,6 +88,7 @@ export default function CreateUserForm() {
           message: err.errorMessage || err.message || 'An unexpected error occurred', // Fallback for error message
           variant: 'alert',
           alert: {
+            severity: 'error',
             color: 'error',
             sx: { padding: '30px' }
           }
@@ -234,8 +233,6 @@ export default function CreateUserForm() {
 
   const { errors, handleBlur, handleChange, handleSubmit, isSubmitting, touched, values, setFieldValue } = formik;
 
-  console.log(' formik ==== ', formik);
-
   return (
     <MainCard content={false} title="Personal Information" sx={{ '& .MuiInputLabel-root': { fontSize: '0.875rem' } }}>
       <Box sx={{ p: 2.5 }}>
@@ -305,14 +302,13 @@ export default function CreateUserForm() {
                       displayEmpty
                       disabled={isDivisionLoading}
                       size={'small'}
-                      {...getFieldProps('divisionId')}
                       onChange={(event) => setFieldValue('divisionId', event.target.value)}
                       input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
+                      renderValue={() => {
+                        if (!values?.divisionId) {
                           return <Typography variant="subtitle1">Select Division</Typography>;
                         }
-                        const selectedDivision = divisions.find((item) => item['id'] === selected);
+                        const selectedDivision = divisions.find((item) => item['id'] === values?.divisionId);
                         return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
                       }}
                     >
@@ -344,83 +340,17 @@ export default function CreateUserForm() {
                       disabled={isSectionLoading}
                       onChange={(event) => setFieldValue('sectionId', event.target.value)}
                       input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
+                      renderValue={() => {
+                        if (!values?.sectionId) {
                           return <Typography variant="subtitle1">Select Section</Typography>;
                         }
-                        const selectedSection = sections.find((item) => item['id'] === selected);
+                        const selectedSection = sections.find((item) => item['id'] === values?.sectionId);
                         return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
                       }}
                     >
                       {sections?.map((column) => (
                         <MenuItem key={column['id']} value={column['id']}>
                           <ListItemText primary={column.fieldValue} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
-                </Stack>
-              </Grid>
-
-              {/* Division */}
-              <Grid item xs={12} sm={4}>
-                <Stack spacing={1}>
-                  <InputLabel htmlFor="divisionId-select">Select Division</InputLabel>
-                  <FormControl fullWidth>
-                    <Select
-                      id="divisionId-select"
-                      displayEmpty
-                      value={values.divisionId}
-                      onChange={handleChange}
-                      name="divisionId"
-                      onBlur={handleBlur}
-                      size="small"
-                      input={<OutlinedInput id="select-divisionId" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
-                          return <Typography variant="subtitle1">Select Division</Typography>;
-                        }
-                        const selectedDivision = divisions.find((item) => item.id === selected);
-                        return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
-                      }}
-                    >
-                      {divisions.map((division) => (
-                        <MenuItem key={division.id} value={division.id}>
-                          <ListItemText primary={division.fieldValue} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
-                </Stack>
-              </Grid>
-
-              {/* Section */}
-              <Grid item xs={12} sm={4}>
-                <Stack spacing={1}>
-                  <InputLabel htmlFor="sectionId-select">Select Section</InputLabel>
-                  <FormControl fullWidth>
-                    <Select
-                      id="sectionId-select"
-                      displayEmpty
-                      value={values.sectionId}
-                      onChange={handleChange}
-                      name="sectionId"
-                      onBlur={handleBlur}
-                      size="small"
-                      input={<OutlinedInput id="select-sectionId" />}
-                      renderValue={(selected) => {
-                        if (!selected) {
-                          return <Typography variant="subtitle1">Select Section</Typography>;
-                        }
-                        const selectedSection = sections.find((item) => item.id === selected);
-                        return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
-                      }}
-                    >
-                      {sections.map((section) => (
-                        <MenuItem key={section.id} value={section.id}>
-                          <ListItemText primary={section.fieldValue} />
                         </MenuItem>
                       ))}
                     </Select>

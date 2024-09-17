@@ -19,11 +19,7 @@ const createUser = async (formData) => {
 
 const updateUser = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.updateUser, data, {
-      headers: {
-        // 'Content-Type': 'application/json'
-      }
-    });
+    const response = await axiosServices.post(BaseUrl + RoutePaths.updateUser, data);
     return response.data;
   } catch (error) {
     console.error('Error fetching getIdentifiedRisksList :', error);

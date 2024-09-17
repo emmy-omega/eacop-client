@@ -16,6 +16,7 @@ const RoutePaths = {
   getUsersList: '/api/UserManagement/get-users',
   getRolesList: '/api/RoleManagement/all-roles',
   createUser: '/api/UserManagement/create-user',
+  updateUser: '/api/UserManagement/update-user',
   getUserByName: '/api/UserManagement/get-by-username/',
   getRoleClaims: '/api/RoleManagement/list-role-claims',
   addRoleClaims: '/api/RoleManagement/add-role-claims'

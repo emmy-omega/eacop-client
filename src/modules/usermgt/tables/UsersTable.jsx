@@ -29,7 +29,7 @@ import Button from '@mui/material/Button';
 
 // import UserDetailsModal from '../modals/UserDetailsModal';
 
-export default function UsersTable({ data }) {
+export default function UsersTable({ data, setNumberOfUserChanges }) {
   const [open, setOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState({}); // To store selected row details
   const columns = useMemo(
@@ -129,7 +129,7 @@ export default function UsersTable({ data }) {
 
   return (
     <Grid container spacing={3}>
-      <UserDetailsModal open={open} onClose={handleClose} userDetails={selectedRow} />
+      <UserDetailsModal open={open} onClose={handleClose} userDetails={selectedRow} setNumberOfUserChanges={setNumberOfUserChanges} />
       <Grid item xs={12}>
         <ReactTable {...{ data, columns }} />
       </Grid>

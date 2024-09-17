@@ -24,10 +24,11 @@ import { ArrowLeftOutlined, CloseOutlined } from '@ant-design/icons';
 import UserDetailsCard from '../widgets/UserDetailsCard';
 import { Chip, Typography } from '@mui/material';
 import { display } from '@mui/system';
+import EditUserForm from '../widgets/EdituserForm';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
 
-export default function UserDetailsModal({ userDetails, open, onClose }) {
+export default function UserDetailsModal({ userDetails, open, onClose, setNumberOfUserChanges }) {
   //, customer,  editCustomer
   const [openAlert, setOpenAlert] = useState(false);
   const [submitStatus, setSubmitStatus] = useState();
@@ -112,17 +113,17 @@ export default function UserDetailsModal({ userDetails, open, onClose }) {
         sx={{ '& .MuiDialog-paper': { width: 1024, maxWidth: 1, m: { xs: 1.75, sm: 2.5, md: 4 } } }}
       >
         <Box id="PopupPrint" sx={{ px: { xs: 2, sm: 3, md: 5 }, py: 1 }}>
-          {!isEditMode && (
+          {true && (
             <DialogTitle m={2}>
               <Box display="flex" justifyContent="space-between" alignItems="center">
                 {/* Left Section: Back Arrow and User Name */}
-                <Box display="flex" alignItems="center">
-                  <Typography variant="h2" component="span" sx={{ mr: 2, display: 'block' }}>
-                    User Details
+                <Box display="block" alignItems="center">
+                  <Typography variant="h3" component="span" sx={{ mr: 2, display: 'block' }}>
+                    {isEditMode ? 'Edit User Details' : 'User Details'}
                   </Typography>
                   {/* User Name */}
                   <Typography variant="h5" component="span" sx={{ mr: 2 }}>
-                    {userDetails?.displayName}
+                    {userDetails?.displayName} ({userDetails?.userName})
                   </Typography>
 
                   {/* Active Status Pill */}
@@ -139,7 +140,15 @@ export default function UserDetailsModal({ userDetails, open, onClose }) {
                 <Box spacing={0} m={0}>
                   <Stack direction="row" alignItems="center" justifyContent="center" spacing={0} m={0}>
                     <Tooltip title="Edit">
-                      <Button variant="outlined" size="small" color="primary" onClick={() => {}} sx={{ mr: 1 }}>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        color="primary"
+                        onClick={() => {
+                          setIsEditMode((_prev) => !_prev);
+                        }}
+                        sx={{ mr: 1 }}
+                      >
                         Edit <EditOutlined />
                       </Button>{' '}
                     </Tooltip>
@@ -174,27 +183,16 @@ export default function UserDetailsModal({ userDetails, open, onClose }) {
                 sx={{ flexGrow: 1 }} // Make UserDetailsCard fill the DialogContent
               />
             )}
+            {isEditMode && (
+              <EditUserForm
+                setNumberOfUserChanges={setNumberOfUserChanges}
+                userDetails={userDetails}
+                sx={{ flexGrow: 1 }} // Make UserDetailsCard fill the DialogContent
+              />
+            )}
           </DialogContent>
 
-          <DialogActions mx={5}>
-            {isEditMode && (
-              <Button
-                variant="contained"
-                color="error"
-                onClick={() => {
-                  setIsEditMode((_prev) => !_prev);
-                }}
-              >
-                Close Form
-              </Button>
-            )}
-
-            {isEditMode && (
-              <Button variant="contained" color="success" onClick={formik.handleSubmit}>
-                Update Risk
-              </Button>
-            )}
-          </DialogActions>
+          <DialogActions mx={5}></DialogActions>
         </Box>
       </Dialog>
       {/* <DeleteIntegrityRiskModal id={userDetails?.integrityRiskId} open={openAlert} handleClose={handleClose} /> */}
