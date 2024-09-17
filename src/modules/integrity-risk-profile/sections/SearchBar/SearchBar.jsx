@@ -28,7 +28,7 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearc
       adSearchAbortController = new AbortController();
       const { signal } = adSearchAbortController; // Get the signal to attach to the request
       setAdSearchIsLoading(true);
-      IntegrityRiskProfileApis.fetchAdUserData(axiosServices, values.search, { signal })
+      IntegrityRiskProfileApis.fetchAdUserData(values.search, { signal })
         .then((result) => {
           setSearchResult(result.data);
           setAdSearchIsLoading(false);
@@ -40,7 +40,7 @@ function SearchBar({ setSearchResult, setTouchedSearch, searchResult, setAdSearc
               open: true,
               message: 'Username not found in Active Directory',
               variant: 'alert',
-              anchorOrigin: { vertical: 'top', horizontal: 'right' },
+              anchorOrigin: { vertical: 'top', horizontal: 'center' },
               alert: {
                 color: 'error',
                 icon: null

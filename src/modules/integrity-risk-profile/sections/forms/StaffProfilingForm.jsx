@@ -92,6 +92,7 @@ function StaffProfilingForm({ profilingValues }) {
               open: true,
               message: message,
               variant: 'alert',
+              anchorOrigin: { vertical: 'top', horizontal: 'center' },
               alert: {
                 color: 'error'
               }
