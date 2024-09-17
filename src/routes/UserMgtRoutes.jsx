@@ -3,7 +3,6 @@ import { lazy } from 'react';
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import RolesList from 'modules/usermgt/RolesList';
-import UserDetails from 'modules/usermgt/UserDetails';
 import RolesDetails from 'modules/usermgt/RolesDetails';
 import RegisterRole from 'modules/usermgt/RegisterRole';
 // import UsersList from 'modules/usermgt/UsersList';
@@ -33,10 +32,6 @@ const UserMgtRoutes = {
         {
           path: 'roles',
           element: <RolesList />
-        },
-        {
-          path: 'user_list/:userName',
-          element: <UserDetails />
         },
         {
           path: 'roles/register_role',

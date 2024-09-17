@@ -291,6 +291,79 @@ export default function CreateUserForm() {
               </Grid>
 
               {/* Division */}
+              <Grid item xs={12} sm={3}>
+                <Stack spacing={1}>
+                  <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    Select Division:
+                    <Box p={0} m={0}>
+                      {isDivisionLoading && <CircularProgress size={15} />}
+                    </Box>
+                  </InputLabel>
+                  <FormControl fullWidth>
+                    <Select
+                      id="divisionId-select"
+                      displayEmpty
+                      disabled={isDivisionLoading}
+                      size={'small'}
+                      {...getFieldProps('divisionId')}
+                      onChange={(event) => setFieldValue('divisionId', event.target.value)}
+                      input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
+                      renderValue={(selected) => {
+                        if (!selected) {
+                          return <Typography variant="subtitle1">Select Division</Typography>;
+                        }
+                        const selectedDivision = divisions.find((item) => item['id'] === selected);
+                        return <Typography variant="subtitle2">{selectedDivision ? selectedDivision.fieldValue : ''}</Typography>;
+                      }}
+                    >
+                      {divisions?.map((column) => (
+                        <MenuItem key={column['id']} value={column['id']}>
+                          <ListItemText primary={column.fieldValue} />
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  {touched.divisionId && errors.divisionId && <FormHelperText error>{errors.divisionId}</FormHelperText>}
+                </Stack>
+              </Grid>
+
+              {/* Section */}
+              <Grid item xs={12} sm={3}>
+                <Stack spacing={1}>
+                  <InputLabel sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    Select Section:
+                    <Box p={0} m={0}>
+                      {isSectionLoading && <CircularProgress size={15} />}
+                    </Box>
+                  </InputLabel>
+                  <FormControl fullWidth>
+                    <Select
+                      id="sectionId-select"
+                      displayEmpty
+                      size={'small'}
+                      disabled={isSectionLoading}
+                      onChange={(event) => setFieldValue('sectionId', event.target.value)}
+                      input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
+                      renderValue={(selected) => {
+                        if (!selected) {
+                          return <Typography variant="subtitle1">Select Section</Typography>;
+                        }
+                        const selectedSection = sections.find((item) => item['id'] === selected);
+                        return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
+                      }}
+                    >
+                      {sections?.map((column) => (
+                        <MenuItem key={column['id']} value={column['id']}>
+                          <ListItemText primary={column.fieldValue} />
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
+                </Stack>
+              </Grid>
+
+              {/* Division */}
               <Grid item xs={12} sm={4}>
                 <Stack spacing={1}>
                   <InputLabel htmlFor="divisionId-select">Select Division</InputLabel>
