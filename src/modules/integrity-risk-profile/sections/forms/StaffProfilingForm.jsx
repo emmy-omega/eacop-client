@@ -255,7 +255,11 @@ function StaffProfilingForm({ profilingValues }) {
                     id="departmentId-select"
                     displayEmpty
                     {...getFieldProps('departmentId')}
-                    onChange={formik.handleChange}
+                    onChange={(event) => {
+                      formik.handleChange(event);
+                      setFieldValue('sectionId', '');
+                      setFieldValue('divisionId', '');
+                    }}
                     size={'small'}
                     input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
                     renderValue={(selected) => {
@@ -292,8 +296,10 @@ function StaffProfilingForm({ profilingValues }) {
                     displayEmpty
                     disabled={isDivisionLoading}
                     size={'small'}
-                    {...getFieldProps('divisionId')}
-                    onChange={(event) => setFieldValue('divisionId', event.target.value)}
+                    onChange={(event) => {
+                      setFieldValue('divisionId', event.target.value);
+                      setFieldValue('sectionId', '');
+                    }}
                     input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
                     renderValue={(selected) => {
                       if (!selected) {
