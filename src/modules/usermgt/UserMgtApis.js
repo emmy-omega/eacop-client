@@ -114,6 +114,16 @@ const getUserDetails = async (username, signal) => {
   }
 };
 
+const deleteRole = async (data) => {
+  try {
+    const response = await axiosServices.post(BaseUrl + RoutePaths.getUserByName, data);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching users list :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
 //service delets a saved integrity risks
 const deleteUser = async (id) => {
   const data = {
@@ -143,6 +153,7 @@ const UserMgtApis = {
   getUserDetails,
   getRoleClaims,
   addRoleClaims,
-  getAllRoleClaims
+  getAllRoleClaims,
+  deleteRole
 };
 export default UserMgtApis;

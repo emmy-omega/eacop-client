@@ -5,8 +5,6 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 // import Avatar from 'components/@extended/Avatar';
@@ -16,14 +14,9 @@ import { PopupTransition } from 'components/@extended/Transitions';
 // assets
 import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
 import EditOutlined from '@ant-design/icons/EditOutlined';
-import { useFormik } from 'formik';
-import * as yup from 'yup';
-import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
-import { openSnackbar } from 'api/snackbar';
-import { ArrowLeftOutlined, CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined } from '@ant-design/icons';
 import UserDetailsCard from '../widgets/UserDetailsCard';
 import { Chip, Typography } from '@mui/material';
-import { display } from '@mui/system';
 import EditUserForm from '../widgets/EdituserForm';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
@@ -31,76 +24,8 @@ import EditUserForm from '../widgets/EdituserForm';
 export default function UserDetailsModal({ userDetails, open, onClose, setNumberOfUserChanges }) {
   //, customer,  editCustomer
   const [openAlert, setOpenAlert] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState();
 
   const [isEditMode, setIsEditMode] = useState(false);
-
-  const validationSchema = yup.object({
-    integrityRiskFunctionalArea: yup.string().required('Functional Area is required'),
-    integrityRiskIdentified: yup.string().required('Integrity Risk is required'),
-    integrityRiskDesc: yup.string().required('Description is required'),
-    integrityRiskRootCause: yup
-      .array()
-      .of(yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('A root cause is required'))
-      .min(1, 'At least one root cause is required')
-      // .max(5, 'You can only have up to 5 tags')
-      .required('A root cause are required'),
-    integrityRiskMitigation: yup
-      .array()
-      .of(yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('A mitigation strategy is required'))
-      .min(1, 'At least one mitigation strategy is required')
-      // .max(5, 'You can only have up to 5 tags')
-      .required('Mitigation strategies are required')
-  });
-
-  const updateIntegrityRisk = (values) => {
-    let formData = { ...values };
-    formData.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause);
-    formData.integrityRiskMitigation = JSON.stringify(values.integrityRiskMitigation);
-    IntegrityRiskProfileApis.updateIntegrityRisk(formData).then(() => {
-      openSnackbar({
-        open: true,
-        message: 'Integrity Risk Identified - Success',
-        variant: 'alert',
-
-        alert: {
-          color: 'success'
-        }
-      });
-      window.location.reload();
-    });
-  };
-
-  const formData = {
-    ...userDetails
-  };
-  const formik = useFormik({
-    initialValues: formData,
-    enableReinitialize: true,
-    validationSchema,
-    onSubmit: (values) => {
-      updateIntegrityRisk(values);
-    }
-  });
-
-  const handleClose = () => {
-    setOpenAlert(!openAlert);
-    onClose();
-  };
-
-  const handleMenuClick = (event) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleAlertClose = () => {
-    setOpenAlert(!openAlert);
-    handleMenuClose();
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    openMenu = Boolean(null);
-  };
 
   return (
     <>
@@ -185,6 +110,7 @@ export default function UserDetailsModal({ userDetails, open, onClose, setNumber
             )}
             {isEditMode && (
               <EditUserForm
+                openAlert={openAlert}
                 setNumberOfUserChanges={setNumberOfUserChanges}
                 userDetails={userDetails}
                 sx={{ flexGrow: 1 }} // Make UserDetailsCard fill the DialogContent

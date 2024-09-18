@@ -14,9 +14,10 @@ import {
   TextField,
   Chip,
   FormHelperText,
-  CircularProgress
+  CircularProgress,
+  Tooltip
 } from '@mui/material';
-import { ArrowLeftOutlined, CloseOutlined, EditFilled } from '@ant-design/icons';
+import { ArrowLeftOutlined, CloseOutlined, DeleteOutlined, EditFilled } from '@ant-design/icons';
 import MainCard from 'components/MainCard';
 import { useNavigate, useParams } from 'react-router';
 import { useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ import UserMgtApis from './UserMgtApis';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { openSnackbar } from 'api/snackbar';
+import DeleteRoleModal from './DeleteRoleModal';
 
 const RolesDetails = () => {
   const navigate = useNavigate();
@@ -36,7 +38,13 @@ const RolesDetails = () => {
 
   const [role, setRole] = useState({});
 
+  const [deleteAlertIsOpen, setDeleteAlertIsOpen] = useState(false);
+
   const { id } = useParams();
+
+  const handleClose = () => {
+    setDeleteAlertIsOpen(false);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -109,6 +117,7 @@ const RolesDetails = () => {
 
   return (
     <Grid container spacing={0} sx={{ height: '100vh', width: '100%' }}>
+      <DeleteRoleModal open={deleteAlertIsOpen} handleClose={handleClose} roleDetails={role}></DeleteRoleModal>
       {/* Full-width Role Card */}
       <Grid item xs={12}>
         <MainCard
@@ -125,15 +134,29 @@ const RolesDetails = () => {
                 Role Details
               </Typography>
               <Box display="flex" alignItems="center">
+                {!isEditMode && (
+                  <Tooltip title="Delete" onClick={() => setDeleteAlertIsOpen(true)}>
+                    <Button variant="outlined" size="small" color="error">
+                      Delete <DeleteOutlined />
+                    </Button>
+                    &nbsp;
+                  </Tooltip>
+                )}
                 <Button
-                  variant="outline"
+                  variant="outlined"
                   color="primary"
                   size="small"
                   onClick={() => {
                     setIsEditMode((_prevIsEditMode) => !_prevIsEditMode);
                   }}
                 >
-                  Edit Role <EditFilled />
+                  {!isEditMode ? (
+                    <>
+                      Edit <EditFilled />
+                    </>
+                  ) : (
+                    ' Cancel Edit '
+                  )}
                 </Button>
               </Box>
             </Box>
