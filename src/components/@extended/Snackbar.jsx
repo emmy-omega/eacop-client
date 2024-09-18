@@ -89,8 +89,10 @@ export default function Snackbar() {
           onClose={handleClose}
         >
           <Alert
+            {...snackbar.alert}
             variant={snackbar.alert.variant}
             color={snackbar.alert.color}
+            severity={snackbar.alert.severity}
             action={
               <>
                 {snackbar.actionButton !== false && (
@@ -112,11 +114,7 @@ export default function Snackbar() {
                 )}
               </>
             }
-            sx={{
-              ...(snackbar.alert.variant === 'outlined' && {
-                bgcolor: 'grey.0'
-              })
-            }}
+            sx={snackbar.alert.sx}
           >
             {snackbar.message}
           </Alert>

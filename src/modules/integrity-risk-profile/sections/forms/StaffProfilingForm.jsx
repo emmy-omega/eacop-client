@@ -80,8 +80,9 @@ function StaffProfilingForm({ profilingValues }) {
           })
           .catch((error) => {
             let message = '';
-            if (typeof error === 'object' && error?.response?.data) {
-              message = error.response.data;
+            console.log(' error obj ', error);
+            if (typeof error === 'object' && error?.errorMessage) {
+              message = error.errorMessage;
             } else if (typeof error === 'string') {
               message = error;
             } else {
@@ -94,7 +95,8 @@ function StaffProfilingForm({ profilingValues }) {
               variant: 'alert',
               anchorOrigin: { vertical: 'top', horizontal: 'center' },
               alert: {
-                color: 'error'
+                color: 'error',
+                severity: 'error'
               }
             });
           });
