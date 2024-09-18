@@ -7,6 +7,7 @@ import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 // import StaffRiskSubmissionsSummaryTable from '../sections/tables/StaffRiskSubmissionsSummaryTable';
 import _ from 'lodash';
 import ReportFilterForm from '../sections/forms/ReportFilterForm';
+import { Grid, Stack } from '@mui/material';
 
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
@@ -170,7 +171,8 @@ function IntegrityRiskProfileDashboard(profilingValues) {
 
   return (
     <>
-      {/* <UserProfileFilterForm
+      <Grid container rowSpacing={4.5} columnSpacing={3}>
+        {/* <UserProfileFilterForm
         departments={departments}
         divisions={divisions}
         sections={sections}
@@ -181,14 +183,25 @@ function IntegrityRiskProfileDashboard(profilingValues) {
         setFieldValue={formik.setFieldValue}
       /> */}
 
-      <ReportFilterForm
-        departments={departments}
-        formTitle={'Filter Report Results:'}
-        buttonLabel={'Run Report'}
-        formik={formik}
-        isSubmitting={isSubmitting}
-      />
-      <br />
+        <ReportFilterForm
+          departments={departments}
+          formTitle={'Filter Report Results:'}
+          buttonLabel={'Run Report'}
+          formik={formik}
+          isSubmitting={isSubmitting}
+        />
+        <br />
+
+        <Grid item xs={12} md={7} lg={3}>
+          <Stack spacing={3}>
+            {/* <LabelledTasks />
+          <ReaderCard /> */}
+          </Stack>
+        </Grid>
+        <Grid item xs={12} md={5} lg={6}>
+          {/* <AcquisitionChannels /> */}
+        </Grid>
+      </Grid>
       {/* <StaffRiskSubmissionsSummaryTable staffList={staffSubmissionList} /> */}
     </>
   );
