@@ -72,8 +72,8 @@ function EditUserRiskProfileForm({ profile }) {
           })
           .catch((error) => {
             let message = '';
-            if (typeof error === 'object' && error?.response?.data) {
-              message = error.response.data;
+            if (typeof error === 'object' && error?.errorMessage) {
+              message = error?.errorMessage;
             } else if (typeof error === 'string') {
               message = error;
             } else {
@@ -84,8 +84,10 @@ function EditUserRiskProfileForm({ profile }) {
               open: true,
               message: message,
               variant: 'alert',
+              anchorOrigin: { vertical: 'top', horizontal: 'center' },
               alert: {
-                color: 'error'
+                color: 'error',
+                severity: 'error'
               }
             });
           });

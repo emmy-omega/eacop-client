@@ -80,8 +80,9 @@ function StaffProfilingForm({ profilingValues }) {
           })
           .catch((error) => {
             let message = '';
-            if (typeof error === 'object' && error?.response?.data) {
-              message = error.response.data;
+            console.log(' error obj ', error);
+            if (typeof error === 'object' && error?.errorMessage) {
+              message = error.errorMessage;
             } else if (typeof error === 'string') {
               message = error;
             } else {
@@ -92,8 +93,10 @@ function StaffProfilingForm({ profilingValues }) {
               open: true,
               message: message,
               variant: 'alert',
+              anchorOrigin: { vertical: 'top', horizontal: 'center' },
               alert: {
-                color: 'error'
+                color: 'error',
+                severity: 'error'
               }
             });
           });
@@ -255,7 +258,11 @@ function StaffProfilingForm({ profilingValues }) {
                     id="departmentId-select"
                     displayEmpty
                     {...getFieldProps('departmentId')}
-                    onChange={formik.handleChange}
+                    onChange={(event) => {
+                      formik.handleChange(event);
+                      setFieldValue('sectionId', '');
+                      setFieldValue('divisionId', '');
+                    }}
                     size={'small'}
                     input={<OutlinedInput id="select-departmentId" placeholder="Select Department" />}
                     renderValue={(selected) => {
@@ -292,8 +299,10 @@ function StaffProfilingForm({ profilingValues }) {
                     displayEmpty
                     disabled={isDivisionLoading}
                     size={'small'}
-                    {...getFieldProps('divisionId')}
-                    onChange={(event) => setFieldValue('divisionId', event.target.value)}
+                    onChange={(event) => {
+                      setFieldValue('divisionId', event.target.value);
+                      setFieldValue('sectionId', '');
+                    }}
                     input={<OutlinedInput id="select-divisionId" placeholder="Select Division" />}
                     renderValue={(selected) => {
                       if (!selected) {
