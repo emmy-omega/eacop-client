@@ -13,13 +13,16 @@ const RoutePaths = {
   getIntegrityRiskProfile: 'api/IntegrityRiskAssessment/get-risk-profile',
   updateIntegrityRisk: 'api/IntegrityRiskAssessment/update-risk',
   updateUserRiskProfile: 'api/IntegrityRiskAssessment/update-risk-profile',
+
+  //user mgt routes
   getUsersList: '/api/UserManagement/get-users',
   getRolesList: '/api/RoleManagement/all-roles',
   createUser: '/api/UserManagement/create-user',
   updateUser: '/api/UserManagement/update-user',
   getUserByName: '/api/UserManagement/get-by-username/',
   getRoleClaims: '/api/RoleManagement/list-role-claims',
-  addRoleClaims: '/api/RoleManagement/add-role-claims'
+  addRoleClaims: '/api/RoleManagement/add-role-claims',
+  allRoleClaims: '/api/RoleManagement/all-claims'
 };
 
 export default RoutePaths;

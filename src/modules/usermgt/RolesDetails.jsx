@@ -90,9 +90,8 @@ const RolesDetails = () => {
     const getAllClaims = async () => {
       try {
         let data = {};
-        const result = await UserMgtApis.getRoleClaims(data, controller.signal);
+        const result = await UserMgtApis.getAllRoleClaims(data, controller.signal);
 
-        console.log(' result of all claims');
         setAllClaims(result);
       } catch (error) {
         if (error.name !== 'AbortError') {
@@ -170,7 +169,9 @@ const UpdateClaimsForm = ({ role, allClaims, claims }) => {
   const formik = useFormik({
     initialValues: {
       role: role?.name,
-      claims: claims
+      claims: claims.map((claimData) => {
+        return claimData.claimValue;
+      })
     },
     validationSchema: Yup.object().shape({
       role: Yup.string().required('Role is Required')
@@ -178,9 +179,7 @@ const UpdateClaimsForm = ({ role, allClaims, claims }) => {
     onSubmit: async (values, { setErrors, setStatus, setSubmitting, resetForm }) => {
       try {
         let apiData = { ...values };
-        apiData.roleclaims = values.claims.map((claim) => {
-          return claim.claimValue;
-        });
+        apiData.roleclaims = values.claims;
 
         let response = await UserMgtApis.addRoleClaims(apiData);
 
@@ -197,7 +196,6 @@ const UpdateClaimsForm = ({ role, allClaims, claims }) => {
               }
             }
           }); // Added closing brace here
-          resetForm(); // This will now be executed after the snackbar opens
         } else {
           throw new Error('Error occurred updating role claims'); // Use Error for better handling
         }
@@ -250,20 +248,24 @@ const UpdateClaimsForm = ({ role, allClaims, claims }) => {
             multiple
             id="claims-autocomplete"
             options={allClaims}
-            getOptionLabel={(option) => option.claimValue}
+            getOptionLabel={(option) => option}
             value={values.claims}
             onChange={(event, newValue) => {
-              const validSelection = newValue.map((claim) => allClaims.find((opt) => opt.claimValue === claim.claimValue));
+              console.log(' new value ', newValue);
+              const validSelection = newValue.map((selectedClaim) => allClaims.find((claimValue) => claimValue === selectedClaim));
               setFieldValue('claims', validSelection);
             }}
-            isOptionEqualToValue={(opt, claim) => opt.claimValue === claim.claimValue}
+            isOptionEqualToValue={(opt, claim) => {
+              console.log(' option ', opt, ' values', claim);
+              return opt === claim?.claimValue;
+            }}
             renderInput={(params) => <TextField {...params} name="roles" placeholder="Add Roles" />}
             renderTags={(value, getTagProps) =>
               value.map((option, index) => (
                 <Chip
                   {...getTagProps({ index })}
                   key={index}
-                  label={option.claimValue}
+                  label={option}
                   deleteIcon={<CloseOutlined style={{ fontSize: '0.75rem' }} />}
                   sx={{ color: 'text.primary' }}
                 />

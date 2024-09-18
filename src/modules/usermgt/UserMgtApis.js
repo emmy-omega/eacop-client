@@ -72,6 +72,18 @@ const getRoleClaims = async (data, signal) => {
   }
 };
 
+const getAllRoleClaims = async (data, signal) => {
+  try {
+    const response = await axiosServices.get(BaseUrl + RoutePaths.allRoleClaims, data, {
+      signal: signal
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching users list :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
 const addRoleClaims = async (data, signal) => {
   try {
     const response = await axiosServices.post(BaseUrl + RoutePaths.addRoleClaims, data, {
@@ -130,6 +142,7 @@ const UserMgtApis = {
   getRolesList,
   getUserDetails,
   getRoleClaims,
-  addRoleClaims
+  addRoleClaims,
+  getAllRoleClaims
 };
 export default UserMgtApis;

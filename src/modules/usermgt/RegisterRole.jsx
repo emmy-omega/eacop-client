@@ -1,10 +1,10 @@
 import React from 'react';
-import CreateUserForm from './forms/CreateUserForm';
+import CreateRoleForm from './forms/CreateRoleForm';
 
 export default function RegisterRole() {
   return (
     <div>
-      <CreateUserForm />
+      <CreateRoleForm />
     </div>
   );
 }
