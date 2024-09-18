@@ -206,19 +206,15 @@ const getIntegrityRiskProfile = async (id) => {
   }
 };
 
-const getAllStaffRiskProfilesList = async (departmentId, divisionId, sectionId, staffRankId) => {
+const getIntegrityRiskReportData = async (departmentId) => { //divisionId, sectionId, staffRankId
   try {
     const data = {
       departmentId: departmentId,
-      divisionId: divisionId,
-      sectionId: sectionId,
-      staffRankId: staffRankId,
-      submissionYear: 2024,
       isSubmitted: true,
       isDeleted: false
     };
 
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getListAllStaffRiskProfiles, data, {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getIntegrityRiskReport, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -288,7 +284,7 @@ const IntegrityRiskProfileApis = {
   updateIntegrityRisk,
   checkIfTokenIsOkay,
   updateUserRiskProfile,
-  getAllStaffRiskProfilesList,
+  getIntegrityRiskReportData,
   createIntegrityRiskDeadLine,
   getAllSubmissionDeadlines,
   updateIntegrityRiskSubmissionDeadline,

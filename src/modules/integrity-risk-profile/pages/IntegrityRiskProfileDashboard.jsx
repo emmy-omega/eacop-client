@@ -2,17 +2,18 @@
 import React, { useState, useEffect } from 'react';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
-import UserProfileFilterForm from '../sections/forms/UserProfileFilterForm';
+// import UserProfileFilterForm from '../sections/forms/UserProfileFilterForm';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
-import StaffRiskSubmissionsSummaryTable from '../sections/tables/StaffRiskSubmissionsSummaryTable';
+// import StaffRiskSubmissionsSummaryTable from '../sections/tables/StaffRiskSubmissionsSummaryTable';
 import _ from 'lodash';
+import ReportFilterForm from '../sections/forms/ReportFilterForm';
 
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
-    departmentId: '',
-    divisionId: '',
-    sectionId: '',
-    staffRankId: ''
+    departmentId: ''
+    // divisionId: '',
+    // sectionId: '',
+    // staffRankId: ''
   };
 
   if (profilingValues) {
@@ -24,11 +25,11 @@ const getInitialValues = (profilingValues) => {
 
 function IntegrityRiskProfileDashboard(profilingValues) {
   const [departments, setDepartments] = useState([]);
-  const [divisions, setDivisions] = useState([]);
-  const [sections, setSections] = useState([]);
-  const [ranks, setStaffRank] = useState([]);
-  const [isDivisionLoading, setIsDivisionLoading] = useState(false);
-  const [isSectionLoading, setIsSectionLoading] = useState(false);
+  // const [divisions, setDivisions] = useState([]);
+  // const [sections, setSections] = useState([]);
+  // const [ranks, setStaffRank] = useState([]);
+  // const [isDivisionLoading, setIsDivisionLoading] = useState(false);
+  // const [isSectionLoading, setIsSectionLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [staffSubmissionList, setStaffSubmissionList] = useState([]);
 
@@ -49,11 +50,11 @@ function IntegrityRiskProfileDashboard(profilingValues) {
       console.log('be still....', values);
       try {
         setIsSubmitting(true);
-        IntegrityRiskProfileApis.getAllStaffRiskProfilesList(values.departmentId, values.divisionId, values.sectionId)
+        IntegrityRiskProfileApis.getIntegrityRiskReportData(values.departmentId) //values.divisionId, values.sectionId
           .then((result) => {
             //navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data?.integrityRiskProfileId}`);
             console.log('Report List Success:', result);
-            setStaffSubmissionList(result);
+            //setStaffSubmissionList(result);
             setIsSubmitting(false);
           })
           .catch((error) => {
@@ -98,81 +99,78 @@ function IntegrityRiskProfileDashboard(profilingValues) {
   }, []);
 
   // Handle fetching Division List
-  useEffect(() => {
-    let departmentId = formik.values.departmentId;
-    if (!departmentId) return;
-    formik.setFieldValue('divisionId', '');
-    formik.setFieldValue('sectionId', '');
-    setIsDivisionLoading(true);
-    const controller = new AbortController();
-    const fetchData = async () => {
-      try {
-        let data = { isDeleted: false, fieldName: 'Division', parentId: formik.values.departmentId };
-        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
-        setDivisions(result);
-        setIsDivisionLoading(false);
-      } catch (error) {
-        if (error.name === 'AbortError') {
-          console.log('Fetch aborted');
-        } else {
-          setIsDivisionLoading(false);
-          console.error(error);
-        }
-      }
-    };
+  // useEffect(() => {
+  //   let departmentId = formik.values.departmentId;
+  //   if (!departmentId) return;
+  //   formik.setFieldValue('divisionId', '');
+  //   formik.setFieldValue('sectionId', '');
+  //   setIsDivisionLoading(true);
+  //   const controller = new AbortController();
+  //   const fetchData = async () => {
+  //     try {
+  //       let data = { isDeleted: false, fieldName: 'Division', parentId: formik.values.departmentId };
+  //       const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+  //       setDivisions(result);
+  //       setIsDivisionLoading(false);
+  //     } catch (error) {
+  //       if (error.name === 'AbortError') {
+  //         console.log('Fetch aborted');
+  //       } else {
+  //         setIsDivisionLoading(false);
+  //         console.error(error);
+  //       }
+  //     }
+  //   };
 
-    fetchData();
+  //   fetchData();
 
-    return () => {
-      controller.abort(); // Clean up on unmount or when dependencies change
-    };
-  }, [formik.values.departmentId]);
+  //   return () => {
+  //     controller.abort(); // Clean up on unmount or when dependencies change
+  //   };
+  // }, [formik.values.departmentId]);
 
   // Handle fetching  Section List
-  useEffect(() => {
-    let divisionId = formik.values.divisionId;
-    if (!divisionId) return;
-    formik.setFieldValue('sectionId', '');
-    setIsSectionLoading(true);
-    const controller = new AbortController();
-    const fetchData = async () => {
-      try {
-        let data = { isDeleted: false, fieldName: 'Section', parentId: formik.values.divisionId };
-        const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
-        setSections(result);
-        setIsSectionLoading(false);
-      } catch (error) {
-        if (error.name === 'AbortError') {
-          console.log('Fetch aborted');
-        } else {
-          setIsSectionLoading(false);
-          console.error(error);
-        }
-      }
-    };
+  // useEffect(() => {
+  //   let divisionId = formik.values.divisionId;
+  //   if (!divisionId) return;
+  //   formik.setFieldValue('sectionId', '');
+  //   setIsSectionLoading(true);
+  //   const controller = new AbortController();
+  //   const fetchData = async () => {
+  //     try {
+  //       let data = { isDeleted: false, fieldName: 'Section', parentId: formik.values.divisionId };
+  //       const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
+  //       setSections(result);
+  //       setIsSectionLoading(false);
+  //     } catch (error) {
+  //       if (error.name === 'AbortError') {
+  //         console.log('Fetch aborted');
+  //       } else {
+  //         setIsSectionLoading(false);
+  //         console.error(error);
+  //       }
+  //     }
+  //   };
 
-    fetchData();
+  //   fetchData();
 
-    return () => {
-      controller.abort(); // Clean up on unmount or when dependencies change
-    };
-  }, [formik.values.divisionId]);
+  //   return () => {
+  //     controller.abort(); // Clean up on unmount or when dependencies change
+  //   };
+  // }, [formik.values.divisionId]);
 
   // Handle fetching Rank List
-  useEffect(() => {
-    let data = { isDeleted: false, fieldName: 'StaffRank', pageSize: 100 };
-    //fetch Staff Rank
-    IntegrityRiskProfileApis.fetchMenuItems(data).then((result) => {
-      setStaffRank(result);
-    });
-  }, []);
+  // useEffect(() => {
+  //   let data = { isDeleted: false, fieldName: 'StaffRank', pageSize: 100 };
+  //   //fetch Staff Rank
+  //   IntegrityRiskProfileApis.fetchMenuItems(data).then((result) => {
+  //     setStaffRank(result);
+  //   });
+  // }, []);
 
   return (
     <>
-      <UserProfileFilterForm
-        formTitle={'Sort Search Results:'}
-        buttonLabel={'Run Report'}
-        formik={formik}
+      {/* <UserProfileFilterForm
         departments={departments}
         divisions={divisions}
         sections={sections}
@@ -181,9 +179,17 @@ function IntegrityRiskProfileDashboard(profilingValues) {
         isSectionLoading={isSectionLoading}
         isSubmitting={isSubmitting}
         setFieldValue={formik.setFieldValue}
+      /> */}
+
+      <ReportFilterForm
+        departments={departments}
+        formTitle={'Filter Report Results:'}
+        buttonLabel={'Run Report'}
+        formik={formik}
+        isSubmitting={isSubmitting}
       />
       <br />
-      <StaffRiskSubmissionsSummaryTable staffList={staffSubmissionList} />
+      {/* <StaffRiskSubmissionsSummaryTable staffList={staffSubmissionList} /> */}
     </>
   );
 }
