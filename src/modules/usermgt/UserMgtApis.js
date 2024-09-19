@@ -116,7 +116,7 @@ const getUserDetails = async (username, signal) => {
 
 const deleteRole = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.getUserByName, data);
+    const response = await axiosServices.post(BaseUrl + RoutePaths.deleteRole, data);
     return response.data;
   } catch (error) {
     console.error('Error fetching users list :', error);

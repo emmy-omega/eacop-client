@@ -22,6 +22,7 @@ const RoutePaths = {
   getUserByName: '/api/UserManagement/get-by-username/',
   getRoleClaims: '/api/RoleManagement/list-role-claims',
   addRoleClaims: '/api/RoleManagement/add-role-claims',
+  deleteRole: '/api/RoleManagement/delete-role',
   allRoleClaims: '/api/RoleManagement/all-claims'
 };
 
