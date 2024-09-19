@@ -270,6 +270,20 @@ const updateIntegrityRiskSubmissionDeadline = async (data) => {
   }
 };
 
+const getStaffTotals = async () => {
+  try {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getStaffTotals, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching getIdentifiedRisksList :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
 const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
@@ -288,5 +302,6 @@ const IntegrityRiskProfileApis = {
   createIntegrityRiskDeadLine,
   getAllSubmissionDeadlines,
   updateIntegrityRiskSubmissionDeadline,
+  getStaffTotals
 };
 export default IntegrityRiskProfileApis;

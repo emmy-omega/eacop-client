@@ -17,7 +17,7 @@ import {
 import AnimateButton from 'components/@extended/AnimateButton';
 
 function ReportFilterForm({
-  formTitle,
+  //   formTitle,
   buttonLabel,
   formik,
   departments,
@@ -33,9 +33,9 @@ function ReportFilterForm({
 
   return (
     <form onSubmit={formik.handleSubmit}>
-      <Typography variant="body1" textAlign="left" mt={4} style={{ fontSize: '18px' }}>
+      {/* <Typography variant="body1" textAlign="left" mt={4} style={{ fontSize: '18px' }}>
         <strong>{formTitle}</strong>
-      </Typography>
+      </Typography> */}
       <br />
       <Grid container spacing={3}>
         {/* Rank */}
@@ -68,9 +68,9 @@ function ReportFilterForm({
         </Grid> */}
 
         {/* Department */}
-        <Grid item xs={12} sm={3}>
-          <Stack spacing={1}>
-            <InputLabel sx={{ textAlign: 'left' }}>Select Department:</InputLabel>
+        <Grid item xs={12} sm={12} lg={8}>
+          <InputLabel sx={{ textAlign: 'left' }}>Select Department:</InputLabel>
+          <Stack spacing={3} direction="row" alignItems="center">
             <FormControl fullWidth>
               <Select
                 id="departmentId-select"
@@ -93,6 +93,13 @@ function ReportFilterForm({
               </Select>
             </FormControl>
             {touched.departmentId && errors.departmentId && <FormHelperText error>{errors.departmentId}</FormHelperText>}
+
+            {/* Button in the same row */}
+            <AnimateButton>
+              <Button variant="contained" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Submitting...' : buttonLabel}
+              </Button>
+            </AnimateButton>
           </Stack>
         </Grid>
 
@@ -165,17 +172,6 @@ function ReportFilterForm({
             {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
           </Stack>
         </Grid> */}
-
-        {/* Submit button */}
-        <Grid item xs={12}>
-          <Stack direction="row" justifyContent="flex-end">
-            <AnimateButton>
-              <Button variant="contained" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Submitting...' : buttonLabel}
-              </Button>
-            </AnimateButton>
-          </Stack>
-        </Grid>
       </Grid>
     </form>
   );

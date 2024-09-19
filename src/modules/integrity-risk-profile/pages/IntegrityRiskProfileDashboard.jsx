@@ -4,10 +4,13 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 // import UserProfileFilterForm from '../sections/forms/UserProfileFilterForm';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
-// import StaffRiskSubmissionsSummaryTable from '../sections/tables/StaffRiskSubmissionsSummaryTable';
+import StaffRiskSubmissionsSummaryTable from '../sections/tables/StaffRiskSubmissionsSummaryTable';
 import _ from 'lodash';
 import ReportFilterForm from '../sections/forms/ReportFilterForm';
 import { Grid, Stack } from '@mui/material';
+import IntegrityRiskSubmissionsCard from '../sections/widgets/reports/IntegrityRiskSubmissionsCard';
+import PerformancePieChart from '../sections/widgets/reports/PerformancePieChart';
+import MainCard from 'components/MainCard';
 
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
@@ -24,6 +27,49 @@ const getInitialValues = (profilingValues) => {
   return newProfilingValues;
 };
 
+const pieChartOptions = {
+  chart: {
+    type: 'pie',
+    width: 450,
+    height: 450
+  },
+  //'Team C', 'Team D', 'Team E'
+  labels: ['Team A', 'Team B'],
+  legend: {
+    show: true,
+    fontFamily: `'Roboto', sans-serif`,
+    offsetX: 10,
+    offsetY: 10,
+    labels: {
+      useSeriesColors: false
+    },
+    markers: {
+      width: 12,
+      height: 12,
+      radius: 5
+    },
+    itemMargin: {
+      horizontal: 25,
+      vertical: 4
+    }
+  },
+  responsive: [
+    {
+      breakpoint: 450,
+      chart: {
+        width: 280,
+        height: 280
+      },
+      options: {
+        legend: {
+          show: false,
+          position: 'bottom'
+        }
+      }
+    }
+  ]
+};
+
 function IntegrityRiskProfileDashboard(profilingValues) {
   const [departments, setDepartments] = useState([]);
   // const [divisions, setDivisions] = useState([]);
@@ -33,48 +79,9 @@ function IntegrityRiskProfileDashboard(profilingValues) {
   // const [isSectionLoading, setIsSectionLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [staffSubmissionList, setStaffSubmissionList] = useState([]);
-
-  const profilingSchema = Yup.object().shape({
-    departmentId: Yup.string().required('Department is required')
-    // divisionId: Yup.string().required('Division is required'),
-    // sectionId: Yup.string().required('Section is required'),
-    // staffRankId: Yup.string().required('Rank is required')
-  });
-
-  const form_initial_data = getInitialValues(profilingValues);
-
-  const formik = useFormik({
-    initialValues: form_initial_data,
-    validationSchema: profilingSchema,
-    enableReinitialize: true,
-    onSubmit: async (values) => {
-      console.log('be still....', values);
-      try {
-        setIsSubmitting(true);
-        IntegrityRiskProfileApis.getIntegrityRiskReportData(values.departmentId) //values.divisionId, values.sectionId
-          .then((result) => {
-            //navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data?.integrityRiskProfileId}`);
-            console.log('Report List Success:', result);
-            //setStaffSubmissionList(result);
-            setIsSubmitting(false);
-          })
-          .catch((error) => {
-            setIsSubmitting(false);
-            openSnackbar({
-              open: true,
-              message: error?.response?.data || error || 'Error occured',
-              variant: 'alert',
-
-              alert: {
-                color: 'error'
-              }
-            });
-          });
-      } catch (error) {
-        setIsSubmitting(false);
-      }
-    }
-  });
+  const [actualSubmissions, setActualSubmissions] = useState();
+  const [expectedSubmissions, setExpectedSubmissions] = useState(20);
+  const [staffTotals, setStaffTotals] = useState([]);
 
   // Handle fetching department list
   useEffect(() => {
@@ -98,6 +105,71 @@ function IntegrityRiskProfileDashboard(profilingValues) {
       controller.abort(); // Clean up on unmount or when dependencies change
     };
   }, []);
+
+  // Handle fetching staff totals
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchStaffTotals = async () => {
+      try {
+        const result = await IntegrityRiskProfileApis.getStaffTotals({ signal: controller.signal });
+        setStaffTotals(result);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+        } else {
+          console.error(error);
+        }
+      }
+    };
+
+    fetchStaffTotals();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, []);
+
+  const profilingSchema = Yup.object().shape({
+    departmentId: Yup.string().required('Department is required')
+    // divisionId: Yup.string().required('Division is required'),
+    // sectionId: Yup.string().required('Section is required'),
+    // staffRankId: Yup.string().required('Rank is required')
+  });
+
+  const form_initial_data = getInitialValues(profilingValues);
+
+  const formik = useFormik({
+    initialValues: form_initial_data,
+    validationSchema: profilingSchema,
+    enableReinitialize: true,
+    onSubmit: async (values) => {
+      console.log('be still....', values);
+      try {
+        setIsSubmitting(true);
+        IntegrityRiskProfileApis.getIntegrityRiskReportData(values.departmentId) //values.divisionId, values.sectionId
+          .then((result) => {
+            //navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data?.integrityRiskProfileId}`);
+            console.log('Report List Success:', result);
+            setStaffSubmissionList(result.data);
+            setActualSubmissions(result.total); //console
+            setIsSubmitting(false);
+          })
+          .catch((error) => {
+            setIsSubmitting(false);
+            openSnackbar({
+              open: true,
+              message: error?.response?.data || error || 'Error occured',
+              variant: 'alert',
+
+              alert: {
+                color: 'error'
+              }
+            });
+          });
+      } catch (error) {
+        setIsSubmitting(false);
+      }
+    }
+  });
 
   // Handle fetching Division List
   // useEffect(() => {
@@ -171,7 +243,21 @@ function IntegrityRiskProfileDashboard(profilingValues) {
 
   return (
     <>
-      <Grid container rowSpacing={4.5} columnSpacing={3}>
+      <br />
+      <Grid container rowSpacing={4.5} columnSpacing={2.5}>
+        <Grid item xs={12} md={12} lg={12}>
+          <MainCard title="Filter Report Results:">
+            <Stack spacing={1}>
+              <ReportFilterForm
+                departments={departments}
+                // formTitle={'Filter Report Results:'}
+                buttonLabel={'Run'}
+                formik={formik}
+                isSubmitting={isSubmitting}
+              />
+            </Stack>
+          </MainCard>
+        </Grid>
         {/* <UserProfileFilterForm
         departments={departments}
         divisions={divisions}
@@ -183,26 +269,40 @@ function IntegrityRiskProfileDashboard(profilingValues) {
         setFieldValue={formik.setFieldValue}
       /> */}
 
-        <ReportFilterForm
-          departments={departments}
-          formTitle={'Filter Report Results:'}
-          buttonLabel={'Run Report'}
-          formik={formik}
-          isSubmitting={isSubmitting}
-        />
-        <br />
-
-        <Grid item xs={12} md={7} lg={3}>
-          <Stack spacing={3}>
-            {/* <LabelledTasks />
-          <ReaderCard /> */}
-          </Stack>
+        <Grid item xs={12} md={7} lg={4}>
+          <MainCard title="Integrity Risk Submissions">
+            <Stack spacing={3}>
+              {/* Actual Submissions */}
+              <IntegrityRiskSubmissionsCard title="Actual Submissions" submissions={actualSubmissions} bgColour="primary.main" />
+              {/* Expected Submissions */}
+              <IntegrityRiskSubmissionsCard title="Expected Submissions" submissions={expectedSubmissions} bgColour="black" />
+            </Stack>
+          </MainCard>
         </Grid>
-        <Grid item xs={12} md={5} lg={6}>
-          {/* <AcquisitionChannels /> */}
+        <Grid item xs={12} md={5} lg={3}>
+          {/* Performance */}
+          <MainCard title="Integrity Risk Submissions Performance">
+            <IntegrityRiskSubmissionsCard
+              title="Performance"
+              submissions={`${(actualSubmissions / expectedSubmissions) * 100}%`}
+              bgColour="warning.main"
+            />
+          </MainCard>
+        </Grid>
+        <Grid item xs={12} md={5} lg={5}>
+          {/* Pie Chart */}
+          <MainCard title="Performance Pie Chart">
+            <PerformancePieChart pieChartOptions={pieChartOptions} />
+          </MainCard>
+        </Grid>
+
+        <Grid item xs={12} md={5} lg={12}>
+          {/* Pie Chart */}
+          <MainCard title="Staff List">
+            <StaffRiskSubmissionsSummaryTable staffList={staffSubmissionList} />
+          </MainCard>
         </Grid>
       </Grid>
-      {/* <StaffRiskSubmissionsSummaryTable staffList={staffSubmissionList} /> */}
     </>
   );
 }
