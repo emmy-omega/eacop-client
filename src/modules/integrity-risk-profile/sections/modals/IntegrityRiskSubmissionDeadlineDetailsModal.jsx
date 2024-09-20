@@ -19,13 +19,8 @@ import MainCard from 'components/MainCard';
 import IconButton from 'components/@extended/IconButton';
 import SimpleBar from 'components/third-party/SimpleBar';
 import { PopupTransition } from 'components/@extended/Transitions';
-
-// assets
-import DeleteOutlined from '@ant-design/icons/DeleteOutlined';
 import EditOutlined from '@ant-design/icons/EditOutlined';
-
-// import DeleteIntegrityRiskModal from './DeleteIntegrityRiskModal';
-// import DeleteIntegrityRiskSubmissionDeadlineModal from './DeleteIntegrityRiskSubmissionDeadlineModal';
+import { format, parseISO } from 'date-fns';
 import EditIntegrityRiskSubmissionDeadlineForm from '../forms/EditIntegrityRiskSubmissonDeadline';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
@@ -34,7 +29,7 @@ import { openSnackbar } from 'api/snackbar';
 import { CloseOutlined } from '@ant-design/icons';
 import SuccessMessageModal from './SuccessMessageModal';
 import FailMessageModal from './FailMessageModal';
-
+import { differenceInHours, differenceInDays } from 'date-fns';
 // ==============================|| Integrity Risk Submission Deadline Detail - CARD PREVIEW ||============================== //
 
 export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onClose, deadlineDetails }) {
@@ -49,6 +44,36 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
   const [errorMessage, setErrorMessage] = useState('');
   const [rank, setRank] = useState('');
 
+  const parseDateWithTimezone = (dateStr) => {
+    // Convert the date string into a Date object
+    const date = new Date(dateStr);
+
+    // Adjust the time so it stays in the local timezone
+    const offset = date.getTimezoneOffset() * 60000; // Convert minutes to milliseconds
+    const localDate = new Date(date.getTime() - offset); // Adjust time to stay in local timezone
+
+    // Return the ISO format (with local time)
+    return localDate.toISOString().slice(0, 19); // Slice to remove milliseconds and "Z"
+  };
+
+  const calculateDuration = (start, end) => {
+    if (!start || !end) return null;
+
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+
+    // Calculate the total difference in hours
+    const totalHours = differenceInHours(endDate, startDate);
+
+    // Get days and remaining hours
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+
+    return { days, hours };
+  };
+
+  const duration = calculateDuration(deadlineDetails?.startDate, deadlineDetails?.deadLineDate);
+
   useEffect(() => {
     // Check if deadlineDetails is populated, and stop loading once it's available
     if (deadlineDetails) {
@@ -57,7 +82,8 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
   }, [deadlineDetails]);
 
   const validationSchema = yup.object({
-    deadLineDate: yup.date().required('Deadline Date is required').typeError('Invalid date format') // In case the date format is incorrect
+    deadLineDate: yup.date().required('Deadline Date is required').typeError('Invalid date format'), // In case the date format is incorrect
+    startDate: yup.date().required('Start Date is required').typeError('Invalid date format') // In case the date format is incorrect
   });
 
   const handleShowSuccessModal = () => {
@@ -79,9 +105,7 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
   const updateIntegrityRiskSubmissionDeadline = (values) => {
     const formData = {
       ...values,
-      integrityRiskDeadLineId: deadlineDetails?.integrityRiskDeadLineId,
-      // Ensuring date is in the correct format if needed (ISO string with time)
-      deadLineDate: new Date(values.deadLineDate).toISOString()
+      integrityRiskDeadLineId: deadlineDetails?.integrityRiskDeadLineId
     };
 
     IntegrityRiskProfileApis.updateIntegrityRiskSubmissionDeadline(formData)
@@ -115,15 +139,27 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
 
   const formik = useFormik({
     initialValues: {
-      deadLineDate: deadlineDetails?.deadLineDate
-        ? new Date(deadlineDetails.deadLineDate).toISOString().slice(0, 10) // Show date in "YYYY-MM-DD" format
-        : '' // Handle the case where deadlineDetails is undefined
+      deadLineDate: '',
+      startDate: '' // Handle the case where deadlineDetails is undefined
     },
     enableReinitialize: true, // This allows formik to update initial values if deadlineDetails change
     validationSchema,
     onSubmit: (values) => {
       // Submit only after validation
-      updateIntegrityRiskSubmissionDeadline(values);
+      let formData = { ...values };
+      console.log(formData);
+      formData.deadLineDate = parseDateWithTimezone(values.deadLineDate);
+
+      formData.startDate = parseDateWithTimezone(values.startDate);
+
+      console.log('formData ', formData);
+      if (values.startDate && values.deadLineDate && values.startDate.getTime() >= values.deadLineDate.getTime()) {
+        // Handle the validation error (e.g., show a message or return early)
+        formik.setErrors({ deadLineDate: ' End Date can not be before the start date' });
+        return;
+      }
+      console.log('after conversion  ', formData);
+      updateIntegrityRiskSubmissionDeadline(formData);
     }
   });
 
@@ -221,36 +257,76 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
                       <Grid item xs={12}>
                         <MainCard title="Integrity Risk Submission Details">
                           <List sx={{ py: 0 }}>
+                            {/* Staff Rank Section */}
                             <ListItem divider>
                               <Grid container spacing={matchDownMD ? 0.5 : 3}>
-                                <Grid item xs={12} md={6}>
-                                  <Stack spacing={0.5}>
-                                    <Typography color="secondary">Submission Year:</Typography>
-                                    <Typography>{deadlineDetails?.submissionYear}</Typography>
+                                <Grid item xs={12}>
+                                  <Stack spacing={1}>
+                                    <Typography variant="h6" color="primary" fontWeight="bold">
+                                      Staff Rank:
+                                    </Typography>
+
+                                    {/* StaffRank Value */}
+                                    <Typography variant="h5" color="black" fontWeight="medium">
+                                      {deadlineDetails?.staffRank}
+                                    </Typography>
                                   </Stack>
                                 </Grid>
                               </Grid>
                             </ListItem>
+
+                            {/* Start Date Section */}
                             <ListItem divider>
                               <Grid container spacing={matchDownMD ? 0.5 : 3}>
                                 <Grid item xs={12} md={6}>
-                                  <Stack spacing={0.5}>
-                                    <Typography color="secondary">Staff Rank:</Typography>
-                                    <Typography>{deadlineDetails?.staffRank}</Typography>
+                                  <Stack spacing={1}>
+                                    <Typography variant="h6" color="primary" fontWeight="bold">
+                                      Start Date:
+                                    </Typography>
+                                    <Typography variant="body1" color="textPrimary">
+                                      {deadlineDetails?.startDate
+                                        ? format(new Date(deadlineDetails?.startDate), "dd/MM/yyyy 'at' hh:mm a")
+                                        : ''}
+                                    </Typography>
                                   </Stack>
                                 </Grid>
                               </Grid>
                             </ListItem>
+
+                            {/* Deadline Date Section */}
                             <ListItem divider>
                               <Grid container spacing={matchDownMD ? 0.5 : 3}>
                                 <Grid item xs={12} md={6}>
-                                  <Stack spacing={0.5}>
-                                    <Typography color="secondary">Deadline Date:</Typography>
-                                    <Typography>{deadlineDetails?.deadLineDate}</Typography>
+                                  <Stack spacing={1}>
+                                    <Typography variant="h6" color="primary" fontWeight="bold">
+                                      Deadline Date:
+                                    </Typography>
+                                    <Typography variant="body1" color="textPrimary">
+                                      {deadlineDetails?.deadLineDate
+                                        ? format(new Date(deadlineDetails?.deadLineDate), "dd/MM/yyyy 'at' hh:mm a")
+                                        : ''}
+                                    </Typography>
                                   </Stack>
                                 </Grid>
                               </Grid>
                             </ListItem>
+                            {/* Duration Section */}
+                            {duration && (
+                              <ListItem divider>
+                                <Grid container spacing={matchDownMD ? 0.5 : 3}>
+                                  <Grid item xs={12} md={6}>
+                                    <Stack spacing={1}>
+                                      <Typography variant="h6" color="primary" fontWeight="bold">
+                                        Submission Duration:
+                                      </Typography>
+                                      <Typography variant="body1" color="textPrimary">
+                                        {duration.days} days and {duration.hours} hours
+                                      </Typography>
+                                    </Stack>
+                                  </Grid>
+                                </Grid>
+                              </ListItem>
+                            )}
                           </List>
                         </MainCard>
                       </Grid>
