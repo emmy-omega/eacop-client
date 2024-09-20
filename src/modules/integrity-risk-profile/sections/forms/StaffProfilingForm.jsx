@@ -75,7 +75,8 @@ function StaffProfilingForm({ profilingValues }) {
         setIsSubmitting(true);
         IntegrityRiskProfileApis.createProfile(values)
           .then((result) => {
-            navigation(`/integrity-risk-profile/identify-integrity-risk/${result?.data?.integrityRiskProfileId}`);
+            console.log(' result ', result);
+            window.location.reload();
             setIsSubmitting(false);
           })
           .catch((error) => {
@@ -101,6 +102,7 @@ function StaffProfilingForm({ profilingValues }) {
             });
           });
       } catch (error) {
+        console.log(' error ', error);
         setIsSubmitting(false);
       }
     }
@@ -221,7 +223,7 @@ function StaffProfilingForm({ profilingValues }) {
             {/* Rank */}
             <Grid item xs={12} sm={3}>
               <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Your Rank: </InputLabel>
+                <InputLabel sx={{ textAlign: 'left' }}>Your Rank (As per PM Contract): </InputLabel>
                 <FormControl fullWidth>
                   <Select
                     id="staffRankId-select"

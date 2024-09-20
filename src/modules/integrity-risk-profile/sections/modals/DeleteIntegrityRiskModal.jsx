@@ -29,7 +29,7 @@ export default function DeleteIntegrityRiskModal({ id, open, handleClose }) {
           color: 'success'
         }
       });
-      handleClose();
+      // handleClose();
       window.location.reload();
     });
   };

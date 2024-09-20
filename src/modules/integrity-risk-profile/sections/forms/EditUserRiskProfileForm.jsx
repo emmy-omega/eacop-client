@@ -212,7 +212,7 @@ function EditUserRiskProfileForm({ profile }) {
             {/* Rank */}
             <Grid item xs={12} sm={3}>
               <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Your Rank: </InputLabel>
+                <InputLabel sx={{ textAlign: 'left' }}> Your Rank (As per PM Contract) </InputLabel>
                 <FormControl fullWidth>
                   <Select
                     id="staffRankId-select"
