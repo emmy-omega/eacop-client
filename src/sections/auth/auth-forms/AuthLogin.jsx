@@ -18,16 +18,16 @@ import Typography from '@mui/material/Typography';
 // third party
 import * as Yup from 'yup';
 import { Formik } from 'formik';
-import { preload } from 'swr';
+// import { preload } from 'swr';
 
 // project import
 import IconButton from 'components/@extended/IconButton';
 import AnimateButton from 'components/@extended/AnimateButton';
 
 import useAuth from 'hooks/useAuth';
-import useScriptRef from 'hooks/useScriptRef';
+// import useScriptRef from 'hooks/useScriptRef';
 
-import { fetcher } from 'utils/axios';
+// import { fetcher } from 'utils/axios';
 
 // assets
 import EyeOutlined from '@ant-design/icons/EyeOutlined';
@@ -39,7 +39,6 @@ export default function AuthLogin({ isDemo = false }) {
   const [checked, setChecked] = React.useState(false);
 
   const { login } = useAuth();
-  const scriptedRef = useScriptRef();
 
   const [showPassword, setShowPassword] = React.useState(false);
   const handleClickShowPassword = () => {
@@ -62,17 +61,32 @@ export default function AuthLogin({ isDemo = false }) {
           email: Yup.string().max(255).required('Username is required'),
           password: Yup.string().max(255).required('Password is required')
         })}
-        onSubmit={async (values, { setErrors, setStatus, setSubmitting }) => {
+        onSubmit={async (values, { setErrors, setSubmitting }) => {
           try {
-            let response = await login(values.email, values.password);
-            console.log(' response ==== ', response);
-
-            setStatus({ success: true });
+            await login(values.email, values.password);
             setSubmitting(false);
-            preload('api/menu/dashboard', fetcher); // load menu on login success
           } catch (err) {
-            setStatus({ success: false });
-            setErrors({ submit: err });
+            console.log('Error in login:', err);
+
+            let message;
+
+            if (err?.data?.responseText) {
+              message = err.data.responseText;
+            } else if (typeof err === 'string') {
+              // If the error is a string, use it directly
+              message = err;
+            } else if (err?.response?.status === 404) {
+              // Handle specific HTTP status codes
+              message = 'Network error, make sure you are connected or contact system admin';
+            } else if (err?.response?.status === 500) {
+              message = 'System error, contact system admin';
+            } else {
+              // Handle any other errors
+              message = 'An error occurred, contact system admin';
+            }
+
+            // Set the form errors and update the submitting state
+            setErrors({ submit: message });
             setSubmitting(false);
           }
         }}

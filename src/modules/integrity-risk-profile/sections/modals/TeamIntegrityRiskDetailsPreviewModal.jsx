@@ -118,7 +118,11 @@ export default function TeamIntegrityRiskDetailsPreviewModal({ integrityRiskDeta
   };
 
   const handleMenuClose = () => {
-    setAnchorEl(null);
+    try {
+      setAnchorEl(null);
+    } catch (error) {
+      console.log(' error ', error);
+    }
     openMenu = Boolean(null);
   };
 

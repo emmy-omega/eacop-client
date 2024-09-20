@@ -58,17 +58,39 @@ function EditUserRiskProfileForm({ profile }) {
       try {
         let formData = { ...values };
         setIsSubmitting(true);
-        IntegrityRiskProfileApis.updateUserRiskProfile(formData).then(() => {
-          openSnackbar({
-            open: true,
-            message: 'Risk Profile Updated Successfully',
-            variant: 'alert',
-            alert: {
-              color: 'success'
+        IntegrityRiskProfileApis.updateUserRiskProfile(formData)
+          .then(() => {
+            openSnackbar({
+              open: true,
+              message: 'Risk Profile Updated Successfully',
+              variant: 'alert',
+              alert: {
+                color: 'success'
+              }
+            });
+            window.location.reload();
+          })
+          .catch((error) => {
+            let message = '';
+            if (typeof error === 'object' && error?.errorMessage) {
+              message = error?.errorMessage;
+            } else if (typeof error === 'string') {
+              message = error;
+            } else {
+              message = 'An error occurred';
             }
+            setIsSubmitting(false);
+            openSnackbar({
+              open: true,
+              message: message,
+              variant: 'alert',
+              anchorOrigin: { vertical: 'top', horizontal: 'center' },
+              alert: {
+                color: 'error',
+                severity: 'error'
+              }
+            });
           });
-          window.location.reload();
-        });
       } catch (error) {
         setIsSubmitting(false);
       }
@@ -190,7 +212,7 @@ function EditUserRiskProfileForm({ profile }) {
             {/* Rank */}
             <Grid item xs={12} sm={3}>
               <Stack spacing={1}>
-                <InputLabel sx={{ textAlign: 'left' }}> Select Your Rank: </InputLabel>
+                <InputLabel sx={{ textAlign: 'left' }}> Your Rank (As per PM Contract) </InputLabel>
                 <FormControl fullWidth>
                   <Select
                     id="staffRankId-select"

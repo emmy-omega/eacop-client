@@ -133,7 +133,11 @@ export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails,
   };
 
   const handleMenuClose = () => {
-    setAnchorEl(null);
+    try {
+      setAnchorEl(null);
+    } catch (error) {
+      console.log(' error ', error);
+    }
     openMenu = Boolean(null);
   };
 

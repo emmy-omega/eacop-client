@@ -13,7 +13,7 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
-import { Button } from '@mui/material';
+import { Button, IconButton, Tooltip } from '@mui/material';
 import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
 // third-party
@@ -32,10 +32,11 @@ import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/Integri
 
 import IntegrityRiskDetailsPreviewModal from '../modals/IntegrityRiskDetailsPreviewModal';
 import DeleteIntegrityRiskModal from '../modals/DeleteIntegrityRiskModal';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 
 // ==============================|| REACT TABLE ||============================== //
 
-function ReactTable({ data, columns, top }) {
+function ReactTable({ profile, data, columns, top }) {
   const table = useReactTable({
     data,
     columns,
@@ -69,7 +70,7 @@ function ReactTable({ data, columns, top }) {
 
   return (
     <MainCard
-      title={'My Integrity Risk Submissions'}
+      title={profile.submissionName}
       content={false}
       secondary={<CSVExport {...{ data: cleanData(data), headers, filename: 'my-integrity-risks.csv' }} />}
     >
@@ -138,16 +139,24 @@ function ReactTable({ data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount, noOfRisksChanges }) {
+export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
   const [open, setOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null); // To store selected row details
+  const [noOfRisksChanges, setNoOfRisksChanges] = useState(0);
 
   const handleClickOpen = (rowValues) => {
-    setSelectedRow(rowValues); // Store the row values in the state
+    setSelectedRow(rowValues); // Store the row values in the
+    setDeleteModalOpen(false);
     setOpen(true);
+  };
+
+  const handleDirectDeleteClick = (rowValues) => {
+    setSelectedRow(rowValues); // Store the row values in the state
+    setDeleteModalOpen(true);
   };
 
   const handleClose = () => {
@@ -155,10 +164,8 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     setSelectedRow(null); // Clear selected row
   };
 
-  const [openAlert, setOpenAlert] = useState(false);
-
   const handleAlertClose = () => {
-    setOpenAlert(!openAlert);
+    setDeleteModalOpen(!deleteModalOpen);
     handleMenuClose();
   };
 
@@ -181,7 +188,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     } else {
       console.log('First create a profile');
     }
-  }, [noOfRisksChanges, profile, setMySubmissionsCount]);
+  }, [profile, setMySubmissionsCount, noOfRisksChanges]);
 
   const columns = useMemo(
     () => [
@@ -238,28 +245,32 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
         }
       },
       {
-        header: 'Action',
+        header: 'Actions',
         accessorKey: 'id',
         cell: (cell) => {
           const rowValues = cell.row.original;
           return (
-            // <NavLink to={'/integrity-risk-profile/integrity-risks/'}>
-            <Button
-              variant="outlined"
-              size="small"
-              sx={{
-                fontSize: '0.75rem',
-                padding: '2px 4px',
-                minWidth: 'auto'
-              }}
-              color="primary"
-              endIcon={<MenuOutlined fontSize="small" />}
-              onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
-            >
-              Details
-            </Button>
-            // </NavLink>
-            // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
+            <>
+              {!profile?.isSubmitted && (
+                <>
+                  <Tooltip title="Edit">
+                    <IconButton
+                      aria-label="delete"
+                      color="secondary"
+                      onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
+                    >
+                      <EditOutlined />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Delete" onClick={() => handleDirectDeleteClick(rowValues)}>
+                    <IconButton aria-label="delete" color="error">
+                      <DeleteOutlined />
+                    </IconButton>
+                    &nbsp;
+                  </Tooltip>
+                </>
+              )}
+            </>
           );
         }
       }
@@ -271,14 +282,26 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     <>
       <Grid container spacing={3}>
         <Grid item xs={12}>
-          <ReactTable data={myRisks} columns={columns} />
+          <ReactTable data={myRisks} columns={columns} profile={profile} />
         </Grid>
       </Grid>
 
       {selectedRow && (
         <>
-          <IntegrityRiskDetailsPreviewModal open={open} onClose={handleClose} integrityRiskDetails={selectedRow} profile={profile} />
-          <DeleteIntegrityRiskModal id={selectedRow.integrityRiskId} open={openAlert} handleClose={handleAlertClose} profile={profile} />
+          <IntegrityRiskDetailsPreviewModal
+            open={open}
+            onClose={handleClose}
+            integrityRiskDetails={selectedRow}
+            profile={profile}
+            setNoOfRisksChanges={setNoOfRisksChanges}
+          />
+          <DeleteIntegrityRiskModal
+            id={selectedRow.integrityRiskId}
+            open={deleteModalOpen}
+            handleClose={handleAlertClose}
+            profile={profile}
+            setNoOfRisksChanges={setNoOfRisksChanges}
+          />
         </>
       )}
     </>

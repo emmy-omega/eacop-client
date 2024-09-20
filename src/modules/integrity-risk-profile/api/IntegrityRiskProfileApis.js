@@ -4,7 +4,7 @@ import axiosServices from 'utils/axios';
 
 const BaseUrl = import.meta.env.VITE_APP_API_URL;
 
-const fetchAdUserData = async (axios, username) => {
+const fetchAdUserData = async (username) => {
   const response = await axiosServices.get(BaseUrl + '/' + RoutePaths.searchAdUser + username);
 
   return response;
