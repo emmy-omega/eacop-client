@@ -24,10 +24,14 @@ import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/Integri
 import SuccessMessageModal from '../modals/SuccessMessageModal';
 import FailMessageModal from '../modals/FailMessageModal';
 import MainCard from 'components/MainCard';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 
 const validationSchema = yup.object({
   submissionYear: yup.string().required('Submission year is required'),
   deadLineDate: yup.date().required('Deadline date is required'),
+  startDate: yup.date().required('Start date is required'),
   staffRankId: yup.string().required('Rank is required')
 });
 
@@ -62,9 +66,11 @@ export default function CreateIntegrityRiskDeadlineForm() {
       setStaffRanks(result);
     });
   }, []);
+
   const formik = useFormik({
     initialValues: {
       submissionYear: '2024',
+      startDate: '',
       deadLineDate: '',
       staffRankId: ''
     },
@@ -77,6 +83,7 @@ export default function CreateIntegrityRiskDeadlineForm() {
             handleShowSuccessModal();
             setIsSubmitting(false);
             setRank(result.staffRank);
+            window.location.reload();
           })
           .catch((error) => {
             setIsSubmitting(false);
@@ -117,7 +124,6 @@ export default function CreateIntegrityRiskDeadlineForm() {
                   onChange={formik.handleChange}
                   onBlur={formik.handleBlur}
                   error={formik.touched.submissionYear && Boolean(formik.errors.submissionYear)}
-                  // helperText={formik.touched.submissionYear && formik.errors.submissionYear}
                 >
                   <MenuItem value="2024">2024</MenuItem>
                 </Select>
@@ -125,24 +131,40 @@ export default function CreateIntegrityRiskDeadlineForm() {
               </Stack>
             </Grid>
 
-            {/* Deadline Date */}
+            {/* Start Date with Time Picker */}
             <Grid item xs={12}>
               <Stack spacing={1}>
-                <InputLabel htmlFor="deadLineDate">Deadline Date</InputLabel>
-                <TextField
-                  fullWidth
-                  id="deadLineDate"
-                  name="deadLineDate"
-                  type="date"
-                  value={formik.values.deadLineDate}
-                  onChange={formik.handleChange}
-                  onBlur={formik.handleBlur}
-                  error={formik.touched.deadLineDate && Boolean(formik.errors.deadLineDate)}
-                  // helperText={formik.touched.deadLineDate && formik.errors.deadLineDate}
-                  InputLabelProps={{
-                    shrink: true
-                  }}
-                />
+                <InputLabel htmlFor="startDate">Start Date & Time</InputLabel>
+                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                  <DateTimePicker
+                    ampm={false}
+                    renderInput={(props) => <TextField {...props} fullWidth />}
+                    value={formik.values.startDate}
+                    format="yyyy/MM/dd HH:mm" // Custom format
+                    mask="____/__/__ __:__" // Input mask
+                    onChange={(newValue) => setFieldValue('startDate', newValue)}
+                    error={formik.touched.startDate && Boolean(formik.errors.startDate)}
+                  />
+                </LocalizationProvider>
+              </Stack>
+              {touched.startDate && errors.startDate && <FormHelperText error>{errors.startDate}</FormHelperText>}
+            </Grid>
+
+            {/* Deadline Date with Time Picker */}
+            <Grid item xs={12}>
+              <Stack spacing={1}>
+                <InputLabel htmlFor="deadLineDate">End Date & Time</InputLabel>
+                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                  <DateTimePicker
+                    ampm={false}
+                    renderInput={(props) => <TextField {...props} fullWidth />}
+                    value={formik.values.deadLineDate}
+                    format="yyyy/MM/dd HH:mm" // Custom format
+                    mask="____/__/__ __:__" // Input mask
+                    onChange={(newValue) => setFieldValue('deadLineDate', newValue)}
+                    error={formik.touched.deadLineDate && Boolean(formik.errors.deadLineDate)}
+                  />
+                </LocalizationProvider>
               </Stack>
               {touched.deadLineDate && errors.deadLineDate && <FormHelperText error>{errors.deadLineDate}</FormHelperText>}
             </Grid>

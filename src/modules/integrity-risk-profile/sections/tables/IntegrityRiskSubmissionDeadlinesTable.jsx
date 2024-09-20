@@ -24,7 +24,7 @@ import MainCard from 'components/MainCard';
 import { CSVExport, TablePagination } from 'components/third-party/react-table';
 import { format } from 'date-fns';
 import { MenuOutlined } from '@ant-design/icons';
-
+import { differenceInHours, differenceInDays } from 'date-fns';
 import IntegrityRiskSubmissionDeadlineDetailsModal from '../modals/IntegrityRiskSubmissionDeadlineDetailsModal';
 // import DeleteIntegrityRiskSubmissionDeadlineModal from '../modals/DeleteIntegrityRiskSubmissionDeadlineModal';
 
@@ -141,7 +141,23 @@ export default function IntegrityRiskSubmissionDeadlinesTable({ deadlineList }) 
   };
   // Format the date with date-fns
   const formatDate = (date) => {
-    return format(new Date(date), "dd/MM/yyyy 'at' HH:mm:ss");
+    return format(new Date(date), "dd/MM/yyyy 'at' hh:mm a");
+  };
+
+  const calculateDuration = (start, end) => {
+    if (!start || !end) return null;
+
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+
+    // Calculate the total difference in hours
+    const totalHours = differenceInHours(endDate, startDate);
+
+    // Get days and remaining hours
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+
+    return { days, hours };
   };
 
   // Define table columns
@@ -158,10 +174,34 @@ export default function IntegrityRiskSubmissionDeadlinesTable({ deadlineList }) 
         cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
+        header: 'Start Date',
+        accessorKey: 'startDate',
+        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{formatDate(cell.getValue())}</Box>
+      },
+      {
         header: 'Submission Deadline',
         accessorKey: 'deadLineDate',
         cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{formatDate(cell.getValue())}</Box>
       },
+      {
+        header: 'Window Duration',
+        accessorKey: 'deadLineDate',
+        cell: (cell) => {
+          const deadlineDetails = cell.row.original;
+          const startDate = deadlineDetails?.startDate;
+          const deadLineDate = deadlineDetails?.deadLineDate; // Get the value for deadLineDate from the current row
+
+          // Calculate the duration
+          const duration = calculateDuration(startDate, deadLineDate);
+
+          return (
+            <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+              {duration ? `${duration.days} days and ${duration.hours} hours` : 'N/A'}
+            </Box>
+          );
+        }
+      },
+
       {
         header: 'Action',
         accessorKey: 'id',
