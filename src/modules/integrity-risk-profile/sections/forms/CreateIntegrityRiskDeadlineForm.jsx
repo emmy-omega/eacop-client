@@ -43,6 +43,18 @@ export default function CreateIntegrityRiskDeadlineForm() {
   const [errorMessage, setErrorMessage] = useState('');
   const [rank, setRank] = useState('');
 
+  const parseDateWithTimezone = (dateStr) => {
+    // Convert the date string into a Date object
+    const date = new Date(dateStr);
+
+    // Adjust the time so it stays in the local timezone
+    const offset = date.getTimezoneOffset() * 60000; // Convert minutes to milliseconds
+    const localDate = new Date(date.getTime() - offset); // Adjust time to stay in local timezone
+
+    // Return the ISO format (with local time)
+    return localDate.toISOString().slice(0, 19); // Slice to remove milliseconds and "Z"
+  };
+
   const handleShowSuccessModal = () => {
     setShowSuccessModal(true);
   };
@@ -78,7 +90,10 @@ export default function CreateIntegrityRiskDeadlineForm() {
     onSubmit: async (values) => {
       try {
         setIsSubmitting(true);
-        IntegrityRiskProfileApis.createIntegrityRiskDeadLine(values)
+        let formData = { ...values };
+        formData.deadLineDate = parseDateWithTimezone(values.deadLineDate);
+        formData.startDate = parseDateWithTimezone(values.startDate);
+        IntegrityRiskProfileApis.createIntegrityRiskDeadLine(formData)
           .then((result) => {
             handleShowSuccessModal();
             setIsSubmitting(false);
@@ -86,17 +101,9 @@ export default function CreateIntegrityRiskDeadlineForm() {
             window.location.reload();
           })
           .catch((error) => {
+            console.log(error);
             setIsSubmitting(false);
             handleShowFailModal();
-            openSnackbar({
-              open: true,
-              message: error?.response?.data || error || 'Error occured',
-              variant: 'alert',
-              alert: {
-                color: 'error'
-              },
-              duration: 1000
-            });
             setErrorMessage(error);
           });
       } catch (error) {

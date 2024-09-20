@@ -44,6 +44,18 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
   const [errorMessage, setErrorMessage] = useState('');
   const [rank, setRank] = useState('');
 
+  const parseDateWithTimezone = (dateStr) => {
+    // Convert the date string into a Date object
+    const date = new Date(dateStr);
+
+    // Adjust the time so it stays in the local timezone
+    const offset = date.getTimezoneOffset() * 60000; // Convert minutes to milliseconds
+    const localDate = new Date(date.getTime() - offset); // Adjust time to stay in local timezone
+
+    // Return the ISO format (with local time)
+    return localDate.toISOString().slice(0, 19); // Slice to remove milliseconds and "Z"
+  };
+
   const calculateDuration = (start, end) => {
     if (!start || !end) return null;
 
@@ -93,10 +105,7 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
   const updateIntegrityRiskSubmissionDeadline = (values) => {
     const formData = {
       ...values,
-      integrityRiskDeadLineId: deadlineDetails?.integrityRiskDeadLineId,
-      // Ensuring date is in the correct format if needed (ISO string with time)
-      deadLineDate: new Date(values.deadLineDate).toISOString(),
-      startDate: new Date(values.startDate).toISOString()
+      integrityRiskDeadLineId: deadlineDetails?.integrityRiskDeadLineId
     };
 
     IntegrityRiskProfileApis.updateIntegrityRiskSubmissionDeadline(formData)
@@ -138,13 +147,18 @@ export default function IntegrityRiskSubmissionDeadlineDetailsModal({ open, onCl
     onSubmit: (values) => {
       // Submit only after validation
       let formData = { ...values };
-      formData.deadLineDate = values.deadLineDate ? new Date(values.deadLineDate).toISOString() : null;
-      formData.startDate = values.startDate ? new Date(values.startDate).toISOString() : null;
-      if (startDate && deadLineDate && startDate.getTime() >= deadLineDate.getTime()) {
+      console.log(formData);
+      formData.deadLineDate = parseDateWithTimezone(values.deadLineDate);
+
+      formData.startDate = parseDateWithTimezone(values.startDate);
+
+      console.log('formData ', formData);
+      if (values.startDate && values.deadLineDate && values.startDate.getTime() >= values.deadLineDate.getTime()) {
         // Handle the validation error (e.g., show a message or return early)
         formik.setErrors({ deadLineDate: ' End Date can not be before the start date' });
         return;
       }
+      console.log('after conversion  ', formData);
       updateIntegrityRiskSubmissionDeadline(formData);
     }
   });
