@@ -13,7 +13,7 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
-import { Button } from '@mui/material';
+import { Button, IconButton, Tooltip } from '@mui/material';
 import MenuOutlined from '@ant-design/icons/MenuOutlined';
 
 // third-party
@@ -32,10 +32,11 @@ import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/Integri
 
 import IntegrityRiskDetailsPreviewModal from '../modals/IntegrityRiskDetailsPreviewModal';
 import DeleteIntegrityRiskModal from '../modals/DeleteIntegrityRiskModal';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 
 // ==============================|| REACT TABLE ||============================== //
 
-function ReactTable({ data, columns, top }) {
+function ReactTable({ profile, data, columns, top }) {
   const table = useReactTable({
     data,
     columns,
@@ -69,7 +70,7 @@ function ReactTable({ data, columns, top }) {
 
   return (
     <MainCard
-      title={'My Integrity Risk Submissions'}
+      title={profile.submissionName}
       content={false}
       secondary={<CSVExport {...{ data: cleanData(data), headers, filename: 'my-integrity-risks.csv' }} />}
     >
@@ -238,7 +239,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
         }
       },
       {
-        header: 'Action',
+        header: 'Actions 1',
         accessorKey: 'id',
         cell: (cell) => {
           const rowValues = cell.row.original;
@@ -262,6 +263,34 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
             // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
           );
         }
+      },
+      {
+        header: 'Actions',
+        accessorKey: 'id',
+        cell: (cell) => {
+          const rowValues = cell.row.original;
+          return (
+            <>
+              <Tooltip title="Edit">
+                <IconButton
+                  aria-label="delete"
+                  color="secondary"
+                  onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
+                >
+                  <EditOutlined />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Delete" onClick={() => setOpenAlert(true)}>
+                <IconButton aria-label="delete" color="error">
+                  <DeleteOutlined />
+                </IconButton>
+                &nbsp;
+              </Tooltip>
+            </>
+            // </NavLink>
+            // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
+          );
+        }
       }
     ],
     []
@@ -271,7 +300,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     <>
       <Grid container spacing={3}>
         <Grid item xs={12}>
-          <ReactTable data={myRisks} columns={columns} />
+          <ReactTable data={myRisks} columns={columns} profile={profile} />
         </Grid>
       </Grid>
 

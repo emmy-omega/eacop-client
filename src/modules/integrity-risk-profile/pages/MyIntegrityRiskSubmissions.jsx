@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router';
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
 import { CheckOutlined, PlusOutlined } from '@ant-design/icons';
 
-function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount, setUserProfile }) {
+function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount, setUserProfile, submissionWindowDetails }) {
   const navigation = useNavigate();
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const handleShowSubmitModal = () => {
@@ -59,7 +59,7 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
       <Grid item xs={12}>
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="flex-end" spacing={1}>
-            {!profile.isSubmitted && (
+            {!profile.isSubmitted && submissionWindowDetails.isWithinRange && (
               <Box sx={{ flexGrow: 0 }}>
                 <Button
                   variant="contained"
