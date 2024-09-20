@@ -139,16 +139,24 @@ function ReactTable({ profile, data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount, noOfRisksChanges }) {
+export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
   const [open, setOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null); // To store selected row details
+  const [noOfRisksChanges, setNoOfRisksChanges] = useState(0);
 
   const handleClickOpen = (rowValues) => {
-    setSelectedRow(rowValues); // Store the row values in the state
+    setSelectedRow(rowValues); // Store the row values in the
+    setDeleteModalOpen(false);
     setOpen(true);
+  };
+
+  const handleDirectDeleteClick = (rowValues) => {
+    setSelectedRow(rowValues); // Store the row values in the state
+    setDeleteModalOpen(true);
   };
 
   const handleClose = () => {
@@ -156,10 +164,8 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     setSelectedRow(null); // Clear selected row
   };
 
-  const [openAlert, setOpenAlert] = useState(false);
-
   const handleAlertClose = () => {
-    setOpenAlert(!openAlert);
+    setDeleteModalOpen(!deleteModalOpen);
     handleMenuClose();
   };
 
@@ -182,7 +188,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     } else {
       console.log('First create a profile');
     }
-  }, [noOfRisksChanges, profile, setMySubmissionsCount]);
+  }, [profile, setMySubmissionsCount, noOfRisksChanges]);
 
   const columns = useMemo(
     () => [
@@ -239,56 +245,32 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
         }
       },
       {
-        header: 'Actions 1',
-        accessorKey: 'id',
-        cell: (cell) => {
-          const rowValues = cell.row.original;
-          return (
-            // <NavLink to={'/integrity-risk-profile/integrity-risks/'}>
-            <Button
-              variant="outlined"
-              size="small"
-              sx={{
-                fontSize: '0.75rem',
-                padding: '2px 4px',
-                minWidth: 'auto'
-              }}
-              color="primary"
-              endIcon={<MenuOutlined fontSize="small" />}
-              onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
-            >
-              Details
-            </Button>
-            // </NavLink>
-            // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
-          );
-        }
-      },
-      {
         header: 'Actions',
         accessorKey: 'id',
         cell: (cell) => {
           const rowValues = cell.row.original;
           return (
             <>
-              <Tooltip title="Edit">
-                <IconButton
-                  aria-label="delete"
-                  color="secondary"
-                  onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
-                >
-                  <EditOutlined />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Delete" onClick={() => setOpenAlert(true)}>
-                <IconButton aria-label="delete" color="error">
-                  <DeleteOutlined />
-                </IconButton>
-                &nbsp;
-              </Tooltip>
+              {!profile?.isSubmitted && (
+                <>
+                  <Tooltip title="Edit">
+                    <IconButton
+                      aria-label="delete"
+                      color="secondary"
+                      onClick={() => handleClickOpen(rowValues)} // Pass the rowValues on click
+                    >
+                      <EditOutlined />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Delete" onClick={() => handleDirectDeleteClick(rowValues)}>
+                    <IconButton aria-label="delete" color="error">
+                      <DeleteOutlined />
+                    </IconButton>
+                    &nbsp;
+                  </Tooltip>
+                </>
+              )}
             </>
-            // </NavLink>
-            // <IntegrityRiskDetailsModal integrityRiskDetails={rowValues} />
           );
         }
       }
@@ -306,8 +288,20 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
 
       {selectedRow && (
         <>
-          <IntegrityRiskDetailsPreviewModal open={open} onClose={handleClose} integrityRiskDetails={selectedRow} profile={profile} />
-          <DeleteIntegrityRiskModal id={selectedRow.integrityRiskId} open={openAlert} handleClose={handleAlertClose} profile={profile} />
+          <IntegrityRiskDetailsPreviewModal
+            open={open}
+            onClose={handleClose}
+            integrityRiskDetails={selectedRow}
+            profile={profile}
+            setNoOfRisksChanges={setNoOfRisksChanges}
+          />
+          <DeleteIntegrityRiskModal
+            id={selectedRow.integrityRiskId}
+            open={deleteModalOpen}
+            handleClose={handleAlertClose}
+            profile={profile}
+            setNoOfRisksChanges={setNoOfRisksChanges}
+          />
         </>
       )}
     </>

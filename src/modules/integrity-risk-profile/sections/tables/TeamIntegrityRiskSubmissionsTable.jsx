@@ -170,7 +170,11 @@ export default function TeamIntegrityRiskSubmissionsTable({
   // };
 
   const handleMenuClose = () => {
-    setAnchorEl(null);
+    try {
+      setAnchorEl(null);
+    } catch (error) {
+      console.log(' error ', error);
+    }
   };
 
   const columns = useMemo(

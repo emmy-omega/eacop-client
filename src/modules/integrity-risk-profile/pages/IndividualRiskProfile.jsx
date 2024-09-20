@@ -18,11 +18,9 @@ function IndividualRiskProfile() {
   // const [teamRisks, setTeamRisks] = useState([]);
   const [userProfileId, setUserProfileId] = useState(null);
   const [mySubmissionsCount, setMySubmissionsCount] = useState(0);
-  const [startTime, setStartTime] = useState('2023-12-01T00:00:00');
-  const [endTime, setEndTime] = useState('2024-09-20T17:00:00');
-  const [myteamsSubmissionsCount, setMyTeamsSubmissionsCount] = useState(0);
+  const [startTime, setStartTime] = useState(null);
+  const [endTime, setEndTime] = useState(null);
   const [openModal, setOpenModal] = useState(false);
-  const [fetchingDeadline, setFetchingDeadline] = useState(false);
 
   const [submissionWindowDetails, setSubmissionWindowDetails] = useState(false);
 
@@ -48,19 +46,23 @@ function IndividualRiskProfile() {
             usersProfile.submissionName = hasSubordinates ? ' My Teams Submissions' : ' My Submissions';
           }
           let profileId = usersProfile?.['integrityRiskProfileId'];
+          let windowStartDate = usersProfile?.['startDate'];
+          let windowEndDate = usersProfile?.['deadLineDate'];
           setUserProfile(usersProfile);
           setUserProfileId(profileId);
+          setStartTime(windowStartDate);
+          setEndTime(windowEndDate);
+          setFetchingProfile(false);
         }
       } catch (error) {
         if (error.name !== 'AbortError') {
           console.error('Failed to fetch profile:', error);
         }
       } finally {
-        setFetchingProfile(false); // Ensure fetching flag is reset
+        // setFetchingProfile(false); // Ensure fetching flag is reset
       }
     };
     fetchData();
-    // Cleanup function: Abort fetch on component unmount or dependency change
     return () => {
       controller.abort();
     };
@@ -105,7 +107,8 @@ function IndividualRiskProfile() {
       humanReadableEnd,
       isWithinRange,
       hasStarted,
-      hasPassed
+      hasPassed,
+      windowIsSet: humanReadableStart && humanReadableEnd
     };
   };
 
@@ -160,10 +163,23 @@ function IndividualRiskProfile() {
               {/* component only shows when the staff profile form has been successfully submitted  */}
               {/* Two tabs: My Risk Profile and My Team Risk Profile */}
               <StaffProfileDetails profile={profile} open={openModal} setOpenModal={setOpenModal} />
-              <Alert color="info" variant="filled" severity="info" sx={{ m: 2 }}>
-                {'Submission Window is from '}
-                <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{submissionWindowDetails.humanReadableStart}</span> {' to '}
-                <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{submissionWindowDetails.humanReadableEnd}</span>{' '}
+              <Alert
+                color={!submissionWindowDetails?.windowIsSet && !profile.isSubmitted ? 'error' : 'info'}
+                variant="filled"
+                severity="info"
+                sx={{ m: 2 }}
+              >
+                {submissionWindowDetails?.windowIsSet && (
+                  <>
+                    {'Submission Window is from '}
+                    <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{submissionWindowDetails.humanReadableStart}</span> {' to '}
+                    <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{submissionWindowDetails.humanReadableEnd}</span>{' '}
+                  </>
+                )}
+                {!submissionWindowDetails?.windowIsSet && !profile.isSubmitted && (
+                  <>Ooops, Contact End User Support for details about your window </>
+                )}
+                {!submissionWindowDetails?.windowIsSet && profile.isSubmitted && <> You already submitted your risks</>}
               </Alert>
               <br />
               <div>

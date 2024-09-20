@@ -67,7 +67,11 @@ export default function CustomerPreview({ customer, open, onClose, editCustomer 
   };
 
   const handleMenuClose = () => {
-    setAnchorEl(null);
+    try {
+      setAnchorEl(null);
+    } catch (error) {
+      console.log(' error ', error);
+    }
     openMenu = Boolean(null);
   };
 
