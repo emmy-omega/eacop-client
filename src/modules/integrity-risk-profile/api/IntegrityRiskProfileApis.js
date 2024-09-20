@@ -205,6 +205,85 @@ const getIntegrityRiskProfile = async (id) => {
     throw error; // Rethrow the error to handle it elsewhere
   }
 };
+
+const getIntegrityRiskReportData = async (departmentId) => { //divisionId, sectionId, staffRankId
+  try {
+    const data = {
+      departmentId: departmentId,
+      isSubmitted: true,
+      isDeleted: false
+    };
+
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getIntegrityRiskReport, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    // Return response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching team integrity risks :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
+const createIntegrityRiskDeadLine = async (data) => {
+  try {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.createIntegrityRiskDeadLine, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    // Return response from the server
+    return response.data;
+  } catch (error) {
+    console.error('Error creating Integrity Risk Deadline :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
+const getAllSubmissionDeadlines = async (data) => {
+  try {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getAllDeadlines, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching getIdentifiedRisksList :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
+const updateIntegrityRiskSubmissionDeadline = async (data) => {
+  try {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateIntegrityRiskSubmissionDeadline, data, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching getIdentifiedRisksList :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
+const getStaffTotals = async () => {
+  try {
+    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getStaffTotals, {
+      headers: {
+        // 'Content-Type': 'application/json'
+      }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching getIdentifiedRisksList :', error);
+    throw error; // Rethrow the error so it can be handled in the form
+  }
+};
+
 const IntegrityRiskProfileApis = {
   fetchAdUserData,
   createProfile,
@@ -218,6 +297,11 @@ const IntegrityRiskProfileApis = {
   getIntegrityRiskProfile,
   updateIntegrityRisk,
   checkIfTokenIsOkay,
-  updateUserRiskProfile
+  updateUserRiskProfile,
+  getIntegrityRiskReportData,
+  createIntegrityRiskDeadLine,
+  getAllSubmissionDeadlines,
+  updateIntegrityRiskSubmissionDeadline,
+  getStaffTotals
 };
 export default IntegrityRiskProfileApis;

@@ -23,7 +23,14 @@ const RoutePaths = {
   getRoleClaims: '/api/RoleManagement/list-role-claims',
   addRoleClaims: '/api/RoleManagement/add-role-claims',
   deleteRole: '/api/RoleManagement/delete-role',
-  allRoleClaims: '/api/RoleManagement/all-claims'
+  allRoleClaims: '/api/RoleManagement/all-claims',
+
+  //integrity reports end points
+  getIntegrityRiskReport: 'api/IntegrityRiskReport/risk-profiles-all-staff',
+  createIntegrityRiskDeadLine: 'api/IntegrityRiskAssessment/create-deadline',
+  getAllDeadlines: 'api/IntegrityRiskAssessment/list-deadlines',
+  updateIntegrityRiskSubmissionDeadline: 'api/IntegrityRiskAssessment/update-deadline',
+  getStaffTotals: 'api/IntegrityRiskReport/all-staffTotals'
 };
 
 export default RoutePaths;
