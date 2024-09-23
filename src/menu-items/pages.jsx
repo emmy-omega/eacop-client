@@ -88,13 +88,15 @@ const pages = {
           id: 'integrity_risks_report',
           title: 'Reports',
           type: 'item',
-          url: '/integrity-risk-profile/integrity-risks-dashboard'
+          url: '/integrity-risk-profile/integrity-risks-dashboard',
+          permission: 'ViewIntegrityRiskReports'
         },
         {
           id: 'integrity_risks_config',
           title: 'Configurations',
           type: 'item',
-          url: '/integrity-risk-profile/integrity_risk_configuration'
+          url: '/integrity-risk-profile/integrity_risk_configuration',
+          permission: 'SetIntegrityRiskSubmissionDeadlines'
         }
       ]
     },

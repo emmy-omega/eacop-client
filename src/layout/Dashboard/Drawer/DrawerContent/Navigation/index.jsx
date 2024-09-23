@@ -34,13 +34,32 @@ export default function Navigation() {
 
   const { user } = useAuth();
 
-  console.log(' user ', user);
   //i want remove fetching menu items from the api
   let dashboardMenu = DashBoardMenu();
 
-  const allowedMenuItems = (items) => {
-    console.log('items in menu', items);
-    return items;
+  // Function to filter menu items by user permissions
+  const filterMenuByPermissions = (menuItems) => {
+    let permissions = user.RolePermissions;
+    return menuItems.reduce((filteredMenu, item) => {
+      // Check if the item has a permission and if it's included in the user's permissions
+      const hasPermission = !item.permission || permissions.includes(item.permission);
+
+      if (hasPermission) {
+        const filteredItem = { ...item };
+
+        // Recursively filter children if they exist
+        if (item.children && item.children.length > 0) {
+          filteredItem.children = filterMenuByPermissions(item.children, permissions);
+        }
+
+        // Only include items that either match permission or have visible children
+        if (!item.children || filteredItem.children.length > 0) {
+          filteredMenu.push(filteredItem);
+        }
+      }
+
+      return filteredMenu;
+    }, []);
   };
 
   useLayoutEffect(() => {
@@ -51,7 +70,7 @@ export default function Navigation() {
     //   return false;
     // });
 
-    const items = allowedMenuItems(menuItem.items);
+    const items = filterMenuByPermissions(menuItem.items);
 
     setMenuItems({ items: [dashboardMenu, ...items] });
 
