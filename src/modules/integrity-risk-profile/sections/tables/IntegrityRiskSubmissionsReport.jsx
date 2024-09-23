@@ -219,6 +219,11 @@ export default function IntegrityRiskSubmissionsReport({ staffList }) {
         cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
+        header: 'Department',
+        accessorKey: 'department',
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
+      },
+      {
         header: 'Division',
         accessorKey: 'division',
         cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
