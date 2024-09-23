@@ -82,6 +82,18 @@ const pages = {
           title: 'Integrity Risks',
           type: 'item',
           url: '/integrity-risk-profile/individual-risk-profile'
+        },
+        {
+          id: 'integrity_risks_report',
+          title: 'Reports',
+          type: 'item',
+          url: '/integrity-risk-profile/integrity-risks-dashboard'
+        },
+        {
+          id: 'integrity_risks_config',
+          title: 'Configurations',
+          type: 'item',
+          url: '/integrity-risk-profile/integrity_risk_configuration'
         }
       ]
     }
