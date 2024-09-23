@@ -30,7 +30,7 @@ const RoutePaths = {
   createIntegrityRiskDeadLine: 'api/IntegrityRiskAssessment/create-deadline',
   getAllDeadlines: 'api/IntegrityRiskAssessment/list-deadlines',
   updateIntegrityRiskSubmissionDeadline: 'api/IntegrityRiskAssessment/update-deadline',
-  getStaffTotals: 'api/IntegrityRiskReport/all-staffTotals'
+  getDepartmentStatistics: 'api/IntegrityRiskReport/dept-stats'
 };
 
 export default RoutePaths;

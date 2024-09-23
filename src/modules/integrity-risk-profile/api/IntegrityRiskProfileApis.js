@@ -270,12 +270,9 @@ const updateIntegrityRiskSubmissionDeadline = async (data) => {
   }
 };
 
-const getStaffTotals = async () => {
+const getDepartmentStatistics = async () => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getStaffTotals, {
-      headers: {
-        // 'Content-Type': 'application/json'
-      }
+    const response = await axiosServices.get(BaseUrl + '/' + RoutePaths.getDepartmentStatistics, {
     });
     return response.data;
   } catch (error) {
@@ -302,6 +299,6 @@ const IntegrityRiskProfileApis = {
   createIntegrityRiskDeadLine,
   getAllSubmissionDeadlines,
   updateIntegrityRiskSubmissionDeadline,
-  getStaffTotals
+  getDepartmentStatistics
 };
 export default IntegrityRiskProfileApis;
