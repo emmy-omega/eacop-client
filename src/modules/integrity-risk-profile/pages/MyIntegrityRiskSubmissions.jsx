@@ -103,7 +103,11 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
           )}
 
           <Stack>
-            <IntegrityRiskSubmissionsTable profile={profile} setMySubmissionsCount={setMySubmissionsCount} />
+            <IntegrityRiskSubmissionsTable
+              profile={profile}
+              setMySubmissionsCount={setMySubmissionsCount}
+              submissionWindowDetails={submissionWindowDetails}
+            />
           </Stack>
         </Stack>
       </Grid>

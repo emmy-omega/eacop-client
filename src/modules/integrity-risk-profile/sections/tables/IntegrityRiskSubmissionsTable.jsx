@@ -138,7 +138,7 @@ function ReactTable({ profile, data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount }) {
+export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount, submissionWindowDetails }) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
@@ -250,7 +250,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
           const rowValues = cell.row.original;
           return (
             <>
-              {!profile?.isSubmitted && (
+              {!profile?.isSubmitted && submissionWindowDetails.isWithinRange && (
                 <>
                   <Tooltip title="Edit">
                     <IconButton
