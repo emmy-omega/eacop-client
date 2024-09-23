@@ -39,7 +39,7 @@ export default function Navigation() {
 
   // Function to filter menu items by user permissions
   const filterMenuByPermissions = (menuItems) => {
-    let permissions = user.RolePermissions;
+    let permissions = user?.RolePermissions || [];
     return menuItems.reduce((filteredMenu, item) => {
       // Check if the item has a permission and if it's included in the user's permissions
       const hasPermission = !item.permission || permissions.includes(item.permission);
