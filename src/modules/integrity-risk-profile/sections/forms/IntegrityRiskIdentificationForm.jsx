@@ -31,7 +31,7 @@ const validationSchema = yup.object({
   integrityRiskFunctionalArea: yup.string().required('Functional Area is required'),
   // identificationDate: yup.date().required('Date is required'),
   integrityRiskIdentified: yup.string().required('Integrity Risk is required'),
-  integrityRiskDesc: yup.string().required('Description is required'),
+  integrityRiskDesc: yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('Description is required'),
   integrityRiskRootCause: yup
     .array()
     .of(yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('A root cause is required'))
@@ -49,12 +49,6 @@ const validationSchema = yup.object({
 // ==============================|| CREATE COI ACTIVITY FORM - INSTANT FEEDBACK FORMIK ||============================== //
 
 export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, integrityRiskProfileId }) {
-  // const [integrityRiskProfileId, setIntegrityRiskProfileId] = useState(false);
-  // useEffect(() => {
-  //   let profileId = window.localStorage.getItem('integrityRiskProfileId');
-  //   setIntegrityRiskProfileId(profileId);
-  // }, []);
-
   const [showSaveModal, setShowSaveModal] = useState(false);
   const handleShowSaveModal = () => {
     setShowSaveModal(true);
@@ -135,29 +129,6 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
               />
             </Stack>
           </Grid>
-          {/* Identification Date */}
-          {/* <Grid item xs={12}>
-            <Stack spacing={1}>
-              <InputLabel htmlFor="identificationDate">Identification Date</InputLabel>
-              <TextField
-                id="identificationDate"
-                name="identificationDate"
-                placeholder="Identification Date"
-                type="date"
-                defaultValue="2024-01-01"
-                // sx={{ width: 220 }}
-                InputLabelProps={{
-                  shrink: true
-                }}
-                value={formik.values.identificationDate}
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                error={formik.touched.identificationDate && Boolean(formik.errors.identificationDate)}
-                helperText={formik.touched.identificationDate && formik.errors.identificationDate}
-              />
-            </Stack>
-          </Grid> */}
-
           {/* Integrity Risk */}
           <Grid item xs={12}>
             <Stack spacing={1}>
@@ -277,13 +248,6 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
                       </IconButton>
                     )}
 
-                    {/* <IconButton
-                      variant="contained"
-                      onClick={() => formik.setFieldValue('integrityRiskMitigation', [...formik.values.integrityRiskMitigation, ''])}
-                    >
-                      <PlusCircleOutlined />
-                    </IconButton> */}
-
                     <AnimateButton>
                       <Button
                         variant="contained"
@@ -302,7 +266,7 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
           <Grid item xs={12}>
             <Stack direction="row" justifyContent="flex-end">
               <AnimateButton>
-                <Button variant="contained" type="submit" disabled={formik.isSubmitting}>
+                <Button variant="contained" color="success" type="submit" disabled={formik.isSubmitting}>
                   Save Integrity Risk
                 </Button>
               </AnimateButton>
