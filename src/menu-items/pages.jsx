@@ -1,5 +1,5 @@
 // third-party
-import { FormattedMessage } from 'react-intl';
+// import { FormattedMessage } from 'react-intl';
 
 // assets
 import DollarOutlined from '@ant-design/icons/DollarOutlined';
@@ -143,6 +143,7 @@ const pages = {
       title: 'User Management',
       type: 'collapse',
       icon: icons.UserOutlined,
+      permission: 'UserManagement',
       path: '/usermgt',
       children: [
         {

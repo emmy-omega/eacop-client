@@ -2,7 +2,7 @@ import React, { createContext, useEffect, useReducer } from 'react';
 
 // third-party
 import { Chance } from 'chance';
-// import { jwtDecode } from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 
 // reducer - state management
 import { LOGIN, LOGOUT } from 'contexts/auth-reducer/actions';
@@ -132,14 +132,14 @@ export const JWTProvider = ({ children }) => {
   const login = async (email, password) => {
     const BaseUrl = import.meta.env.VITE_APP_API_URL;
     await axios.post(BaseUrl + RoutePaths.login, { username: email, password }).then((response) => {
-      const accessToken = response?.data?.accessToken;
       if (accessToken) {
         const { serviceToken, user } = {
           serviceToken: accessToken,
           user: {
             id: email,
             email: email,
-            name: email
+            name: email,
+            RolePermissions: decoded?.RolePermissions ? JSON.parse(decoded?.RolePermissions) : []
           }
         };
         setSession(serviceToken, user);

@@ -15,6 +15,7 @@ import { DashBoardMenu } from 'menu-items/dashboard';
 import useConfig from 'hooks/useConfig';
 import { HORIZONTAL_MAX_ITEM, MenuOrientation } from 'config';
 import { useGetMenuMaster } from 'api/menu';
+import useAuth from 'hooks/useAuth';
 
 // ==============================|| DRAWER CONTENT - NAVIGATION ||============================== //
 
@@ -31,8 +32,16 @@ export default function Navigation() {
   const [selectedLevel, setSelectedLevel] = useState(0);
   const [menuItems, setMenuItems] = useState({ items: [] });
 
+  const { user } = useAuth();
+
+  console.log(' user ', user);
   //i want remove fetching menu items from the api
   let dashboardMenu = DashBoardMenu();
+
+  const allowedMenuItems = (items) => {
+    console.log('items in menu', items);
+    return items;
+  };
 
   useLayoutEffect(() => {
     // const isFound = menuItem.items.some((element) => {
@@ -42,7 +51,9 @@ export default function Navigation() {
     //   return false;
     // });
 
-    setMenuItems({ items: [dashboardMenu, ...menuItem.items] });
+    const items = allowedMenuItems(menuItem.items);
+
+    setMenuItems({ items: [dashboardMenu, ...items] });
 
     // if (menuLoading) {
     //   menuItem.items.splice(0, 0, dashboardMenu);
