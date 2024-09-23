@@ -169,17 +169,17 @@ export default function IntegrityRiskSubmissionsReport({ staffList }) {
       {
         header: 'Functional Area',
         accessorKey: 'integrityRiskFunctionalArea',
-        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Integrity Risk',
         accessorKey: 'integrityRiskIdentified',
-        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Risk Description',
         accessorKey: 'integrityRiskDesc',
-        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
       {
         header: 'Root Cause',
@@ -187,7 +187,7 @@ export default function IntegrityRiskSubmissionsReport({ staffList }) {
         cell: (cell) => {
           let integrityRiskRootCauses = JSON.parse(cell.getValue() || '[]');
           return (
-            <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+            <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>
               {integrityRiskRootCauses.map((item, index) => (
                 <Box key={index} sx={{ marginBottom: '4px' }}>
                   {index + 1 + '. ' + item}
@@ -203,7 +203,7 @@ export default function IntegrityRiskSubmissionsReport({ staffList }) {
         cell: (cell) => {
           let integrityRiskMitigations = JSON.parse(cell.getValue() || '[]');
           return (
-            <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>
+            <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>
               {integrityRiskMitigations.map((item, index) => (
                 <Box key={index} sx={{ marginBottom: '4px' }}>
                   {index + 1 + '. ' + item}
@@ -216,7 +216,17 @@ export default function IntegrityRiskSubmissionsReport({ staffList }) {
       {
         header: 'Submitted By',
         accessorKey: 'submittedByName',
-        cell: (cell) => <Box sx={{ fontSize: '0.875rem', padding: '4px' }}>{cell.getValue()}</Box>
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
+      },
+      {
+        header: 'Division',
+        accessorKey: 'division',
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
+      },
+      {
+        header: 'Section',
+        accessorKey: 'section',
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
       }
       //   {
       //     header: 'Action',
