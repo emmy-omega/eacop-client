@@ -73,11 +73,11 @@ export default function SubmitIntegrityRisksModal({ profile, open, handleClose, 
       >
         <DialogContent sx={{ mt: 2, my: 1 }}>
           <Stack alignItems="center" spacing={3.5}>
-            <Avatar color="warning" sx={{ width: 100, height: 100, fontSize: '1.75rem' }}>
+            <Avatar color="error" sx={{ width: 150, height: 150, fontSize: '2rem' }}>
               <InfoCircleFilled />
             </Avatar>
             <Stack spacing={2}>
-              <Typography variant="h4" align="center">
+              <Typography variant="h4" align="center" color="red">
                 You are about to submit your Integrity Risks. This action cannot be undone!
               </Typography>
             </Stack>
