@@ -206,13 +206,8 @@ const getIntegrityRiskProfile = async (id) => {
   }
 };
 
-const getIntegrityRiskReportData = async (departmentId) => { //divisionId, sectionId, staffRankId
+const getIntegrityRiskReportData = async (data) => { //divisionId, sectionId, staffRankId
   try {
-    const data = {
-      departmentId: departmentId,
-      isSubmitted: true,
-      isDeleted: false
-    };
 
     const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getIntegrityRiskReport, data, {
       headers: {

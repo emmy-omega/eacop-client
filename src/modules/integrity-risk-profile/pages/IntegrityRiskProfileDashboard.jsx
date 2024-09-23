@@ -8,6 +8,8 @@ import { Grid, Stack } from '@mui/material';
 import IntegrityRiskSubmissionsCard from '../sections/widgets/reports/IntegrityRiskSubmissionsCard';
 import PerformancePieChart from '../sections/widgets/reports/PerformancePieChart';
 import MainCard from 'components/MainCard';
+import StaffRiskSubmissionsSummaryTable from '../sections/tables/StaffRiskSubmissionsSummaryTable';
+import IntegrityRiskSubmissionsReport from '../sections/tables/IntegrityRiskSubmissionsReport';
 
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
@@ -27,6 +29,7 @@ function IntegrityRiskProfileDashboard(profilingValues) {
   const [selectedDepartmentId, setSelectedDepartmentId] = useState('0'); // Set default to '0' on mount
   const [allDepartmentStatistics, setAllDepartmentStatistics] = useState([]);
   const [selectedDepartmentStatistics, setSelectedDepartmentStatistics] = useState({});
+  const [staffList, setStaffList] = useState([]);
 
   // Handle fetching department list
   useEffect(() => {
@@ -70,6 +73,35 @@ function IntegrityRiskProfileDashboard(profilingValues) {
 
     fetchStatistics();
   }, [selectedDepartmentId]); // Run on component load and whenever department is selected
+
+  //Fetch staff list
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchData = async () => {
+      try {
+        let data = {
+          departmentId: selectedDepartmentId ? Number(selectedDepartmentId) : null,
+          isSubmitted: true,
+          isDeleted: false
+        };
+        const result = await IntegrityRiskProfileApis.getIntegrityRiskReportData(data, { signal: controller.signal });
+        setStaffList(result.data);
+      } catch (error) {
+        if (error.name === 'AbortError') {
+        } else {
+          console.error(error);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      controller.abort(); // Clean up on unmount or when dependencies change
+    };
+  }, [selectedDepartmentId]);
+
+  // console.log('staff in Departments', staffList);
 
   const profilingSchema = Yup.object().shape({
     departmentId: Yup.string().required('Department is required')
@@ -131,6 +163,13 @@ function IntegrityRiskProfileDashboard(profilingValues) {
               submissions={`${selectedDepartmentStatistics?.percentage || 0}%`}
               bgColour="warning.main"
             />
+          </MainCard>
+        </Grid>
+
+        <Grid item xs={12} md={12} lg={12}>
+          <MainCard title="Integrity Risk Submissions Staff List">
+            {/* <StaffRiskSubmissionsSummaryTable staffList={staffList} /> */}
+            <IntegrityRiskSubmissionsReport staffList={staffList} />
           </MainCard>
         </Grid>
       </Grid>
