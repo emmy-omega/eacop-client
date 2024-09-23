@@ -132,7 +132,9 @@ export const JWTProvider = ({ children }) => {
   const login = async (email, password) => {
     const BaseUrl = import.meta.env.VITE_APP_API_URL;
     await axios.post(BaseUrl + RoutePaths.login, { username: email, password }).then((response) => {
+      const accessToken = response?.data?.accessToken;
       if (accessToken) {
+        const decoded = jwtDecode(accessToken);
         const { serviceToken, user } = {
           serviceToken: accessToken,
           user: {
