@@ -5,6 +5,8 @@ import { lazy } from 'react';
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import PagesLayout from 'layout/Pages';
+import ServerPagination from 'modules/widgets/ServerPagination';
+import ServerPaginationExample from 'modules/widgets/ServerPaginationExample';
 // import SimpleLayout from 'layout/Simple';
 
 // import { SimpleLayoutType } from 'config';
@@ -558,16 +560,10 @@ const MainRoutes = {
         }
       ]
     },
-    // {
-    //   path: '/',
-    //   element: <SimpleLayout layout={SimpleLayoutType.SIMPLE} />,
-    //   children: [
-    //     {
-    //       path: 'contact-us',
-    //       element: <AppContactUS />
-    //     }
-    //   ]
-    // },
+    {
+      path: '/servePagination',
+      element: <ServerPaginationExample />
+    },
     {
       path: '*',
       element: <MaintenanceError />
