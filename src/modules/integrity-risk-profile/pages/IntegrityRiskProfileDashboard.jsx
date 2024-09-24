@@ -74,33 +74,6 @@ function IntegrityRiskProfileDashboard(profilingValues) {
     fetchStatistics();
   }, [selectedDepartmentId]); // Run on component load and whenever department is selected
 
-  //Fetch staff list
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchData = async () => {
-      try {
-        let data = {
-          departmentId: selectedDepartmentId ? Number(selectedDepartmentId) : null,
-          isSubmitted: true,
-          isDeleted: false
-        };
-        const result = await IntegrityRiskProfileApis.getIntegrityRiskReportData(data, { signal: controller.signal });
-        setStaffList(result.data);
-      } catch (error) {
-        if (error.name === 'AbortError') {
-        } else {
-          console.error(error);
-        }
-      }
-    };
-
-    fetchData();
-
-    return () => {
-      controller.abort(); // Clean up on unmount or when dependencies change
-    };
-  }, [selectedDepartmentId]);
-
   // console.log('staff in Departments', staffList);
 
   const profilingSchema = Yup.object().shape({
@@ -169,7 +142,7 @@ function IntegrityRiskProfileDashboard(profilingValues) {
         <Grid item xs={12} md={12} lg={12}>
           <MainCard title="Integrity Risk Submissions Staff List">
             {/* <StaffRiskSubmissionsSummaryTable staffList={staffList} /> */}
-            <IntegrityRiskSubmissionsReport staffList={staffList} />
+            <IntegrityRiskSubmissionsReport departmentId={selectedDepartmentId} />
           </MainCard>
         </Grid>
       </Grid>
