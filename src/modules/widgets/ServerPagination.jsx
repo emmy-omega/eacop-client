@@ -40,6 +40,11 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
     [options, pageIndex, pageSize]
   );
 
+  // Reset pageIndex to 0 whenever options change
+  useEffect(() => {
+    setPagination({ pageIndex: 0, pageSize });
+  }, [options, pageSize]); // You can keep pageSize in case it needs to reset as well
+
   useEffect(() => {
     const controller = new AbortController();
     const fetchData = async () => {
