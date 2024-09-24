@@ -8,6 +8,7 @@ import LoginRoutes from './LoginRoutes';
 import ConflictOfInterestRoutes from './ConflictOfInterestRoutes';
 import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
 import UserMgtRoutes from './UserMgtRoutes';
+import ErrorBoundary from './ErrorBoundary';
 
 // import { SimpleLayoutType } from 'config';
 // import SimpleLayout from 'layout/Simple';
@@ -20,21 +21,11 @@ import UserMgtRoutes from './UserMgtRoutes';
 
 const router = createBrowserRouter(
   [
-    // {
-    //   path: '/',
-    //   element: <SimpleLayout layout={SimpleLayoutType.LANDING} />,
-    //   children: [
-    //     {
-    //       index: true,
-    //       element: <PagesLanding />
-    //     }
-    //   ]
-    // },
-    UserMgtRoutes,
-    LoginRoutes,
-    MainRoutes,
-    ConflictOfInterestRoutes,
-    IntegrityRiskProfileRoutes
+    {
+      path: '/',
+      errorElement: <ErrorBoundary />,
+      children: [UserMgtRoutes, LoginRoutes, MainRoutes, ConflictOfInterestRoutes, IntegrityRiskProfileRoutes]
+    }
   ],
   { basename: import.meta.env.VITE_APP_BASE_NAME }
 );
