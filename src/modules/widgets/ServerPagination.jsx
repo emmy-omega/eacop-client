@@ -11,6 +11,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
 import CircularProgress from '@mui/material/CircularProgress';
+import { Skeleton } from '@mui/material';
 
 // Third-party
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
@@ -43,7 +44,7 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
   // Reset pageIndex to 0 whenever options change
   useEffect(() => {
     setPagination({ pageIndex: 0, pageSize });
-  }, [options, pageSize]); // You can keep pageSize in case it needs to reset as well
+  }, [options, pageSize]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,7 +90,6 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
   table.getAllColumns().map((columns) =>
     headers.push({
       label: typeof columns.columnDef.header === 'string' ? columns.columnDef.header : '#',
-      // @ts-ignore
       key: columns.columnDef.accessorKey
     })
   );
@@ -103,10 +103,24 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
       <ScrollX>
         <Stack spacing={2}>
           <RowSelection selected={Object.keys(rowSelection).length} />
-          {loading ? (
-            <CircularProgress />
-          ) : (
-            <TableContainer>
+          <TableContainer>
+            {loading ? (
+              <Box sx={{ width: '100%', height: '400px', position: 'relative', m: 2 }}>
+                {/* Use a single skeleton that fills the entire box */}
+
+                {/* Optionally, you can add additional skeletons for headers if needed */}
+                <Box sx={{ position: 'relative', top: 0, left: 0, right: 0, m: 2, display: 'flex', gap: 2 }}>
+                  <Skeleton variant="text" width="20%" height="40px" animation="wave" />
+                  <Skeleton variant="text" width="20%" height="40px" animation="wave" />
+                  <Skeleton variant="text" width="20%" height="40px" animation="wave" />
+                  <Skeleton variant="text" width="20%" height="40px" animation="wave" />
+                  <Skeleton variant="text" width="20%" height="40px" animation="wave" />
+                  {/* Add more skeletons based on the number of headers */}
+                </Box>
+
+                <Skeleton variant="rectangular" width="100%" height="100%" animation="wave" />
+              </Box>
+            ) : (
               <Table>
                 <TableHead>
                   {table.getHeaderGroups().map((headerGroup) => (
@@ -131,8 +145,8 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
                   ))}
                 </TableBody>
               </Table>
-            </TableContainer>
-          )}
+            )}
+          </TableContainer>
           <Divider />
           <Box sx={{ p: 2 }}>
             <TablePagination
