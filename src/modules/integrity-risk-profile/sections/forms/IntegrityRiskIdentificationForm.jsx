@@ -31,16 +31,16 @@ const validationSchema = yup.object({
   integrityRiskFunctionalArea: yup.string().required('Functional Area is required'),
   // identificationDate: yup.date().required('Date is required'),
   integrityRiskIdentified: yup.string().required('Integrity Risk is required'),
-  integrityRiskDesc: yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('Description is required'),
+  integrityRiskDesc: yup.string().min(10, 'Too Short!').max(500, 'Too Long!').required('Description is required'),
   integrityRiskRootCause: yup
     .array()
-    .of(yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('A root cause is required'))
+    .of(yup.string().min(10, 'Too Short!').max(500, 'Too Long!').required('A root cause is required'))
     .min(1, 'At least one root cause is required')
     // .max(5, 'You can only have up to 5 tags')
     .required('A root cause are required'),
   integrityRiskMitigation: yup
     .array()
-    .of(yup.string().min(10, 'Too Short!').max(100, 'Too Long!').required('A mitigation strategy is required'))
+    .of(yup.string().min(10, 'Too Short!').max(500, 'Too Long!').required('A mitigation strategy is required'))
     .min(1, 'At least one mitigation strategy is required')
     // .max(5, 'You can only have up to 5 tags')
     .required('Mitigation strategies are required')
