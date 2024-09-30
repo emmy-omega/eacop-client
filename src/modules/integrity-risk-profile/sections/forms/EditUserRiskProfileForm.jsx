@@ -102,7 +102,7 @@ function EditUserRiskProfileForm({ profile }) {
     const controller = new AbortController();
     const fetchData = async () => {
       try {
-        let data = { isDeleted: false, fieldName: 'Department' };
+        let data = { isDeleted: false, fieldName: 'Department', pageSize: 100 };
         const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
         setDepartments(result);
       } catch (error) {
@@ -129,7 +129,7 @@ function EditUserRiskProfileForm({ profile }) {
     const controller = new AbortController();
     const fetchData = async () => {
       try {
-        let data = { isDeleted: false, fieldName: 'Division', parentId: formik.values.departmentId };
+        let data = { isDeleted: false, fieldName: 'Division', parentId: formik.values.departmentId, pageSize: 100 };
         const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
         setDivisions(result);
         setIsDivisionLoading(false);
@@ -158,7 +158,7 @@ function EditUserRiskProfileForm({ profile }) {
     const controller = new AbortController();
     const fetchData = async () => {
       try {
-        let data = { isDeleted: false, fieldName: 'Section', parentId: formik.values.divisionId };
+        let data = { isDeleted: false, fieldName: 'Section', parentId: formik.values.divisionId, pageSize: 100 };
         const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
         setSections(result);
         setIsSectionLoading(false);
