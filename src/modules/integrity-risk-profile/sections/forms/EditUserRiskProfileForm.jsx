@@ -126,6 +126,7 @@ function EditUserRiskProfileForm({ profile }) {
     if (!departmentId) return;
     formik.setFieldValue('divisionId', '');
     formik.setFieldValue('sectionId', '');
+    formik.setFieldValue('section', null);
     setIsDivisionLoading(true);
     const controller = new AbortController();
     const fetchData = async () => {
@@ -155,6 +156,7 @@ function EditUserRiskProfileForm({ profile }) {
     let divisionId = formik.values.divisionId;
     if (!divisionId) return;
     formik.setFieldValue('sectionId', '');
+    formik.setFieldValue('section', null);
     setIsSectionLoading(true);
     const controller = new AbortController();
     const fetchData = async () => {
@@ -384,30 +386,6 @@ function EditUserRiskProfileForm({ profile }) {
                     }}
                   />
                 </FormControl>
-                {/* <FormControl fullWidth>
-                  <Select
-                    id="sectionId-select"
-                    displayEmpty
-                    size={'small'}
-                    {...getFieldProps('sectionId')}
-                    disabled={isSectionLoading}
-                    onChange={(event) => setFieldValue('sectionId', event.target.value)}
-                    input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Section</Typography>;
-                      }
-                      const selectedSection = sections.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
-                    }}
-                  >
-                    {sections?.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl> */}
                 {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
               </Stack>
             </Grid>

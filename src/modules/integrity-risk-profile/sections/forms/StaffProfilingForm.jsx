@@ -31,7 +31,8 @@ const getInitialValues = (profilingValues) => {
     departmentId: '',
     divisionId: '',
     sectionId: '',
-    staffRankId: ''
+    staffRankId: '',
+    section: null
   };
 
   if (profilingValues) {
@@ -135,6 +136,7 @@ function StaffProfilingForm({ profilingValues }) {
     if (!departmentId) return;
     formik.setFieldValue('divisionId', '');
     formik.setFieldValue('sectionId', '');
+    formik.setFieldValue('section', null);
     setIsDivisionLoading(true);
     const controller = new AbortController();
     const fetchData = async () => {
@@ -164,6 +166,8 @@ function StaffProfilingForm({ profilingValues }) {
     let divisionId = formik.values.divisionId;
     if (!divisionId) return;
     formik.setFieldValue('sectionId', '');
+    formik.setFieldValue('section', null);
+
     setIsSectionLoading(true);
     const controller = new AbortController();
     const fetchData = async () => {
