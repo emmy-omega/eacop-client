@@ -21,8 +21,9 @@ import { useFormik } from 'formik';
 import useAuth from 'hooks/useAuth';
 
 import AnimateButton from 'components/@extended/AnimateButton';
-import { Box, CircularProgress, Divider } from '@mui/material';
+import { Autocomplete, Box, Chip, CircularProgress, Divider, TextField } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
+import { CloseOutlined } from '@ant-design/icons';
 
 function EditUserRiskProfileForm({ profile }) {
   const [searchResult, setSearchResult] = useState();
@@ -317,7 +318,73 @@ function EditUserRiskProfileForm({ profile }) {
                     {isSectionLoading && <CircularProgress size={15} />}
                   </Box>
                 </InputLabel>
-                <FormControl fullWidth>
+                <FormControl
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'grey.400',
+                      p: 1,
+                      '&:hover': {
+                        borderColor: 'primary.main'
+                      },
+                      '&.Mui-focused': {
+                        borderColor: 'primary.main'
+                      }
+                    }
+                  }}
+                >
+                  <Autocomplete
+                    size="small"
+                    id="claims-autocomplete"
+                    options={sections}
+                    getOptionLabel={(option) => {
+                      console.log(' option ', option);
+                      return option ? option.fieldValue : '';
+                    }}
+                    value={formik.values?.section || ''}
+                    onChange={(event, newValue) => {
+                      setFieldValue('section', newValue); // Handle null case
+                      setFieldValue('sectionId', newValue?.id); // Handle null case
+                    }}
+                    isOptionEqualToValue={(option, value) => {
+                      return option === value;
+                    }} // Adjust as necessary for your data structure
+                    renderInput={(params) => <TextField {...params} name="roles" placeholder="Select A Section" />}
+                    renderTags={(value, getTagProps) =>
+                      value.map((option, index) => {
+                        console.log('option ===  ', option, index);
+                        return (
+                          <Chip
+                            {...getTagProps({ index })}
+                            key={index}
+                            label={JSON.stringify(option)} // Assuming option is a string, adjust if needed
+                            deleteIcon={<CloseOutlined style={{ fontSize: '0.75rem' }} />}
+                            sx={{ color: 'text.primary' }}
+                          />
+                        );
+                      })
+                    }
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        p: 0,
+                        '& .MuiAutocomplete-tag': {
+                          m: 1
+                        },
+                        '& fieldset': {
+                          display: 'none'
+                        },
+                        '& .MuiAutocomplete-endAdornment': {
+                          display: 'none'
+                        },
+                        '& .MuiAutocomplete-popupIndicator': {
+                          display: 'none'
+                        }
+                      }
+                    }}
+                  />
+                </FormControl>
+                {/* <FormControl fullWidth>
                   <Select
                     id="sectionId-select"
                     displayEmpty
@@ -340,7 +407,7 @@ function EditUserRiskProfileForm({ profile }) {
                       </MenuItem>
                     ))}
                   </Select>
-                </FormControl>
+                </FormControl> */}
                 {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
               </Stack>
             </Grid>

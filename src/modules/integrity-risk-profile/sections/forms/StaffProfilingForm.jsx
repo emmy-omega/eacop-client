@@ -21,9 +21,10 @@ import { useFormik } from 'formik';
 import useAuth from 'hooks/useAuth';
 
 import AnimateButton from 'components/@extended/AnimateButton';
-import { Box, CircularProgress, Divider } from '@mui/material';
+import { Autocomplete, Box, Chip, CircularProgress, Divider, TextField } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
 import { useNavigate } from 'react-router';
+import { CloseOutlined } from '@ant-design/icons';
 
 const getInitialValues = (profilingValues) => {
   const newProfilingValues = {
@@ -53,7 +54,6 @@ function StaffProfilingForm({ profilingValues }) {
   const [isSectionLoading, setIsSectionLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [adSearchIsLoading, setAdSearchIsLoading] = useState(false);
-  const navigation = useNavigate();
 
   const profilingSchema = Yup.object().shape({
     departmentId: Yup.string().required('Department is required'),
@@ -170,7 +170,7 @@ function StaffProfilingForm({ profilingValues }) {
       try {
         let data = { isDeleted: false, fieldName: 'Section', parentId: formik.values.divisionId, pageSize: 100 };
         const result = await IntegrityRiskProfileApis.fetchMenuItems(data, { signal: controller.signal });
-        setSections(result);
+        setSections(result || []);
         setIsSectionLoading(false);
       } catch (error) {
         if (error.name === 'AbortError') {
@@ -334,29 +334,71 @@ function StaffProfilingForm({ profilingValues }) {
                     {isSectionLoading && <CircularProgress size={15} />}
                   </Box>
                 </InputLabel>
-                <FormControl fullWidth>
-                  <Select
-                    id="sectionId-select"
-                    displayEmpty
-                    size={'small'}
-                    {...getFieldProps('sectionId')}
-                    disabled={isSectionLoading}
-                    onChange={(event) => setFieldValue('sectionId', event.target.value)}
-                    input={<OutlinedInput id="select-sectionId" placeholder="Select Section" />}
-                    renderValue={(selected) => {
-                      if (!selected) {
-                        return <Typography variant="subtitle1">Select Section</Typography>;
+                <FormControl
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'grey.400',
+                      p: 1,
+                      '&:hover': {
+                        borderColor: 'primary.main'
+                      },
+                      '&.Mui-focused': {
+                        borderColor: 'primary.main'
                       }
-                      const selectedSection = sections.find((item) => item['id'] === selected);
-                      return <Typography variant="subtitle2">{selectedSection ? selectedSection.fieldValue : ''}</Typography>;
+                    }
+                  }}
+                >
+                  <Autocomplete
+                    size="small"
+                    id="claims-autocomplete"
+                    options={sections}
+                    getOptionLabel={(option) => {
+                      console.log(' option ', option);
+                      return option ? option.fieldValue : '';
                     }}
-                  >
-                    {sections?.map((column) => (
-                      <MenuItem key={column['id']} value={column['id']}>
-                        <ListItemText primary={column.fieldValue} />
-                      </MenuItem>
-                    ))}
-                  </Select>
+                    value={formik.values?.section || ''}
+                    onChange={(event, newValue) => {
+                      setFieldValue('section', newValue); // Handle null case
+                      setFieldValue('sectionId', newValue?.id); // Handle null case
+                    }}
+                    isOptionEqualToValue={(option, value) => {
+                      return option === value;
+                    }} // Adjust as necessary for your data structure
+                    renderInput={(params) => <TextField {...params} name="roles" placeholder="Select A Section" />}
+                    renderTags={(value, getTagProps) =>
+                      value.map((option, index) => {
+                        console.log('option ===  ', option, index);
+                        return (
+                          <Chip
+                            {...getTagProps({ index })}
+                            key={index}
+                            label={JSON.stringify(option)} // Assuming option is a string, adjust if needed
+                            deleteIcon={<CloseOutlined style={{ fontSize: '0.75rem' }} />}
+                            sx={{ color: 'text.primary' }}
+                          />
+                        );
+                      })
+                    }
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        p: 0,
+                        '& .MuiAutocomplete-tag': {
+                          m: 1
+                        },
+                        '& fieldset': {
+                          display: 'none'
+                        },
+                        '& .MuiAutocomplete-endAdornment': {
+                          display: 'none'
+                        },
+                        '& .MuiAutocomplete-popupIndicator': {
+                          display: 'none'
+                        }
+                      }
+                    }}
+                  />
                 </FormControl>
                 {touched.sectionId && errors.sectionId && <FormHelperText error>{errors.sectionId}</FormHelperText>}
               </Stack>
