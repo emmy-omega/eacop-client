@@ -24,6 +24,7 @@ import SaveIdentifiedIntegrityRisksModal from '../modals/SaveIdentifiedIntegrity
 
 //Endpoint service
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+import { openSnackbar } from 'api/snackbar';
 /**
  * 'Enter your email'
  * yup.string Expected 0 arguments, but got 1 */
@@ -73,9 +74,8 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
       setSubmitting(true);
       try {
         let formData = { ...values };
-
-        (formData.integrityRiskProfileId = parseInt(formData?.integrityRiskProfileId)),
-          (formData.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause));
+        formData.integrityRiskProfileId = parseInt(values.integrityRiskProfileId);
+        formData.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause);
         formData.integrityRiskMitigation = JSON.stringify(values.integrityRiskMitigation);
 
         const result = await IntegrityRiskProfileApis.createIntegrityRisk(formData);
@@ -83,20 +83,12 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
 
         // Only after form submission completes, show the modal
         handleShowSaveModal();
-
-        openSnackbar({
-          open: true,
-          message: 'Integrity Risk Identified - Success',
-          variant: 'alert',
-          alert: {
-            color: 'success'
-          }
-        });
       } catch (error) {
         console.error('Form submission failed', error);
+        let message = error?.errorMessage;
         openSnackbar({
           open: true,
-          message: 'Form submission failed. Please try again.',
+          message: 'Submission Failed ' + message,
           variant: 'alert',
           alert: {
             color: 'error'
