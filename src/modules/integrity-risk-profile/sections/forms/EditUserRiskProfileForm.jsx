@@ -46,7 +46,7 @@ function EditUserRiskProfileForm({ profile }) {
     staffRankId: Yup.string().required('Rank is required')
   });
   const updatedFormData = { ...profile };
-  updatedFormData.integrityRiskProfileId = profile.integrityRiskProfileId;
+  updatedFormData.integrityRiskProfileId = parseInt(profile.integrityRiskProfileId);
   updatedFormData.isDeleted = false;
   updatedFormData.submittedBy = user?.name;
   updatedFormData.submittedTo = searchResult?.userName;
