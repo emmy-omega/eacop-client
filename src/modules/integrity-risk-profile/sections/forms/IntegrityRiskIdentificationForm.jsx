@@ -84,11 +84,14 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
         // Only after form submission completes, show the modal
         handleShowSaveModal();
       } catch (error) {
-        console.error('Form submission failed', error);
+        console.error('Submitting a risk failed', error);
         let message = error?.errorMessage;
+        if (!message) {
+          message = error?.['errors'] ? ' Data Validation Error on Server ' : ' Unknown error occured';
+        }
         openSnackbar({
           open: true,
-          message: 'Submission Failed ' + message,
+          message: 'Error, ' + message,
           variant: 'alert',
           alert: {
             color: 'error'
