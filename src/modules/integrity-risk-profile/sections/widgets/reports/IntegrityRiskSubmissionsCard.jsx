@@ -22,8 +22,8 @@ export default function IntegrityRiskSubmissionsCard({ submissions, title, bgCol
       <Grid container>
         <Grid
           item
-          xs={12}
-          sm={7}
+          xs={5}
+          sm={4}
           lg={12}
           sx={{
             bgcolor: bgColour,
@@ -37,7 +37,7 @@ export default function IntegrityRiskSubmissionsCard({ submissions, title, bgCol
             <Typography variant="h5" color="white">
               {title}
             </Typography>
-            <Typography variant="h4" color="white" sx={{ pt: 8, pb: 1, zIndex: 1 }}>
+            <Typography variant="h4" color="white" sx={{ pt: 2, pb: 1, zIndex: 1 }}>
               {submissions}
             </Typography>
             {/* <Box

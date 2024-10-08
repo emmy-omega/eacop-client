@@ -4,7 +4,8 @@ import * as Yup from 'yup';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 import _ from 'lodash';
 import ReportFilterForm from '../sections/forms/ReportFilterForm';
-import { Grid, Stack } from '@mui/material';
+
+import { Typography, Grid,Box, Stack } from '@mui/material';
 import IntegrityRiskSubmissionsCard from '../sections/widgets/reports/IntegrityRiskSubmissionsCard';
 import PerformancePieChart from '../sections/widgets/reports/PerformancePieChart';
 import MainCard from 'components/MainCard';
@@ -94,56 +95,59 @@ function IntegrityRiskProfileDashboard(profilingValues) {
   return (
     <>
       <br />
-      <Grid container rowSpacing={4.5} columnSpacing={2.5}>
+      <Grid container rowSpacing={4.5} columnSpacing={0.5}>
         <Grid item xs={12} md={12} lg={12}>
           <MainCard title="Filter Report Results:">
-            <Stack spacing={1}>
+            <Stack spacing={0.5}>
               <ReportFilterForm departments={departments} buttonLabel={'Run'} formik={formik} isSubmitting={isSubmitting} />
             </Stack>
           </MainCard>
-        </Grid>
-
-        <Grid item xs={12} md={12} lg={12}>
-          <MainCard title="Department Statistics:">
-            <Stack spacing={1}>
-              <h3>{selectedDepartmentStatistics?.department || 'No department selected'}</h3>
-            </Stack>
-          </MainCard>
+        
+          <MainCard>
+  <Stack direction="row" alignItems="center">
+    <Typography variant="body1" sx={{ marginRight: '8px' }}>
+      Department Statistics:
+    </Typography>
+    <Typography variant="h5">
+      {selectedDepartmentStatistics?.department || 'No department selected'}
+    </Typography>
+  </Stack>
+</MainCard>
         </Grid>
 
         <Grid item xs={12} md={4} lg={4}>
-          <MainCard title="Actual Integrity Risk Submissions">
+         
             <IntegrityRiskSubmissionsCard
-              title="Submissions"
+              title="Actual Integrity Risk Submissions"
               submissions={selectedDepartmentStatistics?.totalSubmitted || 0}
               bgColour="primary.main"
             />
-          </MainCard>
+         
         </Grid>
         <Grid item xs={12} md={4} lg={4}>
-          <MainCard title="Expected Integrity Risk Submissions">
+          
             <IntegrityRiskSubmissionsCard
-              title="Expected Submissions"
+              title="Expected Integrity Risk Submissions"
               submissions={selectedDepartmentStatistics?.totalExpected || 0}
               bgColour="success.main"
             />
-          </MainCard>
+        
         </Grid>
         <Grid item xs={12} md={4} lg={4}>
-          <MainCard title="Integrity Risk Submissions Performance">
+          
             <IntegrityRiskSubmissionsCard
-              title="Performance"
+              title="Integrity Risk Submissions Performance"
               submissions={`${selectedDepartmentStatistics?.percentage || 0}%`}
               bgColour="warning.main"
             />
-          </MainCard>
+        
         </Grid>
 
         <Grid item xs={12} md={12} lg={12}>
-          <MainCard title="Integrity Risk Submissions Staff List">
+         
             {/* <StaffRiskSubmissionsSummaryTable staffList={staffList} /> */}
             <IntegrityRiskSubmissionsReport departmentId={selectedDepartmentId} />
-          </MainCard>
+         
         </Grid>
       </Grid>
     </>

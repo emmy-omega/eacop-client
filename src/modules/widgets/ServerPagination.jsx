@@ -96,7 +96,7 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
 
   return (
     <MainCard
-      title={'Team Integrity Risk Submissions'}
+      title={' Integrity Risk Submissions'}
       content={false}
       secondary={<CSVExport {...{ data: dataCleaner ? dataCleaner(data) : data, headers, filename: 'team-integrity-risks.csv' }} />}
     >

@@ -32,18 +32,23 @@ export default function IntegrityRiskSubmissionsReport({ departmentId }) {
       {
         header: 'Functional Area',
         accessorKey: 'integrityRiskFunctionalArea',
-        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>,
+        // Enable sorting for this column
+        enableSorting: true,
+        sortDescFirst: false, // Default sort direction
+        // Optional: Custom filter (you can create a UI element to control it)
+        filterFn: 'includesString', // Or custom function to filter
       },
       {
         header: 'Integrity Risk',
         accessorKey: 'integrityRiskIdentified',
         cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
       },
-      {
-        header: 'Risk Description',
-        accessorKey: 'integrityRiskDesc',
-        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
-      },
+      // {
+      //   header: 'Risk Description',
+      //   accessorKey: 'integrityRiskDesc',
+      //   cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
+      // },
       {
         header: 'Root Cause',
         accessorKey: 'integrityRiskRootCause',
@@ -58,7 +63,16 @@ export default function IntegrityRiskSubmissionsReport({ departmentId }) {
               ))}
             </Box>
           );
-        }
+        },
+        // Enable sorting and filtering for the column
+        enableSorting: true,
+        sortDescFirst: true, // Sort descending by default
+        filterFn: (rows, id, filterValue) => {
+          // Custom filter logic for Root Cause column
+          return rows.filter((row) =>
+            row.values[id].toLowerCase().includes(filterValue.toLowerCase())
+          );
+        },
       },
       {
         header: 'Proposed Mitigation',
@@ -79,7 +93,18 @@ export default function IntegrityRiskSubmissionsReport({ departmentId }) {
       {
         header: 'Submitted By',
         accessorKey: 'submittedByName',
-        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>,
+        enableSorting: true,
+        sortDescFirst: false,
+        filterFn: 'includesString', // Built-in string filter
+      },
+      {
+        header: 'Staff Rank',
+        accessorKey: 'staffRank',
+        cell: (cell) => <Box sx={{ fontSize: '0.675rem', padding: '4px' }}>{cell.getValue()}</Box>,
+        enableSorting: true,
+        sortDescFirst: false,
+        filterFn: 'includesString',
       },
       {
         header: 'Department',
@@ -124,6 +149,7 @@ export default function IntegrityRiskSubmissionsReport({ departmentId }) {
     ],
     []
   );
+
 
   return (
     <>
