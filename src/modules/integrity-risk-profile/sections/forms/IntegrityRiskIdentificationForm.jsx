@@ -24,6 +24,7 @@ import SaveIdentifiedIntegrityRisksModal from '../modals/SaveIdentifiedIntegrity
 
 //Endpoint service
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
+import { openSnackbar } from 'api/snackbar';
 /**
  * 'Enter your email'
  * yup.string Expected 0 arguments, but got 1 */
@@ -72,30 +73,25 @@ export default function IntegrityRiskIdentificationForm({ integrityRiskDetails, 
       console.log('Submitting...');
       setSubmitting(true);
       try {
-        let form_data = { ...values };
+        let formData = { ...values };
+        formData.integrityRiskProfileId = parseInt(values.integrityRiskProfileId);
+        formData.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause);
+        formData.integrityRiskMitigation = JSON.stringify(values.integrityRiskMitigation);
 
-        form_data.integrityRiskRootCause = JSON.stringify(values.integrityRiskRootCause);
-        form_data.integrityRiskMitigation = JSON.stringify(values.integrityRiskMitigation);
-
-        const result = await IntegrityRiskProfileApis.createIntegrityRisk(form_data);
+        const result = await IntegrityRiskProfileApis.createIntegrityRisk(formData);
         console.log('Form submitted successfully:', result);
 
         // Only after form submission completes, show the modal
         handleShowSaveModal();
-
-        openSnackbar({
-          open: true,
-          message: 'Integrity Risk Identified - Success',
-          variant: 'alert',
-          alert: {
-            color: 'success'
-          }
-        });
       } catch (error) {
-        console.error('Form submission failed', error);
+        console.error('Submitting a risk failed', error);
+        let message = error?.errorMessage;
+        if (!message) {
+          message = error?.['errors'] ? ' Data Validation Error on Server ' : ' Unknown error occured';
+        }
         openSnackbar({
           open: true,
-          message: 'Form submission failed. Please try again.',
+          message: 'Error, ' + message,
           variant: 'alert',
           alert: {
             color: 'error'
