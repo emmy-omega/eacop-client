@@ -1,11 +1,13 @@
 import PropTypes from 'prop-types';
-
-// third-party
-import { motion, useCycle } from 'framer-motion';
+import { useState } from 'react';
+import { motion, useCycle, useAnimation } from 'framer-motion';
 
 export default function AnimateButton({ children, type = 'scale', direction = 'right', offset = 10, scale = { hover: 1.05, tap: 0.954 } }) {
+  const [isClicked, setIsClicked] = useState(false);
+  const controls = useAnimation();
   let offset1;
   let offset2;
+
   switch (direction) {
     case 'up':
     case 'left':
@@ -23,7 +25,34 @@ export default function AnimateButton({ children, type = 'scale', direction = 'r
   const [x, cycleX] = useCycle(offset1, offset2);
   const [y, cycleY] = useCycle(offset1, offset2);
 
+  const getRandomDelay = () => 0;
+  const randomDuration = () => Math.random() * 0.02 + 0.1;
+
+  const variants = {
+    start: (i) => ({
+      rotate: i % 2 === 0 ? [-1, 1.3, 0] : [1, -1.4, 0],
+      transition: {
+        delay: getRandomDelay(),
+        repeat: Infinity,
+        duration: randomDuration()
+      }
+    }),
+    reset: {
+      rotate: 0
+    }
+  };
+
+  const handleClick = () => {
+    setIsClicked(true);
+  };
+
   switch (type) {
+    case 'shake':
+      return (
+        <motion.div animate={!isClicked ? 'start' : 'start'} variants={variants} onClick={handleClick}>
+          {children}
+        </motion.div>
+      );
     case 'rotate':
       return (
         <motion.div
@@ -51,7 +80,6 @@ export default function AnimateButton({ children, type = 'scale', direction = 'r
           {children}
         </motion.div>
       );
-
     case 'scale':
     default:
       if (typeof scale === 'number') {
@@ -70,7 +98,7 @@ export default function AnimateButton({ children, type = 'scale', direction = 'r
 
 AnimateButton.propTypes = {
   children: PropTypes.node,
-  type: PropTypes.oneOf(['slide', 'scale', 'rotate']),
+  type: PropTypes.oneOf(['slide', 'scale', 'rotate', 'shake']),
   direction: PropTypes.oneOf(['up', 'down', 'left', 'right']),
   offset: PropTypes.number,
   scale: PropTypes.object

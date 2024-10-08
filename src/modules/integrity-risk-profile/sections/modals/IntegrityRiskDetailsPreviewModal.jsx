@@ -49,15 +49,15 @@ import { CloseOutlined } from '@ant-design/icons';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
 
-export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails, open, onClose, profile }) {
+export default function IntegrityRiskDetailsPreviewModal({ integrityRiskDetails, open, onClose, integrityRiskProfileId }) {
   //, customer,  editCustomer
   const matchDownMD = useMediaQuery((theme) => theme.breakpoints.down('md'));
   const [openAlert, setOpenAlert] = useState(false);
   const [submitStatus, setSubmitStatus] = useState();
 
   useEffect(() => {
-    if (profile) {
-      IntegrityRiskProfileApis.getIntegrityRiskProfile(profile?.integrityRiskProfileId).then((result) => {
+    if (integrityRiskProfileId) {
+      IntegrityRiskProfileApis.getIntegrityRiskProfile(integrityRiskProfileId).then((result) => {
         const status = result.isSubmitted;
         setSubmitStatus(status);
       });
