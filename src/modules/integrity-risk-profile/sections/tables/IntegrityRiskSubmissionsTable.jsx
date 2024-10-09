@@ -35,7 +35,7 @@ import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 
 // ==============================|| REACT TABLE ||============================== //
 
-function ReactTable({ profile, data, columns, top }) {
+function ReactTable({ data, columns, top }) {
   const table = useReactTable({
     data,
     columns,
@@ -69,7 +69,7 @@ function ReactTable({ profile, data, columns, top }) {
 
   return (
     <MainCard
-      title={profile.submissionName}
+      title="Integrity Risks"
       content={false}
       secondary={<CSVExport {...{ data: cleanData(data), headers, filename: 'my-integrity-risks.csv' }} />}
     >
@@ -138,7 +138,12 @@ function ReactTable({ profile, data, columns, top }) {
 
 // ==============================|| REACT TABLE - PAGINATION ||============================== //
 
-export default function IntegrityRiskSubmissionsTable({ profile, setMySubmissionsCount, submissionWindowDetails }) {
+export default function IntegrityRiskSubmissionsTable({
+  integrityRiskProfileId,
+  isSubmitted,
+  setMySubmissionsCount,
+  submissionWindowDetails
+}) {
   //const cdata = makeData(100);
   // ==============================|| Dummy Data ||============================== //
   const [myRisks, setMyRisks] = useState([]);
@@ -179,15 +184,15 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
   };
 
   useEffect(() => {
-    if (profile) {
-      IntegrityRiskProfileApis.getIdentifiedRisksList(profile?.integrityRiskProfileId).then((result) => {
+    if (integrityRiskProfileId) {
+      IntegrityRiskProfileApis.getIdentifiedRisksList(integrityRiskProfileId).then((result) => {
         setMyRisks(result);
         setMySubmissionsCount(result?.length || 0);
       });
     } else {
       console.log('First create a profile');
     }
-  }, [profile, setMySubmissionsCount, noOfRisksChanges]);
+  }, [integrityRiskProfileId, noOfRisksChanges]);
 
   const columns = useMemo(
     () => [
@@ -250,7 +255,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
           const rowValues = cell.row.original;
           return (
             <>
-              {!profile?.isSubmitted && submissionWindowDetails.isWithinRange && (
+              {!isSubmitted && submissionWindowDetails.isWithinRange && (
                 <>
                   <Tooltip title="Edit">
                     <IconButton
@@ -281,7 +286,7 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
     <>
       <Grid container spacing={3}>
         <Grid item xs={12}>
-          <ReactTable data={myRisks} columns={columns} profile={profile} />
+          <ReactTable data={myRisks} columns={columns} />
         </Grid>
       </Grid>
 
@@ -291,14 +296,13 @@ export default function IntegrityRiskSubmissionsTable({ profile, setMySubmission
             open={open}
             onClose={handleClose}
             integrityRiskDetails={selectedRow}
-            profile={profile}
+            integrityRiskProfileId={integrityRiskProfileId}
             setNoOfRisksChanges={setNoOfRisksChanges}
           />
           <DeleteIntegrityRiskModal
             id={selectedRow.integrityRiskId}
             open={deleteModalOpen}
             handleClose={handleAlertClose}
-            profile={profile}
             setNoOfRisksChanges={setNoOfRisksChanges}
           />
         </>

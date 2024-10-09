@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router';
 // assets
 import SubmitIntegrityRisksModal from '../sections/modals/SubmitIntegrityRisksModal';
 import { CheckOutlined, PlusOutlined } from '@ant-design/icons';
+import AnimateButton from 'components/@extended/AnimateButton';
 
 function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissionsCount, setUserProfile, submissionWindowDetails }) {
   const navigation = useNavigate();
@@ -22,17 +23,7 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
   };
 
   const handleIntegrityRiskSubmit = () => {
-    console.log('Submitting......');
     handleShowSubmitModal();
-
-    openSnackbar({
-      open: true,
-      message: 'Integrity Risk Submission - Success',
-      variant: 'alert',
-      alert: {
-        color: 'success'
-      }
-    });
   };
   const formatDate = (dateString) => {
     if (!dateString) return '';
@@ -60,26 +51,28 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
         <Stack spacing={2}>
           <Stack direction="row" justifyContent="flex-end" spacing={1}>
             {!profile.isSubmitted && submissionWindowDetails.isWithinRange && (
-              <Box sx={{ flexGrow: 0 }}>
+              <Box sx={{ display: 'flex', alignItems: 'right' }}>
                 <Button
                   variant="contained"
-                  onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile.integrityRiskProfileId}`)}
+                  onClick={() => navigation(`/integrity-risk-profile/identify-integrity-risk/${profile?.integrityRiskProfileId}`)}
                 >
                   <PlusOutlined />
                   Add New Integrity Risk
                 </Button>
                 &nbsp;
                 {submissionCountToText > 0 && (
-                  <Button
-                    variant="contained"
-                    color="success"
-                    onClick={() => {
-                      handleIntegrityRiskSubmit();
-                    }}
-                  >
-                    <CheckOutlined />
-                    {'Submit Integrity Risks'}
-                  </Button>
+                  <AnimateButton type="shake" direction="left">
+                    <Button
+                      variant="contained"
+                      color="success"
+                      onClick={() => {
+                        handleIntegrityRiskSubmit();
+                      }}
+                    >
+                      <CheckOutlined />
+                      {'Submit Integrity Risks'}
+                    </Button>
+                  </AnimateButton>
                 )}
               </Box>
             )}
@@ -104,7 +97,8 @@ function MyIntegrityRiskSubmissions({ profile, setMySubmissionsCount, mySubmissi
 
           <Stack>
             <IntegrityRiskSubmissionsTable
-              profile={profile}
+              integrityRiskProfileId={profile?.integrityRiskProfileId}
+              isSubmitted={profile?.isSubmitted}
               setMySubmissionsCount={setMySubmissionsCount}
               submissionWindowDetails={submissionWindowDetails}
             />

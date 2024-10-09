@@ -6,7 +6,6 @@ import { Box } from '@mui/material';
 
 import MainCard from 'components/MainCard';
 import MyIntegrityRiskSubmissions from './MyIntegrityRiskSubmissions';
-import TeamIntegrityRiskSubmissions from './TeamIntegrityRiskSubmissions';
 import IntegrityRiskProfileApis from '../api/IntegrityRiskProfileApis';
 import useAuth from 'hooks/useAuth';
 
@@ -116,16 +115,31 @@ function IndividualRiskProfile() {
     const updateSubmissionWindowDetails = () => {
       if (startTime && endTime) {
         const details = getHumanReadableTimeDifference(startTime, endTime);
-        setSubmissionWindowDetails(details);
+
+        // Only update the state if the details have actually changed
+        setSubmissionWindowDetails((prevDetails) => {
+          if (
+            prevDetails?.humanReadableStart !== details.humanReadableStart ||
+            prevDetails?.humanReadableEnd !== details.humanReadableEnd ||
+            prevDetails?.isWithinRange !== details.isWithinRange ||
+            prevDetails?.hasStarted !== details.hasStarted ||
+            prevDetails?.hasPassed !== details.hasPassed
+          ) {
+            return details; // Update only if there is a change
+          }
+          return prevDetails; // Otherwise, return the previous state
+        });
       }
     };
     // Initial call to display immediately
     updateSubmissionWindowDetails();
-    // Update every minute (60000 milliseconds)
-    const intervalId = setInterval(updateSubmissionWindowDetails, 60000);
+
+    // Update every 10 seconds
+    const intervalId = setInterval(updateSubmissionWindowDetails, 10000);
+
     // Cleanup interval on component unmount
     return () => clearInterval(intervalId);
-  }, [startTime, endTime]); // Dependency array ensures effect runs when startTime or endTime changes
+  }, [startTime, endTime]);
 
   // useEffect(() => {
   //   if (profile?.submittedBy) {
