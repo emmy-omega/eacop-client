@@ -109,3 +109,4 @@ dist
 .bak
 Staff Compliance Ui.code-workspace
 .vscode/
+.env
