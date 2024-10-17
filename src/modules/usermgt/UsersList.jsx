@@ -23,7 +23,7 @@ function UsersList() {
     const controller = new AbortController();
     const fetchData = async () => {
       try {
-        let data = { isActive: true };
+        let data = { isActive: true, pageSize: 1000 };
         const result = await UserMgtApis.getUsersList(data, controller.signal);
         setUsersLoading(false);
 
