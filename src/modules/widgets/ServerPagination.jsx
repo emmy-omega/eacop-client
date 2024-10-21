@@ -10,7 +10,6 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
-import CircularProgress from '@mui/material/CircularProgress';
 import { Skeleton } from '@mui/material';
 
 // Third-party
@@ -20,6 +19,7 @@ import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-tabl
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
 import { CSVExport, RowSelection, TablePagination } from 'components/third-party/react-table';
+import Loader from 'components/Loader';
 
 // ==============================|| REACT TABLE ||============================== //
 
@@ -51,7 +51,7 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
     const fetchData = async () => {
       setLoading(true);
       try {
-        const result = await dataFetcher(fetchDataOptions, { signal: controller.signal });
+        const result = await dataFetcher(fetchDataOptions, controller.signal);
         setData(result.data);
         setPageCount(result.totalPages);
       } catch (error) {
@@ -100,6 +100,7 @@ export default function ServerPagination({ columns, dataFetcher, options, dataCl
       content={false}
       secondary={<CSVExport {...{ data: dataCleaner ? dataCleaner(data) : data, headers, filename: 'team-integrity-risks.csv' }} />}
     >
+      {loading && <Loader></Loader>}
       <ScrollX>
         <Stack spacing={2}>
           <RowSelection selected={Object.keys(rowSelection).length} />

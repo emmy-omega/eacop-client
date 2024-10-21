@@ -30,9 +30,6 @@ const updateUser = async (data) => {
 const getUsersList = async (data, signal) => {
   try {
     const response = await axiosServices.post(BaseUrl + RoutePaths.getUsersList, data, {
-      headers: {
-        // 'Content-Type': 'application/json'
-      },
       signal
     });
     return response.data;
