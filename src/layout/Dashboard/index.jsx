@@ -47,10 +47,10 @@ export default function DashboardLayout() {
         <Header />
         {!isHorizontal ? <Drawer /> : <HorizontalBar />}
 
-        <Box component="main" sx={{ width: 'calc(100% - 260px)', flexGrow: 1, p: { xs: 2, sm: 3 } }}>
+        <Box component="main" sx={{ width: '100%', flexGrow: 1, p: { xs: 2, sm: 3 } }}>
           <Toolbar sx={{ mt: isHorizontal ? 8 : 'inherit' }} />
           <Container
-            maxWidth={container ? 'xl' : false}
+            maxWidth={'100%'}
             sx={{
               ...(container && { px: { xs: 0, sm: 2 } }),
               position: 'relative',
