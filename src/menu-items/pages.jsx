@@ -45,17 +45,16 @@ const pages = {
           title: 'Create Asset Record',
           type: 'item',
           url: '/assets-management/assets-record',
-          icon: icons.RocketLaunchIcon,
+          icon: icons.RocketLaunchIcon
         },
         {
           id: 'assets-review',
           title: 'Review Assets',
           type: 'item',
           url: '/integrity-risk-profile/assets-review',
-          permission: 'ViewIntegrityRiskReports',
-          icon: icons.GavelIcon,
+          icon: icons.GavelIcon
         }
-      ],
+      ]
     },
     {
       id: 'integrity_risk_profile',
@@ -68,23 +67,21 @@ const pages = {
           title: 'Create Auction Plan',
           type: 'item',
           url: '/auction/auction-plan-form',
-          icon: icons.RocketLaunchIcon,
+          icon: icons.RocketLaunchIcon
         },
         {
           id: 'auction-lot-form',
           title: 'Create Auction Lot',
           type: 'item',
           url: '/auction/auction-lot-form',
-          permission: 'ViewIntegrityRiskReports',
-          icon: icons.GavelIcon,
+          icon: icons.GavelIcon
         },
         {
           id: 'integrity_risks_report',
           title: 'Bulk Upload',
           type: 'item',
           url: '/auction/bulk-upload-form',
-          permission: 'ViewIntegrityRiskReports',
-          icon: icons.ReportsIcon,
+          icon: icons.ReportsIcon
         },
         // {
         //   id: 'integrity_risks_report',
@@ -99,17 +96,15 @@ const pages = {
           title: 'Configurations',
           type: 'item',
           url: '/integrity-risk-profile/integrity_risk_configuration',
-          permission: 'SetIntegrityRiskSubmissionDeadlines',
-          icon: icons.ConfigurationsIcon,
-        },
-      ],
+          icon: icons.ConfigurationsIcon
+        }
+      ]
     },
     {
       id: 'usermgt',
       title: 'User Management',
       type: 'collapse',
       icon: icons.UsersListIcon,
-      permission: 'UserManagement',
       path: '/usermgt',
       children: [
         {
@@ -117,30 +112,29 @@ const pages = {
           title: 'Assign User',
           type: 'item',
           url: '/usermgt/register_user',
-          icon: icons.RegisterUserIcon,
+          icon: icons.RegisterUserIcon
         },
         {
           id: 'user_list',
           title: 'Users ',
           type: 'item',
           url: '/usermgt/users_list',
-          icon: icons.UsersListIcon,
+          icon: icons.UsersListIcon
         },
         {
           id: 'roles',
           title: 'Manage Users',
           type: 'item',
           url: '/usermgt/roles',
-          icon: icons.RolesIcon,
-        },
-      ],
+          icon: icons.RolesIcon
+        }
+      ]
     },
     {
       id: 'reports',
       title: 'Reports',
       type: 'collapse',
       icon: icons.ReportsIcon,
-      permission: 'UserManagement',
       path: '/reports',
       children: [
         {
@@ -148,14 +142,14 @@ const pages = {
           title: 'Auction Report',
           type: 'item',
           url: '/reports/auction_report',
-          icon: icons.AuctionReportIcon,
+          icon: icons.AuctionReportIcon
         },
         {
           id: 'disposal_report',
           title: 'Disposal Report',
           type: 'item',
           url: '/reports/disposal_report',
-          icon: icons.DisposalReportIcon,
+          icon: icons.DisposalReportIcon
         }
       ]
     }
