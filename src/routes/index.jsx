@@ -4,6 +4,7 @@ import { createBrowserRouter } from 'react-router-dom';
 // project import
 import MainRoutes from './MainRoutes';
 import LoginRoutes from './LoginRoutes';
+import AuctionRoutes from './AuctionRoutes';
 // import ComponentsRoutes from './ComponentsRoutes';
 
 import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
@@ -24,7 +25,7 @@ const router = createBrowserRouter(
     {
       path: '/',
       errorElement: <ErrorBoundary />,
-      children: [UserMgtRoutes, LoginRoutes, MainRoutes, IntegrityRiskProfileRoutes]
+      children: [UserMgtRoutes, LoginRoutes, MainRoutes, AuctionRoutes, IntegrityRiskProfileRoutes]
     }
   ],
   { basename: import.meta.env.VITE_APP_BASE_NAME }
