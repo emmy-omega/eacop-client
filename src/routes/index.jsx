@@ -5,7 +5,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import MainRoutes from './MainRoutes';
 import LoginRoutes from './LoginRoutes';
 // import ComponentsRoutes from './ComponentsRoutes';
-import ConflictOfInterestRoutes from './ConflictOfInterestRoutes';
+
 import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
 import UserMgtRoutes from './UserMgtRoutes';
 import ErrorBoundary from './ErrorBoundary';
@@ -24,7 +24,7 @@ const router = createBrowserRouter(
     {
       path: '/',
       errorElement: <ErrorBoundary />,
-      children: [UserMgtRoutes, LoginRoutes, MainRoutes, ConflictOfInterestRoutes, IntegrityRiskProfileRoutes]
+      children: [UserMgtRoutes, LoginRoutes, MainRoutes, IntegrityRiskProfileRoutes]
     }
   ],
   { basename: import.meta.env.VITE_APP_BASE_NAME }

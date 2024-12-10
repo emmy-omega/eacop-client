@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { Link as RouterLink } from 'react-router-dom';
 
 // project import
 // import useAuth from 'hooks/useAuth';
@@ -17,7 +18,7 @@ import { Box } from '@mui/material';
 export default function Login() {
   return (
     <AuthWrapper>
-      <Grid container spacing={3}>
+      <Grid container spacing={3} >
         <Grid item xs={12}></Grid>
 
         <Grid item xs={12}>
@@ -26,14 +27,14 @@ export default function Login() {
           </Box>
           <Stack direction="row" justifyContent="center" alignItems="center">
             <Typography variant="h3" color="primary">
-              Integrity Objective Tracker
+              URA Assets Auction Portal
             </Typography>
           </Stack>
           <Stack direction="column" justifyContent="center" alignItems="center">
             {/* <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
               Credentials
             </Typography> */}
-            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
+            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none', color: '#c1121f', fontStyle: 'italic' }} align="center">
               Login Using Your URA Username and Password{' '}
             </Typography>
           </Stack>

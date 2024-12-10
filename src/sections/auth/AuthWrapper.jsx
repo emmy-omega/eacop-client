@@ -16,7 +16,14 @@ import AuthBackground from './AuthBackground';
 
 export default function AuthWrapper({ children }) {
   return (
-    <Box sx={{ minHeight: '100vh' }}>
+    <Box maxWidth="sm"
+      sx={{
+        background: 'linear-gradient(to bottom, #1b3b6f, #f0f5f9)',
+        borderRadius: 2,
+        boxShadow: 3,
+        padding: 8,
+        mt: 8,
+      }}>
       <AuthBackground />
       <Grid container direction="column" justifyContent="flex-end" sx={{ minHeight: '100vh' }}>
         <Grid item xs={12} sx={{ ml: 3, mt: 3 }}>

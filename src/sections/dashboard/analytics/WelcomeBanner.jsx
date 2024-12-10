@@ -13,59 +13,59 @@ import { ThemeDirection, ThemeMode } from 'config';
 //asset
 import WelcomeImage from 'assets/images/analytics/welcome-banner.png';
 import WelcomeImageArrow from 'assets/images/analytics/welcome-arrow.png';
-
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg'
 // ==============================|| ANALYTICS - WELCOME ||============================== //
 
 export default function WelcomeBanner() {
   const theme = useTheme();
 
   return (
-    <MainCard
-      border={false}
+    <Box
       sx={{
-        background: `linear-gradient(250.38deg, ${theme.palette.primary.lighter} 2.39%, ${theme.palette.primary.light} 34.42%, ${theme.palette.primary.main} 60.95%, ${theme.palette.primary.dark} 84.83%, ${theme.palette.primary.darker} 104.37%)`,
-        ...(theme.direction === ThemeDirection.RTL && {
-          background: `linear-gradient(60.38deg, ${theme.palette.primary.lighter} 114%, ${theme.palette.primary.light} 34.42%, ${theme.palette.primary.main} 60.95%, ${theme.palette.primary.dark} 84.83%, ${theme.palette.primary.darker} 104.37%)`
-        })
+        background: 'linear-gradient(to right, #1e3c72, #2a5298)', // Blue gradient
+        color: '#ffffff',
+        padding: '20px 40px',
+        borderRadius: '8px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
       }}
     >
-      <Grid container>
-        <Grid item md={6} sm={6} xs={12}>
-          <Stack spacing={2} sx={{ padding: 3.4 }}>
-            <Typography variant="h2" color="background.paper">
-              Welcome To The URA Integrity Objective Tracker
-            </Typography>
-            {/* <Typography variant="h6" color="background.paper">
-              
-            </Typography> */}
-            <Box>
-              {/* <Button
-                variant="outlined"
-                color="secondary"
-                sx={{
-                  color: 'background.paper',
-                  borderColor: 'background.paper',
-                  '&:hover': {
-                    color: 'background.paper',
-                    borderColor: 'background.paper',
-                    bgcolor: theme.palette.mode === ThemeMode.DARK ? 'primary.darker' : 'primary.main'
-                  }
-                }}
-              >
-                View full statistic
-              </Button> */}
-            </Box>
-          </Stack>
-        </Grid>
-        <Grid item sm={6} xs={12} sx={{ display: { xs: 'none', sm: 'initial' } }}>
-          <Stack sx={{ position: 'relative', pr: { sm: 3, md: 8 } }} justifyContent="center" alignItems="flex-end">
-            <img src={WelcomeImage} alt="Welcome" />
-            <Box sx={{ position: 'absolute', bottom: 0, right: '10%' }}>
-              <img src={WelcomeImageArrow} alt="Welcome Arrow" />
-            </Box>
-          </Stack>
-        </Grid>
-      </Grid>
-    </MainCard>
+      {/* Left Side Content */}
+      <Box>
+        <Typography variant="h4" sx={{ fontWeight: 600 }}>
+          URA Assets Auction Site
+        </Typography>
+        <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+          Discover exclusive URA assets ranging from Vehicles, Furniture and so much more and bid with ease!
+        </Typography>
+        <Button
+          variant="contained"
+          sx={{
+            marginTop: '16px',
+            backgroundColor: '#1e90ff',
+            color: '#ffffff',
+            '&:hover': {
+              backgroundColor: '#1565c0',
+            },
+          }}
+        >
+          Explore Auctions
+        </Button>
+      </Box>
+
+      {/* Right Side Image or Icon */}
+      <Box
+        sx={{
+          width: '40%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        <img src={URALogo} alt="URA Logo" width="120" />
+      </Box>
+    </Box>
   );
 }

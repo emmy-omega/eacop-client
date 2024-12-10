@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import React, { useState } from "react";
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
@@ -13,7 +14,12 @@ const IntegrityRiskProfileDashboard = Loadable(lazy(() => import('modules/integr
 const IntegrityRiskProfileItemDetailsPage = Loadable(
   lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskProfileItemDetailsPage'))
 );
-const IndividualRiskProfile = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IndividualRiskProfile')));
+
+const AuctionPlanDashboard = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionPlanDashboard')));
+const AuctionLotForm = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionLotForm')));
+const AuctionPlanForm = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionPlanForm')));
+const BulkUpload = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionLotBulkUpload')));
+//const IndividualRiskProfile = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IndividualRiskProfile')));
 const IntegrityRiskModuleConfiguration = Loadable(
   lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskModuleConfiguration'))
 );
@@ -30,8 +36,20 @@ const IntegrityRiskProfileRoutes = {
       path: 'integrity-risk-profile',
       children: [
         {
-          path: 'individual-risk-profile',
-          element: <IndividualRiskProfile />
+          path: 'auction-plan-form',
+          element: <AuctionPlanForm />
+        },
+        {
+          path: 'bulk-upload-form',
+          element: <BulkUpload />
+        },
+        {
+          path: 'auction-lot-form',
+          element: <AuctionLotForm />
+        },
+        {
+          path: 'auction-plans',
+          element: <AuctionPlanDashboard />
         },
         {
           path: 'identify-integrity-risk/:id',

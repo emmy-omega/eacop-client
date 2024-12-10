@@ -29,6 +29,8 @@ import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/for
 import UpdateActivityForm from 'modules/conflict-of-interest/sections/forms/UpdateActivityForm';
 import DashboardCardWidget from './DashboardCardWidget';
 import FileAddFilled from '@ant-design/icons/FileAddFilled';
+import { Box, Card, CardContent, Typography, Button } from '@mui/material';
+import { AddCircleOutline, Visibility, TrendingUp, History } from '@mui/icons-material';
 // import { Link } from '@mui/material';
 import { NavLink } from 'react-router-dom';
 import InviteDeclarantModal from 'modules/conflict-of-interest/sections/modals/InviteDeclarantModal';
@@ -37,40 +39,81 @@ import StaffProfilingForm from 'modules/integrity-risk-profile/sections/forms/St
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
 export default function DashboardAnalytics() {
+  const cards = [
+    {
+      title: 'Create Auction Plan',
+      description: 'Design and schedule new auction plans for assets.',
+      icon: <AddCircleOutline fontSize="large" color="primary" />,
+      link: '/create-auction-plan',
+    },
+    {
+      title: 'View Auctions',
+      description: 'Browse and manage ongoing auctions.',
+      icon: <Visibility fontSize="large" color="primary" />,
+      link: '/integrity-risk-profile/auction-plans',
+    },
+    {
+      title: 'Auction Trends',
+      description: 'Analyze auction trends and performance metrics.',
+      icon: <TrendingUp fontSize="large" color="primary" />,
+      link: '/auction-trends',
+    },
+    {
+      title: 'Auction History',
+      description: 'Review historical auction data and reports.',
+      icon: <History fontSize="large" color="primary" />,
+      link: '/auction-history',
+    },
+  ];
   return (
     <Grid container rowSpacing={4.5} columnSpacing={3}>
       <Grid item xs={12}>
         <WelcomeBanner />
       </Grid>
 
-      {/* row 1 */}
-      {/* <Grid item xs={12} lg={4} sm={6}>
-        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/create-activity">
-          <DashboardCardWidget
-            primary="Create Conflict Of Interest Activity"
-            secondary=""
-            iconPrimary={RedditOutlined}
-            color="primary.dark"
-          />
-        </NavLink>
-      </Grid> */}
+      <Box sx={{ padding: '20px' }}>
+        <Typography variant="h4" sx={{ marginBottom: '20px', fontWeight: 600 }}>
+          Auction Dashboard
+        </Typography>
+        <Grid container spacing={3}>
+          {cards.map((card, index) => (
+            <Grid item xs={12} sm={6} md={3} key={index}>
+              <Card
+                sx={{
+                  cursor: 'pointer',
+                  boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
+                  transition: 'transform 0.2s',
+                  '&:hover': {
+                    transform: 'scale(1.05)',
+                  },
+                }}
+                onClick={() => handleCardClick(card.link)}
+              >
+                <CardContent sx={{ textAlign: 'center' }}>
+                  {card.icon}
+                  <Typography variant="h6" sx={{ marginTop: '10px', fontWeight: 600 }}>
+                    {card.title}
+                  </Typography>
+                  <Typography variant="body2" sx={{ marginTop: '5px', color: 'gray' }}>
+                    {card.description}
+                  </Typography>
+                  <Button
+                    variant="text"
+                    sx={{
+                      marginTop: '10px',
+                      color: 'primary.main',
+                    }}
+                  >
+                    Go to {card.title}
+                  </Button>
+                </CardContent>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+      </Box>
 
-      {/* <Grid item xs={12} lg={4} sm={6}>
-        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/conflict-of-interest/declare-conflict-of-interest">
-          <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="warning.dark" />
-        </NavLink>
-      </Grid> */}
 
-      <Grid item xs={4}>
-        <NavLink className="no-decoration-link" style={{ textDecoration: 'none' }} to="/integrity-risk-profile/individual-risk-profile">
-          <DashboardCardWidget
-            primary={<b style={{ fontSize: '20px' }}>Submit Integrity Risks</b>}
-            secondary=""
-            iconPrimary={FileAddFilled}
-            color="green"
-          />
-        </NavLink>
-      </Grid>
 
       {/* <Grid item xs={12} lg={4} sm={6}>
         <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="default.dark" />
