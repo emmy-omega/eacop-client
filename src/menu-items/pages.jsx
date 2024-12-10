@@ -109,7 +109,7 @@ const pages = {
       children: [
         {
           id: 'register_user',
-          title: 'Assign User',
+          title: 'Assign Role',
           type: 'item',
           url: '/usermgt/register_user',
           icon: icons.RegisterUserIcon
