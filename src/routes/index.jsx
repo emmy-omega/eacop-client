@@ -9,6 +9,7 @@ import LoginRoutes from './LoginRoutes';
 import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
 import UserMgtRoutes from './UserMgtRoutes';
 import ErrorBoundary from './ErrorBoundary';
+import PduAuctionRoutes from 'modules/pdu-auction-admin/routes/PduAuctionRoutes';
 
 // import { SimpleLayoutType } from 'config';
 // import SimpleLayout from 'layout/Simple';
@@ -24,7 +25,7 @@ const router = createBrowserRouter(
     {
       path: '/',
       errorElement: <ErrorBoundary />,
-      children: [UserMgtRoutes, LoginRoutes, MainRoutes, IntegrityRiskProfileRoutes]
+      children: [UserMgtRoutes, LoginRoutes, MainRoutes, IntegrityRiskProfileRoutes, PduAuctionRoutes]
     }
   ],
   { basename: import.meta.env.VITE_APP_BASE_NAME }
