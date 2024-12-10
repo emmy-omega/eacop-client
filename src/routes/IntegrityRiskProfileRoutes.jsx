@@ -15,10 +15,10 @@ const IntegrityRiskProfileItemDetailsPage = Loadable(
   lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskProfileItemDetailsPage'))
 );
 
-const AuctionPlanDashboard = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionPlanDashboard')));
-const AuctionLotForm = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionLotForm')));
-const AuctionPlanForm = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionPlanForm')));
-const BulkUpload = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/AuctionLotBulkUpload')));
+const AuctionPlanDashboard = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanDashboard')));
+const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/AuctionLotForm')));
+const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
+const BulkUpload = Loadable(lazy(() => import('modules/auction/pages/AuctionLotBulkUpload')));
 //const IndividualRiskProfile = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IndividualRiskProfile')));
 const IntegrityRiskModuleConfiguration = Loadable(
   lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskModuleConfiguration'))
@@ -35,22 +35,22 @@ const IntegrityRiskProfileRoutes = {
     {
       path: 'integrity-risk-profile',
       children: [
-        {
-          path: 'auction-plan-form',
-          element: <AuctionPlanForm />
-        },
-        {
-          path: 'bulk-upload-form',
-          element: <BulkUpload />
-        },
-        {
-          path: 'auction-lot-form',
-          element: <AuctionLotForm />
-        },
-        {
-          path: 'auction-plans',
-          element: <AuctionPlanDashboard />
-        },
+        // {
+        //   path: 'auction-plan-form',
+        //   element: <AuctionPlanForm />
+        // },
+        // {
+        //   path: 'bulk-upload-form',
+        //   element: <BulkUpload />
+        // },
+        // {
+        //   path: 'auction-lot-form',
+        //   element: <AuctionLotForm />
+        // },
+        // {
+        //   path: 'auction-plans',
+        //   element: <AuctionPlanDashboard />
+        // },
         {
           path: 'identify-integrity-risk/:id',
           element: <IntegrityRiskIdentification />

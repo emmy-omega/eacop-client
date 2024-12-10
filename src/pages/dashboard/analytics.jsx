@@ -50,7 +50,8 @@ export default function DashboardAnalytics() {
       title: 'View Auctions',
       description: 'Browse and manage ongoing auctions.',
       icon: <Visibility fontSize="large" color="primary" />,
-      link: '/integrity-risk-profile/auction-plans',
+      link: '/auction/auction-plans',
+      action: () => navigate('/auction/auction-plans')
     },
     {
       title: 'Auction Trends',
