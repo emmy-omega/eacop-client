@@ -11,13 +11,17 @@ import {
     TableRow,
     Paper,
     Alert,
+    Snackbar,
 } from "@mui/material";
 import { useDropzone } from "react-dropzone";
 import Papa from "papaparse";
+//import AssetsPreview from "./AssetsPreview";
+import AssetsPreview from "./AssetsPreview";
 
 const AuctionLotBulkUpload = () => {
     const [data, setData] = useState([]);
     const [error, setError] = useState("");
+    const [previewMode, setPreviewMode] = useState(false);
 
     const acceptedFileTypes = ["text/csv", "application/vnd.ms-excel"];
 
@@ -53,18 +57,19 @@ const AuctionLotBulkUpload = () => {
     });
 
     const handleUpload = () => {
-        // Example: Send the `data` to an API endpoint
-        console.log("Uploaded Data:", data);
-        alert("Data uploaded successfully!");
+        setPreviewMode(true); // Switch to preview mode
     };
 
-    return (
+    return previewMode ? (
+        <AssetsPreview assets={data} />
+    ) : (
         <Box sx={{ p: 3 }}>
             <Typography variant="h4" gutterBottom>
                 Bulk Upload Auction Assets
             </Typography>
             <Typography variant="body1" sx={{ mb: 2 }}>
-                Upload a CSV file with the following fields: Asset Category, Asset Number, Asset Description, Dep. Rate, Cost/Revalued Amount, Asset Details, and Location.
+                Upload a CSV file with the following mandatory fields only:
+                Subject of Disposal, Department, Financial year, Disposal Reference Number, Serial Number, Asset Type, Asset Code, Asset Description, Quantity, Currency, Reserve Price, and Location.
             </Typography>
 
             <Box
@@ -95,24 +100,34 @@ const AuctionLotBulkUpload = () => {
                         <Table>
                             <TableHead>
                                 <TableRow>
-                                    <TableCell>Asset Category</TableCell>
-                                    <TableCell>Asset Number</TableCell>
+                                    <TableCell>Subject of Disposal</TableCell>
+                                    <TableCell>Department</TableCell>
+                                    <TableCell>Financial year</TableCell>
+                                    <TableCell>Disposal RefNo</TableCell>
+                                    <TableCell>Serial Number</TableCell>
+                                    <TableCell>Asset Type</TableCell>
+                                    <TableCell>Asset Code</TableCell>
                                     <TableCell>Asset Description</TableCell>
-                                    <TableCell>Dep. Rate</TableCell>
-                                    <TableCell>Cost/Revalued Amount</TableCell>
-                                    <TableCell>Asset Details</TableCell>
+                                    <TableCell>Quantity</TableCell>
+                                    <TableCell>Currency</TableCell>
+                                    <TableCell>Reserve Price</TableCell>
                                     <TableCell>Location</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
                                 {data.map((row, index) => (
                                     <TableRow key={index}>
-                                        <TableCell>{row["Asset Category"] || "N/A"}</TableCell>
-                                        <TableCell>{row["Asset Number"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Subject of Disposal"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Department"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Financial year"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Disposal RefNo"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Serial Number"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Asset Type"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Asset Code"] || "N/A"}</TableCell>
                                         <TableCell>{row["Asset Description"] || "N/A"}</TableCell>
-                                        <TableCell>{row["Dep. Rate"] || "N/A"}</TableCell>
-                                        <TableCell>{row["Cost/Revalued Amount"] || "N/A"}</TableCell>
-                                        <TableCell>{row["Asset Details"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Quantity"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Currency"] || "N/A"}</TableCell>
+                                        <TableCell>{row["Reserve Price"] || "N/A"}</TableCell>
                                         <TableCell>{row["Location"] || "N/A"}</TableCell>
                                     </TableRow>
                                 ))}
@@ -126,7 +141,7 @@ const AuctionLotBulkUpload = () => {
                         onClick={handleUpload}
                         fullWidth
                     >
-                        Upload Data
+                        Submit Assets for Review
                     </Button>
                 </>
             )}
