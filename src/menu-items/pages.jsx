@@ -7,6 +7,9 @@ import {
   People as UsersListIcon,
   Security as RolesIcon,
   Gavel as GavelIcon,
+  GraphicEqSharp as AuctionReportIcon,
+  BarChartRounded as DisposalReportIcon,
+  Scale as AssetsIcon
 } from '@mui/icons-material';
 
 // type
@@ -20,6 +23,9 @@ const icons = {
   GavelIcon,
   UsersListIcon,
   RolesIcon,
+  AuctionReportIcon,
+  DisposalReportIcon,
+  AssetsIcon
 };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
@@ -28,6 +34,29 @@ const pages = {
   id: 'group-pages',
   type: 'group',
   children: [
+    {
+      id: 'assets-management',
+      title: 'Asset Management',
+      type: 'collapse',
+      icon: icons.AssetsIcon,
+      children: [
+        {
+          id: 'assets-record',
+          title: 'Create Asset Record',
+          type: 'item',
+          url: '/assets-management/assets-record',
+          icon: icons.RocketLaunchIcon,
+        },
+        {
+          id: 'assets-review',
+          title: 'Review Assets',
+          type: 'item',
+          url: '/integrity-risk-profile/assets-review',
+          permission: 'ViewIntegrityRiskReports',
+          icon: icons.GavelIcon,
+        }
+      ],
+    },
     {
       id: 'integrity_risk_profile',
       title: 'Auction Plan',
@@ -57,14 +86,14 @@ const pages = {
           permission: 'ViewIntegrityRiskReports',
           icon: icons.ReportsIcon,
         },
-        {
-          id: 'integrity_risks_report',
-          title: 'Reports',
-          type: 'item',
-          url: '/integrity-risk-profile/integrity-risks-dashboard',
-          permission: 'ViewIntegrityRiskReports',
-          icon: icons.ReportsIcon,
-        },
+        // {
+        //   id: 'integrity_risks_report',
+        //   title: 'Reports',
+        //   type: 'item',
+        //   url: '/integrity-risk-profile/integrity-risks-dashboard',
+        //   permission: 'ViewIntegrityRiskReports',
+        //   icon: icons.ReportsIcon,
+        // },
         {
           id: 'integrity_risks_config',
           title: 'Configurations',
@@ -85,28 +114,52 @@ const pages = {
       children: [
         {
           id: 'register_user',
-          title: 'Register User',
+          title: 'Assign User',
           type: 'item',
           url: '/usermgt/register_user',
           icon: icons.RegisterUserIcon,
         },
         {
           id: 'user_list',
-          title: 'Users List',
+          title: 'Users ',
           type: 'item',
           url: '/usermgt/users_list',
           icon: icons.UsersListIcon,
         },
         {
           id: 'roles',
-          title: 'Roles',
+          title: 'Manage Users',
           type: 'item',
           url: '/usermgt/roles',
           icon: icons.RolesIcon,
         },
       ],
     },
-  ],
+    {
+      id: 'reports',
+      title: 'Reports',
+      type: 'collapse',
+      icon: icons.ReportsIcon,
+      permission: 'UserManagement',
+      path: '/reports',
+      children: [
+        {
+          id: 'auction_report',
+          title: 'Auction Report',
+          type: 'item',
+          url: '/reports/auction_report',
+          icon: icons.AuctionReportIcon,
+        },
+        {
+          id: 'disposal_report',
+          title: 'Disposal Report',
+          type: 'item',
+          url: '/reports/disposal_report',
+          icon: icons.DisposalReportIcon,
+        }
+      ]
+    }
+  ]
 };
 
 export default pages;
