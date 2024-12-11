@@ -18,7 +18,19 @@ import { JWTProvider as AuthProvider } from 'contexts/JWTContext';
 
 // ==============================|| APP - THEME, ROUTER, LOCAL ||============================== //
 
+import { useKeycloak } from '@react-keycloak/web';
+
 export default function App() {
+  const { keycloak, initialized } = useKeycloak();
+
+  if (!initialized) {
+    return <div>Loading...</div>;
+  }
+
+  if (!keycloak.authenticated) {
+    return <div>Redirecting to login...</div>;
+  }
+
   return (
     <ThemeCustomization>
       <RTLLayout>

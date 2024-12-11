@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 // material-ui
@@ -12,14 +12,10 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 import Stack from '@mui/material/Stack';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 // project import
-import ProfileTab from './ProfileTab';
-import SettingTab from './SettingTab';
 import Avatar from 'components/@extended/Avatar';
 import MainCard from 'components/MainCard';
 import Transitions from 'components/@extended/Transitions';
@@ -30,9 +26,10 @@ import useAuth from 'hooks/useAuth';
 
 // assets
 import LogoutOutlined from '@ant-design/icons/LogoutOutlined';
-import SettingOutlined from '@ant-design/icons/SettingOutlined';
-import UserOutlined from '@ant-design/icons/UserOutlined';
 import avatar1 from 'assets/images/users/avatar-1.png';
+
+import { useKeycloak } from '@react-keycloak/web';
+import keycloak from 'keycloak';
 
 // tab panel wrapper
 function TabPanel({ children, value, index, ...other }) {
@@ -53,18 +50,43 @@ function a11yProps(index) {
 // ==============================|| HEADER CONTENT - PROFILE ||============================== //
 
 export default function Profile() {
+  const [userProfile, setUserProfile] = useState(null);
   const theme = useTheme();
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
+  const { keycloak } = useKeycloak();
 
-  const { logout, user } = useAuth();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        if (keycloak.authenticated) {
+          // Refresh the token if it's about to expire
+          await keycloak.updateToken(30); // Refresh if the token expires in the next 30 seconds
+
+          // Load use profile after ensuring the token is valid
+          const profile = await keycloak.loadUserProfile();
+          console.log("profile =====>", profile);
+          setUserProfile(profile);
+          if(userProfile != null){
+             console.log("user profile ",userProfile.username);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load user profile or refresh token:', error);
+      }
+    };
+    fetchUserProfile();
+  }, [keycloak]);
+
   const handleLogout = async () => {
     try {
-      await logout();
-      navigate(`/login`, {
-        state: {
-          from: ''
-        }
-      });
+      keycloak.logout();
+      // navigate(`/login`, {
+      //   state: {
+      //     from: ''
+      //   }
+      // });
     } catch (err) {
       console.error(err);
     }
@@ -110,7 +132,7 @@ export default function Profile() {
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ p: 0.5 }}>
           <Avatar alt="profile user" src={avatar1} size="sm" />
           <Typography variant="subtitle1" sx={{ textTransform: 'capitalize' }}>
-            {user?.name}
+            {userProfile && userProfile.username}
           </Typography>
         </Stack>
       </ButtonBase>
@@ -143,7 +165,7 @@ export default function Profile() {
                         <Stack direction="row" spacing={1.25} alignItems="center">
                           <Avatar alt="profile user" src={avatar1} sx={{ width: 32, height: 32 }} />
                           <Stack>
-                            <Typography variant="h6">{user?.name}</Typography>
+                            <Typography variant="h6">{userProfile && userProfile.username}</Typography>
                             {/* <Typography variant="body2" color="text.secondary">
                               UI/UX Designer
                             </Typography> */}

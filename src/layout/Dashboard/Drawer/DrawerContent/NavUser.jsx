@@ -16,6 +16,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Avatar from 'components/@extended/Avatar';
 import useAuth from 'hooks/useAuth';
 import { useGetMenuMaster } from 'api/menu';
+import { useKeycloak } from '@react-keycloak/web';
 
 // assets
 import RightOutlined from '@ant-design/icons/RightOutlined';
@@ -45,6 +46,8 @@ export default function NavUser() {
 
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
+
+  const { keycloak } = useKeycloak();
 
   const { logout, user } = useAuth();
   const handleLogout = async () => {
@@ -95,7 +98,7 @@ export default function NavUser() {
           <ListItemAvatar>
             <Avatar alt="Avatar" src={avatar1} sx={{ ...(drawerOpen && { width: 46, height: 46 }) }} />
           </ListItemAvatar>
-          <ListItemText primary={user?.name} />
+          <ListItemText primary={keycloak.tokenParsed?.preferred_username} />
         </ListItem>
       </List>
       {/* <Menu

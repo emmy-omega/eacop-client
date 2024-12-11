@@ -3,25 +3,23 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 // project import
-import useAuth from 'hooks/useAuth';
+import { useKeycloak } from '@react-keycloak/web';
 
 // ==============================|| AUTH GUARD ||============================== //
 
 export default function AuthGuard({ children }) {
-  const { isLoggedIn } = useAuth();
+
+  const { keycloak } = useKeycloak();
+  console.log('check login status......', keycloak.authenticated);
+
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    if (!isLoggedIn) {
-      navigate('login', {
-        state: {
-          from: location.pathname
-        },
-        replace: true
-      });
+    if (location.pathname === '/') {
+      navigate('/dashboard', { replace: true });
     }
-  }, [isLoggedIn, navigate, location]);
+  }, [navigate, location]);
 
   return children;
 }

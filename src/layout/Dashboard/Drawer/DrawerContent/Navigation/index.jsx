@@ -16,6 +16,7 @@ import useConfig from 'hooks/useConfig';
 import { HORIZONTAL_MAX_ITEM, MenuOrientation } from 'config';
 import { useGetMenuMaster } from 'api/menu';
 import useAuth from 'hooks/useAuth';
+import { useKeycloak } from '@react-keycloak/web';
 
 // ==============================|| DRAWER CONTENT - NAVIGATION ||============================== //
 
@@ -37,12 +38,18 @@ export default function Navigation() {
   //i want remove fetching menu items from the api
   let dashboardMenu = DashBoardMenu();
 
+  const { keycloak } = useKeycloak();
+
   // Function to filter menu items by user permissions
   const filterMenuByPermissions = (menuItems) => {
-    let permissions = user?.RolePermissions || [];
+    // let isPermitted = keycloak.tokenParsed?.realm_access?.roles.includes('admin');
+    // console.log('isPermitted',isPermitted);
+     let permissions = user?.RolePermissions || [];
     return menuItems.reduce((filteredMenu, item) => {
       // Check if the item has a permission and if it's included in the user's permissions
-      const hasPermission = !item.permission || permissions.includes(item.permission);
+      const hasPermission = !item.permission || permissions;
+
+      // console.log('permission', item.permission)
 
       if (hasPermission) {
         const filteredItem = { ...item };
@@ -61,6 +68,33 @@ export default function Navigation() {
       return filteredMenu;
     }, []);
   };
+
+  // const filterMenuByPermissions = (menuItems) => {
+  //   // Check if the user has the 'admin' role
+  //   const isPermitted = keycloak.tokenParsed?.realm_access?.roles.includes('admin');
+  
+  //   return menuItems.reduce((filteredMenu, item) => {
+  //     // Check if the item has a permission and if the user meets the criteria
+  //     const hasPermission = item.permission === 'admin' ? isPermitted : false;
+  
+  //     if (hasPermission) {
+  //       const filteredItem = { ...item };
+  
+  //       // Recursively filter children if they exist
+  //       if (item.children && item.children.length > 0) {
+  //         filteredItem.children = filterMenuByPermissions(item.children);
+  //       }
+  
+  //       // Only include items that match permission or have visible children
+  //       if (!item.children || filteredItem.children.length > 0) {
+  //         filteredMenu.push(filteredItem);
+  //       }
+  //     }
+  
+  //     return filteredMenu;
+  //   }, []);
+  // }
+  
 
   useLayoutEffect(() => {
     // const isFound = menuItem.items.some((element) => {

@@ -37,6 +37,8 @@ import '@fontsource/public-sans/700.css';
 import App from './App';
 import { ConfigProvider } from 'contexts/ConfigContext';
 import reportWebVitals from './reportWebVitals';
+import { ReactKeycloakProvider } from '@react-keycloak/web';
+import keycloak from 'keycloak';
 
 const container = document.getElementById('root');
 const root = createRoot(container);
@@ -45,7 +47,9 @@ const root = createRoot(container);
 
 root.render(
   <ConfigProvider>
-    <App />
+    <ReactKeycloakProvider authClient={keycloak} initOptions={{ onLoad: 'login-required' }}>
+      <App />
+    </ReactKeycloakProvider>
   </ConfigProvider>
 );
 

@@ -135,15 +135,6 @@ const MainRoutes = {
         {
           path: 'dashboard',
           element: <DashboardAnalytics />
-          // children: [
-          //   // {
-          //   //   path: 'default',
-          //   //   element: <DashboardDefault />
-          //   // },
-          //   {
-          //     path: 'analytics',
-          //   }
-          // ]
         }
         // {
         //   path: 'widget',

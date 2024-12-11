@@ -93,6 +93,7 @@ export default function Header() {
               sx={{ '& .header-link': { px: 1, '&:hover': { color: 'primary.main' } }, display: { xs: 'none', md: 'block' } }}
               spacing={2}
             >
+              {isLoggedIn ? APP_DEFAULT_PATH : '/login'}
               <Link
                 className="header-link"
                 color="white"

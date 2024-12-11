@@ -13,6 +13,8 @@ import Loader from 'components/Loader';
 // constant
 let auth0Client;
 
+import { useKeycloak } from '@react-keycloak/web';
+
 const initialState = {
   isLoggedIn: false,
   isInitialized: false,
@@ -26,19 +28,23 @@ const Auth0Context = createContext(null);
 export const Auth0Provider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
+  const { keycloak } = useKeycloak();
+
   useEffect(() => {
     const init = async () => {
       try {
-        auth0Client = new Auth0Client({
-          clientId: import.meta.env.VITE_APP_AUTH0_CLIENT_ID,
-          domain: import.meta.env.VITE_APP_AUTH0_DOMAIN,
-          authorizationParams: {
-            redirect_uri: window.location.origin
-          }
-        });
+        // auth0Client = new Auth0Client({
+        //   clientId: import.meta.env.VITE_APP_AUTH0_CLIENT_ID,
+        //   domain: import.meta.env.VITE_APP_AUTH0_DOMAIN,
+        //   authorizationParams: {
+        //     redirect_uri: window.location.origin
+        //   }
+        // });
 
-        await auth0Client.checkSession();
-        const isLoggedIn = await auth0Client.isAuthenticated();
+        //await auth0Client.checkSession();
+        // const isLoggedIn = await auth0Client.isAuthenticated();
+        const isLoggedIn = keycloak.authenticated;
+        console.log('isLoggedIn=====>', isLoggedIn);
 
         if (isLoggedIn) {
           const user = await auth0Client.getUser();
@@ -70,7 +76,9 @@ export const Auth0Provider = ({ children }) => {
 
   const login = async (options) => {
     await auth0Client.loginWithPopup(options);
-    const isLoggedIn = await auth0Client.isAuthenticated();
+    //const isLoggedIn = await auth0Client.isAuthenticated();
+    const isLoggedIn = keycloak.authenticated;
+    console.log('isLoggedIn=====>', isLoggedIn);
 
     if (isLoggedIn) {
       const user = await auth0Client.getUser();
