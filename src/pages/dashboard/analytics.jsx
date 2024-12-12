@@ -2,7 +2,6 @@ import Grid from '@mui/material/Grid';
 // import List from '@mui/material/List';
 // import ListItemButton from '@mui/material/ListItemButton';
 // import ListItemText from '@mui/material/ListItemText';
-import Stack from '@mui/material/Stack';
 // import Typography from '@mui/material/Typography';
 
 // project import
@@ -24,17 +23,9 @@ import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
 // import IncomeOverviewCard from 'sections/dashboard/analytics/IncomeOverviewCard';
 // import SaleReportCard from 'sections/dashboard/analytics/SaleReportCard';
 // import CoiDeclarationsTable from 'modules/conflict-of-interest/sections/tables/CoiDeclarationsTable';
-import DeclareConflictOfInterestForm from 'modules/conflict-of-interest/sections/forms/DeclareConflictOfInterestForm';
-import ReviewDeclarantStatusForm from 'modules/conflict-of-interest/sections/forms/ReviewDeclarantStatusForm';
-import UpdateActivityForm from 'modules/conflict-of-interest/sections/forms/UpdateActivityForm';
-import DashboardCardWidget from './DashboardCardWidget';
-import FileAddFilled from '@ant-design/icons/FileAddFilled';
 import { Box, Card, CardContent, Typography, Button } from '@mui/material';
 import { AddCircleOutline, Visibility, TrendingUp, History } from '@mui/icons-material';
 // import { Link } from '@mui/material';
-import { NavLink } from 'react-router-dom';
-import InviteDeclarantModal from 'modules/conflict-of-interest/sections/modals/InviteDeclarantModal';
-import StaffProfilingForm from 'modules/integrity-risk-profile/sections/forms/StaffProfilingForm';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
