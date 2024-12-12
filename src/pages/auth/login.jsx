@@ -18,9 +18,7 @@ import { Box } from '@mui/material';
 export default function Login() {
   return (
     <AuthWrapper>
-      <Grid container spacing={3} >
-        <Grid item xs={12}></Grid>
-
+      <Grid container spacing={3}>
         <Grid item xs={12}>
           <Box display="flex" justifyContent="center">
             <img src={AltLogo} alt="CMS Logo" width="200" />
@@ -34,8 +32,14 @@ export default function Login() {
             {/* <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none' }} color="primary" align="center">
               Credentials
             </Typography> */}
-            <Typography component={Link} to={'#'} variant="body1" sx={{ textDecoration: 'none', color: '#c1121f', fontStyle: 'italic' }} align="center">
-              Login Using Your URA Username and Password{' '}
+            <Typography
+              component={Link}
+              to={'#'}
+              variant="body1"
+              sx={{ textDecoration: 'none', color: '#c1121f', fontStyle: 'italic' }}
+              align="center"
+            >
+              Login Using Your URA Username and Password
             </Typography>
           </Stack>
         </Grid>
