@@ -1,17 +1,11 @@
 import React, { createContext, useEffect, useReducer } from 'react';
 
-// third-party
-import { Auth0Client } from '@auth0/auth0-spa-js';
-
 // reducer - state management
-import { LOGIN, LOGOUT } from 'contexts/auth-reducer/actions';
+import { LOGIN } from 'contexts/auth-reducer/actions';
 import authReducer from 'contexts/auth-reducer/auth';
 
 // project import
 import Loader from 'components/Loader';
-
-// constant
-let auth0Client;
 
 import { useKeycloak } from '@react-keycloak/web';
 
@@ -28,95 +22,40 @@ const Auth0Context = createContext(null);
 export const Auth0Provider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
-  const { keycloak } = useKeycloak();
+  const { keycloak, initialized } = useKeycloak();
 
   useEffect(() => {
     const init = async () => {
-      try {
-        // auth0Client = new Auth0Client({
-        //   clientId: import.meta.env.VITE_APP_AUTH0_CLIENT_ID,
-        //   domain: import.meta.env.VITE_APP_AUTH0_DOMAIN,
-        //   authorizationParams: {
-        //     redirect_uri: window.location.origin
-        //   }
-        // });
+      const isLoggedIn = keycloak.authenticated;
+      if (isLoggedIn) {
+        // Refresh the token if it's about to expire
+        await keycloak.updateToken(30); // Refresh if the token expires in the next 30 seconds
 
-        //await auth0Client.checkSession();
-        // const isLoggedIn = await auth0Client.isAuthenticated();
-        const isLoggedIn = keycloak.authenticated;
-        console.log('isLoggedIn=====>', isLoggedIn);
+        // Load use profile after ensuring the token is valid
+        const user = await keycloak.loadUserProfile();
 
-        if (isLoggedIn) {
-          const user = await auth0Client.getUser();
-
-          dispatch({
-            type: LOGIN,
-            payload: {
-              isLoggedIn: true,
-              user: {
-                id: user?.sub,
-                email: user?.email
-              }
-            }
-          });
-        } else {
-          dispatch({
-            type: LOGOUT
-          });
-        }
-      } catch (err) {
         dispatch({
-          type: LOGOUT
+          type: LOGIN,
+          payload: {
+            isLoggedIn: true,
+            isInitialized: initialized,
+            user: {
+              id: user?.id,
+              email: user?.email,
+              username: user?.username
+            }
+          }
         });
       }
     };
-
     init();
-  }, []);
+  }, [keycloak, initialized]);
 
-  const login = async (options) => {
-    await auth0Client.loginWithPopup(options);
-    //const isLoggedIn = await auth0Client.isAuthenticated();
-    const isLoggedIn = keycloak.authenticated;
-    console.log('isLoggedIn=====>', isLoggedIn);
-
-    if (isLoggedIn) {
-      const user = await auth0Client.getUser();
-      dispatch({
-        type: LOGIN,
-        payload: {
-          isLoggedIn: true,
-          user: {
-            id: user?.sub,
-            avatar: user?.picture,
-            email: user?.email,
-            name: user?.name,
-            tier: 'Premium'
-          }
-        }
-      });
-    }
-  };
-
-  const logout = () => {
-    auth0Client.logout();
-
-    dispatch({
-      type: LOGOUT
-    });
-  };
-
-  const resetPassword = async (email) => {
-    console.log('email - ', email);
-  };
-
-  const updateProfile = () => {};
-
-  if (state.isInitialized !== undefined && !state.isInitialized) {
+  if (!state.isInitialized) {
     return <Loader />;
   }
 
-  return <Auth0Context.Provider value={{ ...state, login, logout, resetPassword, updateProfile }}>{children}</Auth0Context.Provider>;
+  return <Auth0Context.Provider value={{ state, dispatch }}>{children}</Auth0Context.Provider>;
 };
 
 export default Auth0Context;
