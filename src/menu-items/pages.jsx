@@ -39,13 +39,15 @@ const pages = {
       title: 'Asset Management',
       type: 'collapse',
       icon: icons.AssetsIcon,
+      permission: 'admin',
       children: [
         {
           id: 'assets-record',
           title: 'Create Asset Record',
           type: 'item',
           url: '/assets-management/assets-record',
-          icon: icons.RocketLaunchIcon
+          icon: icons.RocketLaunchIcon,
+          permission: 'admin'
         },
         {
           id: 'assets-review',

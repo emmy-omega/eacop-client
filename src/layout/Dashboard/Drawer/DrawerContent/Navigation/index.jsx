@@ -21,8 +21,6 @@ import useAuth from 'hooks/useAuth';
 
 export default function Navigation() {
   const { menuOrientation } = useConfig();
-  // const { menuLoading } = useGetMenu();
-  // const { menuLoading } = {};
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
   const downLG = useMediaQuery((theme) => theme.breakpoints.down('lg'));
@@ -38,31 +36,26 @@ export default function Navigation() {
   //i want remove fetching menu items from the api
   let dashboardMenu = DashBoardMenu();
 
-  // Function to filter menu items by user permissions
+  // Function to filter menu items based on user's roles
   const filterMenuByPermissions = (menuItems) => {
-     let permissions = user?.RolePermissions || [];
-    return menuItems.reduce((filteredMenu, item) => {
-      // Check if the item has a permission and if it's included in the user's permissions
-      const hasPermission = !item.permission || permissions;
+    return menuItems
+      .filter((item) => {
+        let userRoles = user?.roles || [];
 
-      // console.log('permission', item.permission)
+        // Check if the user has access to this menu item
+        const roleExists = userRoles.map((r) => r.toLowerCase()).includes(item.permission?.toLowerCase());
 
-      if (hasPermission) {
-        const filteredItem = { ...item };
+        const hasRoleAccess = !item.permission || roleExists;
 
-        // Recursively filter children if they exist
+        // If the menu item has children, recursively filter them
         if (item.children && item.children.length > 0) {
-          filteredItem.children = filterMenuByPermissions(item.children, permissions);
+          item.children = filterMenuByPermissions(item.children, userRoles);
         }
 
-        // Only include items that either match permission or have visible children
-        if (!item.children || filteredItem.children.length > 0) {
-          filteredMenu.push(filteredItem);
-        }
-      }
-
-      return filteredMenu;
-    }, []);
+        // Include the item if it passes the role check or has visible children
+        return hasRoleAccess || (item.children && item.children.length > 0);
+      })
+      .map((item) => ({ ...item })); // Create a new object to avoid mutating the original
   };
 
 
@@ -70,16 +63,6 @@ export default function Navigation() {
     const items = filterMenuByPermissions(menuItem.items);
 
     setMenuItems({ items: [dashboardMenu, ...items] });
-
-    // if (menuLoading) {
-    //   menuItem.items.splice(0, 0, dashboardMenu);
-    //   setMenuItems({ items: [...menuItem.items] });
-    // } else if (!menuLoading && dashboardMenu?.id !== undefined && !isFound) {
-    //   menuItem.items.splice(0, 1, dashboardMenu);
-    //   setMenuItems({ items: [...menuItem.items] });
-    // } else {
-    //   setMenuItems({ items: [...menuItem.items] });
-    // }
     // eslint-disable-next-line
   }, []);
   // }, [menuLoading]);

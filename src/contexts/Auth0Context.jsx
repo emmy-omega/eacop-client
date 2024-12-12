@@ -34,6 +34,9 @@ export const Auth0Provider = ({ children }) => {
         // Load use profile after ensuring the token is valid
         const user = await keycloak.loadUserProfile();
 
+        // Retrieve user roles from keycloak
+        const roles = keycloak.tokenParsed.realm_access?.roles || [];
+
         dispatch({
           type: LOGIN,
           payload: {
@@ -42,7 +45,8 @@ export const Auth0Provider = ({ children }) => {
             user: {
               id: user?.id,
               email: user?.email,
-              username: user?.username
+              username: user?.username,
+              roles: roles
             }
           }
         });
