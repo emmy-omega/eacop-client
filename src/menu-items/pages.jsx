@@ -29,6 +29,37 @@ const pages = {
   type: 'group',
   children: [
     {
+      id: 'assets-management',
+      title: 'Asset Management',
+      type: 'collapse',
+      icon: icons.AssetsIcon,
+      permission: 'admin',
+      children: [
+        {
+          id: 'assets-record',
+          title: 'Create Asset Record',
+          type: 'item',
+          url: '/assets-management/assets-record',
+          icon: icons.RocketLaunchIcon,
+          permission: 'admin'
+        },
+        {
+          id: 'integrity_risks_report',
+          title: 'Bulk Upload',
+          type: 'item',
+          url: '/auction/bulk-upload-form',
+          icon: icons.ReportsIcon
+        },
+        {
+          id: 'assets-review',
+          title: 'Review Assets',
+          type: 'item',
+          url: '/integrity-risk-profile/assets-review',
+          icon: icons.GavelIcon
+        }
+      ]
+    },
+    {
       id: 'integrity_risk_profile',
       title: 'Auction Management',
       type: 'collapse',
@@ -64,14 +95,6 @@ const pages = {
           url: '/auction/published-auctions',
           permission: 'ViewIntegrityRiskReports',
           icon: icons.GavelIcon,
-        },
-        {
-          id: 'integrity_risks_report',
-          title: 'Bulk Upload',
-          type: 'item',
-          url: '/auction/bulk-upload-form',
-          permission: 'ViewIntegrityRiskReports',
-          icon: icons.ReportsIcon,
         },
         // {
         //   id: 'integrity_risks_report',
@@ -131,11 +154,11 @@ const pages = {
       path: '/usermgt',
       children: [
         {
-          id: 'register_user',
-          title: 'Register User',
+          id: 'assign-role',
+          title: 'Assign Role',
           type: 'item',
-          url: '/usermgt/register_user',
-          icon: icons.RegisterUserIcon,
+          url: '/usermgt/assign-role',
+          icon: icons.RegisterUserIcon
         },
         {
           id: 'user_list',

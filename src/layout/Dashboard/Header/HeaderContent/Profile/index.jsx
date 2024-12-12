@@ -1,6 +1,5 @@
 import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 // material-ui
 import { useTheme } from '@mui/material/styles';
@@ -12,14 +11,10 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 import Stack from '@mui/material/Stack';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 // project import
-import ProfileTab from './ProfileTab';
-import SettingTab from './SettingTab';
 import Avatar from 'components/@extended/Avatar';
 import MainCard from 'components/MainCard';
 import Transitions from 'components/@extended/Transitions';
@@ -30,9 +25,9 @@ import useAuth from 'hooks/useAuth';
 
 // assets
 import LogoutOutlined from '@ant-design/icons/LogoutOutlined';
-import SettingOutlined from '@ant-design/icons/SettingOutlined';
-import UserOutlined from '@ant-design/icons/UserOutlined';
 import avatar1 from 'assets/images/users/avatar-1.png';
+import { LOGOUT } from 'contexts/auth-reducer/actions';
+import { useKeycloak } from '@react-keycloak/web';
 
 // tab panel wrapper
 function TabPanel({ children, value, index, ...other }) {
@@ -43,27 +38,24 @@ function TabPanel({ children, value, index, ...other }) {
   );
 }
 
-function a11yProps(index) {
-  return {
-    id: `profile-tab-${index}`,
-    'aria-controls': `profile-tabpanel-${index}`
-  };
-}
-
 // ==============================|| HEADER CONTENT - PROFILE ||============================== //
 
 export default function Profile() {
   const theme = useTheme();
-  const navigate = useNavigate();
+  const { keycloak } = useKeycloak();
 
-  const { logout, user } = useAuth();
+  const { state, dispatch } = useAuth();
+  const user = state.user;
+
   const handleLogout = async () => {
     try {
-      await logout();
-      navigate(`/login`, {
-        state: {
-          from: ''
-        }
+      // Use keycloak to logout
+      keycloak.logout();
+      // Dispatch the action to update state
+      dispatch({
+        type: LOGOUT,
+        isLoggedIn: false,
+        isInitialized: false
       });
     } catch (err) {
       console.error(err);
@@ -81,12 +73,6 @@ export default function Profile() {
       return;
     }
     setOpen(false);
-  };
-
-  const [value, setValue] = useState(0);
-
-  const handleChange = (event, newValue) => {
-    setValue(newValue);
   };
 
   const iconBackColorOpen = theme.palette.mode === ThemeMode.DARK ? 'background.default' : 'grey.100';
@@ -110,7 +96,7 @@ export default function Profile() {
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ p: 0.5 }}>
           <Avatar alt="profile user" src={avatar1} size="sm" />
           <Typography variant="subtitle1" sx={{ textTransform: 'capitalize' }}>
-            {user?.name}
+            {user.username}
           </Typography>
         </Stack>
       </ButtonBase>
@@ -143,7 +129,7 @@ export default function Profile() {
                         <Stack direction="row" spacing={1.25} alignItems="center">
                           <Avatar alt="profile user" src={avatar1} sx={{ width: 32, height: 32 }} />
                           <Stack>
-                            <Typography variant="h6">{user?.name}</Typography>
+                            <Typography variant="h6">{user.username}</Typography>
                             {/* <Typography variant="body2" color="text.secondary">
                               UI/UX Designer
                             </Typography> */}

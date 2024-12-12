@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
     Box,
     Button,
@@ -29,14 +29,14 @@ const AuctionableAssets = ({ assets }) => {
     const [snackbarSeverity, setSnackbarSeverity] = useState("success");
     const [showSnackbar, setShowSnackbar] = useState(false);
 
-    const handleCloseSnackbar = () => {
-        setShowSnackbar(false);
-    };
+  const handleCloseSnackbar = () => {
+    setShowSnackbar(false);
+  };
 
-    const handlePreview = (asset) => {
-        setCurrentAsset(asset);
-        setPreviewModal(true);
-    };
+  const handlePreview = (asset) => {
+    setCurrentAsset(asset);
+    setPreviewModal(true);
+  };
 
     const handleApprove = () => {
         const lotNumber = `URA/ASSET/${String(readyForLotting.length + 1).padStart(3, "0")}`;
@@ -54,16 +54,14 @@ const AuctionableAssets = ({ assets }) => {
         localStorage.setItem("readyForLotting", JSON.stringify([...readyForLotting, updatedAsset]));
     };
 
-    const handleDisapprove = () => {
-        setRejectedAssets((prev) => [...prev, { ...currentAsset, status: "Rejected" }]);
-        setAuctionableAssets((prev) => prev.filter((item) => item !== currentAsset));
-        setSnackbarMessage(
-            `Asset ${currentAsset["Serial Number"]} moved back to Assets Preview as Rejected.`
-        );
-        setSnackbarSeverity("warning");
-        setShowSnackbar(true);
-        setPreviewModal(false);
-    };
+  const handleDisapprove = () => {
+    setRejectedAssets((prev) => [...prev, { ...currentAsset, status: 'Rejected' }]);
+    setAuctionableAssets((prev) => prev.filter((item) => item !== currentAsset));
+    setSnackbarMessage(`Asset ${currentAsset['Serial Number']} moved back to Assets Preview as Rejected.`);
+    setSnackbarSeverity('warning');
+    setShowSnackbar(true);
+    setPreviewModal(false);
+  };
 
     return (
         <Box sx={{ p: 3 }}>
@@ -123,19 +121,11 @@ const AuctionableAssets = ({ assets }) => {
                 </Table>
             </TableContainer>
 
-            <Snackbar
-                open={showSnackbar}
-                autoHideDuration={6000}
-                onClose={handleCloseSnackbar}
-            >
-                <Alert
-                    onClose={handleCloseSnackbar}
-                    severity={snackbarSeverity}
-                    sx={{ width: "100%" }}
-                >
-                    {snackbarMessage}
-                </Alert>
-            </Snackbar>
+      <Snackbar open={showSnackbar} autoHideDuration={6000} onClose={handleCloseSnackbar}>
+        <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity} sx={{ width: '100%' }}>
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
 
             {/* Preview Modal */}
             <Modal open={previewModal} onClose={() => setPreviewModal(false)}>

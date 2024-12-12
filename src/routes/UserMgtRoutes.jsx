@@ -2,18 +2,12 @@ import { lazy } from 'react';
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
-import RolesList from 'modules/usermgt/RolesList';
 import RolesDetails from 'modules/usermgt/RolesDetails';
 import RegisterRole from 'modules/usermgt/RegisterRole';
-// import UsersList from 'modules/usermgt/UsersList';
-// import RegisterUser from 'modules/usermgt/RegisterUser';
 
-const RegisterUser = Loadable(lazy(() => import('modules/usermgt/RegisterUser')));
-const UsersList = Loadable(lazy(() => import('modules/usermgt/UsersList')));
-
-// const IntegrityRisks = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRisks')));
-// const IntegrityRiskDetails = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskDetails')));
-// ==============================|| INTEGRITY RISK PROFILE ROUTING ||============================== //
+const AssignRoleTable = Loadable(lazy(() => import('modules/usermgt/tables/AssignRole')));
+const AuctionUsersTable = Loadable(lazy(() => import('modules/usermgt/tables/AuctionUsersTable')));
+const ManageUsersTable = Loadable(lazy(() => import('modules/usermgt/tables/ManageUsersTable')));
 
 const UserMgtRoutes = {
   element: <DashboardLayout />,
@@ -22,16 +16,16 @@ const UserMgtRoutes = {
       path: 'usermgt',
       children: [
         {
-          path: 'register_user',
-          element: <RegisterUser />
+          path: 'assign-role',
+          element: <AssignRoleTable />
         },
         {
           path: 'users_list',
-          element: <UsersList />
+          element: <AuctionUsersTable />
         },
         {
           path: 'roles',
-          element: <RolesList />
+          element: <ManageUsersTable />
         },
         {
           path: 'roles/register_role',

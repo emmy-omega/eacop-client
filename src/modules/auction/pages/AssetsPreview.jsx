@@ -1,225 +1,155 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
-    Box,
-    Button,
-    Typography,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    Checkbox,
-    IconButton,
-    Snackbar,
-    Alert,
-    Tooltip,
-    Modal,
-    TextField,
-    Badge,
-} from "@mui/material";
-import { Edit, Delete, Preview } from "@mui/icons-material";
-import AuctionableAssets from "./AuctionableAssets";
+  Box,
+  Button,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Checkbox,
+  IconButton,
+  Snackbar,
+  Alert,
+  Tooltip,
+  Modal,
+  TextField,
+  Badge
+} from '@mui/material';
+import { Edit, Delete, Preview } from '@mui/icons-material';
+import AuctionableAssets from './AuctionableAssets';
 
 const AssetsPreview = ({ assets }) => {
-    const [selectedAssets, setSelectedAssets] = useState([]);
-    const [success, setSuccess] = useState(false);
-    const [deleteSuccess, setDeleteSuccess] = useState(false);
-    const [deleteMessage, setDeleteMessage] = useState("");
-    const [openModal, setOpenModal] = useState(false);
-    const [previewModal, setPreviewModal] = useState(false);
-    const [currentAsset, setCurrentAsset] = useState(null);
-    const [assetStatus, setAssetStatus] = useState(
-        assets.map((asset) => ({ ...asset, status: "Pending", image: null }))
-    );
-    const [auctionableAssets, setAuctionableAssets] = useState([]);
+  const [selectedAssets, setSelectedAssets] = useState([]);
+  const [success, setSuccess] = useState(false);
+  const [deleteSuccess, setDeleteSuccess] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState('');
+  const [openModal, setOpenModal] = useState(false);
+  const [previewModal, setPreviewModal] = useState(false);
+  const [currentAsset, setCurrentAsset] = useState(null);
+  const [assetStatus, setAssetStatus] = useState(assets.map((asset) => ({ ...asset, status: 'Pending', image: null })));
+  const [auctionableAssets, setAuctionableAssets] = useState([]);
 
-    const handleSelect = (asset) => {
-        setSelectedAssets((prev) =>
-            prev.includes(asset)
-                ? prev.filter((item) => item !== asset)
-                : [...prev, asset]
-        );
-    };
+  const handleSelect = (asset) => {
+    setSelectedAssets((prev) => (prev.includes(asset) ? prev.filter((item) => item !== asset) : [...prev, asset]));
+  };
 
-    const handleApprove = () => {
-        const approvedAssets = selectedAssets.filter(
-            (item) => item.status === "Ready for Auction"
-        );
-        setAuctionableAssets(approvedAssets);
-        setAssetStatus((prev) =>
-            prev.filter((item) => !approvedAssets.includes(item))
-        );
-        setSelectedAssets([]);
-        setSuccess(true);
-    };
+  const handleApprove = () => {
+    const approvedAssets = selectedAssets.filter((item) => item.status === 'Ready for Auction');
+    setAuctionableAssets(approvedAssets);
+    setAssetStatus((prev) => prev.filter((item) => !approvedAssets.includes(item)));
+    setSelectedAssets([]);
+    setSuccess(true);
+  };
 
-    const handleCloseSnackbar = () => {
-        setSuccess(false);
-        setDeleteSuccess(false);
-    };
+  const handleCloseSnackbar = () => {
+    setSuccess(false);
+    setDeleteSuccess(false);
+  };
 
-    const handleEdit = (asset) => {
-        setCurrentAsset(asset);
-        setOpenModal(true);
-    };
+  const handleEdit = (asset) => {
+    setCurrentAsset(asset);
+    setOpenModal(true);
+  };
 
-    const handleSave = (image) => {
-        setAssetStatus((prev) =>
-            prev.map((item) =>
-                item === currentAsset
-                    ? { ...item, status: "Ready for Auction", image }
-                    : item
-            )
-        );
-        setOpenModal(false);
-    };
+  const handleSave = (image) => {
+    setAssetStatus((prev) => prev.map((item) => (item === currentAsset ? { ...item, status: 'Ready for Auction', image } : item)));
+    setOpenModal(false);
+  };
 
-    const handleDelete = (asset) => {
-        setCurrentAsset(asset);
-        setDeleteMessage(
-            `Record with asset no: ${asset["Serial Number"]} has been deleted successfully.`
-        );
-        setAssetStatus((prev) => prev.filter((item) => item !== asset));
-        setDeleteSuccess(true);
-    };
+  const handleDelete = (asset) => {
+    setCurrentAsset(asset);
+    setDeleteMessage(`Record with asset no: ${asset['Serial Number']} has been deleted successfully.`);
+    setAssetStatus((prev) => prev.filter((item) => item !== asset));
+    setDeleteSuccess(true);
+  };
 
-    const handlePreview = (asset) => {
-        setCurrentAsset(asset);
-        setPreviewModal(true);
-    };
+  const handlePreview = (asset) => {
+    setCurrentAsset(asset);
+    setPreviewModal(true);
+  };
 
-    return auctionableAssets.length > 0 ? (
-        <AuctionableAssets assets={auctionableAssets} />
-    ) : (
-        <Box sx={{ p: 3 }}>
-            <Typography variant="h4" gutterBottom>
-                Assets Preview
-            </Typography>
-            <TableContainer component={Paper} sx={{ mb: 3 }}>
-                <Table>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell padding="checkbox">
-                                <Checkbox
-                                    indeterminate={
-                                        selectedAssets.length > 0 &&
-                                        selectedAssets.length < assets.length
-                                    }
-                                    checked={
-                                        assets.length > 0 &&
-                                        selectedAssets.length === assets.length
-                                    }
-                                    onChange={(e) =>
-                                        setSelectedAssets(
-                                            e.target.checked ? assets : []
-                                        )
-                                    }
-                                />
-                            </TableCell>
-                            <TableCell>Subject of Disposal</TableCell>
-                            <TableCell>Department</TableCell>
-                            <TableCell>Financial Year</TableCell>
-                            <TableCell>Disposal RefNo</TableCell>
-                            <TableCell>Serial Number</TableCell>
-                            <TableCell>Asset Type</TableCell>
-                            <TableCell>Status</TableCell>
-                            <TableCell>Actions</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {assetStatus.map((asset, index) => (
-                            <TableRow key={index}>
-                                <TableCell padding="checkbox">
-                                    <Checkbox
-                                        checked={selectedAssets.includes(asset)}
-                                        onChange={() => handleSelect(asset)}
-                                    />
-                                </TableCell>
-                                <TableCell>{asset["Subject of Disposal"]}</TableCell>
-                                <TableCell>{asset["Department"]}</TableCell>
-                                <TableCell>{asset["Financial year"]}</TableCell>
-                                <TableCell>{asset["Disposal RefNo"]}</TableCell>
-                                <TableCell>{asset["Serial Number"]}</TableCell>
-                                <TableCell>{asset["Asset Type"]}</TableCell>
-                                <TableCell>
-                                    <Badge
-                                        color={
-                                            asset.status === "Ready for Auction"
-                                                ? "success"
-                                                : "warning"
-                                        }
-                                        badgeContent={asset.status}
-                                    />
-                                </TableCell>
-                                <TableCell>
-                                    <Tooltip title="Edit">
-                                        <IconButton
-                                            color="primary"
-                                            onClick={() => handleEdit(asset)}
-                                        >
-                                            <Edit />
-                                        </IconButton>
-                                    </Tooltip>
-                                    <Tooltip title="Delete">
-                                        <IconButton
-                                            color="error"
-                                            onClick={() => handleDelete(asset)}
-                                        >
-                                            <Delete />
-                                        </IconButton>
-                                    </Tooltip>
-                                    <Tooltip title="Preview">
-                                        <IconButton
-                                            color="info"
-                                            onClick={() => handlePreview(asset)}
-                                            disabled={!asset.image}
-                                        >
-                                            <Preview />
-                                        </IconButton>
-                                    </Tooltip>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-            <Button
-                variant="contained"
-                color="primary"
-                fullWidth
-                onClick={handleApprove}
-                disabled={selectedAssets.length === 0}
-            >
-                Approve
-            </Button>
-            <Snackbar
-                open={success}
-                autoHideDuration={6000}
-                onClose={handleCloseSnackbar}
-            >
-                <Alert
-                    onClose={handleCloseSnackbar}
-                    severity="success"
-                    sx={{ width: "100%" }}
-                >
-                    Approved, records ready for auction lotting!
-                </Alert>
-            </Snackbar>
-            <Snackbar
-                open={deleteSuccess}
-                autoHideDuration={6000}
-                onClose={handleCloseSnackbar}
-            >
-                <Alert
-                    onClose={handleCloseSnackbar}
-                    severity="info"
-                    sx={{ width: "100%" }}
-                >
-                    {deleteMessage}
-                </Alert>
-            </Snackbar>
+  return auctionableAssets.length > 0 ? (
+    <AuctionableAssets assets={auctionableAssets} />
+  ) : (
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" gutterBottom>
+        Assets Preview
+      </Typography>
+      <TableContainer component={Paper} sx={{ mb: 3 }}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell padding="checkbox">
+                <Checkbox
+                  indeterminate={selectedAssets.length > 0 && selectedAssets.length < assets.length}
+                  checked={assets.length > 0 && selectedAssets.length === assets.length}
+                  onChange={(e) => setSelectedAssets(e.target.checked ? assets : [])}
+                />
+              </TableCell>
+              <TableCell>Subject of Disposal</TableCell>
+              <TableCell>Department</TableCell>
+              <TableCell>Financial Year</TableCell>
+              <TableCell>Disposal RefNo</TableCell>
+              <TableCell>Serial Number</TableCell>
+              <TableCell>Asset Type</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {assetStatus.map((asset, index) => (
+              <TableRow key={index}>
+                <TableCell padding="checkbox">
+                  <Checkbox checked={selectedAssets.includes(asset)} onChange={() => handleSelect(asset)} />
+                </TableCell>
+                <TableCell>{asset['Subject of Disposal']}</TableCell>
+                <TableCell>{asset['Department']}</TableCell>
+                <TableCell>{asset['Financial year']}</TableCell>
+                <TableCell>{asset['Disposal RefNo']}</TableCell>
+                <TableCell>{asset['Serial Number']}</TableCell>
+                <TableCell>{asset['Asset Type']}</TableCell>
+                <TableCell>
+                  <Badge color={asset.status === 'Ready for Auction' ? 'success' : 'warning'} badgeContent={asset.status} />
+                </TableCell>
+                <TableCell>
+                  <Tooltip title="Edit">
+                    <IconButton color="primary" onClick={() => handleEdit(asset)}>
+                      <Edit />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Delete">
+                    <IconButton color="error" onClick={() => handleDelete(asset)}>
+                      <Delete />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Preview">
+                    <IconButton color="info" onClick={() => handlePreview(asset)} disabled={!asset.image}>
+                      <Preview />
+                    </IconButton>
+                  </Tooltip>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Button variant="contained" color="primary" fullWidth onClick={handleApprove} disabled={selectedAssets.length === 0}>
+        Approve
+      </Button>
+      <Snackbar open={success} autoHideDuration={6000} onClose={handleCloseSnackbar}>
+        <Alert onClose={handleCloseSnackbar} severity="success" sx={{ width: '100%' }}>
+          Approved, records ready for auction lotting!
+        </Alert>
+      </Snackbar>
+      <Snackbar open={deleteSuccess} autoHideDuration={6000} onClose={handleCloseSnackbar}>
+        <Alert onClose={handleCloseSnackbar} severity="info" sx={{ width: '100%' }}>
+          {deleteMessage}
+        </Alert>
+      </Snackbar>
 
             {/* Edit Modal */}
             <Modal open={openModal} onClose={() => setOpenModal(false)}>

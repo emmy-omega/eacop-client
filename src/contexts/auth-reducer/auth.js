@@ -23,19 +23,18 @@ const auth = (state = initialState, action) => {
       };
     }
     case LOGIN: {
-      const { user } = action.payload;
       return {
         ...state,
-        isLoggedIn: true,
-        isInitialized: true,
-        user
+        isLoggedIn: action.payload.isLoggedIn,
+        isInitialized: action.payload.isInitialized,
+        user: action.payload.user
       };
     }
     case LOGOUT: {
       return {
         ...state,
-        isInitialized: true,
-        isLoggedIn: false,
+        isInitialized: action.isInitialized,
+        isLoggedIn: action.isLoggedIn,
         user: null
       };
     }

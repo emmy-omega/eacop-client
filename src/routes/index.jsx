@@ -25,7 +25,7 @@ const router = createBrowserRouter(
     {
       path: '/',
       errorElement: <ErrorBoundary />,
-      children: [UserMgtRoutes, LoginRoutes, MainRoutes, AuctionRoutes, IntegrityRiskProfileRoutes]
+      children: [UserMgtRoutes, MainRoutes, IntegrityRiskProfileRoutes, AuctionReportRoutes, AuctionRoutes]
     }
   ],
   { basename: import.meta.env.VITE_APP_BASE_NAME }

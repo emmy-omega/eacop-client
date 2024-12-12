@@ -2,9 +2,9 @@ import Keycloak from 'keycloak-js';
 
 // Keycloak configuration
 const keycloak = new Keycloak({
-  url: 'http://localhost:8080/auth', // Keycloak base URL
-  realm: 'my-realm', // Replace with your realm name
-  clientId: 'pdu-auction' // Replace with your client ID
+  url: 'http://localhost:9080',
+  realm: 'my-realm',
+  clientId: 'pdu-auction'
 });
 
 export default keycloak;
