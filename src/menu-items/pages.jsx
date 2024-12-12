@@ -30,7 +30,7 @@ const pages = {
   children: [
     {
       id: 'integrity_risk_profile',
-      title: 'Auction Plan',
+      title: 'Auction Management',
       type: 'collapse',
       icon: icons.RocketLaunchIcon,
       children: [
@@ -50,6 +50,22 @@ const pages = {
           icon: icons.GavelIcon,
         },
         {
+          id: 'auction-lot-form',
+          title: 'View Auction Plans',
+          type: 'item',
+          url: '/auction/auction-plans',
+          permission: 'ViewIntegrityRiskReports',
+          icon: icons.GavelIcon,
+        },
+        {
+          id: 'published-auctions',
+          title: 'Published Auctions',
+          type: 'item',
+          url: '/auction/published-auctions',
+          permission: 'ViewIntegrityRiskReports',
+          icon: icons.GavelIcon,
+        },
+        {
           id: 'integrity_risks_report',
           title: 'Bulk Upload',
           type: 'item',
@@ -57,21 +73,52 @@ const pages = {
           permission: 'ViewIntegrityRiskReports',
           icon: icons.ReportsIcon,
         },
+        // {
+        //   id: 'integrity_risks_report',
+        //   title: 'Reports',
+        //   type: 'item',
+        //   url: '/integrity-risk-profile/integrity-risks-dashboard',
+        //   permission: 'ViewIntegrityRiskReports',
+        //   icon: icons.ReportsIcon,
+        // },
+        // {
+        //   id: 'integrity_risks_config',
+        //   title: 'Configurations',
+        //   type: 'item',
+        //   url: '/integrity-risk-profile/integrity_risk_configuration',
+        //   permission: 'SetIntegrityRiskSubmissionDeadlines',
+        //   icon: icons.ConfigurationsIcon,
+        // },
+      ],
+    },
+    {
+      id: 'usermgt',
+      title: 'Asset Management',
+      type: 'collapse',
+      icon: icons.UsersListIcon,
+      permission: 'UserManagement',
+      path: '/usermgt',
+      children: [
         {
-          id: 'integrity_risks_report',
-          title: 'Reports',
+          id: 'register_user',
+          title: 'Register User',
           type: 'item',
-          url: '/integrity-risk-profile/integrity-risks-dashboard',
-          permission: 'ViewIntegrityRiskReports',
-          icon: icons.ReportsIcon,
+          url: '/usermgt/register_user',
+          icon: icons.RegisterUserIcon,
         },
         {
-          id: 'integrity_risks_config',
-          title: 'Configurations',
+          id: 'user_list',
+          title: 'Users List',
           type: 'item',
-          url: '/integrity-risk-profile/integrity_risk_configuration',
-          permission: 'SetIntegrityRiskSubmissionDeadlines',
-          icon: icons.ConfigurationsIcon,
+          url: '/usermgt/users_list',
+          icon: icons.UsersListIcon,
+        },
+        {
+          id: 'roles',
+          title: 'Roles',
+          type: 'item',
+          url: '/usermgt/roles',
+          icon: icons.RolesIcon,
         },
       ],
     },
@@ -106,6 +153,7 @@ const pages = {
         },
       ],
     },
+
   ],
 };
 

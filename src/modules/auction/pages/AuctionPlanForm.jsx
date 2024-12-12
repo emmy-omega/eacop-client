@@ -21,13 +21,11 @@ const AuctionPlanForm = () => {
   const navigate = useNavigate();
   const [snackbarOpen, setSnackbarOpen] = useState(false);
 
-  const auctionCategories = ["Electronics", "Automobiles", "Art", "Real Estate", "Others"];
   const financialYears = ["2023-2024", "2024-2025", "2025-2026"];
 
   const validationSchema = Yup.object({
     auctionName: Yup.string().required("Auction name is required"),
     description: Yup.string().required("Description is required"),
-    category: Yup.string().required("Category is required"),
     financialYear: Yup.string().required("Financial year is required"),
     startDate: Yup.date().required("Start date is required"),
     viewDate: Yup.date()
@@ -39,19 +37,21 @@ const AuctionPlanForm = () => {
     endDate: Yup.date()
       .required("End date is required")
       .min(Yup.ref("bidDate"), "End date cannot be earlier than bid date"),
-    startingBid: Yup.number().required("Starting bid is required").min(1, "Must be greater than 0"),
-    bidIncrement: Yup.number().required("Bid increment is required").min(1, "Must be greater than 0"),
   });
 
-  const handleFormSubmit = (values) => {
-    const existingPlans = JSON.parse(localStorage.getItem("auctionPlans")) || [];
-    const updatedPlans = [...existingPlans, values];
-    localStorage.setItem("auctionPlans", JSON.stringify(updatedPlans));
+  const handleFormSubmit = (values, { setSubmitting }) => {
+    try {
+      const existingPlans = JSON.parse(localStorage.getItem("auctionPlans")) || [];
+      const updatedPlans = [...existingPlans, values];
+      localStorage.setItem("auctionPlans", JSON.stringify(updatedPlans));
 
-    setSnackbarOpen(true);
-    setTimeout(() => {
-      navigate("/auction/auction-plans");
-    }, 2000);
+      setSnackbarOpen(true);
+      setTimeout(() => {
+        navigate("/auction/auction-plans"); // Ensure your route is correctly set in your router
+      }, 1500); // Add a slight delay for better UX
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -60,19 +60,16 @@ const AuctionPlanForm = () => {
         initialValues={{
           auctionName: "",
           description: "",
-          category: "",
           financialYear: "",
           startDate: null,
           viewDate: null,
           bidDate: null,
           endDate: null,
-          startingBid: "",
-          bidIncrement: "",
         }}
         validationSchema={validationSchema}
         onSubmit={handleFormSubmit}
       >
-        {({ values, errors, touched, handleChange, setFieldValue, handleSubmit }) => (
+        {({ values, errors, touched, handleChange, setFieldValue, handleSubmit, isSubmitting }) => (
           <form onSubmit={handleSubmit}>
             <Box sx={{ p: 3, border: "1px solid #e0e0e0", borderRadius: 2 }}>
               <Typography variant="h4" gutterBottom>
@@ -105,26 +102,6 @@ const AuctionPlanForm = () => {
                       multiline
                       rows={4}
                     />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Select the category for the auction">
-                    <TextField
-                      select
-                      fullWidth
-                      label="Category"
-                      name="category"
-                      value={values.category}
-                      onChange={handleChange}
-                      error={touched.category && Boolean(errors.category)}
-                      helperText={touched.category && errors.category}
-                    >
-                      {auctionCategories.map((category) => (
-                        <MenuItem key={category} value={category}>
-                          {category}
-                        </MenuItem>
-                      ))}
-                    </TextField>
                   </Tooltip>
                 </Grid>
                 <Grid item xs={12} md={6}>
@@ -215,37 +192,15 @@ const AuctionPlanForm = () => {
                     />
                   </Tooltip>
                 </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Enter the starting bid amount">
-                    <TextField
-                      fullWidth
-                      label="Starting Bid (Shs.)"
-                      name="startingBid"
-                      type="number"
-                      value={values.startingBid}
-                      onChange={handleChange}
-                      error={touched.startingBid && Boolean(errors.startingBid)}
-                      helperText={touched.startingBid && errors.startingBid}
-                    />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Enter the minimum bid increment">
-                    <TextField
-                      fullWidth
-                      label="Bid Increment (Shs.)"
-                      name="bidIncrement"
-                      type="number"
-                      value={values.bidIncrement}
-                      onChange={handleChange}
-                      error={touched.bidIncrement && Boolean(errors.bidIncrement)}
-                      helperText={touched.bidIncrement && errors.bidIncrement}
-                    />
-                  </Tooltip>
-                </Grid>
                 <Grid item xs={12}>
-                  <Button type="submit" variant="contained" color="primary" fullWidth>
-                    Submit Auction Plan
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    color="primary"
+                    fullWidth
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Submitting..." : "Submit Auction Plan"}
                   </Button>
                 </Grid>
               </Grid>
@@ -258,7 +213,7 @@ const AuctionPlanForm = () => {
         autoHideDuration={2000}
         onClose={() => setSnackbarOpen(false)}
       >
-        <Alert onClose={() => setSnackbarOpen(false)} severity="success" sx={{ width: '100%' }}>
+        <Alert onClose={() => setSnackbarOpen(false)} severity="success" sx={{ width: "100%" }}>
           Auction plan created successfully!
         </Alert>
       </Snackbar>

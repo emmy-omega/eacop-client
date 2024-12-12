@@ -1,61 +1,107 @@
-import React from 'react';
-import { TextField, Button, Grid, Typography, MenuItem, Box } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { Formik, Form, Field } from 'formik';
-import * as Yup from 'yup';
+import React, { useState, useEffect } from "react";
+import {
+    TextField,
+    Button,
+    Grid,
+    Typography,
+    MenuItem,
+    Box,
+    Autocomplete,
+} from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { Formik } from "formik";
+import * as Yup from "yup";
 
 const AuctionLotForm = () => {
-    const auctionCategories = ['Electronics', 'Automobiles', 'Art', 'Real Estate', 'Others'];
+    const [auctionPlans, setAuctionPlans] = useState([]);
+    const [assets, setAssets] = useState([]);
+    const [selectedAssets, setSelectedAssets] = useState([]);
+
+    useEffect(() => {
+        const storedPlans = JSON.parse(localStorage.getItem("auctionPlans")) || [];
+        const publishedPlans = storedPlans.filter((plan) => plan.published);
+        setAuctionPlans(publishedPlans);
+
+        // Mock asset list
+        setAssets([
+            { id: 1, name: "Asset A" },
+            { id: 2, name: "Asset B" },
+            { id: 3, name: "Asset C" },
+            { id: 4, name: "Asset D" },
+        ]);
+    }, []);
 
     const validationSchema = Yup.object({
-        auctionName: Yup.string().required('Auction name is required'),
-        description: Yup.string().required('Description is required'),
-        category: Yup.string().required('Category is required'),
-        startDate: Yup.date().required('Start date is required'),
+        auctionPlan: Yup.string().required("Auction plan is required"),
+        auctionLotName: Yup.string().required("Auction lot name is required"),
+        description: Yup.string().required("Description is required"),
+        startDate: Yup.date().required("Start date is required"),
         endDate: Yup.date()
-            .required('End date is required')
-            .min(Yup.ref('startDate'), 'End date cannot be earlier than start date'),
-        startingBid: Yup.number().required('Starting bid is required').min(1, 'Must be greater than 0'),
-        bidIncrement: Yup.number().required('Bid increment is required').min(1, 'Must be greater than 0'),
+            .required("End date is required")
+            .min(Yup.ref("startDate"), "End date cannot be earlier than start date"),
+        startingBid: Yup.number().required("Starting bid is required").min(1, "Must be greater than 0"),
+        bidIncrement: Yup.number().required("Bid increment is required").min(1, "Must be greater than 0"),
     });
+
+    const handleSubmit = (values, { resetForm }) => {
+        const auctionLots = JSON.parse(localStorage.getItem("auctionLots")) || [];
+        const newLot = { ...values, selectedAssets };
+        localStorage.setItem("auctionLots", JSON.stringify([...auctionLots, newLot]));
+        alert("Auction Lot Created Successfully!");
+        resetForm();
+    };
 
     return (
         <LocalizationProvider dateAdapter={AdapterDayjs}>
             <Formik
                 initialValues={{
-                    auctionName: '',
-                    description: '',
-                    category: '',
+                    auctionPlan: "",
+                    auctionLotName: "",
+                    description: "",
                     startDate: null,
                     endDate: null,
-                    startingBid: '',
-                    bidIncrement: '',
+                    startingBid: "",
+                    bidIncrement: "",
                 }}
                 validationSchema={validationSchema}
-                onSubmit={(values, { resetForm }) => {
-                    console.log('Auction Plan:', values);
-                    alert('Auction Loat Submitted Successfully!');
-                    resetForm();
-                }}
+                onSubmit={handleSubmit}
             >
                 {({ values, errors, touched, handleChange, setFieldValue, handleSubmit }) => (
-                    <Form onSubmit={handleSubmit}>
-                        <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2 }}>
+                    <form onSubmit={handleSubmit}>
+                        <Box sx={{ p: 3, border: "1px solid #e0e0e0", borderRadius: 2 }}>
                             <Typography variant="h4" gutterBottom>
                                 Create Auction Lot
                             </Typography>
                             <Grid container spacing={3}>
                                 <Grid item xs={12}>
                                     <TextField
+                                        select
                                         fullWidth
-                                        label="Auction Name"
-                                        name="auctionName"
-                                        value={values.auctionName}
+                                        label="Select Auction Plan"
+                                        name="auctionPlan"
+                                        value={values.auctionPlan}
                                         onChange={handleChange}
-                                        error={touched.auctionName && Boolean(errors.auctionName)}
-                                        helperText={touched.auctionName && errors.auctionName}
+                                        error={touched.auctionPlan && Boolean(errors.auctionPlan)}
+                                        helperText={touched.auctionPlan && errors.auctionPlan}
+                                    >
+                                        {auctionPlans.map((plan) => (
+                                            <MenuItem key={plan.auctionName} value={plan.auctionName}>
+                                                {plan.auctionName}
+                                            </MenuItem>
+                                        ))}
+                                    </TextField>
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <TextField
+                                        fullWidth
+                                        label="Auction Lot Name (e.g., Lot1)"
+                                        name="auctionLotName"
+                                        value={values.auctionLotName}
+                                        onChange={handleChange}
+                                        error={touched.auctionLotName && Boolean(errors.auctionLotName)}
+                                        helperText={touched.auctionLotName && errors.auctionLotName}
                                     />
                                 </Grid>
                                 <Grid item xs={12}>
@@ -71,29 +117,26 @@ const AuctionLotForm = () => {
                                         rows={4}
                                     />
                                 </Grid>
-                                <Grid item xs={12} md={6}>
-                                    <TextField
-                                        select
-                                        fullWidth
-                                        label="Category"
-                                        name="category"
-                                        value={values.category}
-                                        onChange={handleChange}
-                                        error={touched.category && Boolean(errors.category)}
-                                        helperText={touched.category && errors.category}
-                                    >
-                                        {auctionCategories.map((category) => (
-                                            <MenuItem key={category} value={category}>
-                                                {category}
-                                            </MenuItem>
-                                        ))}
-                                    </TextField>
+                                <Grid item xs={12}>
+                                    <Autocomplete
+                                        multiple
+                                        options={assets}
+                                        getOptionLabel={(option) => option.name}
+                                        onChange={(event, newValue) => setSelectedAssets(newValue)}
+                                        renderInput={(params) => (
+                                            <TextField
+                                                {...params}
+                                                label="Select Assets"
+                                                placeholder="Search or select assets"
+                                            />
+                                        )}
+                                    />
                                 </Grid>
                                 <Grid item xs={12} md={6}>
                                     <DatePicker
                                         label="Start Date"
                                         value={values.startDate}
-                                        onChange={(value) => setFieldValue('startDate', value)}
+                                        onChange={(value) => setFieldValue("startDate", value)}
                                         renderInput={(params) => (
                                             <TextField
                                                 {...params}
@@ -108,7 +151,7 @@ const AuctionLotForm = () => {
                                     <DatePicker
                                         label="End Date"
                                         value={values.endDate}
-                                        onChange={(value) => setFieldValue('endDate', value)}
+                                        onChange={(value) => setFieldValue("endDate", value)}
                                         renderInput={(params) => (
                                             <TextField
                                                 {...params}
@@ -145,12 +188,12 @@ const AuctionLotForm = () => {
                                 </Grid>
                                 <Grid item xs={12}>
                                     <Button type="submit" variant="contained" color="primary" fullWidth>
-                                        Submit Auction Plan
+                                        Submit Auction Lot
                                     </Button>
                                 </Grid>
                             </Grid>
                         </Box>
-                    </Form>
+                    </form>
                 )}
             </Formik>
         </LocalizationProvider>
