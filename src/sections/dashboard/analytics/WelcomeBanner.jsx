@@ -22,7 +22,7 @@ export default function WelcomeBanner() {
   return (
     <Box
       sx={{
-        background: 'linear-gradient(to right, #1e3c72, #2a5298)', // Blue gradient
+        background: 'linear-gradient(to right,rgb(40, 66, 116),rgb(57, 93, 155))', // Blue gradient
         color: '#ffffff',
         padding: '20px 40px',
         borderRadius: '8px',

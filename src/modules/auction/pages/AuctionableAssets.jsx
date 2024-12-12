@@ -18,13 +18,13 @@ import {
     Badge,
 } from "@mui/material";
 import { Preview } from "@mui/icons-material";
-import AssetsPreview from "./AssetsPreview";
 
 const AuctionableAssets = ({ assets }) => {
     const [currentAsset, setCurrentAsset] = useState(null);
     const [previewModal, setPreviewModal] = useState(false);
     const [auctionableAssets, setAuctionableAssets] = useState(assets);
     const [rejectedAssets, setRejectedAssets] = useState([]);
+    const [readyForLotting, setReadyForLotting] = useState([]);
     const [snackbarMessage, setSnackbarMessage] = useState("");
     const [snackbarSeverity, setSnackbarSeverity] = useState("success");
     const [showSnackbar, setShowSnackbar] = useState(false);
@@ -39,19 +39,19 @@ const AuctionableAssets = ({ assets }) => {
     };
 
     const handleApprove = () => {
-        setAuctionableAssets((prev) =>
-            prev.map((item) =>
-                item === currentAsset
-                    ? { ...item, status: "Ready for Lotting" }
-                    : item
-            )
-        );
+        const lotNumber = `URA/ASSET/${String(readyForLotting.length + 1).padStart(3, "0")}`;
+        const updatedAsset = { ...currentAsset, status: "Ready for Lotting", lotNumber };
+
+        setReadyForLotting((prev) => [...prev, updatedAsset]);
+        setAuctionableAssets((prev) => prev.filter((item) => item !== currentAsset));
         setSnackbarMessage(
-            `Asset ${currentAsset["Serial Number"]} marked as Ready for Lotting.`
+            `Asset ${currentAsset["Serial Number"]} is now available for lotting as ${lotNumber}.`
         );
         setSnackbarSeverity("success");
         setShowSnackbar(true);
         setPreviewModal(false);
+
+        localStorage.setItem("readyForLotting", JSON.stringify([...readyForLotting, updatedAsset]));
     };
 
     const handleDisapprove = () => {
@@ -65,9 +65,7 @@ const AuctionableAssets = ({ assets }) => {
         setPreviewModal(false);
     };
 
-    return rejectedAssets.length > 0 ? (
-        <AssetsPreview assets={rejectedAssets} />
-    ) : (
+    return (
         <Box sx={{ p: 3 }}>
             <Typography variant="h4" gutterBottom>
                 Auctionable Assets
@@ -147,14 +145,14 @@ const AuctionableAssets = ({ assets }) => {
                         top: "50%",
                         left: "50%",
                         transform: "translate(-50%, -50%)",
-                        width: 400,
+                        width: 600,
                         bgcolor: "background.paper",
-                        borderRadius: "8px",
+                        borderRadius: "12px",
                         boxShadow: 24,
                         p: 4,
                     }}
                 >
-                    <Typography variant="h6" gutterBottom>
+                    <Typography variant="h5" gutterBottom>
                         Asset Preview
                     </Typography>
                     {currentAsset && (

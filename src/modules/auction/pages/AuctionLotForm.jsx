@@ -20,17 +20,14 @@ const AuctionLotForm = () => {
     const [selectedAssets, setSelectedAssets] = useState([]);
 
     useEffect(() => {
+        // Load published auction plans
         const storedPlans = JSON.parse(localStorage.getItem("auctionPlans")) || [];
         const publishedPlans = storedPlans.filter((plan) => plan.published);
         setAuctionPlans(publishedPlans);
 
-        // Mock asset list
-        setAssets([
-            { id: 1, name: "Asset A" },
-            { id: 2, name: "Asset B" },
-            { id: 3, name: "Asset C" },
-            { id: 4, name: "Asset D" },
-        ]);
+        // Load ready for lotting assets
+        const readyAssets = JSON.parse(localStorage.getItem("readyForLotting")) || [];
+        setAssets(readyAssets);
     }, []);
 
     const validationSchema = Yup.object({
@@ -51,9 +48,11 @@ const AuctionLotForm = () => {
         localStorage.setItem("auctionLots", JSON.stringify([...auctionLots, newLot]));
         alert("Auction Lot Created Successfully!");
         resetForm();
+        setSelectedAssets([]);
     };
 
     return (
+
         <LocalizationProvider dateAdapter={AdapterDayjs}>
             <Formik
                 initialValues={{
@@ -70,8 +69,15 @@ const AuctionLotForm = () => {
             >
                 {({ values, errors, touched, handleChange, setFieldValue, handleSubmit }) => (
                     <form onSubmit={handleSubmit}>
-                        <Box sx={{ p: 3, border: "1px solid #e0e0e0", borderRadius: 2 }}>
-                            <Typography variant="h4" gutterBottom>
+                        <Box
+                            sx={{
+                                p: 3,
+                                border: "1px solid #e0e0e0",
+                                borderRadius: 2,
+
+                            }}
+                        >
+                            <Typography variant="h4" gutterBottom align="center">
                                 Create Auction Lot
                             </Typography>
                             <Grid container spacing={3}>
@@ -121,7 +127,9 @@ const AuctionLotForm = () => {
                                     <Autocomplete
                                         multiple
                                         options={assets}
-                                        getOptionLabel={(option) => option.name}
+                                        getOptionLabel={(option) =>
+                                            `${option["Subject of Disposal"]} (${option["Serial Number"]})`
+                                        }
                                         onChange={(event, newValue) => setSelectedAssets(newValue)}
                                         renderInput={(params) => (
                                             <TextField

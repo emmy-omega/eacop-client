@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import React, { useState } from 'react';
+import React, { useState } from "react";
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
@@ -23,51 +23,47 @@ const AuctionRoutes = {
             path: 'auction',
             children: [
                 {
-                    path: 'auction',
-                    children: [
-                        {
-                            path: 'auction-plan-form',
-                            element: <AuctionPlanForm />
-                        },
-                        {
-                            path: 'bulk-upload-form',
-                            element: <BulkUpload />
-                        },
-                        {
-                            path: 'auction-lot-form',
-                            element: <AuctionLotForm />
-                        },
-                        {
-                            path: 'edit-auction-plan',
-                            element: <EditAuctionPlanForm />
-                        },
-                        {
-                            path: 'auction-plans',
-                            element: <AuctionPlanDashboard />
-                        },
-                        {
-                            path: 'published-auctions',
-                            element: <PublishedAuctions />
-                        },
-                        {
-                            path: 'published-auctions-single',
-                            element: <PublishedAuctionPage />
-                        },
-                        {
-                            path: 'auctionable-assets',
-                            element: <AuctionableAssets />
-                        },
-                        {
-                            path: 'assets-preview',
-                            element: <AssetsPreview />
-                        }
-
-
-                    ]
+                    path: 'auction-plan-form',
+                    element: <AuctionPlanForm />
+                },
+                {
+                    path: 'bulk-upload-form',
+                    element: <BulkUpload />
+                },
+                {
+                    path: 'auction-lot-form',
+                    element: <AuctionLotForm />
+                },
+                {
+                    path: 'edit-auction-plan',
+                    element: <EditAuctionPlanForm />
+                },
+                {
+                    path: 'auction-plans',
+                    element: <AuctionPlanDashboard />
+                },
+                {
+                    path: 'published-auctions',
+                    element: <PublishedAuctions />
+                },
+                {
+                    path: 'published-auctions-single',
+                    element: <PublishedAuctionPage />
+                },
+                {
+                    path: 'auctionable-assets',
+                    element: <AuctionableAssets />
+                },
+                {
+                    path: 'assets-preview',
+                    element: <AssetsPreview />
                 }
+
+
             ]
         }
     ]
 };
 
 export default AuctionRoutes;
+
