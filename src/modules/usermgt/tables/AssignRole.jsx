@@ -108,17 +108,7 @@ export default function AssignRoleTable() {
 
   return (
     <MainCard content={false}>
-      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
-        <DebouncedInput
-          value={globalFilter ?? ''}
-          onFilterChange={(value) => setGlobalFilter(String(value))}
-          placeholder={`Search ${UserList.length} Users...`}
-        />
-        <Button variant="contained" color="primary" onClick={handleCsvExport}>
-          Download
-          <Download />
-        </Button>
-      </Stack>
+      {/* Tabs Section */}
       <Stack spacing={2}>
         <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
           <Tab
@@ -131,54 +121,73 @@ export default function AssignRoleTable() {
           />
         </Tabs>
       </Stack>
-      <ScrollX>
-        <Stack>
-          <TableContainer>
-            <Table>
-              <TableHead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableCell
-                        key={header.id}
-                        {...header.column.columnDef.meta}
-                        onClick={header.column.getToggleSortingHandler()}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                        {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHead>
-              <TableBody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} {...cell.column.columnDef.meta}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+      <br />
+      {/* Search and Download Section */}
+      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
+        <DebouncedInput
+          value={globalFilter ?? ''}
+          onFilterChange={(value) => setGlobalFilter(String(value))}
+          placeholder={`Search ${UserList.length} Users...`}
+        />
+        <Button variant="contained" color="primary" onClick={handleCsvExport}>
+          Download
+          <Download />
+        </Button>
+      </Stack>
 
-          <Divider />
-          <Box sx={{ p: 2 }}>
-            <TablePagination
-              {...{
-                setPageSize: table.setPageSize,
-                setPageIndex: table.setPageIndex,
-                getState: table.getState,
-                getPageCount: table.getPageCount
-              }}
-            />
-          </Box>
-        </Stack>
-      </ScrollX>
+      {/* Table Section */}
+      <Stack spacing={2}>
+        <ScrollX>
+          <Stack>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableCell
+                          key={header.id}
+                          {...header.column.columnDef.meta}
+                          onClick={header.column.getToggleSortingHandler()}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                          {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableHead>
+                <TableBody>
+                  {table.getRowModel().rows.map((row) => (
+                    <TableRow key={row.id}>
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} {...cell.column.columnDef.meta}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+
+            <Divider />
+            <Box sx={{ p: 2 }}>
+              <TablePagination
+                {...{
+                  setPageSize: table.setPageSize,
+                  setPageIndex: table.setPageIndex,
+                  getState: table.getState,
+                  getPageCount: table.getPageCount
+                }}
+              />
+            </Box>
+          </Stack>
+        </ScrollX>
+      </Stack>
+
+      {/* Modal for Role Assignment */}
       {selectedUser && (
         <RolesAssignmentModal userDetails={selectedUser} open={isModalOpen} onClose={handleCloseModal} setNumberOfUserChanges={() => {}} />
       )}

@@ -38,6 +38,20 @@ export default function ManageUsersTable() {
   const [userList, setUserList] = useState(UserListData);
   const [activeTab, setActiveTab] = useState(0); // 0: All Users, 1: Deactivated Users
 
+  const handleCsvExport = () => {
+    const csvData = [
+      ['Display Name', 'Department', 'Division', 'Section', 'Rank', 'Email'],
+      ...userList.map((user) => [user.DisplayName, user.Department, user.Division, user.Section, user.Rank, user.Email])
+    ];
+    const csvContent = `data:text/csv;charset=utf-8,${csvData.map((e) => e.join(',')).join('\n')}`;
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', 'auction_users_data.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
   const handleDeactivateUser = (user) => {
     setSelectedRow(user);
     setDeactivateIsOpen(true);
@@ -110,17 +124,7 @@ export default function ManageUsersTable() {
 
   return (
     <MainCard content={false}>
-      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
-        <DebouncedInput
-          value={globalFilter ?? ''}
-          onFilterChange={(value) => setGlobalFilter(String(value))}
-          placeholder={`Search ${filteredUsers.length} Users...`}
-        />
-        <Button variant="contained" color="primary" onClick={() => {}}>
-          Download <Download />
-        </Button>
-      </Stack>
-
+      {/* Tabs Section */}
       <Stack spacing={2}>
         <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
           <Tab
@@ -140,6 +144,21 @@ export default function ManageUsersTable() {
             }
           />
         </Tabs>
+      </Stack>
+      <br />
+      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
+        <DebouncedInput
+          value={globalFilter ?? ''}
+          onFilterChange={(value) => setGlobalFilter(String(value))}
+          placeholder={`Search ${filteredUsers.length} Users...`}
+        />
+        <Button variant="contained" color="primary" onClick={handleCsvExport}>
+          Download
+          <Download />
+        </Button>
+      </Stack>
+
+      <Stack spacing={2}>
         <ScrollX>
           <TableContainer>
             <Table>

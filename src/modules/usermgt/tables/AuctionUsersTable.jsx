@@ -106,6 +106,21 @@ export default function AuctionUsersTable() {
 
   return (
     <MainCard content={false}>
+      {/* Tabs Section */}
+      <Stack spacing={2}>
+        <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
+          <Tab
+            label={
+              <Stack direction="row" spacing={1} alignItems="center">
+                <span>All Users</span>
+                <Chip label={UserList.length} color="info" size="small" />
+              </Stack>
+            }
+          />
+        </Tabs>
+      </Stack>
+      <br />
+      {/* Search and Download Section */}
       <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
         <DebouncedInput
           value={globalFilter ?? ''}
@@ -113,21 +128,11 @@ export default function AuctionUsersTable() {
           placeholder={`Search ${UserList.length} Users...`}
         />
         <Button variant="contained" color="primary" onClick={handleCsvExport}>
-          Download <Download />
+          Download
+          <Download />
         </Button>
       </Stack>
-
       <Stack spacing={2}>
-        <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
-          <Tab
-            label={
-              <Stack direction="row" spacing={1} alignItems="center">
-                <span>All Users</span>
-                <Chip label={UserList.length} color="success" size="small" />
-              </Stack>
-            }
-          />
-        </Tabs>
         <ScrollX>
           <Stack>
             <TableContainer>
