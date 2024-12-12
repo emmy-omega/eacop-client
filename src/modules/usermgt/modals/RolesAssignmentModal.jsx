@@ -13,13 +13,17 @@ import MainCard from 'components/MainCard';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 
-export default function RolesAssignmentModal({ userDetails, open, onClose }) {
+export default function RolesAssignmentModal({ addUser, userDetails, open, onClose }) {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showFailModal, setShowFailModal] = useState(false);
   const [user, setUsers] = useState();
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
   });
+
+  const handleAddUser = () => {
+    addUser(userDetails);
+  };
 
   const formik = useFormik({
     initialValues: {
@@ -29,6 +33,7 @@ export default function RolesAssignmentModal({ userDetails, open, onClose }) {
     onSubmit: (values) => {
       const updatedUserList = { ...user, roles: values.userRoles };
       setUsers(updatedUserList);
+      handleAddUser();
       handleShowSuccessModal();
     }
   });
@@ -48,9 +53,9 @@ export default function RolesAssignmentModal({ userDetails, open, onClose }) {
     setShowSuccessModal(false);
   };
 
-  const handleShowFailModal = () => {
-    setShowFailModal(true);
-  };
+  // const handleShowFailModal = () => {
+  //   setShowFailModal(true);
+  // };
 
   const handleCloseFailModal = () => {
     setShowFailModal(false);

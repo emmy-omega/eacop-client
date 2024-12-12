@@ -21,7 +21,7 @@ import EditUserForm from '../widgets/EdituserForm';
 
 // ==============================|| CUSTOMER - CARD PREVIEW ||============================== //
 
-export default function UserDetailsModal({ userDetails, open, onClose, setNumberOfUserChanges }) {
+export default function UserDetailsModal({ userDetails, open, onClose }) {
   //, customer,  editCustomer
   const [openAlert, setOpenAlert] = useState(false);
 
@@ -108,14 +108,14 @@ export default function UserDetailsModal({ userDetails, open, onClose, setNumber
                 sx={{ flexGrow: 1 }} // Make UserDetailsCard fill the DialogContent
               />
             )}
-            {isEditMode && (
+            {/* {isEditMode && (
               <EditUserForm
                 openAlert={openAlert}
                 setNumberOfUserChanges={setNumberOfUserChanges}
                 userDetails={userDetails}
                 sx={{ flexGrow: 1 }} // Make UserDetailsCard fill the DialogContent
               />
-            )}
+            )} */}
           </DialogContent>
 
           <DialogActions mx={5}></DialogActions>

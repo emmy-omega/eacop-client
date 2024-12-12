@@ -21,10 +21,9 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import { Download, Edit } from '@mui/icons-material';
-import UserDetailsModal from '../modals/UserDetailsModal';
 import MainCard from 'components/MainCard';
 
-export default function AuctionUsersTable() {
+export default function AuctionUsersTable({ users }) {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [open, setOpen] = useState(false);
@@ -85,7 +84,7 @@ export default function AuctionUsersTable() {
   );
 
   const table = useReactTable({
-    data: UserList,
+    data: users,
     columns,
     state: {
       globalFilter,
@@ -99,10 +98,10 @@ export default function AuctionUsersTable() {
     getFilteredRowModel: getFilteredRowModel()
   });
 
-  const handleClose = () => {
-    setOpen(false);
-    setSelectedRow(null);
-  };
+  // const handleClose = () => {
+  //   setOpen(false);
+  //   setSelectedRow(null);
+  // };
 
   return (
     <MainCard content={false}>
@@ -182,8 +181,6 @@ export default function AuctionUsersTable() {
           </Stack>
         </ScrollX>
       </Stack>
-
-      <UserDetailsModal open={open} onClose={handleClose} userDetails={selectedRow} />
     </MainCard>
   );
 }

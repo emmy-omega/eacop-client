@@ -24,7 +24,7 @@ import RolesAssignmentModal from '../modals/RolesAssignmentModal';
 import MainCard from 'components/MainCard';
 import { Download, GroupAdd } from '@mui/icons-material';
 
-export default function AssignRoleTable() {
+export default function AssignRoleTable({ addUser }) {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -189,7 +189,13 @@ export default function AssignRoleTable() {
 
       {/* Modal for Role Assignment */}
       {selectedUser && (
-        <RolesAssignmentModal userDetails={selectedUser} open={isModalOpen} onClose={handleCloseModal} setNumberOfUserChanges={() => {}} />
+        <RolesAssignmentModal
+          addUser={addUser}
+          userDetails={selectedUser}
+          open={isModalOpen}
+          onClose={handleCloseModal}
+          setNumberOfUserChanges={() => {}}
+        />
       )}
     </MainCard>
   );
