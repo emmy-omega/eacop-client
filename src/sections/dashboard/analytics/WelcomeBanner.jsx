@@ -13,7 +13,7 @@ import { ThemeDirection, ThemeMode } from 'config';
 //asset
 import WelcomeImage from 'assets/images/analytics/welcome-banner.png';
 import WelcomeImageArrow from 'assets/images/analytics/welcome-arrow.png';
-import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg'
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 // ==============================|| ANALYTICS - WELCOME ||============================== //
 
 export default function WelcomeBanner() {
@@ -29,16 +29,17 @@ export default function WelcomeBanner() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
+        boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)'
       }}
     >
       {/* Left Side Content */}
       <Box>
         <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          URA Assets Auction Site
+          URA Assets Disposal Dashboard
         </Typography>
         <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
-          Discover exclusive URA assets ranging from Vehicles, Furniture and so much more and bid with ease!
+          Streamline your disposal processes with ease and efficiency. Here, you can manage assets, track disposal requests, and monitor
+          approvals seamlessly.
         </Typography>
         <Button
           variant="contained"
@@ -47,8 +48,8 @@ export default function WelcomeBanner() {
             backgroundColor: '#1e90ff',
             color: '#ffffff',
             '&:hover': {
-              backgroundColor: '#1565c0',
-            },
+              backgroundColor: '#1565c0'
+            }
           }}
         >
           Explore Auctions
@@ -61,7 +62,7 @@ export default function WelcomeBanner() {
           width: '40%',
           display: 'flex',
           justifyContent: 'center',
-          alignItems: 'center',
+          alignItems: 'center'
         }}
       >
         <img src={URALogo} alt="URA Logo" width="120" />

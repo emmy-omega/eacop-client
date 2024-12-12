@@ -59,7 +59,7 @@ export default function DashboardLayout() {
               flexDirection: 'column'
             }}
           >
-
+            <Breadcrumbs />
             <Outlet />
             <Footer />
           </Container>

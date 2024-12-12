@@ -5,8 +5,6 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
-import Box from '@mui/material/Box';
 
 // project import
 import AppBarStyled from './AppBarStyled';
@@ -53,22 +51,6 @@ export default function Header() {
           {!drawerOpen ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         </IconButton>
       ) : null}
-      <Box >
-        <Typography
-          variant="h6"
-          sx={{
-            color: 'black',
-            fontWeight: 'bold',
-            textAlign: 'center',
-            textTransform: 'uppercase',
-            background: 'linear-gradient(to right, #2196f3, #21cbf3)',
-            WebkitBackgroundClip: 'text',
-
-          }}
-        >
-          WELCOME TO THE URA ASSETS DISPOSAL DASHBOARD
-        </Typography>
-      </Box>
       {headerContent}
     </Toolbar>
   );
@@ -79,15 +61,13 @@ export default function Header() {
     color: 'inherit',
     elevation: 0,
     sx: {
-      background: 'linear-gradient(to right,rgb(92, 160, 216),rgb(231, 234, 238))',
-      color: 'white',
       borderBottom: '1px solid',
       borderBottomColor: 'divider',
       zIndex: 1200,
       width: isHorizontal
         ? '100%'
-        : { xs: '100%', lg: drawerOpen ? `calc(100% - ${DRAWER_WIDTH}px)` : `calc(100% - ${MINI_DRAWER_WIDTH}px)` },
-    },
+        : { xs: '100%', lg: drawerOpen ? `calc(100% - ${DRAWER_WIDTH}px)` : `calc(100% - ${MINI_DRAWER_WIDTH}px)` }
+    }
   };
 
   return (
