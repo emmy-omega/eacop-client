@@ -8,7 +8,7 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
-import { Button } from '@mui/material';
+import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
 import UserList from 'modules/pdu-auction-admin/data/userListData';
 import {
@@ -22,14 +22,14 @@ import {
 import ScrollX from 'components/ScrollX';
 import RolesAssignmentModal from '../modals/RolesAssignmentModal';
 import MainCard from 'components/MainCard';
-import { Create, Download, GroupAdd } from '@mui/icons-material';
+import { Download, GroupAdd } from '@mui/icons-material';
 
 export default function AssignRoleTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isModalOpen, setModalOpen] = useState(false);
-
+  const [activeTab, setActiveTab] = useState(0);
   // CSV Export function
   const handleCsvExport = () => {
     const csvData = [
@@ -119,7 +119,18 @@ export default function AssignRoleTable() {
           <Download />
         </Button>
       </Stack>
-
+      <Stack spacing={2}>
+        <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
+          <Tab
+            label={
+              <Stack direction="row" spacing={1} alignItems="center">
+                <span>All Users</span>
+                <Chip label={UserList.length} color="info" size="small" />
+              </Stack>
+            }
+          />
+        </Tabs>
+      </Stack>
       <ScrollX>
         <Stack>
           <TableContainer>

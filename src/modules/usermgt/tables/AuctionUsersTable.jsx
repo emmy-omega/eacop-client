@@ -8,7 +8,7 @@ import Box from '@mui/material/Box';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
-import { Button } from '@mui/material';
+import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
 import UserList from 'modules/pdu-auction-admin/data/userListData';
 import {
@@ -29,6 +29,7 @@ export default function AuctionUsersTable() {
   const [sorting, setSorting] = useState([]);
   const [open, setOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState({});
+  const [activeTab, setActiveTab] = useState(0);
   const handleCsvExport = () => {
     const csvData = [
       ['Display Name', 'Department', 'Division', 'Section', 'Rank', 'Email'],
@@ -116,54 +117,66 @@ export default function AuctionUsersTable() {
         </Button>
       </Stack>
 
-      <ScrollX>
-        <Stack>
-          <TableContainer>
-            <Table>
-              <TableHead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableCell
-                        key={header.id}
-                        {...header.column.columnDef.meta}
-                        onClick={header.column.getToggleSortingHandler()}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                        {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHead>
-              <TableBody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} {...cell.column.columnDef.meta}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+      <Stack spacing={2}>
+        <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
+          <Tab
+            label={
+              <Stack direction="row" spacing={1} alignItems="center">
+                <span>All Users</span>
+                <Chip label={UserList.length} color="success" size="small" />
+              </Stack>
+            }
+          />
+        </Tabs>
+        <ScrollX>
+          <Stack>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableCell
+                          key={header.id}
+                          {...header.column.columnDef.meta}
+                          onClick={header.column.getToggleSortingHandler()}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                          {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableHead>
+                <TableBody>
+                  {table.getRowModel().rows.map((row) => (
+                    <TableRow key={row.id}>
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} {...cell.column.columnDef.meta}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
 
-          <Divider />
-          <Box sx={{ p: 2 }}>
-            <TablePagination
-              {...{
-                setPageSize: table.setPageSize,
-                setPageIndex: table.setPageIndex,
-                getState: table.getState,
-                getPageCount: table.getPageCount
-              }}
-            />
-          </Box>
-        </Stack>
-      </ScrollX>
+            <Divider />
+            <Box sx={{ p: 2 }}>
+              <TablePagination
+                {...{
+                  setPageSize: table.setPageSize,
+                  setPageIndex: table.setPageIndex,
+                  getState: table.getState,
+                  getPageCount: table.getPageCount
+                }}
+              />
+            </Box>
+          </Stack>
+        </ScrollX>
+      </Stack>
 
       <UserDetailsModal open={open} onClose={handleClose} userDetails={selectedRow} />
     </MainCard>
