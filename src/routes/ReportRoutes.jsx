@@ -7,7 +7,7 @@ import DashboardLayout from 'layout/Dashboard';
 // import RegisterUser from 'modules/usermgt/RegisterUser';
 
 const RegisterUser = Loadable(lazy(() => import('modules/usermgt/RegisterUser')));
-const UsersList = Loadable(lazy(() => import('modules/usermgt/UsersList')));
+const UsersList = Loadable(lazy(() => import('modules/usermgt/tables/UsersList')));
 
 // const IntegrityRisks = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRisks')));
 // const IntegrityRiskDetails = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskDetails')));

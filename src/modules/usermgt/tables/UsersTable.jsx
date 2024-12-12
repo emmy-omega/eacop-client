@@ -15,37 +15,33 @@ export default function UsersTable({ isActive, setNumberOfUserChanges }) {
   const columns = useMemo(
     () => [
       {
-        header: 'Staff ID',
-        accessorKey: 'staffId'
-      },
-      {
         header: 'Display Name',
         accessorKey: 'displayName'
       },
       {
         header: 'Department',
         accessorKey: 'department',
-        cell: (cell) => (cell.getValue() ? cell.getValue() : 'N/A') // Handle null values
+        cell: (cell) => (cell.getValue() ? cell.getValue() : 'N/A')
       },
       {
         header: 'Division',
         accessorKey: 'division',
-        cell: (cell) => (cell.getValue() ? cell.getValue() : 'N/A') // Handle null values
+        cell: (cell) => (cell.getValue() ? cell.getValue() : 'N/A')
       },
       {
-        header: 'Title',
-        accessorKey: 'title',
-        cell: (cell) => (cell.getValue() ? cell.getValue() : 'N/A') // Handle null values
+        header: 'Section',
+        accessorKey: 'section',
+        cell: (cell) => (cell.getValue() ? cell.getValue() : 'PDU')
       },
       {
         header: 'Assigned Roles',
         accessorKey: 'assignedRoles',
-        cell: (cell) => (cell.getValue().length > 0 ? cell.getValue().join(', ') : 'No roles assigned') // Join roles or display fallback message
+        cell: (cell) => (cell.getValue().length > 0 ? cell.getValue().join(', ') : 'No roles assigned')
       },
       {
         header: 'Email',
         accessorKey: 'email',
-        cell: (cell) => (cell.getValue() ? cell.getValue() : 'N/A') // Handle null values
+        cell: (cell) => (cell.getValue() ? cell.getValue() : 'N/A')
       },
       {
         header: 'Active Status',

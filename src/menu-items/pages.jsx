@@ -48,6 +48,13 @@ const pages = {
           icon: icons.RocketLaunchIcon
         },
         {
+          id: 'integrity_risks_report',
+          title: 'Bulk Upload',
+          type: 'item',
+          url: '/auction/bulk-upload-form',
+          icon: icons.ReportsIcon
+        },
+        {
           id: 'assets-review',
           title: 'Review Assets',
           type: 'item',
@@ -76,13 +83,6 @@ const pages = {
           url: '/auction/auction-lot-form',
           icon: icons.GavelIcon
         },
-        {
-          id: 'integrity_risks_report',
-          title: 'Bulk Upload',
-          type: 'item',
-          url: '/auction/bulk-upload-form',
-          icon: icons.ReportsIcon
-        },
         // {
         //   id: 'integrity_risks_report',
         //   title: 'Reports',
@@ -108,10 +108,10 @@ const pages = {
       path: '/usermgt',
       children: [
         {
-          id: 'register_user',
+          id: 'assign-role',
           title: 'Assign Role',
           type: 'item',
-          url: '/usermgt/register_user',
+          url: '/usermgt/assign-role',
           icon: icons.RegisterUserIcon
         },
         {

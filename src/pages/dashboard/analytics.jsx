@@ -44,7 +44,7 @@ export default function DashboardAnalytics() {
       title: 'Create Auction Plan',
       description: 'Design and schedule new auction plans for assets.',
       icon: <AddCircleOutline fontSize="large" color="primary" />,
-      link: '/create-auction-plan',
+      link: '/create-auction-plan'
     },
     {
       title: 'View Auctions',
@@ -57,14 +57,14 @@ export default function DashboardAnalytics() {
       title: 'Auction Trends',
       description: 'Analyze auction trends and performance metrics.',
       icon: <TrendingUp fontSize="large" color="primary" />,
-      link: '/auction-trends',
+      link: '/auction-trends'
     },
     {
       title: 'Auction History',
       description: 'Review historical auction data and reports.',
       icon: <History fontSize="large" color="primary" />,
-      link: '/auction-history',
-    },
+      link: '/auction-history'
+    }
   ];
   return (
     <Grid container rowSpacing={4.5} columnSpacing={3}>
@@ -85,8 +85,8 @@ export default function DashboardAnalytics() {
                   boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
                   transition: 'transform 0.2s',
                   '&:hover': {
-                    transform: 'scale(1.05)',
-                  },
+                    transform: 'scale(1.05)'
+                  }
                 }}
                 onClick={() => handleCardClick(card.link)}
               >
@@ -102,7 +102,7 @@ export default function DashboardAnalytics() {
                     variant="text"
                     sx={{
                       marginTop: '10px',
-                      color: 'primary.main',
+                      color: 'primary.main'
                     }}
                   >
                     Go to {card.title}
@@ -113,8 +113,6 @@ export default function DashboardAnalytics() {
           ))}
         </Grid>
       </Box>
-
-
 
       {/* <Grid item xs={12} lg={4} sm={6}>
         <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="default.dark" />
