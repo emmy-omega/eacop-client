@@ -144,7 +144,7 @@ const pages = {
         },
         {
           id: 'roles',
-          title: 'Roles',
+          title: 'Manage Users',
           type: 'item',
           url: '/usermgt/roles',
           icon: icons.RolesIcon
