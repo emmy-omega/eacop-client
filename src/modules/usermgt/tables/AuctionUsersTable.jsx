@@ -11,6 +11,7 @@ import Stack from '@mui/material/Stack';
 import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
 import UserList from 'modules/pdu-auction-admin/data/userListData';
+import { useUserContext } from 'contexts/UserContext';
 import {
   useReactTable,
   getCoreRowModel,
@@ -23,11 +24,9 @@ import ScrollX from 'components/ScrollX';
 import { Download, Edit } from '@mui/icons-material';
 import MainCard from 'components/MainCard';
 
-export default function AuctionUsersTable({ users }) {
+export default function AuctionUsersTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [selectedRow, setSelectedRow] = useState({});
   const [activeTab, setActiveTab] = useState(0);
   const handleCsvExport = () => {
     const csvData = [
@@ -43,6 +42,8 @@ export default function AuctionUsersTable({ users }) {
     link.click();
     document.body.removeChild(link);
   };
+
+  const { users } = useUserContext();
 
   const columns = useMemo(
     () => [
@@ -60,8 +61,7 @@ export default function AuctionUsersTable({ users }) {
       {
         header: 'Action',
         accessorKey: 'id',
-        cell: (cell) => {
-          const rowValues = cell.row.original;
+        cell: () => {
           return (
             <Button
               variant="outlined"
@@ -97,11 +97,6 @@ export default function AuctionUsersTable({ users }) {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel()
   });
-
-  // const handleClose = () => {
-  //   setOpen(false);
-  //   setSelectedRow(null);
-  // };
 
   return (
     <MainCard content={false}>
