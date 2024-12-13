@@ -83,15 +83,13 @@ const pages = {
           title: 'Create Auction Lot',
           type: 'item',
           url: '/auction/auction-lot-form',
-          permission: 'ViewIntegrityRiskReports',
           icon: icons.GavelIcon
         },
         {
-          id: 'auction-lot-form',
+          id: 'view-auction-plan',
           title: 'View Auction Plans',
           type: 'item',
-          url: '/auction/auction-plans',
-          permission: 'ViewIntegrityRiskReports',
+          url: '/auction/view-auction-plans',
           icon: icons.GavelIcon
         },
         {
@@ -99,25 +97,8 @@ const pages = {
           title: 'Published Auctions',
           type: 'item',
           url: '/auction/published-auctions',
-          permission: 'ViewIntegrityRiskReports',
           icon: icons.GavelIcon
         }
-        // {
-        //   id: 'integrity_risks_report',
-        //   title: 'Reports',
-        //   type: 'item',
-        //   url: '/integrity-risk-profile/integrity-risks-dashboard',
-        //   permission: 'ViewIntegrityRiskReports',
-        //   icon: icons.ReportsIcon,
-        // },
-        // {
-        //   id: 'integrity_risks_config',
-        //   title: 'Configurations',
-        //   type: 'item',
-        //   url: '/integrity-risk-profile/integrity_risk_configuration',
-        //   permission: 'SetIntegrityRiskSubmissionDeadlines',
-        //   icon: icons.ConfigurationsIcon,
-        // },
       ]
     },
     {

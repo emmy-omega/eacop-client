@@ -34,7 +34,7 @@ const AuctionPlanForm = () => {
 
     setSnackbarOpen(true);
     setTimeout(() => {
-      navigate('/auction/auction-plans');
+      navigate('/auction/view-auction-plans');
     }, 2000);
   };
 
@@ -180,14 +180,8 @@ const AuctionPlanForm = () => {
                   </Tooltip>
                 </Grid>
                 <Grid item xs={12}>
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    color="primary"
-                    fullWidth
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Submitting..." : "Submit Auction Plan"}
+                  <Button type="submit" variant="contained" color="primary" fullWidth disabled={isSubmitting}>
+                    {isSubmitting ? 'Submitting...' : 'Submit Auction Plan'}
                   </Button>
                 </Grid>
               </Grid>
