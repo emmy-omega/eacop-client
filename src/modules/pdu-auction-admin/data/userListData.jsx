@@ -88,42 +88,6 @@ const UserList = [
     Rank: 'Procurement Officer',
     Email: 'oliviamartin@example.com',
     isActiveStatus: true
-  },
-  {
-    DisplayName: 'John Doe',
-    Department: 'Corporate Services',
-    Division: 'Procurement',
-    Section: 'Procurement And Disposal Unit',
-    Rank: 'Officer Procurement',
-    Email: 'johndoe@example.com',
-    isActiveStatus: true
-  },
-  {
-    DisplayName: 'Alice Smith',
-    Department: 'Corporate Services',
-    Division: 'Procurement',
-    Section: 'Procurement And Disposal Unit',
-    Rank: 'Officer Procurement',
-    Email: 'alicesmith@example.com',
-    isActiveStatus: true
-  },
-  {
-    DisplayName: 'Mark Lee',
-    Department: 'Corporate Services',
-    Division: 'Procurement',
-    Section: 'Procurement And Disposal Unit',
-    Rank: 'Supervisor Procurement',
-    Email: 'marklee@example.com',
-    isActiveStatus: true
-  },
-  {
-    DisplayName: 'Grace Johnson',
-    Department: 'Corporate Services',
-    Division: 'Procurement',
-    Section: 'Procurement And Disposal Unit',
-    Rank: 'Supervisor Procurement',
-    Email: 'gracejohnson@example.com',
-    isActiveStatus: true
   }
 ];
 

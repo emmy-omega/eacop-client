@@ -1,23 +1,13 @@
-// import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 
 // project import
 import MainRoutes from './MainRoutes';
-import LoginRoutes from './LoginRoutes';
 import AuctionRoutes from './AuctionRoutes';
-// import ComponentsRoutes from './ComponentsRoutes';
 import AuctionReportRoutes from 'modules/pdu-auction-admin/routes/AuctionReportRoutes';
 
 import IntegrityRiskProfileRoutes from './IntegrityRiskProfileRoutes';
 import UserMgtRoutes from './UserMgtRoutes';
 import ErrorBoundary from './ErrorBoundary';
-
-// import { SimpleLayoutType } from 'config';
-// import SimpleLayout from 'layout/Simple';
-// import Loadable from 'components/Loadable';
-
-// render - landing page
-// const PagesLanding = Loadable(lazy(() => import('pages/landing')));
 
 // ==============================|| ROUTING RENDER ||============================== //
 

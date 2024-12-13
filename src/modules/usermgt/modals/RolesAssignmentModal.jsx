@@ -12,24 +12,29 @@ import FailMessageModal from './FailMessageModal';
 import MainCard from 'components/MainCard';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
+import { useUserContext } from 'contexts/UserContext';
 
 export default function RolesAssignmentModal({ userDetails, open, onClose }) {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showFailModal, setShowFailModal] = useState(false);
-  const [user, setUsers] = useState();
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
   });
+
+  const { addUser } = useUserContext();
+
+  const handleAddUser = () => {
+    addUser(userDetails);
+  };
 
   const formik = useFormik({
     initialValues: {
       userRoles: []
     },
     validationSchema,
-    onSubmit: (values) => {
-      const updatedUserList = { ...user, roles: values.userRoles };
-      setUsers(updatedUserList);
-      handleShowSuccessModal();
+    onSubmit: () => {
+      handleShowSuccess();
+      handleAddUser();
     }
   });
 
@@ -40,16 +45,13 @@ export default function RolesAssignmentModal({ userDetails, open, onClose }) {
     formik.setFieldValue('userRoles', updatedRoles);
   };
 
-  const handleShowSuccessModal = () => {
+  const handleShowSuccess = () => {
     setShowSuccessModal(true);
   };
 
   const handleCloseModal = () => {
     setShowSuccessModal(false);
-  };
-
-  const handleShowFailModal = () => {
-    setShowFailModal(true);
+    onClose();
   };
 
   const handleCloseFailModal = () => {
