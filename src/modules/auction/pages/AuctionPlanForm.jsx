@@ -11,31 +11,31 @@ const AuctionPlanForm = () => {
   const navigate = useNavigate();
   const [snackbarOpen, setSnackbarOpen] = useState(false);
 
-  const auctionCategories = ['Electronics', 'Automobiles', 'Art', 'Real Estate', 'Others'];
   const financialYears = ['2023-2024', '2024-2025', '2025-2026'];
 
   const validationSchema = Yup.object({
     auctionName: Yup.string().required('Auction name is required'),
     description: Yup.string().required('Description is required'),
-    category: Yup.string().required('Category is required'),
     financialYear: Yup.string().required('Financial year is required'),
     startDate: Yup.date().required('Start date is required'),
     viewDate: Yup.date().required('View date is required').min(Yup.ref('startDate'), 'View date cannot be earlier than start date'),
     bidDate: Yup.date().required('Bid date is required').min(Yup.ref('viewDate'), 'Bid date cannot be earlier than view date'),
-    endDate: Yup.date().required('End date is required').min(Yup.ref('bidDate'), 'End date cannot be earlier than bid date'),
-    startingBid: Yup.number().required('Starting bid is required').min(1, 'Must be greater than 0'),
-    bidIncrement: Yup.number().required('Bid increment is required').min(1, 'Must be greater than 0')
+    endDate: Yup.date().required('End date is required').min(Yup.ref('bidDate'), 'End date cannot be earlier than bid date')
   });
 
-  const handleFormSubmit = (values) => {
-    const existingPlans = JSON.parse(localStorage.getItem('auctionPlans')) || [];
-    const updatedPlans = [...existingPlans, values];
-    localStorage.setItem('auctionPlans', JSON.stringify(updatedPlans));
+  const handleFormSubmit = (values, { setSubmitting }) => {
+    try {
+      const existingPlans = JSON.parse(localStorage.getItem('auctionPlans')) || [];
+      const updatedPlans = [...existingPlans, values];
+      localStorage.setItem('auctionPlans', JSON.stringify(updatedPlans));
 
-    setSnackbarOpen(true);
-    setTimeout(() => {
-      navigate('/auction/view-auction-plans');
-    }, 2000);
+      setSnackbarOpen(true);
+      setTimeout(() => {
+        // navigate("/auction/auction-plans"); // Ensure your route is correctly set in your router
+      }, 1500); // Add a slight delay for better UX
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -44,14 +44,11 @@ const AuctionPlanForm = () => {
         initialValues={{
           auctionName: '',
           description: '',
-          category: '',
           financialYear: '',
           startDate: null,
           viewDate: null,
           bidDate: null,
-          endDate: null,
-          startingBid: '',
-          bidIncrement: ''
+          endDate: null
         }}
         validationSchema={validationSchema}
         onSubmit={handleFormSubmit}

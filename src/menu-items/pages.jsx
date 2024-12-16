@@ -38,65 +38,43 @@ const pages = {
       id: 'assets-management',
       title: 'Asset Management',
       type: 'collapse',
-      icon: icons.AssetsIcon,
+      icon: icons.RocketLaunchIcon,
       permission: 'admin',
       children: [
         {
-          id: 'assets-record',
-          title: 'Create Asset Record',
+          id: 'assets-list',
+          title: 'Assets List',
           type: 'item',
-          url: '/assets-management/assets-record',
-          icon: icons.RocketLaunchIcon,
-          permission: 'admin'
-        },
-        {
-          id: 'integrity_risks_report',
-          title: 'Bulk Upload',
-          type: 'item',
-          url: '/auction/bulk-upload-form',
-          icon: icons.ReportsIcon
-        },
-        {
-          id: 'assets-review',
-          title: 'Review Assets',
-          type: 'item',
-          url: '/integrity-risk-profile/assets-review',
+          url: '/assets-management/assets-list',
           icon: icons.GavelIcon
         }
       ]
     },
     {
-      id: 'integrity_risk_profile',
+      id: 'auction-management',
       title: 'Auction Management',
       type: 'collapse',
       icon: icons.RocketLaunchIcon,
       children: [
         {
-          id: 'identify_integrity_risks',
+          id: 'auction-plan-form',
           title: 'Create Auction Plan',
           type: 'item',
-          url: '/auction/auction-plan-form',
+          url: '/auction-management/auction-plan-form',
           icon: icons.RocketLaunchIcon
         },
         {
           id: 'auction-lot-form',
           title: 'Create Auction Lot',
           type: 'item',
-          url: '/auction/auction-lot-form',
+          url: '/auction-management/auction-lot-form',
           icon: icons.GavelIcon
         },
         {
           id: 'view-auction-plan',
           title: 'View Auction Plans',
           type: 'item',
-          url: '/auction/view-auction-plans',
-          icon: icons.GavelIcon
-        },
-        {
-          id: 'published-auctions',
-          title: 'Published Auctions',
-          type: 'item',
-          url: '/auction/published-auctions',
+          url: '/auction-management/auction-plans',
           icon: icons.GavelIcon
         }
       ]
