@@ -15,7 +15,6 @@ import {
   Alert,
   Tooltip,
   Modal,
-  Chip,
   TablePagination
 } from '@mui/material';
 import { Preview } from '@mui/icons-material';
