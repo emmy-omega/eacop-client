@@ -12,6 +12,11 @@ import {
     Snackbar,
     Alert,
     Chip,
+    Table,
+    TableHead,
+    TableRow,
+    TableCell,
+    TableBody,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 
@@ -22,11 +27,15 @@ const AuctionPlanDashboard = () => {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState("");
     const [snackbarOpen, setSnackbarOpen] = useState(false);
+    const [auctionLots, setAuctionLots] = useState([]);
     const navigate = useNavigate();
 
     useEffect(() => {
         const storedPlans = JSON.parse(localStorage.getItem("auctionPlans")) || [];
         setAuctionPlans(storedPlans);
+
+        const storedLots = JSON.parse(localStorage.getItem("auctionLots")) || [];
+        setAuctionLots(storedLots);
     }, []);
 
     const handleViewDetails = (plan) => {
@@ -57,6 +66,10 @@ const AuctionPlanDashboard = () => {
         setSnackbarOpen(true);
         setOpenModal(false);
     };
+
+    const relatedLots = auctionLots.filter(
+        (lot) => lot.auctionPlan === selectedPlan?.auctionName
+    );
 
     return (
         <Box sx={{ p: 3 }}>
@@ -111,7 +124,8 @@ const AuctionPlanDashboard = () => {
                                     <strong>Financial Year:</strong> {plan.financialYear}
                                 </Typography>
                                 <Button
-                                    variant="contained"
+                                    variant="outlined"
+                                    size="small"
                                     color="primary"
                                     sx={{ mt: 2 }}
                                     onClick={() => handleViewDetails(plan)}
@@ -131,55 +145,81 @@ const AuctionPlanDashboard = () => {
             </Grid>
 
             {/* View Details Modal */}
-            <Dialog open={openModal} onClose={() => setOpenModal(false)}>
-                <DialogTitle>{selectedPlan?.auctionName}</DialogTitle>
-                <DialogContent>
-                    <Typography variant="body2">
+            <Dialog open={openModal} onClose={() => setOpenModal(false)} maxWidth="md" fullWidth>
+                <DialogTitle sx={{ fontWeight: "bold", color: "primary.main" }}>
+                    {selectedPlan?.auctionName}
+                </DialogTitle>
+                <DialogContent dividers>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
                         <strong>Description:</strong> {selectedPlan?.description}
                     </Typography>
-                    <Typography variant="body2">
+                    <Typography variant="body2" sx={{ mb: 2 }}>
                         <strong>Financial Year:</strong> {selectedPlan?.financialYear}
                     </Typography>
-                    <Typography variant="body2">
-                        <strong>Start Date:</strong>{" "}
-                        {new Date(selectedPlan?.startDate).toLocaleDateString()}
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        <strong>Start Date:</strong> {new Date(selectedPlan?.startDate).toLocaleDateString()}
                     </Typography>
-                    <Typography variant="body2">
-                        <strong>View Date:</strong>{" "}
-                        {new Date(selectedPlan?.viewDate).toLocaleDateString()}
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        <strong>View Date:</strong> {new Date(selectedPlan?.viewDate).toLocaleDateString()}
                     </Typography>
-                    <Typography variant="body2">
-                        <strong>Bid Date:</strong>{" "}
-                        {new Date(selectedPlan?.bidDate).toLocaleDateString()}
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        <strong>Bid Date:</strong> {new Date(selectedPlan?.bidDate).toLocaleDateString()}
                     </Typography>
-                    <Typography variant="body2">
-                        <strong>End Date:</strong>{" "}
-                        {new Date(selectedPlan?.endDate).toLocaleDateString()}
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        <strong>End Date:</strong> {new Date(selectedPlan?.endDate).toLocaleDateString()}
                     </Typography>
+                    <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>
+                        Associated Auction Lots
+                    </Typography>
+                    {relatedLots.length > 0 ? (
+                        <Table>
+                            <TableHead>
+                                <TableRow>
+                                    <TableCell><strong>Lot Name</strong></TableCell>
+                                    <TableCell><strong>Description</strong></TableCell>
+                                    <TableCell><strong>Starting Bid</strong></TableCell>
+                                    <TableCell><strong>Bid Increment</strong></TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {relatedLots.map((lot, index) => (
+                                    <TableRow key={index}>
+                                        <TableCell>{lot.auctionLotName}</TableCell>
+                                        <TableCell>{lot.description}</TableCell>
+                                        <TableCell>{lot.startingBid}</TableCell>
+                                        <TableCell>{lot.bidIncrement}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    ) : (
+                        <Typography variant="body2">No auction lots available for this plan.</Typography>
+                    )}
                 </DialogContent>
                 <DialogActions>
                     <Button
-                        variant="contained"
-                        color="error"
-                        onClick={() => setConfirmDelete(true)}
-                    >
-                        Delete
-                    </Button>
-                    <Button
-                        variant="contained"
-                        color="secondary"
-                        onClick={() => navigate("/auction/edit-auction-plan", { state: { plan: selectedPlan } })}
-                    >
-                        Edit
-                    </Button>
-                    <Button
+                        size="small"
                         variant="contained"
                         color="success"
                         onClick={() => handlePublish()}
                     >
                         Publish
                     </Button>
-                    <Button onClick={() => setOpenModal(false)}>Close</Button>
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        color="error"
+                        onClick={() => setConfirmDelete(true)}
+                    >
+                        Delete
+                    </Button>
+                    <Button
+                        size="small"
+                        onClick={() => setOpenModal(false)}
+                        sx={{ color: "primary.main" }}
+                    >
+                        Close
+                    </Button>
                 </DialogActions>
             </Dialog>
 
@@ -190,8 +230,11 @@ const AuctionPlanDashboard = () => {
                     Are you sure you want to delete this auction plan?
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setConfirmDelete(false)}>No</Button>
+                    <Button size="small" onClick={() => setConfirmDelete(false)}>
+                        No
+                    </Button>
                     <Button
+                        size="small"
                         variant="contained"
                         color="error"
                         onClick={() => {
@@ -210,11 +253,7 @@ const AuctionPlanDashboard = () => {
                 autoHideDuration={3000}
                 onClose={() => setSnackbarOpen(false)}
             >
-                <Alert
-                    onClose={() => setSnackbarOpen(false)}
-                    severity="success"
-                    sx={{ width: "100%" }}
-                >
+                <Alert onClose={() => setSnackbarOpen(false)} severity="success" sx={{ width: "100%" }}>
                     {snackbarMessage}
                 </Alert>
             </Snackbar>

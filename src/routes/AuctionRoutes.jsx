@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import React, { useState } from 'react';
+import React, { useState } from "react";
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
@@ -15,6 +15,7 @@ const EditAuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/Ed
 const AssetsPreview = Loadable(lazy(() => import('modules/auction/pages/AssetsPreview')));
 const AuctionableAssets = Loadable(lazy(() => import('modules/auction/pages/AuctionableAssets')));
 const PublishedAuctionPage = Loadable(lazy(() => import('modules/auction/pages/PublishedAuctionPage')));
+
 const AuctionRoutes = {
   path: '/',
   element: <DashboardLayout />,
@@ -39,7 +40,7 @@ const AuctionRoutes = {
           element: <EditAuctionPlanForm />
         },
         {
-          path: 'view-auction-plans',
+          path: 'auction-plans',
           element: <AuctionPlanDashboard />
         },
         {
@@ -58,9 +59,12 @@ const AuctionRoutes = {
           path: 'assets-preview',
           element: <AssetsPreview />
         }
+
+
       ]
     }
   ]
 };
 
 export default AuctionRoutes;
+

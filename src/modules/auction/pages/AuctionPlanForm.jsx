@@ -1,64 +1,77 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { TextField, Button, Grid, Typography, MenuItem, Box, Tooltip, Snackbar, Alert } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { Formik } from 'formik';
-import * as Yup from 'yup';
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  TextField,
+  Button,
+  Grid,
+  Typography,
+  MenuItem,
+  Box,
+  Tooltip,
+  Snackbar,
+  Alert,
+} from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { Formik } from "formik";
+import * as Yup from "yup";
 
 const AuctionPlanForm = () => {
   const navigate = useNavigate();
   const [snackbarOpen, setSnackbarOpen] = useState(false);
 
-  const auctionCategories = ['Electronics', 'Automobiles', 'Art', 'Real Estate', 'Others'];
-  const financialYears = ['2023-2024', '2024-2025', '2025-2026'];
+  const financialYears = ["2023-2024", "2024-2025", "2025-2026"];
 
   const validationSchema = Yup.object({
-    auctionName: Yup.string().required('Auction name is required'),
-    description: Yup.string().required('Description is required'),
-    category: Yup.string().required('Category is required'),
-    financialYear: Yup.string().required('Financial year is required'),
-    startDate: Yup.date().required('Start date is required'),
-    viewDate: Yup.date().required('View date is required').min(Yup.ref('startDate'), 'View date cannot be earlier than start date'),
-    bidDate: Yup.date().required('Bid date is required').min(Yup.ref('viewDate'), 'Bid date cannot be earlier than view date'),
-    endDate: Yup.date().required('End date is required').min(Yup.ref('bidDate'), 'End date cannot be earlier than bid date'),
-    startingBid: Yup.number().required('Starting bid is required').min(1, 'Must be greater than 0'),
-    bidIncrement: Yup.number().required('Bid increment is required').min(1, 'Must be greater than 0')
+    auctionName: Yup.string().required("Auction name is required"),
+    description: Yup.string().required("Description is required"),
+    financialYear: Yup.string().required("Financial year is required"),
+    startDate: Yup.date().required("Start date is required"),
+    viewDate: Yup.date()
+      .required("View date is required")
+      .min(Yup.ref("startDate"), "View date cannot be earlier than start date"),
+    bidDate: Yup.date()
+      .required("Bid date is required")
+      .min(Yup.ref("viewDate"), "Bid date cannot be earlier than view date"),
+    endDate: Yup.date()
+      .required("End date is required")
+      .min(Yup.ref("bidDate"), "End date cannot be earlier than bid date"),
   });
 
-  const handleFormSubmit = (values) => {
-    const existingPlans = JSON.parse(localStorage.getItem('auctionPlans')) || [];
-    const updatedPlans = [...existingPlans, values];
-    localStorage.setItem('auctionPlans', JSON.stringify(updatedPlans));
+  const handleFormSubmit = (values, { setSubmitting }) => {
+    try {
+      const existingPlans = JSON.parse(localStorage.getItem("auctionPlans")) || [];
+      const updatedPlans = [...existingPlans, values];
+      localStorage.setItem("auctionPlans", JSON.stringify(updatedPlans));
 
-    setSnackbarOpen(true);
-    setTimeout(() => {
-      navigate('/auction/view-auction-plans');
-    }, 2000);
+      setSnackbarOpen(true);
+      setTimeout(() => {
+        navigate("/auction/auction-plans"); // Ensure your route is correctly set in your router
+      }, 1500); // Add a slight delay for better UX
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <Formik
         initialValues={{
-          auctionName: '',
-          description: '',
-          category: '',
-          financialYear: '',
+          auctionName: "",
+          description: "",
+          financialYear: "",
           startDate: null,
           viewDate: null,
           bidDate: null,
           endDate: null,
-          startingBid: '',
-          bidIncrement: ''
         }}
         validationSchema={validationSchema}
         onSubmit={handleFormSubmit}
       >
         {({ values, errors, touched, handleChange, setFieldValue, handleSubmit, isSubmitting }) => (
           <form onSubmit={handleSubmit}>
-            <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2 }}>
+            <Box sx={{ p: 3, border: "1px solid #e0e0e0", borderRadius: 2 }}>
               <Typography variant="h4" gutterBottom>
                 Create Auction Plan
               </Typography>
@@ -116,7 +129,7 @@ const AuctionPlanForm = () => {
                     <DatePicker
                       label="Start Date"
                       value={values.startDate}
-                      onChange={(value) => setFieldValue('startDate', value)}
+                      onChange={(value) => setFieldValue("startDate", value)}
                       renderInput={(params) => (
                         <TextField
                           {...params}
@@ -133,7 +146,7 @@ const AuctionPlanForm = () => {
                     <DatePicker
                       label="View Date"
                       value={values.viewDate}
-                      onChange={(value) => setFieldValue('viewDate', value)}
+                      onChange={(value) => setFieldValue("viewDate", value)}
                       renderInput={(params) => (
                         <TextField
                           {...params}
@@ -150,7 +163,7 @@ const AuctionPlanForm = () => {
                     <DatePicker
                       label="Bid Date"
                       value={values.bidDate}
-                      onChange={(value) => setFieldValue('bidDate', value)}
+                      onChange={(value) => setFieldValue("bidDate", value)}
                       renderInput={(params) => (
                         <TextField
                           {...params}
@@ -167,7 +180,7 @@ const AuctionPlanForm = () => {
                     <DatePicker
                       label="End Date"
                       value={values.endDate}
-                      onChange={(value) => setFieldValue('endDate', value)}
+                      onChange={(value) => setFieldValue("endDate", value)}
                       renderInput={(params) => (
                         <TextField
                           {...params}
@@ -180,8 +193,14 @@ const AuctionPlanForm = () => {
                   </Tooltip>
                 </Grid>
                 <Grid item xs={12}>
-                  <Button type="submit" variant="contained" color="primary" fullWidth disabled={isSubmitting}>
-                    {isSubmitting ? 'Submitting...' : 'Submit Auction Plan'}
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    color="primary"
+                    fullWidth
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? "Submitting..." : "Submit Auction Plan"}
                   </Button>
                 </Grid>
               </Grid>
@@ -189,8 +208,12 @@ const AuctionPlanForm = () => {
           </form>
         )}
       </Formik>
-      <Snackbar open={snackbarOpen} autoHideDuration={2000} onClose={() => setSnackbarOpen(false)}>
-        <Alert onClose={() => setSnackbarOpen(false)} severity="success" sx={{ width: '100%' }}>
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={2000}
+        onClose={() => setSnackbarOpen(false)}
+      >
+        <Alert onClose={() => setSnackbarOpen(false)} severity="success" sx={{ width: "100%" }}>
           Auction plan created successfully!
         </Alert>
       </Snackbar>

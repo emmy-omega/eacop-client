@@ -56,12 +56,20 @@ const pages = {
           url: '/auction/bulk-upload-form',
           icon: icons.ReportsIcon
         },
+
         {
           id: 'assets-review',
           title: 'Review Assets',
           type: 'item',
           url: '/integrity-risk-profile/assets-review',
           icon: icons.GavelIcon
+        },
+        {
+          id: 'integrity_risks_report',
+          title: 'Auctionable Assets',
+          type: 'item',
+          url: '/auction/auctionable-assets',
+          icon: icons.ReportsIcon
         }
       ]
     },
@@ -89,7 +97,14 @@ const pages = {
           id: 'view-auction-plan',
           title: 'View Auction Plans',
           type: 'item',
-          url: '/auction/view-auction-plans',
+          url: '/auction/auction-plans',
+          icon: icons.GavelIcon
+        },
+        {
+          id: 'view-auction-plan',
+          title: 'Assets Preview',
+          type: 'item',
+          url: '/auction/assets-preview',
           icon: icons.GavelIcon
         },
         {

@@ -7,6 +7,8 @@ import {
     MenuItem,
     Box,
     Autocomplete,
+    Snackbar,
+    Alert,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -18,14 +20,13 @@ const AuctionLotForm = () => {
     const [auctionPlans, setAuctionPlans] = useState([]);
     const [assets, setAssets] = useState([]);
     const [selectedAssets, setSelectedAssets] = useState([]);
+    const [snackbarOpen, setSnackbarOpen] = useState(false);
 
     useEffect(() => {
-        // Load published auction plans
         const storedPlans = JSON.parse(localStorage.getItem("auctionPlans")) || [];
         const publishedPlans = storedPlans.filter((plan) => plan.published);
         setAuctionPlans(publishedPlans);
 
-        // Load ready for lotting assets
         const readyAssets = JSON.parse(localStorage.getItem("readyForLotting")) || [];
         setAssets(readyAssets);
     }, []);
@@ -46,13 +47,12 @@ const AuctionLotForm = () => {
         const auctionLots = JSON.parse(localStorage.getItem("auctionLots")) || [];
         const newLot = { ...values, selectedAssets };
         localStorage.setItem("auctionLots", JSON.stringify([...auctionLots, newLot]));
-        alert("Auction Lot Created Successfully!");
+        setSnackbarOpen(true);
         resetForm();
         setSelectedAssets([]);
     };
 
     return (
-
         <LocalizationProvider dateAdapter={AdapterDayjs}>
             <Formik
                 initialValues={{
@@ -69,14 +69,7 @@ const AuctionLotForm = () => {
             >
                 {({ values, errors, touched, handleChange, setFieldValue, handleSubmit }) => (
                     <form onSubmit={handleSubmit}>
-                        <Box
-                            sx={{
-                                p: 3,
-                                border: "1px solid #e0e0e0",
-                                borderRadius: 2,
-
-                            }}
-                        >
+                        <Box sx={{ p: 3, border: "1px solid #e0e0e0", borderRadius: 2 }}>
                             <Typography variant="h4" gutterBottom align="center">
                                 Create Auction Lot
                             </Typography>
@@ -132,11 +125,7 @@ const AuctionLotForm = () => {
                                         }
                                         onChange={(event, newValue) => setSelectedAssets(newValue)}
                                         renderInput={(params) => (
-                                            <TextField
-                                                {...params}
-                                                label="Select Assets"
-                                                placeholder="Search or select assets"
-                                            />
+                                            <TextField {...params} label="Select Assets" placeholder="Search or select assets" />
                                         )}
                                     />
                                 </Grid>
@@ -179,7 +168,7 @@ const AuctionLotForm = () => {
                                         value={values.startingBid}
                                         onChange={handleChange}
                                         error={touched.startingBid && Boolean(errors.startingBid)}
-                                        helperText={touched.startingBid && errors.startingBid}
+                                        helperText={touched.startingBid && errors.startBid}
                                     />
                                 </Grid>
                                 <Grid item xs={12} md={6}>
@@ -204,6 +193,11 @@ const AuctionLotForm = () => {
                     </form>
                 )}
             </Formik>
+            <Snackbar open={snackbarOpen} autoHideDuration={3000} onClose={() => setSnackbarOpen(false)}>
+                <Alert onClose={() => setSnackbarOpen(false)} severity="success" sx={{ width: "100%" }}>
+                    Auction Lot Created Successfully!
+                </Alert>
+            </Snackbar>
         </LocalizationProvider>
     );
 };
