@@ -85,7 +85,7 @@ const AssetsListTable = () => {
               <TableCell>Department</TableCell>
               <TableCell>Serial Number</TableCell>
               <TableCell>Asset Type</TableCell>
-              {/* <TableCell>Status</TableCell> */}
+              <TableCell>Financial Year</TableCell>
               <TableCell>Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -97,15 +97,7 @@ const AssetsListTable = () => {
                   <TableCell>{asset.Department}</TableCell>
                   <TableCell>{asset.SerialNumber}</TableCell>
                   <TableCell>{asset.AssetType}</TableCell>
-                  {/* <TableCell>
-                    <Chip
-                      label={asset.status}
-                      color={asset.status === 'Approved' ? 'info' : 'warning'}
-                      sx={{
-                        textTransform: 'capitalize'
-                      }}
-                    />
-                  </TableCell> */}
+                  <TableCell>{asset.FinancialYear}</TableCell>
                   <TableCell>
                     <Tooltip title="Preview">
                       <IconButton color="info" onClick={() => handlePreview(asset)}>
@@ -193,21 +185,10 @@ const AssetsListTable = () => {
                 <Typography variant="body1" sx={{ mb: 1 }}>
                   <strong>Location:</strong> {currentAsset.Location}
                 </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>FinancialYear:</strong> {currentAsset.FinancialYear}
+                </Typography>
               </Box>
-              {currentAsset.image && (
-                <Box sx={{ textAlign: 'center', mb: 3 }}>
-                  <img
-                    src={currentAsset.image}
-                    alt="Asset"
-                    style={{
-                      width: '100%',
-                      height: 'auto',
-                      borderRadius: '8px',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-                    }}
-                  />
-                </Box>
-              )}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
                 <Button variant="contained" color="primary" onClick={handleApprove} sx={{ px: 3 }}>
                   Approve

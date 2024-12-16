@@ -2,7 +2,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Office Chairs',
     Department: 'Administration',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-001',
     AssetRecord: 'AR-001',
     SerialNumber: 'SN-12345',
@@ -19,7 +19,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Desktop Computers',
     Department: 'IT',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-002',
     AssetRecord: 'AR-002',
     SerialNumber: 'SN-67890',
@@ -36,7 +36,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Filing Cabinets',
     Department: 'Records Management',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-003',
     AssetRecord: 'AR-003',
     SerialNumber: 'SN-24680',
@@ -53,7 +53,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Air Conditioners',
     Department: 'Facilities',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-004',
     AssetRecord: 'AR-004',
     SerialNumber: 'SN-13579',
@@ -70,7 +70,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Laptops',
     Department: 'IT',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-005',
     AssetRecord: 'AR-005',
     SerialNumber: 'SN-86420',
@@ -87,7 +87,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Projectors',
     Department: 'Training',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-006',
     AssetRecord: 'AR-006',
     SerialNumber: 'SN-97531',
@@ -104,7 +104,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Bookshelves',
     Department: 'Library',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-007',
     AssetRecord: 'AR-007',
     SerialNumber: 'SN-48264',
@@ -121,7 +121,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Printers',
     Department: 'Printing',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-008',
     AssetRecord: 'AR-008',
     SerialNumber: 'SN-31975',
@@ -138,7 +138,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Conference Tables',
     Department: 'Meetings',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-009',
     AssetRecord: 'AR-009',
     SerialNumber: 'SN-75319',
@@ -155,7 +155,7 @@ export const AssetsData = [
   {
     SubjectOfDisposal: 'Whiteboards',
     Department: 'Training',
-    FinancialYear: '2023/2024',
+    FinancialYear: '2024/2025',
     DisposalReferenceNumber: 'DRN-010',
     AssetRecord: 'AR-010',
     SerialNumber: 'SN-86142',

@@ -73,7 +73,6 @@ export default function DashboardAnalytics() {
       </Grid>
 
       <Box sx={{ padding: '20px' }}>
-
         <Grid container spacing={3}>
           {cards.map((card, index) => (
             <Grid item xs={12} sm={6} md={3} key={index}>
@@ -108,12 +107,9 @@ export default function DashboardAnalytics() {
                 </CardContent>
               </Card>
             </Grid>
-
           ))}
         </Grid>
       </Box>
-
-
 
       {/* <Grid item xs={12} lg={4} sm={6}>
         <DashboardCardWidget primary="Declare Conflict Of Interest" secondary="" iconPrimary={RedditOutlined} color="default.dark" />
@@ -136,12 +132,6 @@ export default function DashboardAnalytics() {
       <Grid item xs={12} md={5} lg={4}>
         <PageViews />
       </Grid> */}
-
-
-
-
-
-
     </Grid>
   );
 }
