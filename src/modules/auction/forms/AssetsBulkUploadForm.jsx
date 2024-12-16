@@ -44,7 +44,7 @@ const AssetsBulkUploadForm = () => {
   });
 
   const handleUpload = () => {
-    setPreviewMode(true); // Switch to preview mode
+    setPreviewMode(true); // Redirect to AssetsPreview
   };
 
   return previewMode ? (
