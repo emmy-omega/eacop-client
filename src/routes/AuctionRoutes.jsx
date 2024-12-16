@@ -10,7 +10,7 @@ const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/Auction
 const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
 //Assets
 const AssetListTable = Loadable(lazy(() => import('modules/auction/tables/AssetsListTable')));
-
+const AssetsBulkUploadForm = Loadable(lazy(() => import('modules/auction/forms/AssetsBulkUploadForm')));
 const AuctionRoutes = {
   path: '/',
   element: <DashboardLayout />,
@@ -38,6 +38,10 @@ const AuctionRoutes = {
         {
           path: 'assets-list',
           element: <AssetListTable />
+        },
+        {
+          path: 'bulk-upload-form',
+          element: <AssetsBulkUploadForm />
         }
       ]
     }

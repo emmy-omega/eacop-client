@@ -3,9 +3,9 @@ import { Box, Button, Typography, Table, TableBody, TableCell, TableContainer, T
 import { useDropzone } from 'react-dropzone';
 import Papa from 'papaparse';
 //import AssetsPreview from "./AssetsPreview";
-import AssetsPreview from './AssetsPreview';
+import AssetsPreview from '../pages/AssetsPreview';
 
-const AuctionLotBulkUpload = () => {
+const AssetsBulkUploadForm = () => {
   const [data, setData] = useState([]);
   const [error, setError] = useState('');
   const [previewMode, setPreviewMode] = useState(false);
@@ -131,4 +131,4 @@ const AuctionLotBulkUpload = () => {
   );
 };
 
-export default AuctionLotBulkUpload;
+export default AssetsBulkUploadForm;

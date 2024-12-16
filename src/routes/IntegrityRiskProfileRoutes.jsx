@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import React, { useState } from "react";
+import React, { useState } from 'react';
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
@@ -18,7 +18,7 @@ const IntegrityRiskProfileItemDetailsPage = Loadable(
 const AuctionPlanDashboard = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanDashboard')));
 const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/AuctionLotForm')));
 const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
-const BulkUpload = Loadable(lazy(() => import('modules/auction/pages/AuctionLotBulkUpload')));
+const BulkUpload = Loadable(lazy(() => import('modules/auction/forms/AssetsBulkUploadForm')));
 //const IndividualRiskProfile = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IndividualRiskProfile')));
 const IntegrityRiskModuleConfiguration = Loadable(
   lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskModuleConfiguration'))

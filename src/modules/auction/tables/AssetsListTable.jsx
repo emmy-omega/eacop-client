@@ -15,19 +15,23 @@ import {
   Alert,
   Tooltip,
   Modal,
-  Badge
+  Chip,
+  TablePagination
 } from '@mui/material';
 import { Preview } from '@mui/icons-material';
+import { AssetsData } from '../data/AssetsData';
 
-const AssetsListTable = ({ assets }) => {
+const AssetsListTable = () => {
   const [currentAsset, setCurrentAsset] = useState(null);
   const [previewModal, setPreviewModal] = useState(false);
-  const [auctionableAssets, setAuctionableAssets] = useState(assets);
+  const [auctionableAssets, setAuctionableAssets] = useState(AssetsData);
   const [rejectedAssets, setRejectedAssets] = useState([]);
   const [readyForLotting, setReadyForLotting] = useState([]);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState('success');
   const [showSnackbar, setShowSnackbar] = useState(false);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
 
   const handleCloseSnackbar = () => {
     setShowSnackbar(false);
@@ -61,6 +65,16 @@ const AssetsListTable = ({ assets }) => {
     setPreviewModal(false);
   };
 
+  // Pagination Handlers
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
   return (
     <Box sx={{ p: 3 }}>
       <TableContainer component={Paper} sx={{ mb: 3 }}>
@@ -71,21 +85,27 @@ const AssetsListTable = ({ assets }) => {
               <TableCell>Department</TableCell>
               <TableCell>Serial Number</TableCell>
               <TableCell>Asset Type</TableCell>
-              <TableCell>Status</TableCell>
+              {/* <TableCell>Status</TableCell> */}
               <TableCell>Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {auctionableAssets && auctionableAssets.length > 0 ? (
-              auctionableAssets.map((asset, index) => (
+              auctionableAssets.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((asset, index) => (
                 <TableRow key={index}>
-                  <TableCell>{asset['Subject of Disposal']}</TableCell>
-                  <TableCell>{asset['Department']}</TableCell>
-                  <TableCell>{asset['Serial Number']}</TableCell>
-                  <TableCell>{asset['Asset Type']}</TableCell>
-                  <TableCell>
-                    <Badge color={asset.status === 'Ready for Lotting' ? 'primary' : 'warning'} badgeContent={asset.status} />
-                  </TableCell>
+                  <TableCell>{asset.SubjectOfDisposal}</TableCell>
+                  <TableCell>{asset.Department}</TableCell>
+                  <TableCell>{asset.SerialNumber}</TableCell>
+                  <TableCell>{asset.AssetType}</TableCell>
+                  {/* <TableCell>
+                    <Chip
+                      label={asset.status}
+                      color={asset.status === 'Approved' ? 'info' : 'warning'}
+                      sx={{
+                        textTransform: 'capitalize'
+                      }}
+                    />
+                  </TableCell> */}
                   <TableCell>
                     <Tooltip title="Preview">
                       <IconButton color="info" onClick={() => handlePreview(asset)}>
@@ -104,6 +124,16 @@ const AssetsListTable = ({ assets }) => {
             )}
           </TableBody>
         </Table>
+        {/* Pagination */}
+        <TablePagination
+          rowsPerPageOptions={[10, 20, 30]}
+          component="div"
+          count={auctionableAssets.length}
+          rowsPerPage={rowsPerPage}
+          page={page}
+          onPageChange={handleChangePage}
+          onRowsPerPageChange={handleChangeRowsPerPage}
+        />
       </TableContainer>
 
       <Snackbar open={showSnackbar} autoHideDuration={6000} onClose={handleCloseSnackbar}>
@@ -127,39 +157,62 @@ const AssetsListTable = ({ assets }) => {
             p: 4
           }}
         >
-          <Typography variant="h5" gutterBottom>
+          <Typography variant="h5" sx={{ mb: 2, fontWeight: 'bold', textAlign: 'center' }}>
             Asset Preview
           </Typography>
           {currentAsset && (
             <>
-              <Typography variant="body1" gutterBottom>
-                Subject of Disposal: {currentAsset['Subject of Disposal']}
-              </Typography>
-              <Typography variant="body1" gutterBottom>
-                Department: {currentAsset['Department']}
-              </Typography>
-              <Typography variant="body1" gutterBottom>
-                Serial Number: {currentAsset['Serial Number']}
-              </Typography>
-              <Typography variant="body1" gutterBottom>
-                Asset Type: {currentAsset['Asset Type']}
-              </Typography>
+              <Box sx={{ mb: 2 }}>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Subject of Disposal:</strong> {currentAsset.SubjectOfDisposal}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Department:</strong> {currentAsset.Department}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Serial Number:</strong> {currentAsset.SerialNumber}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Asset Type:</strong> {currentAsset.AssetType}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Asset Code:</strong> {currentAsset.AssetCode}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Asset Description:</strong> {currentAsset.AssetDescription}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Quantity:</strong> {currentAsset.Quantity}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Currency:</strong> {currentAsset.Currency}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Reserve Price:</strong> {currentAsset.ReservePrice}
+                </Typography>
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  <strong>Location:</strong> {currentAsset.Location}
+                </Typography>
+              </Box>
               {currentAsset.image && (
-                <img
-                  src={currentAsset.image}
-                  alt="Asset"
-                  style={{
-                    width: '100%',
-                    height: 'auto',
-                    marginBottom: '16px'
-                  }}
-                />
+                <Box sx={{ textAlign: 'center', mb: 3 }}>
+                  <img
+                    src={currentAsset.image}
+                    alt="Asset"
+                    style={{
+                      width: '100%',
+                      height: 'auto',
+                      borderRadius: '8px',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                    }}
+                  />
+                </Box>
               )}
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Button variant="contained" color="primary" onClick={handleApprove}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
+                <Button variant="contained" color="primary" onClick={handleApprove} sx={{ px: 3 }}>
                   Approve
                 </Button>
-                <Button variant="contained" color="error" onClick={handleDisapprove}>
+                <Button variant="contained" color="error" onClick={handleDisapprove} sx={{ px: 3 }}>
                   Disapprove
                 </Button>
               </Box>

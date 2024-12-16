@@ -43,10 +43,17 @@ const pages = {
       children: [
         {
           id: 'assets-list',
-          title: 'Assets List',
+          title: 'Assets',
           type: 'item',
           url: '/assets-management/assets-list',
           icon: icons.GavelIcon
+        },
+        {
+          id: 'integrity_risks_report',
+          title: 'Bulk Upload',
+          type: 'item',
+          url: '/assets-management/bulk-upload-form',
+          icon: icons.ReportsIcon
         }
       ]
     },
