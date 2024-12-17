@@ -53,7 +53,7 @@ export default function Header() {
           {!drawerOpen ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         </IconButton>
       ) : null}
-      <Box >
+      <Box>
         <Typography
           variant="h6"
           sx={{
