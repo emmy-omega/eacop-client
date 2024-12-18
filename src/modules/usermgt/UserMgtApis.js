@@ -1,13 +1,13 @@
 import RoutePaths from 'routes/RoutePaths';
 // import axios from 'axios';
-import axiosServices from 'utils/axios';
+import axiosInstance from 'utils/axios';
 
 const BaseUrl = import.meta.env.VITE_APP_API_URL;
 
 //service submit created risk profile
 const createUser = async (formData) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.createUser, formData);
+    const response = await axiosInstance.post(BaseUrl + RoutePaths.createUser, formData);
 
     // Return response from the server
     return response.data;
@@ -19,7 +19,7 @@ const createUser = async (formData) => {
 
 const updateUser = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.updateUser, data);
+    const response = await axiosInstance.post(BaseUrl + RoutePaths.updateUser, data);
     return response.data;
   } catch (error) {
     console.error('Error fetching getIdentifiedRisksList :', error);
@@ -29,7 +29,7 @@ const updateUser = async (data) => {
 
 const getUsersList = async (data, signal) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.getUsersList, data, {
+    const response = await axiosInstance.post(BaseUrl + RoutePaths.getUsersList, data, {
       signal
     });
     return response.data;
@@ -41,7 +41,7 @@ const getUsersList = async (data, signal) => {
 
 const getRolesList = async (data, signal) => {
   try {
-    const response = await axiosServices.get(BaseUrl + RoutePaths.getRolesList, data, {
+    const response = await axiosInstance.get(BaseUrl + RoutePaths.getRolesList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       },
@@ -56,7 +56,7 @@ const getRolesList = async (data, signal) => {
 
 const getRoleClaims = async (data, signal) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.getRoleClaims, data, {
+    const response = await axiosInstance.post(BaseUrl + RoutePaths.getRoleClaims, data, {
       headers: {
         // 'Content-Type': 'application/json'
       },
@@ -71,7 +71,7 @@ const getRoleClaims = async (data, signal) => {
 
 const getAllRoleClaims = async (data, signal) => {
   try {
-    const response = await axiosServices.get(BaseUrl + RoutePaths.allRoleClaims, data, {
+    const response = await axiosInstance.get(BaseUrl + RoutePaths.allRoleClaims, data, {
       signal: signal
     });
     return response.data;
@@ -83,7 +83,7 @@ const getAllRoleClaims = async (data, signal) => {
 
 const addRoleClaims = async (data, signal) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.addRoleClaims, data, {
+    const response = await axiosInstance.post(BaseUrl + RoutePaths.addRoleClaims, data, {
       headers: {
         // 'Content-Type': 'application/json'
       },
@@ -98,7 +98,7 @@ const addRoleClaims = async (data, signal) => {
 
 const getUserDetails = async (username, signal) => {
   try {
-    const response = await axiosServices.get(BaseUrl + RoutePaths.getUserByName + username, {
+    const response = await axiosInstance.get(BaseUrl + RoutePaths.getUserByName + username, {
       headers: {
         // 'Content-Type': 'application/json'
       },
@@ -113,7 +113,7 @@ const getUserDetails = async (username, signal) => {
 
 const deleteRole = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.deleteRole, data);
+    const response = await axiosInstance.post(BaseUrl + RoutePaths.deleteRole, data);
     return response.data;
   } catch (error) {
     console.error('Error fetching users list :', error);
@@ -128,7 +128,7 @@ const deleteUser = async (id) => {
     isDeleted: true
   };
   try {
-    const response = await axiosServices.post(BaseUrl + RoutePaths.deleteUser, data, {
+    const response = await axiosInstance.post(BaseUrl + RoutePaths.deleteUser, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }

@@ -6,7 +6,7 @@ import FormControl from '@mui/material/FormControl';
 import Button from '@mui/material/Button';
 import FormHelperText from '@mui/material/FormHelperText';
 import { CircularProgress, Grid, Input, InputLabel, Typography } from '@mui/material';
-import axiosServices from 'utils/axios';
+import axiosInstance from 'utils/axios';
 import IntegrityRiskProfileApis from 'modules/integrity-risk-profile/api/IntegrityRiskProfileApis';
 import { openSnackbar } from 'api/snackbar';
 
