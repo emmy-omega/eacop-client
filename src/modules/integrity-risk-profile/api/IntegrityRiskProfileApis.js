@@ -1,17 +1,17 @@
 import RoutePaths from 'routes/RoutePaths';
 import axios from 'axios';
-import axiosServices from 'utils/axios';
+import axiosInstance from 'utils/axios';
 
 const BaseUrl = import.meta.env.VITE_APP_API_URL;
 
 const fetchAdUserData = async (username, signal) => {
-  const response = await axiosServices.get(BaseUrl + '/' + RoutePaths.searchAdUser + username, signal);
+  const response = await axiosInstance.get(BaseUrl + '/' + RoutePaths.searchAdUser + username, signal);
 
   return response;
 };
 
 const createProfile = async (data) => {
-  const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.createProfile, data);
+  const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.createProfile, data);
 
   return response;
 };
@@ -19,7 +19,7 @@ const createProfile = async (data) => {
 //service submit created risk profile
 const createIntegrityRisk = async (formData) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.createIntegrityRisk, formData);
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.createIntegrityRisk, formData);
 
     // Return response from the server
     return response.data;
@@ -32,7 +32,7 @@ const createIntegrityRisk = async (formData) => {
 //service sends the created integrity risks
 const updateRiskProfile = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateRiskProfile, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.updateRiskProfile, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -51,7 +51,7 @@ const checkIfTokenIsOkay = async (token, username) => {
       submittedBy: username
     };
 
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.fetchUserProfile, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.fetchUserProfile, data, {
       headers: {
         Authorization: 'Bearer ' + token
       }
@@ -71,7 +71,7 @@ const fetchUserProfile = async (signal, username) => {
     };
 
     // Pass the signal along with the request data
-    const response = await axiosServices.post(
+    const response = await axiosInstance.post(
       BaseUrl + '/' + RoutePaths.fetchUserProfile,
       data,
       { signal } // Add signal here to allow aborting the request
@@ -96,7 +96,7 @@ const getIdentifiedRisksList = async (id) => {
       isDeleted: false
     };
 
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.identifiedRisksList, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.identifiedRisksList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -110,7 +110,7 @@ const getIdentifiedRisksList = async (id) => {
 };
 const fetchMenuItems = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.fetchMenuItemList, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.fetchMenuItemList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -124,7 +124,7 @@ const fetchMenuItems = async (data) => {
 
 const updateIntegrityRisk = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateIntegrityRisk, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.updateIntegrityRisk, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -138,7 +138,7 @@ const updateIntegrityRisk = async (data) => {
 
 const updateUserRiskProfile = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateUserRiskProfile, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.updateUserRiskProfile, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -157,7 +157,7 @@ const getTeamRisksList = async (submittedTo) => {
       isDeleted: false
     };
 
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.teamRiskList, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.teamRiskList, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -177,7 +177,7 @@ const deleteIntegrityRisk = async (id) => {
     isDeleted: true
   };
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.deleteIntegrityRisk, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.deleteIntegrityRisk, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -196,7 +196,7 @@ const getIntegrityRiskProfile = async (id) => {
     const url = `${BaseUrl}/${RoutePaths.getIntegrityRiskProfile}?riskProfileId=${id}`;
 
     // Send the GET request with the constructed URL
-    const response = await axiosServices.post(url);
+    const response = await axiosInstance.post(url);
 
     // Return the response from the server
     return response.data;
@@ -209,7 +209,7 @@ const getIntegrityRiskProfile = async (id) => {
 const getIntegrityRiskReportData = async (data) => { //divisionId, sectionId, staffRankId
   try {
 
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getIntegrityRiskReport, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.getIntegrityRiskReport, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -224,7 +224,7 @@ const getIntegrityRiskReportData = async (data) => { //divisionId, sectionId, st
 
 const createIntegrityRiskDeadLine = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.createIntegrityRiskDeadLine, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.createIntegrityRiskDeadLine, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -239,7 +239,7 @@ const createIntegrityRiskDeadLine = async (data) => {
 
 const getAllSubmissionDeadlines = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.getAllDeadlines, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.getAllDeadlines, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -253,7 +253,7 @@ const getAllSubmissionDeadlines = async (data) => {
 
 const updateIntegrityRiskSubmissionDeadline = async (data) => {
   try {
-    const response = await axiosServices.post(BaseUrl + '/' + RoutePaths.updateIntegrityRiskSubmissionDeadline, data, {
+    const response = await axiosInstance.post(BaseUrl + '/' + RoutePaths.updateIntegrityRiskSubmissionDeadline, data, {
       headers: {
         // 'Content-Type': 'application/json'
       }
@@ -267,7 +267,7 @@ const updateIntegrityRiskSubmissionDeadline = async (data) => {
 
 const getDepartmentStatistics = async () => {
   try {
-    const response = await axiosServices.get(BaseUrl + '/' + RoutePaths.getDepartmentStatistics, {
+    const response = await axiosInstance.get(BaseUrl + '/' + RoutePaths.getDepartmentStatistics, {
     });
     return response.data;
   } catch (error) {
