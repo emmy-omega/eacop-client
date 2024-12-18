@@ -1,197 +1,261 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TextField, Button, Grid, Typography, MenuItem, Box, Tooltip, Snackbar, Alert } from '@mui/material';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { Formik } from 'formik';
+import { TextField, Button, Grid, MenuItem, Stack, InputLabel, Select } from '@mui/material';
+import { useFormik } from 'formik';
 import * as Yup from 'yup';
-
+import { openSnackbar } from 'api/snackbar';
+import MainCard from 'components/MainCard';
+import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import AnimateButton from 'components/@extended/AnimateButton';
+import AuctionPlanApis from '../apis/AuctionPlanApis';
 const AuctionPlanForm = () => {
   const navigate = useNavigate();
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-
   const financialYears = ['2023-2024', '2024-2025', '2025-2026'];
 
   const validationSchema = Yup.object({
-    auctionName: Yup.string().required('Auction name is required'),
     description: Yup.string().required('Description is required'),
     financialYear: Yup.string().required('Financial year is required'),
     startDate: Yup.date().required('Start date is required'),
-    viewDate: Yup.date().required('View date is required').min(Yup.ref('startDate'), 'View date cannot be earlier than start date'),
-    bidDate: Yup.date().required('Bid date is required').min(Yup.ref('viewDate'), 'Bid date cannot be earlier than view date'),
-    endDate: Yup.date().required('End date is required').min(Yup.ref('bidDate'), 'End date cannot be earlier than bid date')
+    viewDate: Yup.date().required('View date is required'),
+    bidDate: Yup.date().required('Bid date is required'),
+    closeDate: Yup.date().required('Close date is required'),
+    year: Yup.date().required('Year is required')
   });
 
-  const handleFormSubmit = (values, { setSubmitting }) => {
-    try {
-      const existingPlans = JSON.parse(localStorage.getItem('auctionPlans')) || [];
-      const updatedPlans = [...existingPlans, values];
-      localStorage.setItem('auctionPlans', JSON.stringify(updatedPlans));
+  const createAuctionPlanFormData = {
+    description: '',
+    financialYear: '',
+    startDate: '',
+    viewDate: '',
+    bidDate: '',
+    closeDate: '',
+    year: ''
+  };
+  const formik = useFormik({
+    initialValues: createAuctionPlanFormData,
+    validationSchema,
+    enableReinitialize: true,
+    onSubmit: async (data, { setSubmitting }) => {
+      setSubmitting(true);
+      try {
+        const formattedData = {
+          ...data,
+          startDate: new Date(data.startDate).toISOString(),
+          viewDate: new Date(data.viewDate).toISOString(),
+          bidDate: new Date(data.bidDate).toISOString(),
+          closeDate: new Date(data.closeDate).toISOString(),
+          year: new Date(data.year).toISOString()
+        };
+        let response = await AuctionPlanApis.createAuctionPlan(formattedData);
+        if (response) {
+          openSnackbar({
+            open: true,
+            message: 'Auction Plan Created Successfully',
+            variant: 'alert',
+            alert: {
+              severity: 'success',
+              color: 'success',
+              sx: { padding: '30px' }
+            }
+          });
+        } else {
+          throw new Error('Error occurred creating Auction Plan');
+        }
+      } catch (error) {
+        let message = '';
 
-      setSnackbarOpen(true);
-      setTimeout(() => {
-        // navigate("/auction/auction-plans"); // Ensure your route is correctly set in your router
-      }, 1500); // Add a slight delay for better UX
-    } finally {
-      setSubmitting(false);
+        if (error?.response?.data?.message) {
+          message = error.response.data.message;
+        } else if (error?.response?.data) {
+          message = JSON.stringify(error.response.data);
+        } else if (typeof error === 'string') {
+          message = error;
+        } else {
+          message = 'An error occurred';
+        }
+        openSnackbar({
+          open: true,
+          message: message,
+          variant: 'alert',
+          alert: { color: 'error' }
+        });
+
+        console.error('API Error:', error);
+      }
+    }
+  });
+
+  const handleDateChange = (field, date) => {
+    if (date && !isNaN(new Date(date).getTime())) {
+      formik.setFieldValue(field, date);
+    } else {
+      console.error('Invalid date selected');
     }
   };
 
+  console.log('formik', formik);
   return (
-    <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <Formik
-        initialValues={{
-          auctionName: '',
-          description: '',
-          financialYear: '',
-          startDate: null,
-          viewDate: null,
-          bidDate: null,
-          endDate: null
-        }}
-        validationSchema={validationSchema}
-        onSubmit={handleFormSubmit}
-      >
-        {({ values, errors, touched, handleChange, setFieldValue, handleSubmit, isSubmitting }) => (
-          <form onSubmit={handleSubmit}>
-            <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2 }}>
-              <Typography variant="h4" gutterBottom>
-                Create Auction Plan
-              </Typography>
-              <Grid container spacing={3}>
-                <Grid item xs={12}>
-                  <Tooltip title="Enter the name of the auction">
+    <MainCard>
+      <form onSubmit={formik.handleSubmit}>
+        <Grid container spacing={3}>
+          <Grid item xs={6}>
+            <Stack spacing={2}>
+              <InputLabel htmlFor="financialYear">
+                <b>Select Financial Year:</b>
+              </InputLabel>
+              <Select
+                fullWidth
+                name="financialYear"
+                value={formik.values.financialYear}
+                onChange={formik.handleChange}
+                error={formik.touched.financialYear && Boolean(formik.errors.financialYear)}
+                helperText={formik.touched.financialYear && formik.errors.financialYear}
+              >
+                <MenuItem value="">
+                  <em>Select Financial Year</em>
+                </MenuItem>
+                {financialYears.map((year) => (
+                  <MenuItem key={year} value={year}>
+                    {year}
+                  </MenuItem>
+                ))}
+              </Select>
+            </Stack>
+          </Grid>
+          <Grid item xs={6}>
+            <Stack spacing={2}>
+              <InputLabel htmlFor="startDate">
+                <b>Start Date:</b>
+              </InputLabel>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="Start Date"
+                  inputFormat="dd/MM/yyyy"
+                  value={formik.values.startDate ? new Date(formik.values.startDate) : null}
+                  onChange={(date) => formik.setFieldValue('startDate', date)}
+                  renderInput={(params) => (
                     <TextField
+                      {...params}
                       fullWidth
-                      label="Auction Name"
-                      name="auctionName"
-                      value={values.auctionName}
-                      onChange={handleChange}
-                      error={touched.auctionName && Boolean(errors.auctionName)}
-                      helperText={touched.auctionName && errors.auctionName}
+                      error={formik.touched.startDate && Boolean(formik.errors.startDate)}
+                      helperText={formik.touched.startDate && formik.errors.startDate}
                     />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12}>
-                  <Tooltip title="Provide a description for the auction">
-                    <TextField
-                      fullWidth
-                      label="Description"
-                      name="description"
-                      value={values.description}
-                      onChange={handleChange}
-                      error={touched.description && Boolean(errors.description)}
-                      helperText={touched.description && errors.description}
-                      multiline
-                      rows={4}
-                    />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Select the financial year for the auction">
-                    <TextField
-                      select
-                      fullWidth
-                      label="Financial Year"
-                      name="financialYear"
-                      value={values.financialYear}
-                      onChange={handleChange}
-                      error={touched.financialYear && Boolean(errors.financialYear)}
-                      helperText={touched.financialYear && errors.financialYear}
-                    >
-                      {financialYears.map((year) => (
-                        <MenuItem key={year} value={year}>
-                          {year}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Choose the start date of the auction">
-                    <DatePicker
-                      label="Start Date"
-                      value={values.startDate}
-                      onChange={(value) => setFieldValue('startDate', value)}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          fullWidth
-                          error={touched.startDate && Boolean(errors.startDate)}
-                          helperText={touched.startDate && errors.startDate}
-                        />
-                      )}
-                    />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Choose the date bidders can view the auction details">
-                    <DatePicker
-                      label="View Date"
-                      value={values.viewDate}
-                      onChange={(value) => setFieldValue('viewDate', value)}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          fullWidth
-                          error={touched.viewDate && Boolean(errors.viewDate)}
-                          helperText={touched.viewDate && errors.viewDate}
-                        />
-                      )}
-                    />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Choose the date when bidding starts">
-                    <DatePicker
-                      label="Bid Date"
-                      value={values.bidDate}
-                      onChange={(value) => setFieldValue('bidDate', value)}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          fullWidth
-                          error={touched.bidDate && Boolean(errors.bidDate)}
-                          helperText={touched.bidDate && errors.bidDate}
-                        />
-                      )}
-                    />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <Tooltip title="Choose the end date of the auction">
-                    <DatePicker
-                      label="End Date"
-                      value={values.endDate}
-                      onChange={(value) => setFieldValue('endDate', value)}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          fullWidth
-                          error={touched.endDate && Boolean(errors.endDate)}
-                          helperText={touched.endDate && errors.endDate}
-                        />
-                      )}
-                    />
-                  </Tooltip>
-                </Grid>
-                <Grid item xs={12}>
-                  <Button type="submit" variant="contained" color="primary" fullWidth disabled={isSubmitting}>
-                    {isSubmitting ? 'Submitting...' : 'Submit Auction Plan'}
-                  </Button>
-                </Grid>
-              </Grid>
-            </Box>
-          </form>
-        )}
-      </Formik>
-      <Snackbar open={snackbarOpen} autoHideDuration={2000} onClose={() => setSnackbarOpen(false)}>
-        <Alert onClose={() => setSnackbarOpen(false)} severity="success" sx={{ width: '100%' }}>
-          Auction plan created successfully!
-        </Alert>
-      </Snackbar>
-    </LocalizationProvider>
+                  )}
+                />
+              </LocalizationProvider>
+            </Stack>
+          </Grid>
+          <Grid item xs={6}>
+            <Stack spacing={1}>
+              <InputLabel htmlFor="viewDate">
+                <b>View Date:</b>
+              </InputLabel>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="View Date"
+                  inputFormat="dd/MM/yyyy" // Custom format
+                  value={formik.values.viewDate ? new Date(formik.values.viewDate) : null}
+                  name="viewDate"
+                  minDate={new Date()}
+                  onChange={(date) => formik.setFieldValue('viewDate', date)}
+                  error={formik.touched.viewDate && Boolean(formik.errors.viewDate)}
+                  helperText={formik.touched.viewDate && formik.errors.viewDate}
+                />
+              </LocalizationProvider>
+            </Stack>
+          </Grid>
+
+          <Grid item xs={6}>
+            <Stack spacing={1}>
+              <InputLabel htmlFor="bidDate">
+                <b>Bid Date:</b>
+              </InputLabel>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="View Date"
+                  inputFormat="dd/MM/yyyy" // Custom format
+                  value={formik.values.bidDate ? new Date(formik.values.bidDate) : null}
+                  name="bidDate"
+                  minDate={new Date()}
+                  onChange={(date) => formik.setFieldValue('bidDate', date)}
+                  error={formik.touched.bidDate && Boolean(formik.errors.bidDate)}
+                  helperText={formik.touched.bidDate && formik.errors.bidDate}
+                />
+              </LocalizationProvider>
+            </Stack>
+          </Grid>
+          <Grid item xs={6}>
+            <Stack spacing={1}>
+              <InputLabel htmlFor="CloseDate">
+                <b>Close Date:</b>
+              </InputLabel>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="Close Date"
+                  inputFormat="dd/MM/yyyy" // Custom format
+                  value={formik.values.closeDate ? new Date(formik.values.closeDate) : null}
+                  name="closeDate"
+                  minDate={new Date()}
+                  onChange={(date) => formik.setFieldValue('closeDate', date)}
+                  error={formik.touched.closeDate && Boolean(formik.errors.closeDate)}
+                  helperText={formik.touched.closeDate && formik.errors.closeDate}
+                />
+              </LocalizationProvider>
+            </Stack>
+          </Grid>
+          <Grid item xs={6}>
+            <Stack spacing={1}>
+              <InputLabel htmlFor="Year">
+                <b>Year:</b>
+              </InputLabel>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="Year"
+                  inputFormat="dd/MM/yyyy"
+                  value={formik.values.year ? new Date(formik.values.year) : null}
+                  name="year"
+                  minDate={new Date()}
+                  onChange={(date) => formik.setFieldValue('year', date)}
+                  error={formik.touched.year && Boolean(formik.errors.year)}
+                  helperText={formik.touched.year && formik.errors.year}
+                />
+              </LocalizationProvider>
+            </Stack>
+          </Grid>
+          <Grid item xs={12}>
+            <Stack spacing={1}>
+              <InputLabel htmlFor="coiActivityDescription">
+                <b>Auction Description:</b>
+              </InputLabel>
+              <TextField
+                fullWidth
+                id="description"
+                name="description"
+                placeholder="Enter Auction Description"
+                type="text"
+                multiline
+                rows={4}
+                value={formik.values.description}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.description && Boolean(formik.errors.description)}
+                helperText={formik.touched.description && formik.errors.description}
+              />
+            </Stack>
+          </Grid>
+          <Grid item xs={12}>
+            <Stack direction="row" justifyContent="flex-end">
+              <AnimateButton>
+                <Button variant="contained" type="submit">
+                  Submit
+                </Button>
+              </AnimateButton>
+            </Stack>
+          </Grid>
+        </Grid>
+      </form>
+    </MainCard>
   );
 };
 
