@@ -5,7 +5,7 @@ import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 
 //Auctions
-const AuctionPlanDashboard = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanDashboard')));
+const AuctionPlanTable = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanTable')));
 const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/AuctionLotForm')));
 const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
 //Assets
@@ -28,7 +28,7 @@ const AuctionRoutes = {
         },
         {
           path: 'auction-plans',
-          element: <AuctionPlanDashboard />
+          element: <AuctionPlanTable />
         }
       ]
     },

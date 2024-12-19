@@ -1,5 +1,4 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
 import { TextField, Button, Grid, MenuItem, Stack, InputLabel, Select } from '@mui/material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
@@ -9,8 +8,24 @@ import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import AnimateButton from 'components/@extended/AnimateButton';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
+import SuccessMessageModal from 'modules/usermgt/modals/SuccessMessageModal';
+import FailMessageModal from 'modules/usermgt/modals/FailMessageModal';
 const AuctionPlanForm = () => {
-  const navigate = useNavigate();
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showFailModal, setShowFailModal] = useState(false);
+
+  const handleShowSuccess = () => {
+    setShowSuccessModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowSuccessModal(false);
+    onClose();
+  };
+
+  const handleCloseFailModal = () => {
+    setShowFailModal(false);
+  };
   const financialYears = ['2023-2024', '2024-2025', '2025-2026'];
 
   const validationSchema = Yup.object({
@@ -48,7 +63,7 @@ const AuctionPlanForm = () => {
           year: new Date(data.year).toISOString()
         };
         let response = await AuctionPlanApis.createAuctionPlan(formattedData);
-        if (response) {
+        if (response.response_code === 200) {
           openSnackbar({
             open: true,
             message: 'Auction Plan Created Successfully',
@@ -59,6 +74,7 @@ const AuctionPlanForm = () => {
               sx: { padding: '30px' }
             }
           });
+          handleShowSuccess();
         } else {
           throw new Error('Error occurred creating Auction Plan');
         }
@@ -86,15 +102,6 @@ const AuctionPlanForm = () => {
     }
   });
 
-  const handleDateChange = (field, date) => {
-    if (date && !isNaN(new Date(date).getTime())) {
-      formik.setFieldValue(field, date);
-    } else {
-      console.error('Invalid date selected');
-    }
-  };
-
-  console.log('formik', formik);
   return (
     <MainCard>
       <form onSubmit={formik.handleSubmit}>
@@ -255,6 +262,17 @@ const AuctionPlanForm = () => {
           </Grid>
         </Grid>
       </form>
+      {showSuccessModal && (
+        <SuccessMessageModal
+          open={showSuccessModal}
+          handleClose={handleCloseModal}
+          message={`Auction Plan Created Successfully`}
+          btnLabel="Ok"
+        />
+      )}
+      {showFailModal && (
+        <FailMessageModal open={showFailModal} handleClose={handleCloseFailModal} message="Auction Plan Creation Failed" btnLabel="Close" />
+      )}
     </MainCard>
   );
 };
