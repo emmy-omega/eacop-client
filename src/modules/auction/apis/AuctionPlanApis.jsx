@@ -2,7 +2,7 @@ import axiosInstance from 'utils/axios';
 
 const createAuctionPlan = async (formData) => {
   try {
-    const response = await axiosInstance.post('/auction/plan/register', formData);
+    const response = await axiosInstance.post('/v1.0/auction/plan/register', formData);
     return response.data;
   } catch (error) {
     console.error('Error submitting the form:', error);
@@ -12,7 +12,7 @@ const createAuctionPlan = async (formData) => {
 
 const getAllAuctionPlans = async (data, signal) => {
   try {
-    const response = await axiosInstance.post('/v1.0/auction/plan/all', data, { signal: signal });
+    const response = await axiosInstance.get('/v1.0/auction/plan/all', data, { signal: signal });
     return response.data;
   } catch (error) {
     console.error('Error fetching auction plan list:', error);

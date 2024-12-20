@@ -1,41 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { TextField, Button, Grid, MenuItem, Stack, InputLabel, Select } from '@mui/material';
 import { useFormik } from 'formik';
-import * as Yup from 'yup';
+import * as yup from 'yup';
 import { openSnackbar } from 'api/snackbar';
 import MainCard from 'components/MainCard';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import AnimateButton from 'components/@extended/AnimateButton';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-import SuccessMessageModal from 'modules/usermgt/modals/SuccessMessageModal';
-import FailMessageModal from 'modules/usermgt/modals/FailMessageModal';
-const AuctionPlanForm = () => {
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [showFailModal, setShowFailModal] = useState(false);
+import { useNavigate } from 'react-router';
+function AuctionPlanForm() {
+  const navigate = useNavigate();
 
-  const handleShowSuccess = () => {
-    setShowSuccessModal(true);
-  };
-
-  const handleCloseModal = () => {
-    setShowSuccessModal(false);
-    onClose();
-  };
-
-  const handleCloseFailModal = () => {
-    setShowFailModal(false);
-  };
   const financialYears = ['2023-2024', '2024-2025', '2025-2026'];
 
-  const validationSchema = Yup.object({
-    description: Yup.string().required('Description is required'),
-    financialYear: Yup.string().required('Financial year is required'),
-    startDate: Yup.date().required('Start date is required'),
-    viewDate: Yup.date().required('View date is required'),
-    bidDate: Yup.date().required('Bid date is required'),
-    closeDate: Yup.date().required('Close date is required'),
-    year: Yup.date().required('Year is required')
+  const validationSchema = yup.object({
+    description: yup.string().required('Description is required'),
+    financialYear: yup.string().required('Financial year is required'),
+    startDate: yup.date().nullable().required('Start date is required'),
+    viewDate: yup.date().nullable().required('View date is required'),
+    bidDate: yup.date().nullable().required('Bid date is required'),
+    closeDate: yup.date().nullable().required('Close date is required'),
+    year: yup.date().nullable().required('Year is required')
   });
 
   const createAuctionPlanFormData = {
@@ -45,8 +31,20 @@ const AuctionPlanForm = () => {
     viewDate: '',
     bidDate: '',
     closeDate: '',
+    status: 'OPEN',
     year: ''
   };
+
+  function formatDateToLocal(date) {
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const seconds = String(d.getSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+  }
   const formik = useFormik({
     initialValues: createAuctionPlanFormData,
     validationSchema,
@@ -55,15 +53,20 @@ const AuctionPlanForm = () => {
       setSubmitting(true);
       try {
         const formattedData = {
-          ...data,
-          startDate: new Date(data.startDate).toISOString(),
-          viewDate: new Date(data.viewDate).toISOString(),
-          bidDate: new Date(data.bidDate).toISOString(),
-          closeDate: new Date(data.closeDate).toISOString(),
-          year: new Date(data.year).toISOString()
+          data: {
+            description: data.description,
+            financialYear: data.financialYear,
+            status: data.status,
+            startDate: formatDateToLocal(data.startDate),
+            viewDate: formatDateToLocal(data.viewDate),
+            bidDate: formatDateToLocal(data.bidDate),
+            closeDate: formatDateToLocal(data.closeDate),
+            year: formatDateToLocal(data.year)
+          }
         };
+
         let response = await AuctionPlanApis.createAuctionPlan(formattedData);
-        if (response.response_code === 200) {
+        if (response.header.response_code === 200) {
           openSnackbar({
             open: true,
             message: 'Auction Plan Created Successfully',
@@ -74,7 +77,7 @@ const AuctionPlanForm = () => {
               sx: { padding: '30px' }
             }
           });
-          handleShowSuccess();
+          navigate(`/auction-management/auction-plans`);
         } else {
           throw new Error('Error occurred creating Auction Plan');
         }
@@ -140,7 +143,10 @@ const AuctionPlanForm = () => {
                   label="Start Date"
                   inputFormat="dd/MM/yyyy"
                   value={formik.values.startDate ? new Date(formik.values.startDate) : null}
-                  onChange={(date) => formik.setFieldValue('startDate', date)}
+                  onChange={(date) => {
+                    formik.setFieldValue('startDate', date);
+                    formik.setFieldTouched('startDate', true, false);
+                  }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
@@ -161,7 +167,7 @@ const AuctionPlanForm = () => {
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
                   label="View Date"
-                  inputFormat="dd/MM/yyyy" // Custom format
+                  inputFormat="dd/MM/yyyy"
                   value={formik.values.viewDate ? new Date(formik.values.viewDate) : null}
                   name="viewDate"
                   minDate={new Date()}
@@ -181,7 +187,7 @@ const AuctionPlanForm = () => {
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
                   label="View Date"
-                  inputFormat="dd/MM/yyyy" // Custom format
+                  inputFormat="dd/MM/yyyy"
                   value={formik.values.bidDate ? new Date(formik.values.bidDate) : null}
                   name="bidDate"
                   minDate={new Date()}
@@ -200,7 +206,7 @@ const AuctionPlanForm = () => {
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
                   label="Close Date"
-                  inputFormat="dd/MM/yyyy" // Custom format
+                  inputFormat="dd/MM/yyyy"
                   value={formik.values.closeDate ? new Date(formik.values.closeDate) : null}
                   name="closeDate"
                   minDate={new Date()}
@@ -262,19 +268,8 @@ const AuctionPlanForm = () => {
           </Grid>
         </Grid>
       </form>
-      {showSuccessModal && (
-        <SuccessMessageModal
-          open={showSuccessModal}
-          handleClose={handleCloseModal}
-          message={`Auction Plan Created Successfully`}
-          btnLabel="Ok"
-        />
-      )}
-      {showFailModal && (
-        <FailMessageModal open={showFailModal} handleClose={handleCloseFailModal} message="Auction Plan Creation Failed" btnLabel="Close" />
-      )}
     </MainCard>
   );
-};
+}
 
 export default AuctionPlanForm;

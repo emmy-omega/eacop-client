@@ -12,7 +12,6 @@ import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { CSVLink } from 'react-csv'; // Import from react-csv
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-import { AuctionDummyData } from '../data/AuctionDummyData';
 import {
   useReactTable,
   getCoreRowModel,
@@ -30,7 +29,7 @@ export default function AuctionPlanTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
-  const [auctionPlans, setAuctionPlans] = useState(AuctionDummyData);
+  const [auctionPlans, setAuctionPlans] = useState([]);
   const [open, setOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState({});
   // Fetch auction plans
@@ -108,7 +107,7 @@ export default function AuctionPlanTable() {
         accessorKey: 'year',
         cell: ({ row }) => {
           const date = row.original.year;
-          return date ? new Date(date).toLocaleDateString('en-UG') : 'N/A';
+          return date ? new Date(date).getFullYear('en-UG') : 'N/A';
         }
       },
       {

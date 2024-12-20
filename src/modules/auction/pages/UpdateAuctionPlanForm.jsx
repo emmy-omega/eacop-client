@@ -17,12 +17,15 @@ import AnimateButton from 'components/@extended/AnimateButton';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
+import SuccessMessageModal from 'modules/integrity-risk-profile/sections/modals/SuccessMessageModal';
+import { useNavigate } from 'react-router';
 
 function UpdateAuctionPlanForm({ open, handleCloseModal, AuctionPlanDetails }) {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isResponse, setIsResponse] = useState(false);
+  const navigate = useNavigate();
   const financialYears = ['2023-2024', '2024-2025', '2025-2026'];
   const handleResponse = () => {
     setIsResponse(true);
@@ -40,6 +43,16 @@ function UpdateAuctionPlanForm({ open, handleCloseModal, AuctionPlanDetails }) {
     closeDate: yup.date().required('Close date is required'),
     year: yup.date().required('Year is required')
   });
+  function formatDateToLocal(date) {
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const seconds = String(d.getSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+  }
   const updatedFormData = { ...AuctionPlanDetails };
   const formik = useFormik({
     initialValues: updatedFormData,
@@ -47,9 +60,21 @@ function UpdateAuctionPlanForm({ open, handleCloseModal, AuctionPlanDetails }) {
     enableReinitialize: true,
     onSubmit: (data) => {
       setIsSubmitting(true);
-      AuctionPlanApis.updateAuctionPlan(data)
+      const formattedData = {
+        data: {
+          ...data,
+          startDate: formatDateToLocal(data.startDate),
+          viewDate: formatDateToLocal(data.viewDate),
+          bidDate: formatDateToLocal(data.bidDate),
+          closeDate: formatDateToLocal(data.closeDate),
+          year: formatDateToLocal(data.year)
+        }
+      };
+      AuctionPlanApis.updateAuctionPlan(formattedData)
         .then(() => {
           handleResponse();
+          window.location.reload();
+          navigate(`/auction-management/auction-plans`);
         })
         .catch((error) => {
           let message = 'An error occurred';
@@ -156,18 +181,14 @@ function UpdateAuctionPlanForm({ open, handleCloseModal, AuctionPlanDetails }) {
                         <LocalizationProvider dateAdapter={AdapterDateFns}>
                           <DatePicker
                             label="Start Date"
-                            inputFormat="dd/MM/yyyy"
+                            inputFormat="dd/MM/yyyy" // Custom format
                             value={formik.values.startDate ? new Date(formik.values.startDate) : null}
+                            name="startDate"
+                            minDate={new Date()}
                             onChange={(date) => formik.setFieldValue('startDate', date)}
-                            renderInput={(params) => (
-                              <TextField
-                                {...params}
-                                fullWidth
-                                error={formik.touched.startDate && Boolean(formik.errors.startDate)}
-                                helperText={formik.touched.startDate && formik.errors.startDate}
-                                disabled={!isEditMode}
-                              />
-                            )}
+                            error={formik.touched.startDate && Boolean(formik.errors.startDate)}
+                            helperText={formik.touched.startDate && formik.errors.startDate}
+                            disabled={!isEditMode}
                           />
                         </LocalizationProvider>
                       </Stack>
@@ -180,7 +201,7 @@ function UpdateAuctionPlanForm({ open, handleCloseModal, AuctionPlanDetails }) {
                         <LocalizationProvider dateAdapter={AdapterDateFns}>
                           <DatePicker
                             label="View Date"
-                            inputFormat="dd/MM/yyyy" // Custom format
+                            inputFormat="dd/MM/yyyy"
                             value={formik.values.viewDate ? new Date(formik.values.viewDate) : null}
                             name="viewDate"
                             minDate={new Date()}
@@ -293,7 +314,12 @@ function UpdateAuctionPlanForm({ open, handleCloseModal, AuctionPlanDetails }) {
           </Box>
         </DialogContent>
       </Dialog>
-      {/* <UpdateActivityResponseModal open={isResponse} handleClose={handleUpdateClosure} /> */}
+      <SuccessMessageModal
+        open={isResponse}
+        handleClose={handleUpdateClosure}
+        message={`Auction Plan Updated Successfully`}
+        btnLabel="OK"
+      />
     </>
   );
 }
