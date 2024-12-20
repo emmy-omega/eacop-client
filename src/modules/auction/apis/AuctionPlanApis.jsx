@@ -2,7 +2,7 @@ import axiosInstance from 'utils/axios';
 
 const createAuctionPlan = async (formData) => {
   try {
-    const response = await axiosInstance.post('/auction/plan/register', formData);
+    const response = await axiosInstance.post('/v1.0/auction/plan/register', formData);
     return response.data;
   } catch (error) {
     console.error('Error submitting the form:', error);
