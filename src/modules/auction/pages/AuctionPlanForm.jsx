@@ -86,15 +86,6 @@ const AuctionPlanForm = () => {
     }
   });
 
-  const handleDateChange = (field, date) => {
-    if (date && !isNaN(new Date(date).getTime())) {
-      formik.setFieldValue(field, date);
-    } else {
-      console.error('Invalid date selected');
-    }
-  };
-
-  console.log('formik', formik);
   return (
     <MainCard>
       <form onSubmit={formik.handleSubmit}>
