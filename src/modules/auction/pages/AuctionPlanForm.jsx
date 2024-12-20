@@ -45,6 +45,12 @@ function AuctionPlanForm() {
     const seconds = String(d.getSeconds()).padStart(2, '0');
     return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
   }
+
+  function returnYear(date) {
+    const d = new Date(date);
+    const year = d.getFullYear();
+    return `${year}`;
+  }
   const formik = useFormik({
     initialValues: createAuctionPlanFormData,
     validationSchema,
@@ -61,7 +67,7 @@ function AuctionPlanForm() {
             viewDate: formatDateToLocal(data.viewDate),
             bidDate: formatDateToLocal(data.bidDate),
             closeDate: formatDateToLocal(data.closeDate),
-            year: formatDateToLocal(data.year)
+            year: returnYear(data.year)
           }
         };
 

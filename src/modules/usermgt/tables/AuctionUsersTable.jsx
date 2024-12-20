@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Divider from '@mui/material/Divider';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -10,7 +10,6 @@ import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
 import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
-import UserList from 'modules/pdu-auction-admin/data/userListData';
 import { useUserContext } from 'contexts/UserContext';
 import {
   useReactTable,
@@ -23,16 +22,14 @@ import {
 import ScrollX from 'components/ScrollX';
 import { Download, Edit } from '@mui/icons-material';
 import MainCard from 'components/MainCard';
-
+import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 export default function AuctionUsersTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
+  const [users, setUsers] = useState([]);
   const handleCsvExport = () => {
-    const csvData = [
-      ['Display Name', 'Department', 'Division', 'Section', 'Rank', 'Email'],
-      ...UserList.map((user) => [user.DisplayName, user.Department, user.Division, user.Section, user.Rank, user.Email])
-    ];
+    const csvData = [['Email', 'FirstName', 'LastName'], ...users.map((user) => [user.email, user.firstName, user.lastName])];
     const csvContent = `data:text/csv;charset=utf-8,${csvData.map((e) => e.join(',')).join('\n')}`;
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
@@ -43,16 +40,26 @@ export default function AuctionUsersTable() {
     document.body.removeChild(link);
   };
 
-  const { users } = useUserContext();
-
+  // const { users } = useUserContext();
+  //fetch all procurement users from keycloak
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchData = () => {
+      AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 }).then((result) => {
+        setUsers(result.data);
+      });
+    };
+    fetchData();
+    return () => {
+      controller.abort();
+    };
+  }, []);
   const columns = useMemo(
     () => [
-      { header: 'Display Name', accessorKey: 'DisplayName' },
-      { header: 'Department', accessorKey: 'Department' },
-      { header: 'Division', accessorKey: 'Division' },
-      { header: 'Section', accessorKey: 'Section' },
-      { header: 'Rank', accessorKey: 'Rank' },
-      { header: 'Email', accessorKey: 'Email' },
+      { header: 'FirstName', accessorKey: 'firstName' },
+      { header: 'LastName', accessorKey: 'lastName' },
+      { header: 'userName', accessorKey: 'username' },
+      { header: 'Email', accessorKey: 'email' },
       {
         header: 'Assigned Roles',
         accessorKey: 'roles',
@@ -107,7 +114,7 @@ export default function AuctionUsersTable() {
             label={
               <Stack direction="row" spacing={1} alignItems="center">
                 <span>All Users</span>
-                <Chip label={UserList.length} color="info" size="small" />
+                <Chip label={users.length} color="info" size="small" />
               </Stack>
             }
           />
@@ -119,7 +126,7 @@ export default function AuctionUsersTable() {
         <DebouncedInput
           value={globalFilter ?? ''}
           onFilterChange={(value) => setGlobalFilter(String(value))}
-          placeholder={`Search ${UserList.length} Users...`}
+          placeholder={`Search ${users.length} Users...`}
         />
         <Button variant="contained" color="primary" onClick={handleCsvExport}>
           Download
