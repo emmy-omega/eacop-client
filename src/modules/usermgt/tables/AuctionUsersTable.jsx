@@ -23,6 +23,9 @@ import ScrollX from 'components/ScrollX';
 import { Download, Edit } from '@mui/icons-material';
 import MainCard from 'components/MainCard';
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
+import { Link } from 'react-router-dom';
+
+
 export default function AuctionUsersTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
@@ -65,27 +68,42 @@ export default function AuctionUsersTable() {
         accessorKey: 'roles',
         cell: (cell) => cell.row.original.roles?.join(', ') || 'No roles assigned'
       },
+      // {
+      //   header: 'Action',
+      //   accessorKey: 'id',
+      //   cell: () => {
+      //     return (
+      //       <Button
+      //         variant="outlined"
+      //         size="small"
+      //         sx={{
+      //           fontSize: '0.75rem',
+      //           padding: '2px 4px',
+      //           minWidth: 'auto'
+      //         }}
+      //         color="primary"
+      //       >
+      //         Assign New Roles &nbsp;
+      //         <Edit />
+      //       </Button>
+      //     );
+      //   }
+      // }
       {
         header: 'Action',
         accessorKey: 'id',
-        cell: () => {
-          return (
-            <Button
-              variant="outlined"
-              size="small"
-              sx={{
-                fontSize: '0.75rem',
-                padding: '2px 4px',
-                minWidth: 'auto'
-              }}
-              color="primary"
+        cell: ({ row }) => (
+          <div>
+            <Link
+              to="/usermgt/manage-user"
+              state={{ user: row.original }} // Pass user data via state
+              style={{ color: 'blue' }}
             >
-              Assign New Roles &nbsp;
-              <Edit />
-            </Button>
-          );
-        }
-      }
+              Manage
+            </Link>
+          </div>
+        ),
+      },
     ],
     []
   );

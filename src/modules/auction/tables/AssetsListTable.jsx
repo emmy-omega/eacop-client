@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Button,
@@ -19,6 +19,8 @@ import {
 } from '@mui/material';
 import { Preview } from '@mui/icons-material';
 import { AssetsData } from '../data/AssetsData';
+import { useNavigate } from 'react-router-dom';
+import AuctionPlanApis from '../apis/AuctionPlanApis';
 
 const AssetsListTable = () => {
   const [currentAsset, setCurrentAsset] = useState(null);
@@ -32,8 +34,25 @@ const AssetsListTable = () => {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
 
+  const navigate = useNavigate();
+
   const handleCloseSnackbar = () => {
     setShowSnackbar(false);
+  };
+
+  // Fetch auction plans
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchData();
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  const fetchData = () => {
+    AuctionPlanApis.getAllAssets({ pageSize: 500 }).then((result) => {
+      setAuctionableAssets(result.data);
+    });
   };
 
   const handlePreview = (asset) => {
@@ -74,17 +93,22 @@ const AssetsListTable = () => {
     setPage(0);
   };
 
+  const goToSearchERPAsset = () => {
+    navigate('/assets-management/search-erp');
+  };
+
   return (
     <Box sx={{ p: 3 }}>
+      <button onClick={goToSearchERPAsset}>Search asset</button>
       <TableContainer component={Paper} sx={{ mb: 3 }}>
         <Table>
           <TableHead>
             <TableRow>
-              <TableCell>Subject of Disposal</TableCell>
-              <TableCell>Department</TableCell>
-              <TableCell>Serial Number</TableCell>
-              <TableCell>Asset Type</TableCell>
-              <TableCell>Financial Year</TableCell>
+              <TableCell>Asset number</TableCell>
+              <TableCell>Asset category</TableCell>
+              <TableCell>Asset description</TableCell>
+              <TableCell>Location</TableCell>
+              <TableCell>Reserve price</TableCell>
               <TableCell>Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -92,11 +116,11 @@ const AssetsListTable = () => {
             {auctionableAssets && auctionableAssets.length > 0 ? (
               auctionableAssets.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((asset, index) => (
                 <TableRow key={index}>
-                  <TableCell>{asset.SubjectOfDisposal}</TableCell>
-                  <TableCell>{asset.Department}</TableCell>
-                  <TableCell>{asset.SerialNumber}</TableCell>
-                  <TableCell>{asset.AssetType}</TableCell>
-                  <TableCell>{asset.FinancialYear}</TableCell>
+                  <TableCell>{asset.assetNumber}</TableCell>
+                  <TableCell>{asset.assetCategory}</TableCell>
+                  <TableCell>{asset.assetDescription}</TableCell>
+                  <TableCell>{asset.location}</TableCell>
+                  <TableCell>{asset.reservePrice}</TableCell>
                   <TableCell>
                     <Tooltip title="Preview">
                       <IconButton color="info" onClick={() => handlePreview(asset)}>

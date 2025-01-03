@@ -4,6 +4,7 @@ import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import RolesDetails from 'modules/usermgt/RolesDetails';
 import RegisterRole from 'modules/usermgt/RegisterRole';
+import UserManagementForm from '../modules/usermgt/forms/UserManagementForm';
 
 const AssignRoleTable = Loadable(lazy(() => import('modules/usermgt/tables/AssignRole')));
 const AuctionUsersTable = Loadable(lazy(() => import('modules/usermgt/tables/AuctionUsersTable')));
@@ -34,7 +35,11 @@ const UserMgtRoutes = {
         {
           path: 'roles/:id',
           element: <RolesDetails />
-        }
+        },
+        {
+          path: 'manage-user',
+          element: <UserManagementForm />
+        },
       ]
     }
   ]

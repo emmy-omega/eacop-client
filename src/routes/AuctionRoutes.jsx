@@ -8,9 +8,12 @@ import DashboardLayout from 'layout/Dashboard';
 const AuctionPlanTable = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanTable')));
 const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/AuctionLotForm')));
 const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
+const CurrentAuctionPage = Loadable(lazy(() => import('modules/auction/pages/CurrentAuctionPage')));
 //Assets
 const AssetListTable = Loadable(lazy(() => import('modules/auction/tables/AssetsListTable')));
 const AssetsBulkUploadForm = Loadable(lazy(() => import('modules/auction/forms/AssetsBulkUploadForm')));
+const AssetSearchPage = Loadable(lazy(() => import('modules/auction/pages/AssetSearchPage')));
+
 const AuctionRoutes = {
   path: '/',
   element: <DashboardLayout />,
@@ -18,6 +21,10 @@ const AuctionRoutes = {
     {
       path: 'auction-management',
       children: [
+        {
+          path: 'running-auction-plan',
+          element: <CurrentAuctionPage />
+        },
         {
           path: 'auction-plan-form',
           element: <AuctionPlanForm />
@@ -38,6 +45,10 @@ const AuctionRoutes = {
         {
           path: 'assets-list',
           element: <AssetListTable />
+        },
+        {
+          path: 'search-erp',
+          element: <AssetSearchPage />
         },
         {
           path: 'bulk-upload-form',

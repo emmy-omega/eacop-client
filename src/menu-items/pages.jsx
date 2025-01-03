@@ -64,6 +64,20 @@ const pages = {
       icon: icons.RocketLaunchIcon,
       children: [
         {
+          id: 'running-auction',
+          title: 'Running auction plan',
+          type: 'item',
+          url: '/auction-management/running-auction-plan',
+          icon: icons.GavelIcon
+        },
+        {
+          id: 'past-auctions',
+          title: 'Past Auctions',
+          type: 'item',
+          url: '/auction-management/past-auctions',
+          icon: icons.RocketLaunchIcon
+        },
+        {
           id: 'auction-plan-form',
           title: 'Create Auction Plan',
           type: 'item',

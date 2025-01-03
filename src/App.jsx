@@ -12,6 +12,11 @@ import { Auth0Provider as AuthProvider } from 'contexts/Auth0Context';
 import router from 'routes';
 
 import { UserProvider } from 'contexts/UserContext';
+import './modules/auction/css/SearchPage.css';
+import './modules/auction/css/PlanPage.css';
+import "slick-carousel/slick/slick.css";
+import "slick-carousel/slick/slick-theme.css";
+
 
 // ==============================|| APP - THEME, ROUTER, LOCAL ||============================== //
 
