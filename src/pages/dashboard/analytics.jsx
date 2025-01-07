@@ -1,37 +1,38 @@
 import React from 'react';
 import Grid from '@mui/material/Grid';
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
-import { Box, Card, CardContent, Typography, Button } from '@mui/material';
-import { AddCircleOutline, Visibility, TrendingUp, History } from '@mui/icons-material';
+import { Box, Card, CardContent, Typography, Button, Avatar } from '@mui/material';
+import { AddCircleOutline, Visibility, BarChart, History } from '@mui/icons-material';
 import { useNavigate } from 'react-router';
 
 // ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
 export default function DashboardAnalytics() {
   const navigate = useNavigate();
+
   const cards = [
     {
       title: 'Create Auction Plan',
       description: 'Design and schedule new auction plans for assets.',
-      icon: <AddCircleOutline fontSize="large" color="primary" />,
+      icon: <AddCircleOutline fontSize="large" />,
       link: '/auction-management/auction-plan-form'
     },
     {
       title: 'View Auctions',
       description: 'Browse and manage ongoing auctions.',
-      icon: <Visibility fontSize="large" color="primary" />,
+      icon: <Visibility fontSize="large" />,
       link: '/auction-management/auction-plans'
     },
     {
       title: 'Auction Reports',
       description: 'Analyze auction trends and performance metrics.',
-      icon: <TrendingUp fontSize="large" color="primary" />,
+      icon: <BarChart fontSize="large" />,
       link: '/reports/auction_report'
     },
     {
       title: 'Auction History',
       description: 'Review historical auction data and reports.',
-      icon: <History fontSize="large" color="primary" />,
+      icon: <History fontSize="large" />,
       link: '/auction-history'
     }
   ];
@@ -41,7 +42,7 @@ export default function DashboardAnalytics() {
   };
 
   return (
-    <Grid container rowSpacing={4.5} columnSpacing={3}>
+    <Grid container rowSpacing={4} columnSpacing={3}>
       <Grid item xs={12}>
         <WelcomeBanner />
       </Grid>
@@ -53,32 +54,69 @@ export default function DashboardAnalytics() {
               <Card
                 sx={{
                   cursor: 'pointer',
-                  boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
-                  transition: 'transform 0.2s',
+                  height: '250px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  boxShadow: '0px 4px 15px rgba(0, 0, 0, 0.15)',
+                  borderRadius: '12px',
+                  transition: 'transform 0.3s, box-shadow 0.3s',
                   '&:hover': {
-                    transform: 'scale(1.05)'
-                  }
+                    transform: 'scale(1.05)',
+                    boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.25)'
+                  },
+                  padding: '20px'
                 }}
                 onClick={() => handleCardClick(card.link)}
               >
-                <CardContent sx={{ textAlign: 'center' }}>
+                <Avatar
+                  sx={{
+                    backgroundColor: 'primary.main',
+                    color: 'white',
+                    width: 56,
+                    height: 56,
+                    mb: 2
+                  }}
+                >
                   {card.icon}
-                  <Typography variant="h6" sx={{ marginTop: '10px', fontWeight: 600 }}>
-                    {card.title}
-                  </Typography>
-                  <Typography variant="body2" sx={{ marginTop: '5px', color: 'gray' }}>
-                    {card.description}
-                  </Typography>
-                  <Button
-                    variant="text"
-                    sx={{
-                      marginTop: '10px',
-                      color: 'primary.main'
-                    }}
-                  >
-                    Go to {card.title}
-                  </Button>
-                </CardContent>
+                </Avatar>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 600,
+                    color: 'text.primary',
+                    textAlign: 'center',
+                    mb: 1
+                  }}
+                >
+                  {card.title}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: 'text.secondary',
+                    textAlign: 'center',
+                    mb: 2
+                  }}
+                >
+                  {card.description}
+                </Typography>
+                <Button
+                  variant="contained"
+                  sx={{
+                    alignSelf: 'center',
+                    backgroundColor: 'primary.main',
+                    color: 'white',
+                    borderRadius: '8px',
+                    px: 4,
+                    '&:hover': {
+                      backgroundColor: 'primary.dark'
+                    }
+                  }}
+                >
+                  Go to {card.title}
+                </Button>
               </Card>
             </Grid>
           ))}
