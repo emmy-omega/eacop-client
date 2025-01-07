@@ -192,7 +192,7 @@ function AuctionPlanForm() {
               </InputLabel>
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
-                  label="View Date"
+                  label="Bid Date"
                   inputFormat="dd/MM/yyyy"
                   value={formik.values.bidDate ? new Date(formik.values.bidDate) : null}
                   name="bidDate"
