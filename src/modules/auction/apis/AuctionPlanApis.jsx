@@ -52,7 +52,7 @@ const submitAssets = async (data)=> {
 
 const getAllAssets = async (data, signal) => {
   try {
-    const response = await axiosInstance.get('/v1.0/assets/', {
+    const response = await axiosInstance.get('/v1.0/assets', {
       params: data,
     }, { signal: signal });
     return response.data;
@@ -63,9 +63,10 @@ const getAllAssets = async (data, signal) => {
 };
 
 const getAvailableAssetsForLotting = async (data, signal) => {
+
   try {
     console.log(data);
-    const response = await axiosInstance.get('/v1.0/assets/search', {
+    const response = await axiosInstance.get('/v1.0/assets/search-available', {
       params: data,
     }, { signal: signal });
     return response.data;
@@ -115,6 +116,31 @@ const getAssetImage = async (imageId)=> {
   }
 };
 
+
+const getPastAuctionPlans = async (data)=> {
+  try {
+    const response = await axiosInstance.get('v1.0/auction/plan/past-auctions',{
+      params: data,
+    });
+    console.log(response);
+    return response.data;
+  } catch (error) {
+    console.error('Error getting plan:', error);
+    throw error;
+  }
+}
+
+const approveAssetForLotting = async (data)=> {
+  try {
+    const response = await axiosInstance.put('v1.0/assets/approve-for-lotting',data);
+    console.log(response);
+    return response.data;
+  } catch (error) {
+    console.error('Error getting plan:', error);
+    throw error;
+  }
+}
+
 const AuctionPlanApis = {
   createAuctionPlan,
   getAllAuctionPlans,
@@ -125,6 +151,8 @@ const AuctionPlanApis = {
   getAvailableAssetsForLotting,
   createAuctionLot,
   getRunningPlan,
-  getAssetImage
+  getAssetImage,
+  getPastAuctionPlans,
+  approveAssetForLotting
 };
 export default AuctionPlanApis;

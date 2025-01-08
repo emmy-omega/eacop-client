@@ -6,6 +6,10 @@ import ResultDetailsComponent from '../components/assets-search-page/ResultDetai
 import SavedResultsComponent from '../components/assets-search-page/SavedResultsComponent';
 import { useNavigate } from 'react-router-dom';
 import { openSnackbar } from '../../../api/snackbar';
+import Typography from '@mui/material/Typography';
+import Button from '@mui/material/Button';
+import { ArrowBackIosNewOutlined } from '@mui/icons-material';
+import Grid from '@mui/material/Grid';
 
 const AssetSearchPage = () => {
   const [results, setResults] = useState([]);
@@ -101,6 +105,18 @@ const AssetSearchPage = () => {
 
   const handleSaveToAuction = async () => {
     setIsSubmitting(true);
+
+    // validate all assets have reserve price
+    const allReservePricesValid = savedResults.every(asset => asset.reservePrice > 0);
+    if(!allReservePricesValid){
+      openSnackbar({
+        open: true,
+        message: "Invalid reserve price",
+        variant: 'alert',
+        alert: { color: 'error' }
+      });
+      return;
+    }
     try {
       const formattedData = { data : savedResults };
 
@@ -149,10 +165,19 @@ const AssetSearchPage = () => {
 
 
   return (
-    <div className="search-page">
-      <h1>Search Page</h1>
-      <button onClick={goToAssetList} >Back</button>
-      <SearchComponent onSearch={fetchResults} />
+    <div >
+      <Button
+        onClick={goToAssetList}
+        variant="outlined"
+        startIcon={<ArrowBackIosNewOutlined />}
+        sx={{ mb: 1 }}
+      >Back</Button>
+      <Grid container>
+        <Grid xs={8}>
+          <SearchComponent onSearch={fetchResults} />
+        </Grid>
+      </Grid>
+
 
       {isLoading && <p>Loading...</p>}
       {error && <p style={{ color: 'red' }}>Error: {error}</p>}

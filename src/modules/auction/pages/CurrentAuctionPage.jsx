@@ -1,53 +1,68 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import {
-  AppBar,
-  Toolbar,
   Typography,
-  Container,
   Grid,
-  Card,
-  CardContent,
-  CardMedia,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemIcon,
-  IconButton,
-  Box,
+
 } from '@mui/material';
 import GavelIcon from '@mui/icons-material/Gavel';
-import LotComponent from '../components/current-auction-page/LotComponent';
 import PlanDetails from '../components/current-auction-page/PlanDetails';
 import LotDisplay from '../components/current-auction-page/LotDisplay';
 import Button from '@mui/material/Button';
 import { useNavigate } from 'react-router-dom';
+import { ArrowBackIosNewOutlined } from '@mui/icons-material';
+import { Box } from '@mui/system';
+import Divider from '@mui/material/Divider';
+import useAuth from '../../../hooks/useAuth';
 
 const CurrentAuctionPage = () => {
 
   const [plan, setPlan] = useState(null);
   const [isFetching, setIsFetching] = useState(false);
+  const [canCreateLot, setCanCreateLot] = useState(false);
   const [lots, setLots] = useState([]);
   const navigate = useNavigate();
+  const [error, setError] = useState(null);
+  const { state } = useAuth();
+  const user = state.user;
+
 
   // Fetch auction plans
   useEffect(() => {
-    setIsFetching(true);
-    fetchRunningPlan();
-    console.log(plan);
-    setIsFetching(false)
-  }, []);
+    let isMounted = true;
 
-  const fetchRunningPlan = () => {
-    AuctionPlanApis.getRunningPlan().then((result) => {
-      setPlan(result.data);
-      if(result.data.lots){
-        console.log(result.data.lots)
-        setLots(result.data.lots);
+    const fetchRunningPlan = async () => {
+      setIsFetching(true);
+      setError(null);
+      try {
+        await AuctionPlanApis.getRunningPlan().then((result) => {
+          setPlan(result.data);
+          if(result.data.lots){
+            console.log(result.data.lots)
+            setLots(result.data.lots);
+          }
+          console.log(plan);
+        });
+      } catch (err) {
+        if (isMounted)  setError(err.message);
+      } finally {
+        if (isMounted) setIsFetching(false);
       }
-      console.log(plan);
-    });
-  };
+    };
+
+    const checkCanCreateLot = () => {
+      let userRoles = user?.roles || [];
+      const roleExists = userRoles.map((r) => r.toLowerCase()).includes('handling-officer'.toLowerCase());
+      setCanCreateLot(roleExists);
+    }
+
+    fetchRunningPlan();
+    checkCanCreateLot();
+
+    return () => {
+      isMounted = false; // Cleanup on unmount
+    };
+  }, []);
 
   const handleNavigateToCreateLot = () => {
     const state = {
@@ -64,14 +79,28 @@ const CurrentAuctionPage = () => {
     navigate("/auction-management/auction-lot-form", { state });
   };
 
+  const handleCreatePlan = () => {
+    navigate('/auction-management/auction-plan-form');
+  };
+
   if(isFetching){
-    return (<div> Fetching...</div>)
+    return (<div> Loading...</div>)
   }
 
   if (!plan) {
     return (
       <div>
-        <p>No plan data available. Redirecting...</p>
+        <Typography variant="subtitle1">No upcoming plan available.</Typography>
+        <br />
+        <Button
+          variant="contained"
+          color="primary"
+          startIcon={<ArrowBackIosNewOutlined />}
+          onClick={handleCreatePlan}
+          style={{ marginBottom: '20px' }}
+        >
+          Create plan
+        </Button>
         {/*{setTimeout(() => navigate('/'), 3000)}*/}
       </div>
     );
@@ -89,17 +118,41 @@ const CurrentAuctionPage = () => {
           year={plan.year}
           serialNbr={plan.serialNbr}
           description={plan.description}
+          status={plan.status}
         />
+      </Grid>
+      <Grid xs={12} md={12} sx ={{ my: 2 }}>
+        <Divider sx={{ borderWidth: 1 }} />
       </Grid>
       <Grid item xs={12} md={12}>
         {/*<AppBar position="static">*/}
-          <Toolbar>
-            <GavelIcon sx={{ mr: 2 }} />
-            <Typography variant="h3" component="div" sx={{ flexGrow: 1 }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center", // Vertically center the items
+              my: 3,    // Add some horizontal padding
+            }}
+          >
+            <GavelIcon />
+            <Typography variant="h3" component="div" sx={{ mx: 1 }} >
               Auction Lots
             </Typography>
-            <Button onClick={handleNavigateToCreateLot}>Create new lot</Button>
-          </Toolbar>
+
+            {
+              canCreateLot && (
+                <Button
+                  onClick={handleNavigateToCreateLot}
+                  size="large"
+                  type="submit"
+                  variant="contained"
+                  color="primary"
+                  sx={{ mx: 5 }}
+                >
+                  Create new lot
+                </Button>
+              )
+            }
+          </Box>
         {/*</AppBar>*/}
           <LotDisplay lotData={lots} />
       </Grid>

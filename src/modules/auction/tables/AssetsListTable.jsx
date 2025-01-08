@@ -17,10 +17,15 @@ import {
   Modal,
   TablePagination
 } from '@mui/material';
-import { Preview } from '@mui/icons-material';
+import { Add, Preview, SearchSharp } from '@mui/icons-material';
 import { AssetsData } from '../data/AssetsData';
 import { useNavigate } from 'react-router-dom';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
+import { openSnackbar } from '../../../api/snackbar';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import SearchComponent from '../components/assets-search-page/SearchComponent';
+import Grid from '@mui/material/Grid';
 
 const AssetsListTable = () => {
   const [currentAsset, setCurrentAsset] = useState(null);
@@ -31,8 +36,15 @@ const AssetsListTable = () => {
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState('success');
   const [showSnackbar, setShowSnackbar] = useState(false);
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(5);
+  // const [page, setPage] = useState(0);
+  // const [rowsPerPage, setRowsPerPage] = useState(5);
+
+  const [rows, setRows] = useState([]); // Data to display
+  const [totalItems, setTotalItems] = useState(1000); // Total records from the API
+  const [page, setPage] = useState(0); // Current page (zero-based index)
+  const [rowsPerPage, setRowsPerPage] = useState(10); // Records per page
+
+
 
   const navigate = useNavigate();
 
@@ -42,16 +54,30 @@ const AssetsListTable = () => {
 
   // Fetch auction plans
   useEffect(() => {
-    const controller = new AbortController();
-    fetchData();
-    return () => {
-      controller.abort();
-    };
-  }, []);
 
-  const fetchData = () => {
-    AuctionPlanApis.getAllAssets({ pageSize: 500 }).then((result) => {
+
+    if (page * rowsPerPage >= totalItems && totalItems > 0) {
+      // Adjust page if the current page exceeds the total available pages
+      setPage(Math.max(0, Math.ceil(totalItems / rowsPerPage) - 1));
+    } else {
+      fetchData(page, 'instanceId', rowsPerPage);
+    }
+
+    // const controller = new AbortController();
+    // fetchData(page, 'instanceId', rowsPerPage);
+    // return () => {
+    //   controller.abort();
+    // };
+    //
+    console.log(page);
+  }, [page, rowsPerPage, totalItems]);
+
+  const fetchData = (page, orderBy, pageSize) => {
+    AuctionPlanApis.getAllAssets({ 'page-size': pageSize, 'order-by': orderBy, 'page-number': page }).then((result) => {
       setAuctionableAssets(result.data);
+      setRows(result.data || []);
+      console.log(auctionableAssets);
+      console.log(rows);
     });
   };
 
@@ -60,18 +86,50 @@ const AssetsListTable = () => {
     setPreviewModal(true);
   };
 
-  const handleApprove = () => {
-    const lotNumber = `URA/ASSET/${String(readyForLotting.length + 1).padStart(3, '0')}`;
-    const updatedAsset = { ...currentAsset, status: 'Ready for Lotting', lotNumber };
+  const handleApprove = async () => {
 
-    setReadyForLotting((prev) => [...prev, updatedAsset]);
-    setAuctionableAssets((prev) => prev.filter((item) => item !== currentAsset));
-    setSnackbarMessage(`Asset ${currentAsset['Serial Number']} is now available for lotting as ${lotNumber}.`);
-    setSnackbarSeverity('success');
-    setShowSnackbar(true);
-    setPreviewModal(false);
+    console.log('submitting');
 
-    localStorage.setItem('readyForLotting', JSON.stringify([...readyForLotting, updatedAsset]));
+    try {
+      const formattedData = {
+        data: currentAsset
+      };
+
+      console.log(formattedData);
+
+      let response = await AuctionPlanApis.approveAssetForLotting(formattedData);
+      if (response.header.response_code === 200) {
+        // setReadyForLotting((prev) => [...prev, updatedAsset]);
+        setAuctionableAssets((prev) => prev.filter((item) => item !== currentAsset));
+        setSnackbarMessage(`Asset ${currentAsset.assetNumber} is now available for lotting.`);
+        setSnackbarSeverity('success');
+        setShowSnackbar(true);
+        setPreviewModal(false);
+        fetchData(page, 'instanceId', rowsPerPage)
+      } else {
+        throw new Error('Error occurred approving lot');
+      }
+    } catch (error) {
+      let message = '';
+
+      if (error?.response?.data?.message) {
+        message = error.response.data.message;
+      } else if (error?.response?.data) {
+        message = JSON.stringify(error.response.data);
+      } else if (typeof error === 'string') {
+        message = error;
+      } else {
+        message = 'An error occurred';
+      }
+      openSnackbar({
+        open: true,
+        message: message,
+        variant: 'alert',
+        alert: { color: 'error' }
+      });
+
+      console.error('API Error:', error);
+    }
   };
 
   const handleDisapprove = () => {
@@ -93,13 +151,43 @@ const AssetsListTable = () => {
     setPage(0);
   };
 
+  const handleSearch = async (query) => {
+
+    const requestData = {
+      filter: 'assetNumber::'+query,
+      'page-size': rowsPerPage,
+      'order-by': 'instanceId',
+      'page-number': page
+    };
+
+    AuctionPlanApis.getAllAssets(requestData).then((result) => {
+      setAuctionableAssets(result.data);
+      setRows(result.data || []);
+      console.log(auctionableAssets);
+      console.log(rows);
+    });
+  };
+
   const goToSearchERPAsset = () => {
     navigate('/assets-management/search-erp');
   };
 
   return (
     <Box sx={{ p: 3 }}>
-      <button onClick={goToSearchERPAsset}>Search asset</button>
+      <Button
+        onClick={goToSearchERPAsset}
+        variant='contained'
+        sx={{ mb: 2 }}
+        startIcon={<Add />}
+      >
+        Add asset
+      </Button>
+      <Grid container>
+        <Grid xs={8}>
+          <SearchComponent onSearch={handleSearch} placeholder={`Search asset...`} />
+        </Grid>
+      </Grid>
+
       <TableContainer component={Paper} sx={{ mb: 3 }}>
         <Table>
           <TableHead>
@@ -109,27 +197,59 @@ const AssetsListTable = () => {
               <TableCell>Asset description</TableCell>
               <TableCell>Location</TableCell>
               <TableCell>Reserve price</TableCell>
+              <TableCell>Status</TableCell>
               <TableCell>Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {auctionableAssets && auctionableAssets.length > 0 ? (
-              auctionableAssets.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((asset, index) => (
-                <TableRow key={index}>
+              // auctionableAssets.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((asset, index) => (
+                auctionableAssets.map((asset, index) => (
+              <TableRow key={index}>
                   <TableCell>{asset.assetNumber}</TableCell>
                   <TableCell>{asset.assetCategory}</TableCell>
                   <TableCell>{asset.assetDescription}</TableCell>
                   <TableCell>{asset.location}</TableCell>
-                  <TableCell>{asset.reservePrice}</TableCell>
+                <TableCell>{asset.reservePrice}</TableCell>
+                <TableCell>{asset.status}</TableCell>
                   <TableCell>
-                    <Tooltip title="Preview">
-                      <IconButton color="info" onClick={() => handlePreview(asset)}>
-                        <Preview />
-                      </IconButton>
-                    </Tooltip>
+                    {
+                      asset.status === 'REGISTERED'?
+                        <>
+                          <Button
+                            variant="contained"
+                            size="small"
+                            color={ asset.status === `APPROVED`? `primary`: `warning` }
+                            onClick={() => handlePreview(asset)}
+                          >
+                            Approve
+                          </Button>
+
+                        </>
+                        :
+                        <>
+                          <FormControlLabel
+                            control={
+                              <Checkbox
+                                checked={true}
+                                color="primary"
+                              />
+                            }
+                            label={"Approved"}
+                          />
+                        </>
+
+                    }
+
+                    {/*<Tooltip title="Preview">*/}
+                    {/*  <IconButton color="info" onClick={() => handlePreview(asset)}>*/}
+                    {/*    <Preview />*/}
+                    {/*  </IconButton>*/}
+                    {/*</Tooltip>*/}
                   </TableCell>
                 </TableRow>
-              ))
+                  ))
+              // ))
             ) : (
               <TableRow>
                 <TableCell colSpan={6} align="center">
@@ -143,7 +263,7 @@ const AssetsListTable = () => {
         <TablePagination
           rowsPerPageOptions={[10, 20, 30]}
           component="div"
-          count={auctionableAssets.length}
+          count={totalItems}
           rowsPerPage={rowsPerPage}
           page={page}
           onPageChange={handleChangePage}
@@ -179,37 +299,28 @@ const AssetsListTable = () => {
             <>
               <Box sx={{ mb: 2 }}>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Subject of Disposal:</strong> {currentAsset.SubjectOfDisposal}
+                  <strong>Department:</strong> {currentAsset.department}
                 </Typography>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Department:</strong> {currentAsset.Department}
+                  <strong>Asset Number:</strong> {currentAsset.assetNumber}
                 </Typography>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Serial Number:</strong> {currentAsset.SerialNumber}
+                  <strong>Asset Category:</strong> {currentAsset.assetCategory}
                 </Typography>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Asset Type:</strong> {currentAsset.AssetType}
+                  <strong>Tag number:</strong> {currentAsset.tagNumber}
                 </Typography>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Asset Code:</strong> {currentAsset.AssetCode}
+                  <strong>Asset Description:</strong> {currentAsset.assetDescription}
                 </Typography>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Asset Description:</strong> {currentAsset.AssetDescription}
+                  <strong>Quantity:</strong> {currentAsset.quantity}
                 </Typography>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Quantity:</strong> {currentAsset.Quantity}
+                  <strong>Reserve Price:</strong> {currentAsset.reservePrice}
                 </Typography>
                 <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Currency:</strong> {currentAsset.Currency}
-                </Typography>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Reserve Price:</strong> {currentAsset.ReservePrice}
-                </Typography>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>Location:</strong> {currentAsset.Location}
-                </Typography>
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  <strong>FinancialYear:</strong> {currentAsset.FinancialYear}
+                  <strong>Location:</strong> {currentAsset.location}
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>

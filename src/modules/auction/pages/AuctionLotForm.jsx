@@ -6,7 +6,9 @@ import * as Yup from 'yup';
 import axiosInstance from 'utils/axios';
 import { openSnackbar } from 'api/snackbar';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-import AssetSelector from '../components/lot-form/AssetSelector';
+import AssetSelector from '../components/auction-lot-form/AssetSelector';
+import { ArrowBack, ArrowBackIosNewOutlined } from '@mui/icons-material';
+import Divider from '@mui/material/Divider';
 
 // Mock data for assets
 Array.from({ length: 100 }, (_, i) => ({
@@ -92,29 +94,6 @@ const AuctionLotForm = () => {
     navigate("/auction-management/running-auction-plan");
   };
 
-
-  // Fetch auction plans
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchData = () => {
-      AuctionPlanApis.getAllAuctionPlans({ pageSize: 1000 }).then((result) => {
-
-        // Mapping raw data to a new structure
-        const mappedData = result.data.map(item => ({
-          id: item.instanceId,
-          auctionName: item.year+'/'+item.instanceId,
-          // fullName: item.name,
-          // years: item.age,
-        }));
-        setAuctionPlans(mappedData);
-      });
-    };
-    fetchData();
-    return () => {
-      controller.abort();
-    };
-  }, []);
-
   const validationSchema = Yup.object({
     auctionPlan: Yup.string().required('Auction plan is required'),
     auctionLotName: Yup.string().required('Auction lot name is required'),
@@ -131,6 +110,8 @@ const AuctionLotForm = () => {
             description: values.description,
             currency: 'UGX',
             reservePrice: values.startingBid,
+            lotNumber: state?.nextLot,
+            bidIncrementInterval: values.bidIncrementInterval,
             items: selectedAssets.map(i => {
                   return {
                     description: i.assetDescription,
@@ -193,8 +174,16 @@ const AuctionLotForm = () => {
 
   return (
     // <LocalizationProvider dateAdapter={AdapterDayjs}>
-    <>
-      <Button onClick={handleNavigateBack}>Back</Button>
+    <Grid>
+      <Button
+        variant="outlined"
+        onClick={handleNavigateBack}
+        type="button"
+        sx={{ flexGrow: 0, my: 2 }}
+        startIcon={<ArrowBackIosNewOutlined />}
+      >
+        Back
+      </Button>
       <Formik
         initialValues={{
           auctionPlan: state?.instanceId,
@@ -204,7 +193,7 @@ const AuctionLotForm = () => {
           startDate: state?.startDate,
           endDate: state?.closeDate,
           startingBid: 0,
-          bidIncrement: 0,
+          bidIncrementInterval: 0,
           selectedAssets: selectedAssets,
           images: []
         }}
@@ -276,21 +265,12 @@ const AuctionLotForm = () => {
 
                 <Grid item xs={12}>
                   <div style={{ marginBottom: '15px' }}>
-                    <p>Lot items</p>
-                    <button
-                      type="button"
-                      onClick={() => setIsAssetSelectorOpen(true)}
-                      style={{
-                        padding: '10px 20px',
-                        backgroundColor: '#007BFF',
-                        color: 'white',
-                        border: 'none',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Search Assets
-                    </button>
-                    <ul style={{ marginTop: '10px' }}>
+                    <Box
+                      sx={{
+                      listStyleType: 'none', // Remove bullet points
+                      margin: 0,              // Remove margin
+                      padding: 0,             // Remove padding
+                    }}>
                       {selectedAssets.length > 0 ? (
                         selectedAssets.map((asset, index) => (
                           <li key={index}>
@@ -300,11 +280,35 @@ const AuctionLotForm = () => {
                       ) : (
                         <li>No assets selected.</li>
                       )}
-                    </ul>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, my: 1 }}>
+                      {/*<Divider  width="3" />*/}
+                      {/*<Typography  variant="h4">Lot items</Typography>*/}
+                      <Button
+                        type="button"
+                        onClick={() => setIsAssetSelectorOpen(true)}
+                        variant="contained"
+                        color="secondary"
+                      >
+                        Add assets
+                      </Button>
+                    </Box>
                   </div>
                 </Grid>
 
-
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    label="Bids interval"
+                    name="bidIncrementInterval"
+                    value={values.bidIncrementInterval}
+                    onChange={handleChange}
+                    error={touched.bidIncrementInterval && Boolean(errors.bidIncrementInterval)}
+                    helperText={touched.bidIncrementInterval && errors.bidIncrementInterval}
+                    multiline
+                    rows={1}
+                  />
+                </Grid>
                 <Grid item xs={12}>
                   <TextField
                     fullWidth
@@ -380,7 +384,7 @@ const AuctionLotForm = () => {
           </form>
         )}
       </Formik>
-    </>
+    </Grid>
     // </LocalizationProvider>
   );
 };

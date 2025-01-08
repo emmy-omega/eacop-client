@@ -12,8 +12,6 @@ import { useNavigate } from 'react-router';
 function AuctionPlanForm() {
   const navigate = useNavigate();
 
-  const financialYears = ['2023-2024', '2024-2025', '2025-2026'];
-
   const validationSchema = yup.object({
     description: yup.string().required('Description is required'),
     financialYear: yup.string().required('Financial year is required'),
@@ -21,11 +19,10 @@ function AuctionPlanForm() {
     viewDate: yup.date().nullable().required('View date is required'),
     bidDate: yup.date().nullable().required('Bid date is required'),
     closeDate: yup.date().nullable().required('Close date is required'),
-    year: yup.date().nullable().required('Year is required')
   });
 
   const createAuctionPlanFormData = {
-    description: '',
+    description: '2025/1',
     financialYear: '',
     startDate: '',
     viewDate: '',
@@ -46,16 +43,12 @@ function AuctionPlanForm() {
     return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
   }
 
-  function returnYear(date) {
-    const d = new Date(date);
-    const year = d.getFullYear();
-    return `${year}`;
-  }
   const formik = useFormik({
     initialValues: createAuctionPlanFormData,
     validationSchema,
     enableReinitialize: true,
     onSubmit: async (data, { setSubmitting }) => {
+      console.log('submitting');
       setSubmitting(true);
       try {
         const formattedData = {
@@ -67,7 +60,6 @@ function AuctionPlanForm() {
             viewDate: formatDateToLocal(data.viewDate),
             bidDate: formatDateToLocal(data.bidDate),
             closeDate: formatDateToLocal(data.closeDate),
-            year: returnYear(data.year)
           }
         };
 
@@ -120,27 +112,37 @@ function AuctionPlanForm() {
               <InputLabel htmlFor="financialYear">
                 <b>Select Financial Year:</b>
               </InputLabel>
-              <Select
+              <TextField
                 fullWidth
+                placeholder="Enter financial year"
                 name="financialYear"
                 value={formik.values.financialYear}
                 onChange={formik.handleChange}
                 error={formik.touched.financialYear && Boolean(formik.errors.financialYear)}
                 helperText={formik.touched.financialYear && formik.errors.financialYear}
-              >
-                <MenuItem value="">
-                  <em>Select Financial Year</em>
-                </MenuItem>
-                {financialYears.map((year) => (
-                  <MenuItem key={year} value={year}>
-                    {year}
-                  </MenuItem>
-                ))}
-              </Select>
+              />
+              {/*<Select*/}
+              {/*  fullWidth*/}
+              {/*  name="financialYear"*/}
+              {/*  value={formik.values.financialYear}*/}
+              {/*  onChange={formik.handleChange}*/}
+              {/*  error={formik.touched.financialYear && Boolean(formik.errors.financialYear)}*/}
+              {/*  helperText={formik.touched.financialYear && formik.errors.financialYear}*/}
+              {/*>*/}
+              {/*  <MenuItem value="">*/}
+              {/*    <em>Select Financial Year</em>*/}
+              {/*  </MenuItem>*/}
+              {/*  {financialYears.map((year) => (*/}
+              {/*    <MenuItem key={year} value={year}>*/}
+              {/*      {year}*/}
+              {/*    </MenuItem>*/}
+              {/*  ))}*/}
+              {/*</Select>*/}
             </Stack>
           </Grid>
-          <Grid item xs={6}>
-            <Stack spacing={2}>
+          <Grid item xs={6}></Grid>
+          <Grid item xs={2}>
+            <Stack spacing={1}>
               <InputLabel htmlFor="startDate">
                 <b>Start Date:</b>
               </InputLabel>
@@ -165,7 +167,7 @@ function AuctionPlanForm() {
               </LocalizationProvider>
             </Stack>
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={2}>
             <Stack spacing={1}>
               <InputLabel htmlFor="viewDate">
                 <b>View Date:</b>
@@ -185,7 +187,7 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
 
-          <Grid item xs={6}>
+          <Grid item xs={2}>
             <Stack spacing={1}>
               <InputLabel htmlFor="bidDate">
                 <b>Bid Date:</b>
@@ -204,7 +206,7 @@ function AuctionPlanForm() {
               </LocalizationProvider>
             </Stack>
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={2}>
             <Stack spacing={1}>
               <InputLabel htmlFor="CloseDate">
                 <b>Close Date:</b>
@@ -223,25 +225,25 @@ function AuctionPlanForm() {
               </LocalizationProvider>
             </Stack>
           </Grid>
-          <Grid item xs={6}>
-            <Stack spacing={1}>
-              <InputLabel htmlFor="Year">
-                <b>Year:</b>
-              </InputLabel>
-              <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DatePicker
-                  label="Year"
-                  inputFormat="dd/MM/yyyy"
-                  value={formik.values.year ? new Date(formik.values.year) : null}
-                  name="year"
-                  minDate={new Date()}
-                  onChange={(date) => formik.setFieldValue('year', date)}
-                  error={formik.touched.year && Boolean(formik.errors.year)}
-                  helperText={formik.touched.year && formik.errors.year}
-                />
-              </LocalizationProvider>
-            </Stack>
-          </Grid>
+          {/*<Grid item xs={2}>*/}
+          {/*  <Stack spacing={1}>*/}
+          {/*    <InputLabel htmlFor="Year">*/}
+          {/*      <b>Year:</b>*/}
+          {/*    </InputLabel>*/}
+          {/*    <LocalizationProvider dateAdapter={AdapterDateFns}>*/}
+          {/*      <DatePicker*/}
+          {/*        label="Year"*/}
+          {/*        inputFormat="dd/MM/yyyy"*/}
+          {/*        value={formik.values.year ? new Date(formik.values.year) : null}*/}
+          {/*        name="year"*/}
+          {/*        minDate={new Date()}*/}
+          {/*        onChange={(date) => formik.setFieldValue('year', date)}*/}
+          {/*        error={formik.touched.year && Boolean(formik.errors.year)}*/}
+          {/*        helperText={formik.touched.year && formik.errors.year}*/}
+          {/*      />*/}
+          {/*    </LocalizationProvider>*/}
+          {/*  </Stack>*/}
+          {/*</Grid>*/}
           <Grid item xs={12}>
             <Stack spacing={1}>
               <InputLabel htmlFor="coiActivityDescription">
@@ -254,7 +256,7 @@ function AuctionPlanForm() {
                 placeholder="Enter Auction Description"
                 type="text"
                 multiline
-                rows={4}
+                rows={2}
                 value={formik.values.description}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
@@ -264,13 +266,17 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
           <Grid item xs={12}>
-            <Stack direction="row" justifyContent="flex-end">
-              <AnimateButton>
-                <Button variant="contained" type="submit">
-                  Submit
+            {/*<Stack direction="row" justifyContent="flex-end">*/}
+            {/*  <AnimateButton>*/}
+                <Button
+                  variant="contained"
+                  type="submit"
+                  disabled={formik.isSubmitting}
+                  fullWidth>
+                  { formik.isSubmitting ? 'Submitting...' : 'Create'}
                 </Button>
-              </AnimateButton>
-            </Stack>
+              {/*</AnimateButton>*/}
+            {/*</Stack>*/}
           </Grid>
         </Grid>
       </form>

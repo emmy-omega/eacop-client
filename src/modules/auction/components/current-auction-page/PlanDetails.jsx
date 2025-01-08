@@ -1,20 +1,19 @@
 import React from 'react';
 import {
-  Card,
-  CardContent,
   Typography,
   Box,
   Grid,
 } from '@mui/material';
 import EventIcon from '@mui/icons-material/Event';
-import DescriptionIcon from '@mui/icons-material/Description';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import Divider from '@mui/material/Divider';
 
-const PlanDetails = ({ year, serialNbr, financialYear, startDate, viewDate, bidDate, closeDate, description }) => {
+const PlanDetails = ({ year, serialNbr, financialYear, startDate, viewDate, bidDate, closeDate, status }) => {
   return (
         <Grid container spacing={2}>
           <Grid item xs={12} md={12}>
+            <Box className={status === 'OPEN' ? "alert-banner open" : "alert-banner closed"}>
+              {status}
+            </Box>
             <Grid item xs={12} md={3}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <Typography variant="body1" color="text.primary">
@@ -29,7 +28,6 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, viewDate, bidD
                 </Typography>
               </Box>
             </Grid>
-            <Divider sx={{ borderWidth: 1 }} />
           </Grid>
 
             <Grid item xs={12} md={3}>
@@ -63,9 +61,6 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, viewDate, bidD
                   Close Date: {closeDate}
                 </Typography>
               </Box>
-            </Grid>
-            <Grid xs={12} md={12}>
-              <Divider sx={{ borderWidth: 1 }} />
             </Grid>
         </Grid>
   );

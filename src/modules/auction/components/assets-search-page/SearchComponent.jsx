@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import { Box } from '@mui/system';
+import Grid from '@mui/material/Grid';
 
-const SearchComponent = ({ onSearch }) => {
+const SearchComponent = ({ onSearch, placeholder }) => {
   const [query, setQuery] = useState('');
 
   const handleSearch = () => {
@@ -12,18 +16,30 @@ const SearchComponent = ({ onSearch }) => {
   };
 
   return (
-    <div className="search-component">
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Type your query..."
-        style={{ padding: '10px', width: '70%' }}
-      />
-      <button onClick={handleSearch} style={{ padding: '10px', marginLeft: '10px' }}>
-        Search
-      </button>
-    </div>
+    <>
+      {/*<Grid container>*/}
+      {/*  <Grid xs={8}>*/}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, my: 1 }}>
+            <TextField
+              type="text"
+              placeholder={ placeholder? placeholder :  `Search assets in ERP...`}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              sx={{ flex: 1 }}
+            />
+            <Button
+              type="button"
+              variant="contained"
+              color="primary"
+              size="large"
+              onClick={handleSearch}>
+              Search
+            </Button>
+
+          </Box>
+      {/*  </Grid>*/}
+      {/*</Grid>*/}
+    </>
   );
 };
 

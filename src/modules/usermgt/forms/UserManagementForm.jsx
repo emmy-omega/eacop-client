@@ -5,7 +5,7 @@ import * as yup from 'yup';
 import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
 import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
-import { AccountCircle, Email, VpnKey, ArrowBack, SendSharp } from '@mui/icons-material';
+import { AccountCircle, Email, VpnKey, ArrowBack, SendSharp, ArrowBackIosNewOutlined } from '@mui/icons-material';
 
 
 function UserManagementForm() {
@@ -143,7 +143,7 @@ function UserManagementForm() {
           padding: 20,
         }}
       >
-        <Grid item xs={12} sm={8} md={6}>
+        <Grid item xs={12} sm={8} md={8}>
           <Paper
             elevation={6}
             style={{
@@ -159,7 +159,7 @@ function UserManagementForm() {
             <Button
               variant="outlined"
               color="primary"
-              startIcon={<ArrowBack />}
+              startIcon={<ArrowBackIosNewOutlined />}
               onClick={goToUsersList}
               style={{ marginBottom: '20px' }}
             >

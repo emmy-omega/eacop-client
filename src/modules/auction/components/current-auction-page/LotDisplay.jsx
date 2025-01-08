@@ -2,12 +2,13 @@ import React from 'react';
 import { Card, CardContent, Typography, Grid, CardMedia, Box } from '@mui/material';
 import { ShoppingCart, Image, AttachMoney, CheckCircle, Cancel, ArrowBackIosNewRounded, ArrowForwardIosRounded } from '@mui/icons-material';
 import { API_URL } from '../../../../api/apiConstants';
-import ImageDisplay from './ImageDisplay';
 import Slider from "react-slick";
-import { Swiper, SwiperSlide } from "swiper/react";
 import Divider from '@mui/material/Divider';
 
 const LotDisplay = ({ lotData }) => {
+
+  console.log(">>>>>>++")
+  console.log(lotData.length)
 
   const settings = {
     dots: true,
@@ -35,6 +36,10 @@ const LotDisplay = ({ lotData }) => {
   // Define a base URL where the images are hosted
   const baseImageUrl = API_URL+'/v1/attachment/image?instanceId='; // Change this URL as per your hosting setup
 
+  if(lotData === undefined || lotData.length === 0){
+    return <Typography variant="body1">No lots available</Typography>
+  }
+
   return (
     <Box padding={1}>
       <Grid container spacing={3}>
@@ -46,11 +51,11 @@ const LotDisplay = ({ lotData }) => {
                   {lot.description}
                   {lot.status === 'AVAILABLE' ? (
                     <>
-                      <div className="availability-sticker">Available</div>
+                      <div className="availability-sticker available">Available</div>
                       {/*<CheckCircle color="success" style={{ marginLeft: 10 }} />*/}
                     </>
                   ) : (
-                    <div className="availability-sticker">Not-Available</div>
+                    <div className="availability-sticker unavailable">{lot.status}</div>
                   )}
                 </Typography>
 
@@ -59,6 +64,12 @@ const LotDisplay = ({ lotData }) => {
                     Reserve price :
                   </Typography>
                   &nbsp; {lot.currency} {lot.reservePrice}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" style={{ display: 'flex', alignItems: 'center' }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Bid interval :
+                  </Typography>
+                  &nbsp; {lot.currency} {lot.bidIncrementInterval}
                 </Typography>
                 <Box marginBottom={1}> </Box>
                 <div style={{ display: 'flex', alignItems: 'center' }}>

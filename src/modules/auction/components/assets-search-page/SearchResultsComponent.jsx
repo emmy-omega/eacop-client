@@ -1,9 +1,16 @@
 import React from 'react';
+import Typography from '@mui/material/Typography';
+import { Box } from '@mui/system';
+import Button from '@mui/material/Button';
+import { Add } from '@mui/icons-material';
 
 const SearchResultsComponent = ({ results, onSelect, onSave }) => {
   return (
-    <div className="results-list">
-      <h2>ERP search results</h2>
+    <Box className="results-list">
+      <Box  sx={{ mb: 3 }}>
+        <Typography variant="button">ERP search results</Typography>
+      </Box>
+
       {results.length === 0 ? (
         <p>No results found</p>
       ) : (
@@ -21,14 +28,19 @@ const SearchResultsComponent = ({ results, onSelect, onSave }) => {
                 {result.assetNumber}
               </a>
               <p>{result.assetDescription}</p>
-              <button onClick={() => onSave(result)} style={{ marginTop: '5px' }}>
+              <Button
+                variant="contained"
+                size="small"
+                color="info"
+                startIcon={<Add />}
+                onClick={() => onSave(result)} style={{ marginTop: '5px' }}>
                 Add to List
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Box>
   );
 };
 

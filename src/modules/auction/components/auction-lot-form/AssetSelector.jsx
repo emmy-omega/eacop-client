@@ -1,31 +1,40 @@
 import React, { useState, useEffect } from "react";
 import AuctionPlanApis from '../../apis/AuctionPlanApis';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import { Box } from '@mui/system';
 
 const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, onClose }) => {
   const [assets, setAssets] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingAssets, setLoadingAssets] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   // Fetch assets from the API
   useEffect(() => {
+    let isMounted = true;
+
     const fetchAssets = async () => {
-      setLoading(true);
+      setLoadingAssets(true);
       setError(null);
       try {
-        AuctionPlanApis.getAvailableAssetsForLotting(null ).then((result) => {
+        await AuctionPlanApis.getAvailableAssetsForLotting(null ).then((result) => {
           console.log(result.data);
-          setAssets(result.data);
+          if (isMounted) setAssets(result.data);
         });
       } catch (err) {
-        setError(err.message);
+        if (isMounted)  setError(err.message);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoadingAssets(false);
       }
     };
-    fetchAssets();
-  }, [apiUrl]);
 
+    fetchAssets();
+
+    return () => {
+      isMounted = false; // Cleanup on unmount
+    };
+  }, [apiUrl]);
 
   // Filter assets based on the search term
   const filteredAssets = assets.filter((asset) =>
@@ -47,7 +56,7 @@ const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, on
   };
 
   const handleSearch = async () =>{
-    setLoading(true);
+    setLoadingAssets(true);
     setError(null);
     console.log(searchTerm);
     try {
@@ -58,10 +67,10 @@ const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, on
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      setLoadingAssets(false);
     }
   }
-
+  
   return (
     <div style={modalStyle}>
       <div style={modalContentStyle}>
@@ -69,19 +78,28 @@ const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, on
         <button onClick={onClose} style={closeButtonStyle}>
           ×
         </button>
-        {loading && <p>Loading assets...</p>}
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        {!loading && !error && (
-          <>
-            <input
-              type="text"
-              placeholder="Search assets..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ width: "100%", padding: "8px", marginBottom: "10px" }}
-            /> <button type='button' onClick={handleSearch}>Search</button>
-            <div style={{ maxHeight: "300px", overflowY: "auto", border: "1px solid #ccc", padding: "10px" }}>
-              {assets.length > 0 ? (
+        {/*{loadingAssets && <p>Loading assets...</p>}*/}
+        {error && <p style={{ color: 'red' }}>{error}</p>}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, my: 1 }}>
+          <TextField
+            type="text"
+            placeholder="Search assets..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            sx={{ flex: 1 }}
+          />
+          <Button
+            type="button"
+            variant="contained"
+            color="primary"
+            onClick={handleSearch}>
+            Search
+          </Button>
+
+        </Box>
+        <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #ccc', padding: '10px' }}>
+          {!loadingAssets &&
+            (assets.length > 0 ? (
                 assets.map((asset) => (
                   <div key={asset.assetNumber}>
                     <label>
@@ -96,33 +114,28 @@ const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, on
                 ))
               ) : (
                 <p>No assets found.</p>
-              )}
-            </div>
-            <button
-              onClick={handleDone}
-              style={{
-                padding: "10px 20px",
-                marginTop: "10px",
-                backgroundColor: "#007BFF",
-                color: "white",
-                border: "none",
-                cursor: "pointer",
-              }}
-            >
-              Done
-            </button>
-          </>
-        )}
+              )
+            )
+          }
+          {loadingAssets && (<div>Loading...</div>)}
+        </div>
+        <Button
+          onClick={handleDone}
+          variant="outlined"
+          sx={{ my: 1 }}
+        >
+          Done
+        </Button>
       </div>
     </div>
   );
 };
 
 const modalStyle = {
-  position: "fixed",
+  position: 'fixed',
   top: 0,
   left: 0,
-  width: "100%",
+  width: '100%',
   height: "100%",
   backgroundColor: "rgba(0, 0, 0, 0.5)",
   display: "flex",

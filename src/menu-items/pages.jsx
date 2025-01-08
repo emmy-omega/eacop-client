@@ -54,13 +54,13 @@ const pages = {
           url: '/assets-management/assets-list',
           icon: icons.AssetsIcon
         },
-        {
-          id: 'bulk-upload',
-          title: 'Bulk Upload',
-          type: 'item',
-          url: '/assets-management/bulk-upload-form',
-          icon: icons.BulkUploadIcon
-        }
+        // {
+        //   id: 'integrity_risks_report',
+        //   title: 'Bulk Upload',
+        //   type: 'item',
+        //   url: '/assets-management/bulk-upload-form',
+        //   icon: icons.ReportsIcon
+        // }
       ]
     },
     {
@@ -83,58 +83,59 @@ const pages = {
           url: '/auction-management/past-auctions',
           icon: icons.PastAuctionsIcon
         },
-        {
-          id: 'auction-plan-form',
-          title: 'Create Auction Plan',
-          type: 'item',
-          url: '/auction-management/auction-plan-form',
-          icon: icons.CreateAuctionPlanIcon
-        },
-        {
-          id: 'auction-lot-form',
-          title: 'Create Auction Lot',
-          type: 'item',
-          url: '/auction-management/auction-lot-form',
-          icon: icons.AuctionIcon
-        },
-        {
-          id: 'view-auction-plan',
-          title: 'View Auction Plans',
-          type: 'item',
-          url: '/auction-management/auction-plans',
-          icon: icons.ViewAuctionPlansIcon
-        }
+        // {
+        //   id: 'auction-plan-form',
+        //   title: 'Create Auction Plan',
+        //   type: 'item',
+        //   url: '/auction-management/auction-plan-form',
+        //   icon: icons.RocketLaunchIcon
+        // },
+        // {
+        //   id: 'auction-lot-form',
+        //   title: 'Create Auction Lot',
+        //   type: 'item',
+        //   url: '/auction-management/auction-lot-form',
+        //   icon: icons.GavelIcon
+        // },
+        // {
+        //   id: 'view-auction-plan',
+        //   title: 'View Auction Plans',
+        //   type: 'item',
+        //   url: '/auction-management/auction-plans',
+        //   icon: icons.GavelIcon
+        // }
       ]
     },
     {
       id: 'usermgt',
       title: 'User Management',
       type: 'collapse',
-      icon: icons.UsersIcon,
-      permission: 'UserManagement',
+      icon: icons.UsersListIcon,
+      permission: 'auction-admin',
       path: '/usermgt',
       children: [
-        {
-          id: 'assign-role',
-          title: 'Assign Role',
-          type: 'item',
-          url: '/usermgt/assign-role',
-          icon: icons.AssignRoleIcon
-        },
+        // {
+        //   id: 'assign-role',
+        //   title: 'Assign Role',
+        //   type: 'item',
+        //   url: '/usermgt/assign-role',
+        //   icon: icons.RegisterUserIcon
+        // },
         {
           id: 'user_list',
           title: 'Users',
           type: 'item',
           url: '/usermgt/users_list',
-          icon: icons.UsersIcon
+          icon: icons.UsersListIcon,
+          permission: 'user-management'
         },
-        {
-          id: 'roles',
-          title: 'Manage Roles',
-          type: 'item',
-          url: '/usermgt/roles',
-          icon: icons.RolesIcon
-        }
+        // {
+        //   id: 'roles',
+        //   title: 'Manage Users',
+        //   type: 'item',
+        //   url: '/usermgt/roles',
+        //   icon: icons.RolesIcon
+        // }
       ]
     },
     {
