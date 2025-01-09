@@ -21,11 +21,19 @@ const ReportRoutes = {
       children: [
         {
           path: 'auction_report',
-          element: <RegisterUser />
+          element: <RegisterUser />,
+          requiredPermissions: ["handling-officer"]
         },
         {
+          path: 'auction_report',
+          element: <RegisterUser />,
+          requiredPermissions: ["handling-officer"]
+        },
+
+        {
           path: 'disposal_report',
-          element: <UsersList />
+          element: <UsersList />,
+          requiredPermissions: ["handling-officer"]
         }
       ]
     }

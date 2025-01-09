@@ -5,6 +5,7 @@ import DashboardLayout from 'layout/Dashboard';
 import RolesDetails from 'modules/usermgt/RolesDetails';
 import RegisterRole from 'modules/usermgt/RegisterRole';
 import UserManagementForm from '../modules/usermgt/forms/UserManagementForm';
+import ProtectedRoute from 'modules/auction/components/ProtectedRoute';
 
 const AssignRoleTable = Loadable(lazy(() => import('modules/usermgt/tables/AssignRole')));
 const AuctionUsersTable = Loadable(lazy(() => import('modules/usermgt/tables/AuctionUsersTable')));
@@ -16,30 +17,63 @@ const UserMgtRoutes = {
     {
       path: 'usermgt',
       children: [
+
         {
           path: 'assign-role',
-          element: <AssignRoleTable />
+          element: (
+            <ProtectedRoute
+              element={<AssignRoleTable />}
+              requiredPermissions={["user-management", "administrator"]}
+            />
+          ),
         },
+
         {
           path: 'users_list',
-          element: <AuctionUsersTable />
+          element: (
+            <ProtectedRoute
+              element={<AuctionUsersTable />}
+              requiredPermissions={["user-management", "administrator"]}
+            />
+          ),
         },
         {
           path: 'roles',
-          element: <ManageUsersTable />
+          element: (
+            <ProtectedRoute
+              element={<ManageUsersTable />}
+              requiredPermissions={["user-management", "administrator"]}
+            />
+          ),
         },
         {
           path: 'roles/register_role',
-          element: <RegisterRole />
+          element: (
+            <ProtectedRoute
+              element={<RegisterRole />}
+              requiredPermissions={["user-management", "administrator"]}
+            />
+          ),
         },
         {
           path: 'roles/:id',
-          element: <RolesDetails />
+          element: (
+            <ProtectedRoute
+              element={<RolesDetails />}
+              requiredPermissions={["user-management", "administrator"]}
+            />
+          ),
         },
         {
           path: 'manage-user',
-          element: <UserManagementForm />
+          element: (
+            <ProtectedRoute
+              element={<UserManagementForm />}
+              requiredPermissions={["user-management", "administrator"]}
+            />
+          ),
         },
+
       ]
     }
   ]

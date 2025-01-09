@@ -31,7 +31,7 @@ const AuctionRoutes = {
           element: (
             <ProtectedRoute
               element={<CurrentAuctionPage />}
-              requiredPermissions={["handling-officer","supervisor"]}
+              requiredPermissions={["handling-officer", "supervisor"]}
             />
           ),
         },
@@ -59,7 +59,7 @@ const AuctionRoutes = {
           element: (
             <ProtectedRoute
               element={<AuctionPlanTable />}
-              requiredPermissions={["handling-officer","supervisor"]}
+              requiredPermissions={["handling-officer", "supervisor"]}
             />
           ),
         },
@@ -68,7 +68,7 @@ const AuctionRoutes = {
           element: (
             <ProtectedRoute
               element={<PublishedAuctionPage />}
-              requiredPermissions={["handling-officer","supervisor"]}
+              requiredPermissions={["handling-officer", "supervisor"]}
             />
           ),
         },
@@ -85,16 +85,16 @@ const AuctionRoutes = {
           path: 'assets-list',
           element: <ProtectedRoute
             element={<AssetListTable />}
-            requiredPermissions={["handling-officer","supervisor"]}
+            requiredPermissions={["handling-officer", "supervisor"]}
           />
         },
         {
           path: 'search-erp',
           element: (
             <ProtectedRoute
-            element={<AssetSearchPage />}
-            requiredPermissions={["handling-officer"]}
-          />
+              element={<AssetSearchPage />}
+              requiredPermissions={["handling-officer"]}
+            />
           )
         },
         {
@@ -102,7 +102,7 @@ const AuctionRoutes = {
           element: (
             <ProtectedRoute
               element={<AssetsBulkUploadForm />}
-              requiredPermissions={["user-management"]}
+              requiredPermissions={["user-management", "handling-officer"]}
             />
           )
         }
