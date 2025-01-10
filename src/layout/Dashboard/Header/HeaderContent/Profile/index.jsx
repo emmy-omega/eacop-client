@@ -27,8 +27,7 @@ import useAuth from 'hooks/useAuth';
 import LogoutOutlined from '@ant-design/icons/LogoutOutlined';
 import avatar1 from 'assets/images/users/avatar-1.png';
 import { LOGOUT } from 'contexts/auth-reducer/actions';
-import { useKeycloak } from '@react-keycloak/web';
-
+import keycloak from 'keycloak';
 // tab panel wrapper
 function TabPanel({ children, value, index, ...other }) {
   return (
@@ -42,8 +41,6 @@ function TabPanel({ children, value, index, ...other }) {
 
 export default function Profile() {
   const theme = useTheme();
-  const { keycloak } = useKeycloak();
-
   const { state, dispatch } = useAuth();
   const user = state.user;
 

@@ -7,7 +7,8 @@ import authReducer from 'contexts/auth-reducer/auth';
 // project import
 import Loader from 'components/Loader';
 
-import { useKeycloak } from '@react-keycloak/web';
+// use keycloak instance
+import keycloak from 'keycloak';
 
 const initialState = {
   isLoggedIn: false,
@@ -22,38 +23,42 @@ const Auth0Context = createContext(null);
 export const Auth0Provider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
-  const { keycloak, initialized } = useKeycloak();
-
   useEffect(() => {
     const init = async () => {
-      const isLoggedIn = keycloak.authenticated;
-      if (isLoggedIn) {
-        // Refresh the token if it's about to expire
-        await keycloak.updateToken(30); // Refresh if the token expires in the next 30 seconds
+      try {
+        const authenticated = await keycloak.init({ onLoad: 'login-required' });
+        if (authenticated) {
+          keycloak.onTokenExpired = async () => {
+            // Refresh the token if it's expired
+            await keycloak.updateToken(30); // Refresh if the token expires in the next 30 seconds
+          };
 
-        // Load use profile after ensuring the token is valid
-        const user = await keycloak.loadUserProfile();
+          // Load use profile after ensuring the token is valid
+          const user = await keycloak.loadUserProfile();
 
-        // Retrieve user roles from keycloak
-        const roles = keycloak.tokenParsed.realm_access?.roles || [];
+          // Retrieve user roles from keycloak
+          const roles = keycloak.tokenParsed.realm_access?.roles || [];
 
-        dispatch({
-          type: LOGIN,
-          payload: {
-            isLoggedIn: true,
-            isInitialized: initialized,
-            user: {
-              id: user?.id,
-              email: user?.email,
-              username: user?.username,
-              roles: roles
+          dispatch({
+            type: LOGIN,
+            payload: {
+              isLoggedIn: true,
+              isInitialized: true,
+              user: {
+                id: user?.id,
+                email: user?.email,
+                username: user?.username,
+                roles: roles
+              }
             }
-          }
-        });
+          });
+        }
+      } catch (error) {
+        console.error('Keycloak initialization failed', error);
       }
     };
     init();
-  }, [keycloak, initialized]);
+  }, []);
 
   if (!state.isInitialized) {
     return <Loader />;

@@ -34,7 +34,6 @@
     "@mui/x-data-grid": "^7.15.0",
     "@mui/x-date-pickers": "^6.18.5",
     "@mui/x-tree-view": "^6.17.0",
-    "@react-keycloak/web": "^3.4.0",
     "@react-pdf/renderer": "^3.3.8",
     "@svgr/webpack": "^8.1.0",
     "@tanstack/match-sorter-utils": "^8.11.8",
