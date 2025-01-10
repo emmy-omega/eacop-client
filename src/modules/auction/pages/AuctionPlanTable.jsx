@@ -24,6 +24,7 @@ import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
 import { Download, ModeEditOutlined } from '@mui/icons-material';
 import UpdateAuctionPlanForm from './UpdateAuctionPlanForm';
+import { useNavigate } from 'react-router-dom';
 
 export default function AuctionPlanTable() {
   const [globalFilter, setGlobalFilter] = useState('');
@@ -32,11 +33,13 @@ export default function AuctionPlanTable() {
   const [auctionPlans, setAuctionPlans] = useState([]);
   const [open, setOpen] = useState(false);
   const [selectedRow, setSelectedRow] = useState({});
+  const navigate = useNavigate();
+
   // Fetch auction plans
   useEffect(() => {
     const controller = new AbortController();
     const fetchData = () => {
-      AuctionPlanApis.getAllAuctionPlans({ pageSize: 1000 }).then((result) => {
+      AuctionPlanApis.getPastAuctionPlans({ pageSize: 30 }).then((result) => {
         setAuctionPlans(result.data);
       });
     };
@@ -46,14 +49,8 @@ export default function AuctionPlanTable() {
     };
   }, []);
 
-  const handleClickOpen = (rowValues) => {
-    setOpen(true);
-    setSelectedRow(rowValues);
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-    setSelectedRow(null);
+  const handleViewClick = (row) => {
+    navigate("/auction-management/past-auction-plan", { state: row });
   };
 
   const columns = useMemo(
@@ -97,17 +94,17 @@ export default function AuctionPlanTable() {
         accessorKey: 'status',
         cell: (cell) => {
           switch (cell.getValue()) {
-            case 'OPEN':
-              return <Chip color="info" label="OPEN" size="small" variant="light" />;
+            case 'CLOSED':
+              return <Chip color="warning" label="CLOSED" size="small" variant="light" />;
           }
         }
       },
       {
-        header: 'Year',
+        header: 'Auction serial',
         accessorKey: 'year',
-        cell: ({ row }) => {
-          const date = row.original.year;
-          return date ? new Date(date).getFullYear('en-UG') : 'N/A';
+        cell: (info) => {
+          const { year, serialNbr } = info.row.original; // Access the original row data
+          return `${year}/ ${serialNbr}`;
         }
       },
       {
@@ -118,17 +115,11 @@ export default function AuctionPlanTable() {
           return (
             <Button
               variant="outlined"
-              size="small"
-              sx={{
-                fontSize: '0.75rem',
-                padding: '2px 4px',
-                minWidth: 'auto'
-              }}
               color="primary"
-              onClick={() => handleClickOpen(rowValues)}
+              onClick={() => handleViewClick(rowValues)}
             >
-              Edit
-              <ModeEditOutlined />
+              View
+              {/*<ModeEditOutlined />*/}
             </Button>
           );
         }
@@ -235,7 +226,7 @@ export default function AuctionPlanTable() {
           </Stack>
         </ScrollX>
       </Stack>
-      <UpdateAuctionPlanForm open={open} handleCloseModal={handleClose} AuctionPlanDetails={selectedRow} />
+      {/*<UpdateAuctionPlanForm open={open} handleCloseModal={handleClose} AuctionPlanDetails={selectedRow} />*/}
     </MainCard>
   );
 }

@@ -1,141 +1,79 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import {
     Box,
     Typography,
     Grid,
-    Paper,
-    Button,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
-    Autocomplete,
-    TextField,
-    Snackbar,
-    Alert,
+    Button
 } from "@mui/material";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from 'react-router-dom';
+import PlanDetails from '../components/current-auction-page/PlanDetails';
+import Divider from '@mui/material/Divider';
+import GavelIcon from '@mui/icons-material/Gavel';
+import LotDisplay from '../components/current-auction-page/LotDisplay';
+import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 
 const PublishedAuctionPage = () => {
     const location = useLocation();
-    const { plan } = location.state || {};
-    const [auctionLots, setAuctionLots] = useState([]);
-    const [selectedLot, setSelectedLot] = useState(null);
-    const [openDialog, setOpenDialog] = useState(false);
-    const [assets, setAssets] = useState([]);
-    const [selectedAssets, setSelectedAssets] = useState([]);
-    const [snackbarMessage, setSnackbarMessage] = useState("");
-    const [snackbarOpen, setSnackbarOpen] = useState(false);
+    const plan = location.state || {};
+    const navigate = useNavigate();
 
-    useEffect(() => {
-        const storedLots = JSON.parse(localStorage.getItem("auctionLots")) || [];
-        const filteredLots = storedLots.filter((lot) => lot.auctionPlan === plan.auctionName);
-        setAuctionLots(filteredLots);
 
-        // Mock assets list
-        setAssets([
-            { id: 1, name: "Asset A" },
-            { id: 2, name: "Asset B" },
-            { id: 3, name: "Asset C" },
-            { id: 4, name: "Asset D" },
-        ]);
-    }, [plan.auctionName]);
+  useEffect(() => {
+    }, []);
 
-    const handleAddAssets = () => {
-        const updatedLots = auctionLots.map((lot) =>
-            lot.auctionLotName === selectedLot.auctionLotName
-                ? { ...lot, selectedAssets: [...lot.selectedAssets, ...selectedAssets] }
-                : lot
-        );
-        setAuctionLots(updatedLots);
-        localStorage.setItem("auctionLots", JSON.stringify(updatedLots));
-        setSnackbarMessage("Assets added successfully!");
-        setSnackbarOpen(true);
-        setOpenDialog(false);
+    const goToPlansList = () => {
+      navigate('/auction-management/past-auctions');
     };
 
+    if(plan.lots == undefined){
+      return (<Typography>Loading...</Typography>);
+    }
+
     return (
-        <Box sx={{ p: 3 }}>
-            <Typography variant="h4" gutterBottom>
-                {plan.auctionName}
+      <Grid container spacing={0}>
+        <Button
+          variant="outlined"
+          color="primary"
+          startIcon={<ArrowBackIosNewOutlined />}
+          onClick={goToPlansList}
+          style={{ marginBottom: '20px' }}
+        >
+          Back
+        </Button>
+        <Grid item xs={12} md={12}>
+          <PlanDetails
+            financialYear={plan.financialYear}
+            startDate={plan.startDate}
+            viewDate={plan.viewDate}
+            bidDate={plan.bidDate}
+            closeDate={plan.closeDate}
+            year={plan.year}
+            serialNbr={plan.serialNbr}
+            description={plan.description}
+            status={plan.status}
+          />
+        </Grid>
+        <Grid xs={12} md={12} sx ={{ my: 2 }}>
+          <Divider sx={{ borderWidth: 1 }} />
+        </Grid>
+        <Grid item xs={12} md={12}>
+          {/*<AppBar position="static">*/}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center", // Vertically center the items
+              my: 3,    // Add some horizontal padding
+            }}
+          >
+            <GavelIcon />
+            <Typography variant="h3" component="div" sx={{ mx: 1 }} >
+              Auction Lots
             </Typography>
-            <Typography variant="body2" sx={{ mb: 3 }}>
-                <strong>Description:</strong> {plan.description}
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 3 }}>
-                <strong>Financial Year:</strong> {plan.financialYear}
-            </Typography>
-            <Grid container spacing={3}>
-                {auctionLots.map((lot, index) => (
-                    <Grid item xs={12} md={6} key={index}>
-                        <Paper sx={{ p: 2, border: "1px solid #e0e0e0", borderRadius: 2 }}>
-                            <Typography variant="h6" sx={{ fontWeight: "bold", mb: 1 }}>
-                                {lot.auctionLotName}
-                            </Typography>
-                            <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                <strong>Description:</strong> {lot.description}
-                            </Typography>
-                            <Typography variant="body2" sx={{ mb: 0.5 }}>
-                                <strong>Assets:</strong>{" "}
-                                {lot.selectedAssets.map((asset) => asset.name).join(", ") || "None"}
-                            </Typography>
-                            <Button
-                                variant="contained"
-                                color="secondary"
-                                sx={{ mt: 2 }}
-                                onClick={() => {
-                                    setSelectedLot(lot);
-                                    setOpenDialog(true);
-                                }}
-                            >
-                                Add Assets
-                            </Button>
-                        </Paper>
-                    </Grid>
-                ))}
-            </Grid>
-
-            {/* Add Assets Dialog */}
-            <Dialog open={openDialog} onClose={() => setOpenDialog(false)}>
-                <DialogTitle>Add Assets to {selectedLot?.auctionLotName}</DialogTitle>
-                <DialogContent>
-                    <Autocomplete
-                        multiple
-                        options={assets}
-                        getOptionLabel={(option) => option.name}
-                        onChange={(event, newValue) => setSelectedAssets(newValue)}
-                        renderInput={(params) => (
-                            <TextField
-                                {...params}
-                                label="Select Assets"
-                                placeholder="Search or select assets"
-                            />
-                        )}
-                    />
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenDialog(false)}>Cancel</Button>
-                    <Button variant="contained" color="primary" onClick={handleAddAssets}>
-                        Add Assets
-                    </Button>
-                </DialogActions>
-            </Dialog>
-
-            {/* Snackbar */}
-            <Snackbar
-                open={snackbarOpen}
-                autoHideDuration={3000}
-                onClose={() => setSnackbarOpen(false)}
-            >
-                <Alert
-                    onClose={() => setSnackbarOpen(false)}
-                    severity="success"
-                    sx={{ width: "100%" }}
-                >
-                    {snackbarMessage}
-                </Alert>
-            </Snackbar>
-        </Box>
+          </Box>
+          {/*</AppBar>*/}
+          <LotDisplay lotData={plan.lots} />
+        </Grid>
+      </Grid>
     );
 };
 

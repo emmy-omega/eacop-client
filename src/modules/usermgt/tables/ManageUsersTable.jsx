@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Divider,
   Table,
@@ -15,7 +15,6 @@ import {
   Tab
 } from '@mui/material';
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
-import UserListData from 'modules/pdu-auction-admin/data/userListData';
 import {
   useReactTable,
   getCoreRowModel,
@@ -29,19 +28,19 @@ import { Download } from '@mui/icons-material';
 import MainCard from 'components/MainCard';
 import { DeleteFilled } from '@ant-design/icons';
 import DeactivateUserModal from '../modals/DeactivateUserModal';
+import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 
 export default function ManageUsersTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [selectedRow, setSelectedRow] = useState(null);
   const [deactivateIsOpen, setDeactivateIsOpen] = useState(false);
-  const [userList, setUserList] = useState(UserListData);
   const [activeTab, setActiveTab] = useState(0); // 0: All Users, 1: Deactivated Users
-
+  const [users, setUsers] = useState([]);
   const handleCsvExport = () => {
     const csvData = [
-      ['Display Name', 'Department', 'Division', 'Section', 'Rank', 'Email'],
-      ...userList.map((user) => [user.DisplayName, user.Department, user.Division, user.Section, user.Rank, user.Email])
+      ['Email', 'FirstName', 'LastName'],
+      ...users.map((user) => [user.firstName, user.lastName, user.email, user.userName])
     ];
     const csvContent = `data:text/csv;charset=utf-8,${csvData.map((e) => e.join(',')).join('\n')}`;
     const encodedUri = encodeURI(csvContent);
@@ -59,37 +58,38 @@ export default function ManageUsersTable() {
 
   const confirmDeactivation = () => {
     if (selectedRow) {
-      const updatedList = userList.map((user) => (user.Email === selectedRow.Email ? { ...user, isActiveStatus: false } : user));
-      setUserList(updatedList);
+      const updatedList = users.map((user) => (user.Email === selectedRow.Email ? { ...user, isActiveStatus: false } : user));
+      setUsers(updatedList);
     }
     setDeactivateIsOpen(false);
   };
-  const allUsersCount = userList.length;
-  const deactivatedUsersCount = userList.filter((user) => !user.isActiveStatus).length;
+  const allUsersCount = users.length;
+  const deactivatedUsersCount = users.filter((user) => !user.isActiveStatus).length;
   const filteredUsers = useMemo(() => {
     return activeTab === 0
-      ? userList // All users
-      : userList.filter((user) => !user.isActiveStatus); // Deactivated users
-  }, [activeTab, userList]);
+      ? users // All users
+      : users.filter((user) => !user.isActiveStatus); // Deactivated users
+  }, [activeTab, users]);
 
+  //fetch all procurement users from keycloak
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchData = () => {
+      AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 }).then((result) => {
+        setUsers(result.data);
+      });
+    };
+    fetchData();
+    return () => {
+      controller.abort();
+    };
+  }, []);
   const columns = useMemo(
     () => [
-      { header: 'Display Name', accessorKey: 'DisplayName' },
-      { header: 'Department', accessorKey: 'Department' },
-      { header: 'Division', accessorKey: 'Division' },
-      { header: 'Section', accessorKey: 'Section' },
-      { header: 'Rank', accessorKey: 'Rank' },
-      { header: 'Email', accessorKey: 'Email' },
-      {
-        header: 'Active Status',
-        accessorKey: 'isActiveStatus',
-        cell: (cell) =>
-          cell.getValue() ? (
-            <Chip color="success" label="Active" size="small" variant="light" />
-          ) : (
-            <Chip color="error" label="Inactive" size="small" variant="light" />
-          )
-      },
+      { header: 'FirstName', accessorKey: 'firstName' },
+      { header: 'LastName', accessorKey: 'lastName' },
+      { header: 'userName', accessorKey: 'username' },
+      { header: 'Email', accessorKey: 'email' },
       {
         header: 'Action',
         accessorKey: 'id',

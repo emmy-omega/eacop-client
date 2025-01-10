@@ -87,12 +87,9 @@ export default function RolesAssignmentModal({ userDetails, open, onClose }) {
             }}
           >
             <Typography variant="h6" component="span" color="black">
-              <b>User Details</b>
-              <br />
-              <Typography color="black">
-                {userDetails.Rank}: &nbsp; &nbsp;
-                {userDetails.DisplayName}
-              </Typography>
+              <b>
+                User Details: {userDetails.firstName} {userDetails.lastName}
+              </b>
             </Typography>
           </Box>
         </DialogTitle>

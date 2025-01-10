@@ -1,7 +1,6 @@
 const Roles = [
-  { key: 'HandlingOfficer', label: 'HANDLING OFFICER' },
-  { key: 'Supervisor', label: 'SUPERVISOR' },
-  { key: 'Viewer', label: 'VIEWER' }
+  { key: 'administrator', label: 'Administrator' },
+  { key: 'default-roles-pdu-auction', label: 'DefaultRolesPduAuction' }
 ];
 
 export default Roles;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Divider from '@mui/material/Divider';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -10,7 +10,6 @@ import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
 import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
-import UserList from 'modules/pdu-auction-admin/data/userListData';
 import {
   useReactTable,
   getCoreRowModel,
@@ -23,19 +22,31 @@ import ScrollX from 'components/ScrollX';
 import RolesAssignmentModal from '../modals/RolesAssignmentModal';
 import MainCard from 'components/MainCard';
 import { Download, GroupAdd } from '@mui/icons-material';
-
+import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 export default function AssignRoleTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isModalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
+  const [users, setUsers] = useState([]);
+
+  //fetch all procurement users from keycloak
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchData = () => {
+      AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 }).then((result) => {
+        setUsers(result.data);
+      });
+    };
+    fetchData();
+    return () => {
+      controller.abort();
+    };
+  }, []);
   // CSV Export function
   const handleCsvExport = () => {
-    const csvData = [
-      ['Display Name', 'Department', 'Division', 'Section', 'Rank', 'Email'], // Header row
-      ...UserList.map((user) => [user.DisplayName, user.Department, user.Division, user.Section, user.Rank, user.Email])
-    ];
+    const csvData = [['Email', 'FirstName', 'LastName'], ...users.map((user) => [user.email, user.firstName, user.lastName])];
     const csvContent = `data:text/csv;charset=utf-8,${csvData.map((e) => e.join(',')).join('\n')}`;
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
@@ -48,12 +59,10 @@ export default function AssignRoleTable() {
 
   const columns = useMemo(
     () => [
-      { header: 'Display Name', accessorKey: 'DisplayName' },
-      { header: 'Department', accessorKey: 'Department' },
-      { header: 'Division', accessorKey: 'Division' },
-      { header: 'Section', accessorKey: 'Section' },
-      { header: 'Rank', accessorKey: 'Rank' },
-      { header: 'Email', accessorKey: 'Email' },
+      { header: 'FirstName', accessorKey: 'firstName' },
+      { header: 'LastName', accessorKey: 'lastName' },
+      { header: 'UserName', accessorKey: 'username' },
+      { header: 'Email', accessorKey: 'email' },
       {
         header: 'Action',
         accessorKey: 'id',
@@ -92,7 +101,7 @@ export default function AssignRoleTable() {
   };
 
   const table = useReactTable({
-    data: UserList,
+    data: users,
     columns,
     state: {
       globalFilter,
@@ -105,7 +114,7 @@ export default function AssignRoleTable() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel()
   });
-
+  console.log('selectedUser', selectedUser);
   return (
     <MainCard content={false}>
       {/* Tabs Section */}
@@ -115,7 +124,7 @@ export default function AssignRoleTable() {
             label={
               <Stack direction="row" spacing={1} alignItems="center">
                 <span>All Users</span>
-                <Chip label={UserList.length} color="info" size="small" />
+                <Chip label={users.length} color="info" size="small" />
               </Stack>
             }
           />
@@ -127,7 +136,7 @@ export default function AssignRoleTable() {
         <DebouncedInput
           value={globalFilter ?? ''}
           onFilterChange={(value) => setGlobalFilter(String(value))}
-          placeholder={`Search ${UserList.length} Users...`}
+          placeholder={`Search ${users.length} Users...`}
         />
         <Button variant="contained" color="primary" onClick={handleCsvExport}>
           Download
