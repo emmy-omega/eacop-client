@@ -10,7 +10,6 @@ import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
 import { Button, Chip, Tab, Tabs } from '@mui/material';
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
-import { useUserContext } from 'contexts/UserContext';
 import {
   useReactTable,
   getCoreRowModel,
@@ -20,11 +19,10 @@ import {
   flexRender
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
-import { Download, Edit } from '@mui/icons-material';
+import { Download } from '@mui/icons-material';
 import MainCard from 'components/MainCard';
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import { Link } from 'react-router-dom';
-
 
 export default function AuctionUsersTable() {
   const [globalFilter, setGlobalFilter] = useState('');
@@ -102,8 +100,8 @@ export default function AuctionUsersTable() {
               Manage
             </Link>
           </div>
-        ),
-      },
+        )
+      }
     ],
     []
   );

@@ -22,8 +22,7 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-import { Download, ModeEditOutlined } from '@mui/icons-material';
-import UpdateAuctionPlanForm from './UpdateAuctionPlanForm';
+import { Download } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 
 export default function AuctionPlanTable() {
@@ -31,8 +30,6 @@ export default function AuctionPlanTable() {
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
   const [auctionPlans, setAuctionPlans] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [selectedRow, setSelectedRow] = useState({});
   const navigate = useNavigate();
 
   // Fetch auction plans
@@ -50,7 +47,7 @@ export default function AuctionPlanTable() {
   }, []);
 
   const handleViewClick = (row) => {
-    navigate("/auction-management/past-auction-plan", { state: row });
+    navigate('/auction-management/past-auction-plan', { state: row });
   };
 
   const columns = useMemo(
@@ -113,11 +110,7 @@ export default function AuctionPlanTable() {
         cell: (cell) => {
           const rowValues = cell.row.original;
           return (
-            <Button
-              variant="outlined"
-              color="primary"
-              onClick={() => handleViewClick(rowValues)}
-            >
+            <Button variant="outlined" color="primary" onClick={() => handleViewClick(rowValues)}>
               View
               {/*<ModeEditOutlined />*/}
             </Button>

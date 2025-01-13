@@ -18,7 +18,6 @@ const AssetSearchPage = Loadable(lazy(() => import('modules/auction/pages/AssetS
 // Auth
 const Unauthorized = Loadable(lazy(() => import('modules/auction/pages/Unauthorized')));
 
-
 const AuctionRoutes = {
   path: '/',
   element: <DashboardLayout />,
@@ -28,54 +27,25 @@ const AuctionRoutes = {
       children: [
         {
           path: 'running-auction-plan',
-          element: (
-            <ProtectedRoute
-              element={<CurrentAuctionPage />}
-              requiredPermissions={["handling-officer", "supervisor"]}
-            />
-          ),
+          element: <ProtectedRoute element={<CurrentAuctionPage />} requiredPermissions={['handling-officer', 'supervisor']} />
         },
         {
           path: 'auction-plan-form',
-          element: (
-            <ProtectedRoute
-              element={<AuctionPlanForm />}
-              requiredPermissions={["handling-officer"]}
-            />
-          ),
+          element: <ProtectedRoute element={<AuctionPlanForm />} requiredPermissions={['handling-officer']} />
         },
         {
           path: 'auction-lot-form',
           // element: <AuctionLotForm />,
-          element: (
-            <ProtectedRoute
-              element={<AuctionLotForm />}
-              requiredPermissions={["handling-officer"]}
-            />
-          ),
+          element: <ProtectedRoute element={<AuctionLotForm />} requiredPermissions={['handling-officer']} />
         },
         {
           path: 'past-auctions',
-          element: (
-            <ProtectedRoute
-              element={<AuctionPlanTable />}
-              requiredPermissions={["handling-officer", "supervisor"]}
-            />
-          ),
+          element: <ProtectedRoute element={<AuctionPlanTable />} requiredPermissions={['handling-officer', 'supervisor']} />
         },
         {
           path: 'past-auction-plan',
-          element: (
-            <ProtectedRoute
-              element={<PublishedAuctionPage />}
-              requiredPermissions={["handling-officer", "supervisor"]}
-            />
-          ),
-        },
-        // {
-        //   path: 'auction-plans',
-        //   element: <AuctionPlanTable />
-        // }
+          element: <ProtectedRoute element={<PublishedAuctionPage />} requiredPermissions={['handling-officer', 'supervisor']} />
+        }
       ]
     },
     {
@@ -83,28 +53,15 @@ const AuctionRoutes = {
       children: [
         {
           path: 'assets-list',
-          element: <ProtectedRoute
-            element={<AssetListTable />}
-            requiredPermissions={["handling-officer", "supervisor"]}
-          />
+          element: <ProtectedRoute element={<AssetListTable />} requiredPermissions={['handling-officer', 'supervisor']} />
         },
         {
           path: 'search-erp',
-          element: (
-            <ProtectedRoute
-              element={<AssetSearchPage />}
-              requiredPermissions={["handling-officer"]}
-            />
-          )
+          element: <ProtectedRoute element={<AssetSearchPage />} requiredPermissions={['handling-officer']} />
         },
         {
           path: 'bulk-upload-form',
-          element: (
-            <ProtectedRoute
-              element={<AssetsBulkUploadForm />}
-              requiredPermissions={["user-management", "handling-officer"]}
-            />
-          )
+          element: <ProtectedRoute element={<AssetsBulkUploadForm />} requiredPermissions={['user-management', 'handling-officer']} />
         }
       ]
     },

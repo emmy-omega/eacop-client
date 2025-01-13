@@ -16,31 +16,7 @@ const dashboardMenu = {
   type: 'group',
   icon: icons.dashboard,
   url: '/',
-  breadcrumbs: false,
-  // children: [
-  //   {
-  //     id: 'dashboard1',
-  //     title: <FormattedMessage id="dashboard" />,
-  //     type: 'collapse',
-  //     icon: icons.loading,
-  //     children: [
-  //       {
-  //         id: 'default1',
-  //         title: 'loading',
-  //         type: 'item',
-  //         url: '/dashboard/default',
-  //         breadcrumbs: false
-  //       },
-  //       {
-  //         id: 'analytics1',
-  //         title: 'loading',
-  //         type: 'item',
-  //         url: '/dashboard/analytics',
-  //         breadcrumbs: false
-  //       }
-  //     ]
-  //   }
-  // ]
+  breadcrumbs: false
 };
 
 // ==============================|| MENU ITEMS - API ||============================== //

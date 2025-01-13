@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Typography, TextField, Button, Grid, MenuItem, Box, Input, Autocomplete } from '@mui/material';
+import React, { useState } from 'react';
+import { Typography, TextField, Button, Grid, Box, Input } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
@@ -7,23 +7,19 @@ import axiosInstance from 'utils/axios';
 import { openSnackbar } from 'api/snackbar';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import AssetSelector from '../components/auction-lot-form/AssetSelector';
-import { ArrowBack, ArrowBackIosNewOutlined } from '@mui/icons-material';
-import Divider from '@mui/material/Divider';
+import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 
 // Mock data for assets
 Array.from({ length: 100 }, (_, i) => ({
   id: i + 1,
-  name: `Asset ${i + 1}`,
+  name: `Asset ${i + 1}`
 }));
 const AuctionLotForm = () => {
-  const [auctionPlans, setAuctionPlans] = useState([]);
-  const [assets, setAssets] = useState([]);
   const [selectedAssets, setSelectedAssets] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]); // Store multiple image previews
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  const [responseData, setResponseData] = useState({});
   const [isAssetSelectorOpen, setIsAssetSelectorOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,17 +27,18 @@ const AuctionLotForm = () => {
 
   // Handle file input change (accept multiple files)
   const handleImageChange = (event, setFieldValue, currentImages) => {
-    const files = Array.from(event.target.files); // Get the new files
+    const files = Array.from(event.target.files);
 
-    const validImages = files.filter((file) => file.type.startsWith('image/')); //Check if images are valid
+    const validImages = files.filter((file) => file.type.startsWith('image/'));
     // If images are not valid
     if (validImages.length === 0) {
       alert('Please select valid image files.');
       return;
     }
 
-    const updatedImages = [...currentImages, ...validImages]; // Append new images to existing images
-    setFieldValue('images', updatedImages); // Update Formik's images field
+    const updatedImages = [...currentImages, ...validImages];
+    console.log('updatedImgs:', updatedImages);
+    setFieldValue('images', updatedImages);
 
     // Update the previews
     const filePreviews = updatedImages.map((file) => URL.createObjectURL(file));
@@ -77,9 +74,6 @@ const AuctionLotForm = () => {
         resetForm();
         setSelectedAssets([]);
       }
-
-      // Handle the response from the server
-      console.log('Images uploaded successfully:', response.data);
       setSuccess('Images uploaded successfully!');
       setImagePreviews([]); // Clear previews
     } catch (error) {
@@ -89,9 +83,16 @@ const AuctionLotForm = () => {
       setUploading(false);
     }
   };
+  //handle image removal
+  const handleRemoveImage = (index) => {
+    console.log('Removing image at index:', index);
+    const updatedPreviews = imagePreviews.filter((_, i) => i !== index);
+    console.log('Updated previews:', updatedPreviews.length);
+    setImagePreviews(updatedPreviews);
+  };
 
   const handleNavigateBack = () => {
-    navigate("/auction-management/running-auction-plan");
+    navigate('/auction-management/running-auction-plan');
   };
 
   const validationSchema = Yup.object({
@@ -102,49 +103,48 @@ const AuctionLotForm = () => {
   });
 
   const handleSubmit = async (values, { resetForm, setSubmitting }) => {
-    console.log(values);
-      try {
-        const payload = {
-          data: {
-            status: 'AVAILABLE',
-            description: values.description,
-            currency: 'UGX',
-            reservePrice: values.startingBid,
-            lotNumber: state?.nextLot,
-            bidIncrementInterval: values.bidIncrementInterval,
-            items: selectedAssets.map(i => {
-                  return {
-                    description: i.assetDescription,
-                    quantity: 1,
-                    location: i.location,
-                    assetCode: i.assetNumber,
-                    assetType: i.assetCategory,
-                    reservePrice: i.reservePrice
-                  }
-            })
-          }
-        };
-
-        // register auction lot
-        let response = await AuctionPlanApis.createAuctionLot(payload, values.auctionPlan);
-        console.log(response)
-        if (response.header.response_code === 202 || response.header.response_code === 200 ) {
-          const instanceId = response.data.instanceId;
-          await handleImageUpload(values.images, instanceId, resetForm);
-          openSnackbar({
-            open: true,
-            message: 'Lot created successfully',
-            variant: 'alert',
-            alert: {
-              severity: 'success',
-              color: 'success',
-              sx: { padding: '30px' }
-            }
-          });
-          navigate("/auction-management/running-auction-plan");
-        } else {
-          throw new Error('Error occurred creating lot');
+    try {
+      const payload = {
+        data: {
+          status: 'AVAILABLE',
+          description: values.description,
+          currency: 'UGX',
+          reservePrice: values.startingBid,
+          lotNumber: state?.nextLot,
+          bidIncrementInterval: values.bidIncrementInterval,
+          items: selectedAssets.map((i) => {
+            return {
+              description: i.assetDescription,
+              quantity: 1,
+              location: i.location,
+              assetCode: i.assetNumber,
+              assetType: i.assetCategory,
+              reservePrice: i.reservePrice
+            };
+          })
         }
+      };
+
+      // register auction lot
+      let response = await AuctionPlanApis.createAuctionLot(payload, values.auctionPlan);
+      console.log(response);
+      if (response.header.response_code === 202 || response.header.response_code === 200) {
+        const instanceId = response.data.instanceId;
+        await handleImageUpload(values.images, instanceId, resetForm);
+        openSnackbar({
+          open: true,
+          message: 'Lot created successfully',
+          variant: 'alert',
+          alert: {
+            severity: 'success',
+            color: 'success',
+            sx: { padding: '30px' }
+          }
+        });
+        navigate('/auction-management/running-auction-plan');
+      } else {
+        throw new Error('Error occurred creating lot');
+      }
     } catch (error) {
       let message = '';
 
@@ -173,7 +173,6 @@ const AuctionLotForm = () => {
   };
 
   return (
-    // <LocalizationProvider dateAdapter={AdapterDayjs}>
     <Grid>
       <Button
         variant="outlined"
@@ -188,8 +187,8 @@ const AuctionLotForm = () => {
         initialValues={{
           auctionPlan: state?.instanceId,
           auctionPlanName: state?.auctionPlanName,
-          auctionLotName: 'Lot '+state?.nextLot,
-          description: 'Lot '+state?.nextLot,
+          auctionLotName: 'Lot ' + state?.nextLot,
+          description: 'Lot ' + state?.nextLot,
           startDate: state?.startDate,
           endDate: state?.closeDate,
           startingBid: 0,
@@ -222,22 +221,10 @@ const AuctionLotForm = () => {
                   {/*  ))}*/}
                   {/*</TextField>*/}
 
-                  <TextField
-                    fullWidth
-                    label="Auction plan"
-                    name="auctionPlanName"
-                    value={values.auctionPlanName}
-                    readOnly
-                  />
+                  <TextField fullWidth label="Auction plan" name="auctionPlanName" value={values.auctionPlanName} readOnly />
                 </Grid>
                 <Grid item xs={4}>
-                  <TextField
-                    fullWidth
-                    label="Auction Lot Name (e.g., Lot1)"
-                    name="auctionLotName"
-                    value={values.auctionLotName}
-                    readOnly
-                  />
+                  <TextField fullWidth label="Auction Lot Name (e.g., Lot1)" name="auctionLotName" value={values.auctionLotName} readOnly />
                 </Grid>
                 <Grid item xs={4}>
                   <TextField
@@ -262,19 +249,19 @@ const AuctionLotForm = () => {
                 {/*  />*/}
                 {/*</Grid>*/}
 
-
                 <Grid item xs={12}>
                   <div style={{ marginBottom: '15px' }}>
                     <Box
                       sx={{
-                      listStyleType: 'none', // Remove bullet points
-                      margin: 0,              // Remove margin
-                      padding: 0,             // Remove padding
-                    }}>
+                        listStyleType: 'none', // Remove bullet points
+                        margin: 0, // Remove margin
+                        padding: 0 // Remove padding
+                      }}
+                    >
                       {selectedAssets.length > 0 ? (
                         selectedAssets.map((asset, index) => (
                           <li key={index}>
-                            {asset.assetNumber} {asset.assetDescription}   <strong>(Reserve price: {asset.reservePrice}</strong>)
+                            {asset.assetNumber} {asset.assetDescription} <strong>(Reserve price: {asset.reservePrice}</strong>)
                           </li>
                         ))
                       ) : (
@@ -284,12 +271,7 @@ const AuctionLotForm = () => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, my: 1 }}>
                       {/*<Divider  width="3" />*/}
                       {/*<Typography  variant="h4">Lot items</Typography>*/}
-                      <Button
-                        type="button"
-                        onClick={() => setIsAssetSelectorOpen(true)}
-                        variant="contained"
-                        color="secondary"
-                      >
+                      <Button type="button" onClick={() => setIsAssetSelectorOpen(true)} variant="contained" color="secondary">
                         Add assets
                       </Button>
                     </Box>
@@ -323,7 +305,6 @@ const AuctionLotForm = () => {
                   />
                 </Grid>
 
-
                 <Box sx={{ ml: 3, mt: 2 }}>
                   <Grid>
                     <Typography variant="h7" gutterBottom>
@@ -345,12 +326,38 @@ const AuctionLotForm = () => {
                   {/* Image Previews */}
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
                     {imagePreviews.map((preview, index) => (
-                      <Box key={index} sx={{ margin: 1 }}>
+                      <Box key={index} sx={{ position: 'relative', margin: 1 }}>
                         <img
                           src={preview}
                           alt={`Preview ${index}`}
-                          style={{ width: 100, height: 100, objectFit: 'cover', borderRadius: '8px' }}
+                          style={{
+                            width: 100,
+                            height: 100,
+                            objectFit: 'cover',
+                            borderRadius: '8px'
+                          }}
                         />
+                        <Box
+                          onClick={() => handleRemoveImage(index)}
+                          sx={{
+                            position: 'absolute',
+                            top: 5,
+                            right: 5,
+                            background: 'black',
+                            color: 'white',
+                            width: 20,
+                            height: 20,
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          X
+                        </Box>
                       </Box>
                     ))}
                   </Box>
@@ -367,15 +374,15 @@ const AuctionLotForm = () => {
                 selectedAssets={selectedAssets}
                 onSelectionChange={(assets) => {
                   setSelectedAssets(assets);
-                  setFieldValue("selectedAssets", assets);
+                  setFieldValue('selectedAssets', assets);
                   const newReservePrice = calculateReservePrice(assets);
-                  setFieldValue("startingBid", newReservePrice);
+                  setFieldValue('startingBid', newReservePrice);
                 }}
                 onSubmit={(assets) => {
                   setSelectedAssets(assets);
-                  setFieldValue("selectedAssets", assets);
+                  setFieldValue('selectedAssets', assets);
                   const newReservePrice = calculateReservePrice(assets);
-                  setFieldValue("startingBid", newReservePrice);
+                  setFieldValue('startingBid', newReservePrice);
                   setIsAssetSelectorOpen(false);
                 }}
                 onClose={() => setIsAssetSelectorOpen(false)}
@@ -385,7 +392,6 @@ const AuctionLotForm = () => {
         )}
       </Formik>
     </Grid>
-    // </LocalizationProvider>
   );
 };
 

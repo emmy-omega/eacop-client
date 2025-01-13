@@ -1,15 +1,11 @@
 import React from 'react';
 import { Card, CardContent, Typography, Grid, CardMedia, Box } from '@mui/material';
-import { ShoppingCart, Image, AttachMoney, CheckCircle, Cancel, ArrowBackIosNewRounded, ArrowForwardIosRounded } from '@mui/icons-material';
+import { ShoppingCart, Image, ArrowBackIosNewRounded, ArrowForwardIosRounded } from '@mui/icons-material';
 import { API_URL } from '../../../../api/apiConstants';
-import Slider from "react-slick";
+import Slider from 'react-slick';
 import Divider from '@mui/material/Divider';
 
 const LotDisplay = ({ lotData }) => {
-
-  console.log(">>>>>>++")
-  console.log(lotData.length)
-
   const settings = {
     dots: true,
     infinite: true,
@@ -19,7 +15,7 @@ const LotDisplay = ({ lotData }) => {
     adaptiveHeight: true,
     // autoplay: true,
     // autoplaySpeed: 2000,
-    cssEase: "linear",
+    cssEase: 'linear',
     arrows: true,
     prevArrow: (
       <div style={{ position: 'absolute', top: '50%', left: '10px', zIndex: 1 }}>
@@ -34,10 +30,10 @@ const LotDisplay = ({ lotData }) => {
   };
 
   // Define a base URL where the images are hosted
-  const baseImageUrl = API_URL+'/v1/attachment/image?instanceId='; // Change this URL as per your hosting setup
+  const baseImageUrl = API_URL + '/v1/attachment/image?instanceId='; // Change this URL as per your hosting setup
 
-  if(lotData === undefined || lotData.length === 0){
-    return <Typography variant="body1">No lots available</Typography>
+  if (lotData === undefined || lotData.length === 0) {
+    return <Typography variant="body1">No lots available</Typography>;
   }
 
   return (
@@ -101,23 +97,22 @@ const LotDisplay = ({ lotData }) => {
                   </Typography>
                 </div>
                 <Slider {...settings}>
-                {lot.images.map((image) => (
-                  <div key={image.instanceId}>
-                    <CardMedia
-                      component="img"
-                      image={`${baseImageUrl}${image.instanceId}`}
-                      alt={image.fileName}
-                      sx={{
-                        objectFit: "cover", // Ensure the image is properly scaled
-                        height: "200px", // Adjust this to control image size
-                        width: "100%", // Make sure the image spans full width
-                      }}
-                    />
-                    {/*<ImageDisplay imageUrl={`${baseImageUrl}${image.instanceId}`} imageName={image.fileName} />*/}
-                  </div>
-                ))}
+                  {lot.images.map((image) => (
+                    <div key={image.instanceId}>
+                      <CardMedia
+                        component="img"
+                        image={`${baseImageUrl}${image.instanceId}`}
+                        alt={image.fileName}
+                        sx={{
+                          objectFit: 'cover', // Ensure the image is properly scaled
+                          height: '200px', // Adjust this to control image size
+                          width: '100%' // Make sure the image spans full width
+                        }}
+                      />
+                      {/*<ImageDisplay imageUrl={`${baseImageUrl}${image.instanceId}`} imageName={image.fileName} />*/}
+                    </div>
+                  ))}
                 </Slider>
-
               </Box>
             </Card>
           </Grid>

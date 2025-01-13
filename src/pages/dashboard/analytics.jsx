@@ -1,11 +1,9 @@
 import React from 'react';
 import Grid from '@mui/material/Grid';
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
-import { Box, Card, CardContent, Typography, Button, Avatar } from '@mui/material';
+import { Box, Card, Typography, Button, Avatar } from '@mui/material';
 import { AddCircleOutline, Visibility, BarChart, History } from '@mui/icons-material';
 import { useNavigate } from 'react-router';
-
-// ==============================|| DASHBOARD - ANALYTICS ||============================== //
 
 export default function DashboardAnalytics() {
   const navigate = useNavigate();
