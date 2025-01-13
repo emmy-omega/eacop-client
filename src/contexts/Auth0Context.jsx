@@ -26,7 +26,7 @@ export const Auth0Provider = ({ children }) => {
   useEffect(() => {
     const init = async () => {
       try {
-        const authenticated = await keycloak.init({ onLoad: 'login-required' });
+        const authenticated = await keycloak.init({ onLoad: 'login-required', checkLoginIframe: false });
         if (authenticated) {
           keycloak.onTokenExpired = async () => {
             // Refresh the token if it's expired
