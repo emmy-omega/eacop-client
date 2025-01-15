@@ -68,14 +68,10 @@ const AssetsListTable = () => {
   };
 
   const handleApprove = async () => {
-    console.log('submitting');
-
     try {
       const formattedData = {
         data: currentAsset
       };
-
-      console.log(formattedData);
 
       let response = await AuctionPlanApis.approveAssetForLotting(formattedData);
       if (response.header.response_code === 200) {

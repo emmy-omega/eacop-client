@@ -34,7 +34,6 @@ const CurrentAuctionPage = () => {
           if (result.data.lots) {
             setLots(result.data.lots);
           }
-          console.log(plan);
         });
       } catch (err) {
         if (isMounted) setError(err.message);

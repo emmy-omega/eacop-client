@@ -37,7 +37,6 @@ const AuctionLotForm = () => {
     }
 
     const updatedImages = [...currentImages, ...validImages];
-    console.log('updatedImgs:', updatedImages);
     setFieldValue('images', updatedImages);
 
     // Update the previews
@@ -85,9 +84,7 @@ const AuctionLotForm = () => {
   };
   //handle image removal
   const handleRemoveImage = (index) => {
-    console.log('Removing image at index:', index);
     const updatedPreviews = imagePreviews.filter((_, i) => i !== index);
-    console.log('Updated previews:', updatedPreviews.length);
     setImagePreviews(updatedPreviews);
   };
 
@@ -127,7 +124,6 @@ const AuctionLotForm = () => {
 
       // register auction lot
       let response = await AuctionPlanApis.createAuctionLot(payload, values.auctionPlan);
-      console.log(response);
       if (response.header.response_code === 202 || response.header.response_code === 200) {
         const instanceId = response.data.instanceId;
         await handleImageUpload(values.images, instanceId, resetForm);

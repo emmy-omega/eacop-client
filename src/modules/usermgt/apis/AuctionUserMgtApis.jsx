@@ -53,16 +53,15 @@ const fetchAvailableRoles = async (data, signal) => {
   }
 };
 
-const updateUserRoles = async (formData) =>{
+const updateUserRoles = async (formData) => {
   try {
-    console.log(formData)
     const response = await axiosInstance.put('/v1.0/users/update-roles', formData);
     return response.data;
   } catch (error) {
     console.error('Error submitting the form:', error);
     throw error;
   }
-}
+};
 
 const AuctionUserMgtApis = {
   fetchAllUsers,
