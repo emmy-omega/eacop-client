@@ -11,7 +11,47 @@ import AuctionPlanApis from '../apis/AuctionPlanApis';
 import { useNavigate } from 'react-router';
 function AuctionPlanForm() {
   const navigate = useNavigate();
+  //commented validations for startdate but to facilitate testing
+  // const validationSchema = Yup.object().shape({
+  //   startDate: Yup.date()
+  //     .nullable()
+  //     .required('Start date is required')
+  //     .min(new Date(), 'Start date cannot be before today'),
+  //   viewDate: Yup.date()
+  //     .nullable()
+  //     .required('View date is required')
+  //     .when('startDate', (startDate, schema) =>
+  //       startDate
+  //         ? schema.min(startDate, 'View date cannot be before the start date')
+  //         : schema
+  //     ),
+  //   bidDate: Yup.date()
+  //     .nullable()
+  //     .required('Bid date is required')
+  //     .when(['startDate', 'viewDate'], (startDate, viewDate, schema) =>
+  //       schema.test(
+  //         'bidDate-validation',
+  //         'Bid date cannot be before the start date and must be the same as view date',
+  //         (bidDate) => {
+  //           if (!bidDate) return false;
+  //           const isAfterStart = startDate ? bidDate >= startDate : true;
+  //           const isSameAsView = viewDate ? bidDate === viewDate : true;
+  //           return isAfterStart && isSameAsView;
+  //         }
+  //       )
+  //     ),
+  //   closeDate: Yup.date()
+  //     .nullable()
+  //     .required('Close date is required')
+  //     .when('bidDate', (bidDate, schema) =>
+  //       bidDate
+  //         ? schema.min(bidDate, 'Close date must be after the bid date')
+  //         : schema
+  //     ),
+  // });
 
+  //--------------------------------------------------------
+  //commented validations for startdate but to facilitate testing 
   const validationSchema = yup.object({
     description: yup.string().required('Description is required'),
     financialYear: yup.string().required('Financial year is required'),
@@ -268,14 +308,14 @@ function AuctionPlanForm() {
           <Grid item xs={12}>
             {/*<Stack direction="row" justifyContent="flex-end">*/}
             {/*  <AnimateButton>*/}
-                <Button
-                  variant="contained"
-                  type="submit"
-                  disabled={formik.isSubmitting}
-                  fullWidth>
-                  { formik.isSubmitting ? 'Submitting...' : 'Create'}
-                </Button>
-              {/*</AnimateButton>*/}
+            <Button
+              variant="contained"
+              type="submit"
+              disabled={formik.isSubmitting}
+              fullWidth>
+              {formik.isSubmitting ? 'Submitting...' : 'Create'}
+            </Button>
+            {/*</AnimateButton>*/}
             {/*</Stack>*/}
           </Grid>
         </Grid>
