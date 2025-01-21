@@ -63,7 +63,7 @@ const AuctionLotForm = () => {
     });
 
     try {
-      // Replace '/api/upload' with your actual upload endpoint
+
       const response = await axiosInstance.post('/v1/attachment/upload', imageFormData, {
         headers: {
           'Content-Type': 'multipart/form-data' // Set content type for file uploads

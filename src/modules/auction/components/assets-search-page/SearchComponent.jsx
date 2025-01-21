@@ -11,7 +11,7 @@ const SearchComponent = ({ placeholder }) => {
     if (query.trim()) {
       try {
         setLoading(true); // Set loading state
-        const response = await AuctionPlansApi.searchERPAsset(query); // Call the API
+        const response = await AuctionPlanApis.searchERPAsset(query); // Call the API
         console.log('Search results:', response); // Log the results or handle them as needed
         setLoading(false); // Reset loading state
       } catch (error) {

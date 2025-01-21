@@ -59,12 +59,18 @@ const getAllAssets = async (data, signal) => {
       },
       { signal: signal }
     );
+
+    // Log the response for debugging
+    console.log('Response received:', JSON.stringify(response.data, null, 2));
+
     return response.data;
   } catch (error) {
     console.error('Error fetching auction plan list:', error);
     throw error;
   }
 };
+
+
 
 const getAvailableAssetsForLotting = async (data, signal) => {
   try {

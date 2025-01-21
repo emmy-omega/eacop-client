@@ -2,7 +2,7 @@ import React from 'react';
 import { Typography, Box, Grid } from '@mui/material';
 import EventIcon from '@mui/icons-material/Event';
 
-const PlanDetails = ({ year, serialNbr, financialYear, startDate, viewDate, bidDate, closeDate, status }) => {
+const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status }) => {
   return (
     <Grid container spacing={2}>
       <Grid item xs={12} md={12}>
@@ -18,6 +18,13 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, viewDate, bidD
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <Typography variant="body1" color="text.primary">
               Financial Year: &nbsp; {financialYear}
+            </Typography>
+          </Box>
+        </Grid>
+        <Grid item xs={12} md={3}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+            <Typography variant="body1" color="text.primary">
+              Description: &nbsp; {description}
             </Typography>
           </Box>
         </Grid>

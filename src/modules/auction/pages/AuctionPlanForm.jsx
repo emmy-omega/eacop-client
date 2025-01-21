@@ -269,23 +269,9 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
           <Grid item xs={12}>
-<<<<<<< HEAD
-            {/*<Stack direction="row" justifyContent="flex-end">*/}
-            {/*  <AnimateButton>*/}
-            <Button
-              variant="contained"
-              type="submit"
-              disabled={formik.isSubmitting}
-              fullWidth>
-              {formik.isSubmitting ? 'Submitting...' : 'Create'}
-            </Button>
-            {/*</AnimateButton>*/}
-            {/*</Stack>*/}
-=======
             <Button variant="contained" type="submit" disabled={formik.isSubmitting} fullWidth>
               {formik.isSubmitting ? 'Submitting...' : 'Create'}
             </Button>
->>>>>>> e2a0749bdbfd55271c0efbcb477013f5a3bdc90b
           </Grid>
         </Grid>
       </form>
