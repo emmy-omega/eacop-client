@@ -32,7 +32,7 @@ const updateAuctionPlan = async (data, signal) => {
 
 const searchERPAsset = async (query, signal) => {
   try {
-    const response = await axiosInstance.get('/v1.0/assets/search-erp/'+query, null, { signal: signal });
+    const response = await axiosInstance.get('/v1.0/assets/search-erp/' + query, null, { signal: signal });
     return response.data;
   } catch (error) {
     console.error('Error searching asset. ', error);
@@ -40,7 +40,7 @@ const searchERPAsset = async (query, signal) => {
   }
 };
 
-const submitAssets = async (data)=> {
+const submitAssets = async (data) => {
   try {
     const response = await axiosInstance.post('/v1.0/assets/register', data);
     return response.data;
@@ -52,9 +52,13 @@ const submitAssets = async (data)=> {
 
 const getAllAssets = async (data, signal) => {
   try {
-    const response = await axiosInstance.get('/v1.0/assets', {
-      params: data,
-    }, { signal: signal });
+    const response = await axiosInstance.get(
+      '/v1.0/assets',
+      {
+        params: data
+      },
+      { signal: signal }
+    );
     return response.data;
   } catch (error) {
     console.error('Error fetching auction plan list:', error);
@@ -63,12 +67,14 @@ const getAllAssets = async (data, signal) => {
 };
 
 const getAvailableAssetsForLotting = async (data, signal) => {
-
   try {
-    console.log(data);
-    const response = await axiosInstance.get('/v1.0/assets/search-available', {
-      params: data,
-    }, { signal: signal });
+    const response = await axiosInstance.get(
+      '/v1.0/assets/search-available',
+      {
+        params: data
+      },
+      { signal: signal }
+    );
     return response.data;
   } catch (error) {
     console.error('Error fetching auction plan list:', error);
@@ -76,13 +82,9 @@ const getAvailableAssetsForLotting = async (data, signal) => {
   }
 };
 
-const createAuctionLot = async (data, planId)=> {
+const createAuctionLot = async (data, planId) => {
   try {
-    console.log(data)
-    console.log(planId)
-
-    const response = await axiosInstance.post('/v1.0/auction/lots/register/'+planId, data);
-    console.log(response);
+    const response = await axiosInstance.post('/v1.0/auction/lots/register/' + planId, data);
     return response.data;
   } catch (error) {
     console.error('Error submitting the form:', error);
@@ -90,10 +92,9 @@ const createAuctionLot = async (data, planId)=> {
   }
 };
 
-const getRunningPlan = async ()=> {
+const getRunningPlan = async () => {
   try {
     const response = await axiosInstance.get('/v1.0/auction/plan/running-plan');
-    console.log(response);
     return response.data;
   } catch (error) {
     console.error('Error getting plan:', error);
@@ -101,14 +102,13 @@ const getRunningPlan = async ()=> {
   }
 };
 
-const getAssetImage = async (imageId)=> {
+const getAssetImage = async (imageId) => {
   try {
-    const response = await axiosInstance.get('/v1/attachment/image',{
+    const response = await axiosInstance.get('/v1/attachment/image', {
       params: {
         instanceId: imageId
       }
     });
-    console.log(response);
     return response.data;
   } catch (error) {
     console.error('Error getting plan:', error);
@@ -116,30 +116,54 @@ const getAssetImage = async (imageId)=> {
   }
 };
 
-
-const getPastAuctionPlans = async (data)=> {
+const getPastAuctionPlans = async (data) => {
   try {
-    const response = await axiosInstance.get('v1.0/auction/plan/past-auctions',{
-      params: data,
+    const response = await axiosInstance.get('v1.0/auction/plan/past-auctions', {
+      params: data
     });
-    console.log(response);
     return response.data;
   } catch (error) {
     console.error('Error getting plan:', error);
     throw error;
   }
-}
+};
 
-const approveAssetForLotting = async (data)=> {
+const approveAssetForLotting = async (data) => {
   try {
-    const response = await axiosInstance.put('v1.0/assets/approve-for-lotting',data);
-    console.log(response);
+    const response = await axiosInstance.put('v1.0/assets/approve-for-lotting', data);
     return response.data;
   } catch (error) {
     console.error('Error getting plan:', error);
     throw error;
   }
-}
+};
+
+const uploadAttachment = async (formData) => {
+  try {
+    const response = await axiosInstance.post('/v1.0/attachment/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error uploading attachment:', error);
+    throw error;
+  }
+};
+
+const downloadAttachment = async (attachmentId) => {
+  try {
+    const response = await axiosInstance.get('/v1.0/attachment/download', {
+      params: { attachmentId },
+      responseType: 'blob',
+    });
+    return response;
+  } catch (error) {
+    console.error('Error downloading attachment:', error);
+    throw error;
+  }
+};
 
 const AuctionPlanApis = {
   createAuctionPlan,
@@ -153,6 +177,8 @@ const AuctionPlanApis = {
   getRunningPlan,
   getAssetImage,
   getPastAuctionPlans,
-  approveAssetForLotting
+  approveAssetForLotting,
+  uploadAttachment,
+  downloadAttachment
 };
 export default AuctionPlanApis;

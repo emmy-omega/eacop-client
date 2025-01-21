@@ -17,7 +17,7 @@ import AnimateButton from 'components/@extended/AnimateButton';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-import SuccessMessageModal from 'modules/integrity-risk-profile/sections/modals/SuccessMessageModal';
+import SuccessMessageModal from 'modules/usermgt/modals/SuccessMessageModal';
 import { useNavigate } from 'react-router';
 
 function UpdateAuctionPlanForm({ open, handleCloseModal, AuctionPlanDetails }) {

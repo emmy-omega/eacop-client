@@ -6,7 +6,6 @@ import ResultDetailsComponent from '../components/assets-search-page/ResultDetai
 import SavedResultsComponent from '../components/assets-search-page/SavedResultsComponent';
 import { useNavigate } from 'react-router-dom';
 import { openSnackbar } from '../../../api/snackbar';
-import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 import Grid from '@mui/material/Grid';
@@ -25,21 +24,9 @@ const AssetSearchPage = () => {
     setError(null);
 
     try {
-      // const response = await fetch(
-      //   `https://www.googleapis.com/customsearch/v1?key=YOUR_API_KEY&cx=YOUR_CX&q=${encodeURIComponent(query)}`
-      // );
-      //
-      // if (!response.ok) {
-      //   throw new Error(`Error: ${response.statusText}`);
-      // }
-      //
-      // const data = await response.json();
-      // setResults(data.results || []); // Adjust for API response structure
-
-
       let response = await AuctionPlanApis.searchERPAsset(encodeURIComponent(query));
       if (response.header.response_code === 200 || response.header.response_code === 202) {
-        if(response.data.length == 0){
+        if (response.data.length == 0) {
           setResults([
             {
               id: '1',
@@ -48,7 +35,7 @@ const AssetSearchPage = () => {
               tagNumber: 'UG 0211',
               assetCategory: 'MOTOR VEHCL',
               department: 'Corporate Services',
-              location: 'NAKAWA HEADQUARTERS',
+              location: 'NAKAWA HEADQUARTERS'
             },
             {
               id: '2',
@@ -57,16 +44,15 @@ const AssetSearchPage = () => {
               tagNumber: 'URA-3050070',
               assetCategory: 'MOTOR VEHCL',
               department: 'Corporate Services',
-              location: 'NIP BUILDING',
+              location: 'NIP BUILDING'
             }
-            ])
-        }else {
+          ]);
+        } else {
           setResults(response.data || []); // Adjust for API response structure
         }
       } else {
         throw new Error('Error occurred searching ERP');
       }
-
     } catch (err) {
       setError(err.message);
     } finally {
@@ -97,9 +83,7 @@ const AssetSearchPage = () => {
 
   const handleUpdateResult = (result, updates) => {
     setSavedResults((prevResults) =>
-      prevResults.map((saved) =>
-        saved.assetNumber === result.assetNumber ? { ...saved, ...updates } : saved
-      )
+      prevResults.map((saved) => (saved.assetNumber === result.assetNumber ? { ...saved, ...updates } : saved))
     );
   };
 
@@ -107,18 +91,18 @@ const AssetSearchPage = () => {
     setIsSubmitting(true);
 
     // validate all assets have reserve price
-    const allReservePricesValid = savedResults.every(asset => asset.reservePrice > 0);
-    if(!allReservePricesValid){
+    const allReservePricesValid = savedResults.every((asset) => asset.reservePrice > 0);
+    if (!allReservePricesValid) {
       openSnackbar({
         open: true,
-        message: "Invalid reserve price",
+        message: 'Invalid reserve price',
         variant: 'alert',
         alert: { color: 'error' }
       });
       return;
     }
     try {
-      const formattedData = { data : savedResults };
+      const formattedData = { data: savedResults };
 
       let response = await AuctionPlanApis.submitAssets(formattedData);
       if (response.header.response_code === 200) {
@@ -157,27 +141,22 @@ const AssetSearchPage = () => {
 
       console.error('API Error:', error);
     }
-  }
+  };
 
-    const goToAssetList = () => {
-      navigate('/assets-management/assets-list');
-    };
-
+  const goToAssetList = () => {
+    navigate('/assets-management/assets-list');
+  };
 
   return (
-    <div >
-      <Button
-        onClick={goToAssetList}
-        variant="outlined"
-        startIcon={<ArrowBackIosNewOutlined />}
-        sx={{ mb: 1 }}
-      >Back</Button>
+    <div>
+      <Button onClick={goToAssetList} variant="outlined" startIcon={<ArrowBackIosNewOutlined />} sx={{ mb: 1 }}>
+        Back
+      </Button>
       <Grid container>
         <Grid xs={8}>
           <SearchComponent onSearch={fetchResults} />
         </Grid>
       </Grid>
-
 
       {isLoading && <p>Loading...</p>}
       {error && <p style={{ color: 'red' }}>Error: {error}</p>}
@@ -194,11 +173,7 @@ const AssetSearchPage = () => {
         <div className="results-container">
           {/* Search Results Column */}
           <div className="results-column">
-            <SearchResultsComponent
-              results={results}
-              onSelect={handleSelectResult}
-              onSave={handleSaveResult}
-            />
+            <SearchResultsComponent results={results} onSelect={handleSelectResult} onSave={handleSaveResult} />
           </div>
 
           {/* Saved Results Column */}
@@ -214,7 +189,6 @@ const AssetSearchPage = () => {
       ) : (
         <ResultDetailsComponent result={selectedResult} onBack={handleBack} />
       )}
-
     </div>
   );
 };

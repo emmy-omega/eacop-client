@@ -9,9 +9,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Stack from '@mui/material/Stack';
 import { Button, Chip, Tab, Tabs } from '@mui/material';
-import { CSVLink } from 'react-csv'; // Import from react-csv
-import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
-import AuctionPlanApis from '../apis/AuctionPlanApis';
+import { CSVLink } from 'react-csv';
 import {
   useReactTable,
   getCoreRowModel,
@@ -20,10 +18,11 @@ import {
   getFilteredRowModel,
   flexRender
 } from '@tanstack/react-table';
+import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
+import AuctionPlanApis from '../apis/AuctionPlanApis';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-import { Download, ModeEditOutlined } from '@mui/icons-material';
-import UpdateAuctionPlanForm from './UpdateAuctionPlanForm';
+import { Download } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 
 export default function AuctionPlanTable() {
@@ -31,26 +30,28 @@ export default function AuctionPlanTable() {
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
   const [auctionPlans, setAuctionPlans] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [selectedRow, setSelectedRow] = useState({});
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   // Fetch auction plans
   useEffect(() => {
-    const controller = new AbortController();
-    const fetchData = () => {
-      AuctionPlanApis.getPastAuctionPlans({ pageSize: 30 }).then((result) => {
-        setAuctionPlans(result.data);
-      });
+    const fetchAuctionPlans = async () => {
+      try {
+        setLoading(true);
+        const result = await AuctionPlanApis.getPastAuctionPlans({ pageSize: 30 });
+        setAuctionPlans(result.data || []);
+      } catch (error) {
+        console.error('Error fetching past auction plans:', error);
+      } finally {
+        setLoading(false);
+      }
     };
-    fetchData();
-    return () => {
-      controller.abort();
-    };
+
+    fetchAuctionPlans();
   }, []);
 
   const handleViewClick = (row) => {
-    navigate("/auction-management/past-auction-plan", { state: row });
+    navigate('/auction-management/past-auction-plan', { state: row });
   };
 
   const columns = useMemo(
@@ -96,14 +97,16 @@ export default function AuctionPlanTable() {
           switch (cell.getValue()) {
             case 'CLOSED':
               return <Chip color="warning" label="CLOSED" size="small" variant="light" />;
+            default:
+              return <Chip color="default" label={cell.getValue()} size="small" variant="light" />;
           }
         }
       },
       {
-        header: 'Auction serial',
+        header: 'Auction Serial',
         accessorKey: 'year',
         cell: (info) => {
-          const { year, serialNbr } = info.row.original; // Access the original row data
+          const { year, serialNbr } = info.row.original;
           return `${year}/ ${serialNbr}`;
         }
       },
@@ -113,13 +116,8 @@ export default function AuctionPlanTable() {
         cell: (cell) => {
           const rowValues = cell.row.original;
           return (
-            <Button
-              variant="outlined"
-              color="primary"
-              onClick={() => handleViewClick(rowValues)}
-            >
+            <Button variant="outlined" color="primary" onClick={() => handleViewClick(rowValues)}>
               View
-              {/*<ModeEditOutlined />*/}
             </Button>
           );
         }
@@ -144,11 +142,12 @@ export default function AuctionPlanTable() {
   });
 
   const csvHeaders = columns.map((col) => ({ label: col.header, key: col.accessorKey }));
+
   return (
     <MainCard content={false}>
       {/* Tabs Section */}
       <Stack spacing={2}>
-        <Tabs value={activeTab} onChange={(newValue) => setActiveTab(newValue)}>
+        <Tabs value={activeTab} onChange={(e, newValue) => setActiveTab(newValue)}>
           <Tab
             label={
               <Stack direction="row" spacing={1} alignItems="center">
@@ -187,27 +186,44 @@ export default function AuctionPlanTable() {
                       {headerGroup.headers.map((header) => (
                         <TableCell
                           key={header.id}
-                          {...header.column.columnDef.meta}
-                          onClick={header.column.getToggleSortingHandler()}
                           style={{ cursor: 'pointer' }}
+                          onClick={header.column.getToggleSortingHandler()}
                         >
                           {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                          {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
+                          {header.column.getIsSorted() === 'asc'
+                            ? ' 🔼'
+                            : header.column.getIsSorted() === 'desc'
+                              ? ' 🔽'
+                              : ''}
                         </TableCell>
                       ))}
                     </TableRow>
                   ))}
                 </TableHead>
                 <TableBody>
-                  {table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} {...cell.column.columnDef.meta}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={columns.length} align="center">
+                        Loading...
+                      </TableCell>
                     </TableRow>
-                  ))}
+                  ) : table.getRowModel().rows.length > 0 ? (
+                    table.getRowModel().rows.map((row) => (
+                      <TableRow key={row.id}>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id}>
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={columns.length} align="center">
+                        No data available
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </TableContainer>
@@ -226,7 +242,6 @@ export default function AuctionPlanTable() {
           </Stack>
         </ScrollX>
       </Stack>
-      {/*<UpdateAuctionPlanForm open={open} handleCloseModal={handleClose} AuctionPlanDetails={selectedRow} />*/}
     </MainCard>
   );
 }

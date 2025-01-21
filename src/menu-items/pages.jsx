@@ -12,7 +12,8 @@ import {
   InsertChart as ReportsIcon,
   BarChart as AuctionReportIcon,
   PieChart as DisposalReportIcon,
-  Security as SecurityIcon
+  Security as SecurityIcon,
+  TransferWithinAStation as AssetHandoverIcon
 } from '@mui/icons-material';
 
 // type
@@ -31,7 +32,8 @@ const icons = {
   ReportsIcon,
   AuctionReportIcon,
   DisposalReportIcon,
-  SecurityIcon
+  SecurityIcon,
+  AssetHandoverIcon
 };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
@@ -49,18 +51,18 @@ const pages = {
       children: [
         {
           id: 'assets-list',
-          title: 'Assets',
+          title: 'Asset Records',
           type: 'item',
           url: '/assets-management/assets-list',
           icon: icons.AssetsIcon
         },
-        // {
-        //   id: 'integrity_risks_report',
-        //   title: 'Bulk Upload',
-        //   type: 'item',
-        //   url: '/assets-management/bulk-upload-form',
-        //   icon: icons.ReportsIcon
-        // }
+        {
+          id: 'assets-list',
+          title: 'Asset Handover',
+          type: 'item',
+          url: '/assets-management/asset-handover',
+          icon: icons.AssetHandoverIcon
+        }
       ]
     },
     {
@@ -82,60 +84,25 @@ const pages = {
           type: 'item',
           url: '/auction-management/past-auctions',
           icon: icons.PastAuctionsIcon
-        },
-        // {
-        //   id: 'auction-plan-form',
-        //   title: 'Create Auction Plan',
-        //   type: 'item',
-        //   url: '/auction-management/auction-plan-form',
-        //   icon: icons.RocketLaunchIcon
-        // },
-        // {
-        //   id: 'auction-lot-form',
-        //   title: 'Create Auction Lot',
-        //   type: 'item',
-        //   url: '/auction-management/auction-lot-form',
-        //   icon: icons.GavelIcon
-        // },
-        // {
-        //   id: 'view-auction-plan',
-        //   title: 'View Auction Plans',
-        //   type: 'item',
-        //   url: '/auction-management/auction-plans',
-        //   icon: icons.GavelIcon
-        // }
+        }
       ]
     },
     {
       id: 'usermgt',
       title: 'User Management',
       type: 'collapse',
-      icon: icons.UsersListIcon,
+      icon: icons.AssignRoleIcon,
       permission: 'auction-admin',
       path: '/usermgt',
       children: [
-        // {
-        //   id: 'assign-role',
-        //   title: 'Assign Role',
-        //   type: 'item',
-        //   url: '/usermgt/assign-role',
-        //   icon: icons.RegisterUserIcon
-        // },
         {
           id: 'user_list',
           title: 'Users',
           type: 'item',
           url: '/usermgt/users_list',
-          icon: icons.UsersListIcon,
+          icon: icons.AssignRoleIcon,
           permission: 'user-management'
-        },
-        // {
-        //   id: 'roles',
-        //   title: 'Manage Users',
-        //   type: 'item',
-        //   url: '/usermgt/roles',
-        //   icon: icons.RolesIcon
-        // }
+        }
       ]
     },
     {

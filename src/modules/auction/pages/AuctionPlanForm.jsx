@@ -1,12 +1,11 @@
 import React from 'react';
-import { TextField, Button, Grid, MenuItem, Stack, InputLabel, Select } from '@mui/material';
+import { TextField, Button, Grid, Stack, InputLabel } from '@mui/material';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 import { openSnackbar } from 'api/snackbar';
 import MainCard from 'components/MainCard';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import AnimateButton from 'components/@extended/AnimateButton';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import { useNavigate } from 'react-router';
 function AuctionPlanForm() {
@@ -58,11 +57,11 @@ function AuctionPlanForm() {
     startDate: yup.date().nullable().required('Start date is required'),
     viewDate: yup.date().nullable().required('View date is required'),
     bidDate: yup.date().nullable().required('Bid date is required'),
-    closeDate: yup.date().nullable().required('Close date is required'),
+    closeDate: yup.date().nullable().required('Close date is required')
   });
 
   const createAuctionPlanFormData = {
-    description: '2025/1',
+    description: '',
     financialYear: '',
     startDate: '',
     viewDate: '',
@@ -88,7 +87,6 @@ function AuctionPlanForm() {
     validationSchema,
     enableReinitialize: true,
     onSubmit: async (data, { setSubmitting }) => {
-      console.log('submitting');
       setSubmitting(true);
       try {
         const formattedData = {
@@ -99,7 +97,7 @@ function AuctionPlanForm() {
             startDate: formatDateToLocal(data.startDate),
             viewDate: formatDateToLocal(data.viewDate),
             bidDate: formatDateToLocal(data.bidDate),
-            closeDate: formatDateToLocal(data.closeDate),
+            closeDate: formatDateToLocal(data.closeDate)
           }
         };
 
@@ -115,7 +113,7 @@ function AuctionPlanForm() {
               sx: { padding: '30px' }
             }
           });
-          navigate(`/auction-management/auction-plans`);
+          navigate(`/auction-management/running-auction-plan`);
         } else {
           throw new Error('Error occurred creating Auction Plan');
         }
@@ -161,23 +159,6 @@ function AuctionPlanForm() {
                 error={formik.touched.financialYear && Boolean(formik.errors.financialYear)}
                 helperText={formik.touched.financialYear && formik.errors.financialYear}
               />
-              {/*<Select*/}
-              {/*  fullWidth*/}
-              {/*  name="financialYear"*/}
-              {/*  value={formik.values.financialYear}*/}
-              {/*  onChange={formik.handleChange}*/}
-              {/*  error={formik.touched.financialYear && Boolean(formik.errors.financialYear)}*/}
-              {/*  helperText={formik.touched.financialYear && formik.errors.financialYear}*/}
-              {/*>*/}
-              {/*  <MenuItem value="">*/}
-              {/*    <em>Select Financial Year</em>*/}
-              {/*  </MenuItem>*/}
-              {/*  {financialYears.map((year) => (*/}
-              {/*    <MenuItem key={year} value={year}>*/}
-              {/*      {year}*/}
-              {/*    </MenuItem>*/}
-              {/*  ))}*/}
-              {/*</Select>*/}
             </Stack>
           </Grid>
           <Grid item xs={6}></Grid>
@@ -265,25 +246,7 @@ function AuctionPlanForm() {
               </LocalizationProvider>
             </Stack>
           </Grid>
-          {/*<Grid item xs={2}>*/}
-          {/*  <Stack spacing={1}>*/}
-          {/*    <InputLabel htmlFor="Year">*/}
-          {/*      <b>Year:</b>*/}
-          {/*    </InputLabel>*/}
-          {/*    <LocalizationProvider dateAdapter={AdapterDateFns}>*/}
-          {/*      <DatePicker*/}
-          {/*        label="Year"*/}
-          {/*        inputFormat="dd/MM/yyyy"*/}
-          {/*        value={formik.values.year ? new Date(formik.values.year) : null}*/}
-          {/*        name="year"*/}
-          {/*        minDate={new Date()}*/}
-          {/*        onChange={(date) => formik.setFieldValue('year', date)}*/}
-          {/*        error={formik.touched.year && Boolean(formik.errors.year)}*/}
-          {/*        helperText={formik.touched.year && formik.errors.year}*/}
-          {/*      />*/}
-          {/*    </LocalizationProvider>*/}
-          {/*  </Stack>*/}
-          {/*</Grid>*/}
+
           <Grid item xs={12}>
             <Stack spacing={1}>
               <InputLabel htmlFor="coiActivityDescription">
@@ -306,6 +269,7 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
           <Grid item xs={12}>
+<<<<<<< HEAD
             {/*<Stack direction="row" justifyContent="flex-end">*/}
             {/*  <AnimateButton>*/}
             <Button
@@ -317,6 +281,11 @@ function AuctionPlanForm() {
             </Button>
             {/*</AnimateButton>*/}
             {/*</Stack>*/}
+=======
+            <Button variant="contained" type="submit" disabled={formik.isSubmitting} fullWidth>
+              {formik.isSubmitting ? 'Submitting...' : 'Create'}
+            </Button>
+>>>>>>> e2a0749bdbfd55271c0efbcb477013f5a3bdc90b
           </Grid>
         </Grid>
       </form>

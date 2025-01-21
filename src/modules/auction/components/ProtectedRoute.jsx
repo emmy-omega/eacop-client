@@ -1,5 +1,5 @@
-import React from "react";
-import { Navigate } from "react-router-dom";
+import React from 'react';
+import { Navigate } from 'react-router-dom';
 import useAuth from '../../../hooks/useAuth';
 
 const ProtectedRoute = ({ element, requiredPermissions }) => {
@@ -7,10 +7,7 @@ const ProtectedRoute = ({ element, requiredPermissions }) => {
   const user = state.user;
   const roles = user?.roles || [];
 
-  const hasPermission = requiredPermissions.some((perm) =>
-    roles.includes(perm)
-  );
-  console.log(hasPermission);
+  const hasPermission = requiredPermissions.some((perm) => roles.includes(perm));
   return hasPermission ? element : <Navigate to="/auth/unauthorized" />;
 };
 

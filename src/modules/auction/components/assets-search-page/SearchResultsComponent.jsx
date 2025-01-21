@@ -7,8 +7,8 @@ import { Add } from '@mui/icons-material';
 const SearchResultsComponent = ({ results, onSelect, onSave }) => {
   return (
     <Box className="results-list">
-      <Box  sx={{ mb: 3 }}>
-        <Typography variant="button">ERP search results</Typography>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="button">ERP Search Results</Typography>
       </Box>
 
       {results.length === 0 ? (
@@ -33,7 +33,9 @@ const SearchResultsComponent = ({ results, onSelect, onSave }) => {
                 size="small"
                 color="info"
                 startIcon={<Add />}
-                onClick={() => onSave(result)} style={{ marginTop: '5px' }}>
+                onClick={() => onSave(result)}
+                style={{ marginTop: '5px' }}
+              >
                 Add to List
               </Button>
             </li>

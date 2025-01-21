@@ -5,8 +5,7 @@ import * as yup from 'yup';
 import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
 import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
-import { AccountCircle, Email, VpnKey, ArrowBack, SendSharp, ArrowBackIosNewOutlined } from '@mui/icons-material';
-
+import { AccountCircle, Email, VpnKey, SendSharp, ArrowBackIosNewOutlined } from '@mui/icons-material';
 
 function UserManagementForm() {
   const location = useLocation();
@@ -24,7 +23,6 @@ function UserManagementForm() {
 
   useEffect(() => {
     const fetchRolesAndUserData = async () => {
-
       setLoading(true);
       try {
         await AuctionUserMgtApis.fetchAvailableRoles({ pageSize: 1000 }).then((result) => {
@@ -33,7 +31,6 @@ function UserManagementForm() {
         if (user) {
           setUserRoles(user.roles || []);
         }
-        console.log(user)
       } catch (err) {
         setError(err.message); // Set error message if API call fails
       } finally {
@@ -47,7 +44,7 @@ function UserManagementForm() {
   const formik = useFormik({
     initialValues: {
       username: userData.username,
-      roles: user ? user.roles : [],
+      roles: user ? user.roles : []
     },
     validationSchema,
     onSubmit: async (data, { setSubmitting }) => {
@@ -61,7 +58,7 @@ function UserManagementForm() {
         };
 
         let response = await AuctionUserMgtApis.updateUserRoles(formattedData);
-        if (response.header.response_code === 202 || response.header.response_code === 200 ) {
+        if (response.header.response_code === 202 || response.header.response_code === 200) {
           openSnackbar({
             open: true,
             message: 'User roles updated successfully',
@@ -112,7 +109,6 @@ function UserManagementForm() {
     navigate('/usermgt/users_list');
   };
 
-
   if (loading) {
     return <div>Loading...</div>;
   }
@@ -132,7 +128,6 @@ function UserManagementForm() {
 
   return (
     <div>
-
       <Grid
         container
         justifyContent="center"
@@ -140,7 +135,7 @@ function UserManagementForm() {
         style={{
           minHeight: '60vh',
           backgroundColor: '#f4f6f8',
-          padding: 20,
+          padding: 20
         }}
       >
         <Grid item xs={12} sm={8} md={8}>
@@ -152,7 +147,7 @@ function UserManagementForm() {
               backgroundColor: '#ffffff',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)',
               width: '120%', // 80% width
-              margin: 'auto', // Center horizontally
+              margin: 'auto' // Center horizontally
             }}
           >
             {/* Back Navigation Button */}
@@ -166,12 +161,11 @@ function UserManagementForm() {
               Back
             </Button>
 
-
             <Grid container spacing={2}>
               <Grid item xs={10} md={10}>
-                  <Typography variant="h2" gutterBottom align="center">
-                    User profile
-                  </Typography>
+                <Typography variant="h2" gutterBottom align="center">
+                  User profile
+                </Typography>
               </Grid>
               <Grid item xs={12} md={12}>
                 <Divider style={{ margin: '20px 0' }} />
@@ -181,7 +175,7 @@ function UserManagementForm() {
               <Grid item xs={12} md={5}>
                 <Grid container spacing={2}>
                   <Grid item xs={12} md={12}>
-                  <Typography variant="h6">
+                    <Typography variant="h6">
                       <AccountCircle fontSize="small" /> <strong>First Name:</strong> {user.firstName}
                     </Typography>
                   </Grid>
@@ -203,10 +197,6 @@ function UserManagementForm() {
                 </Grid>
               </Grid>
 
-
-
-
-
               {/* Vertical Divider */}
               <Grid item xs={12} md={1} style={{ borderLeft: '2px solid #ccc', height: 'auto', margin: '0 20px' }} />
 
@@ -224,9 +214,14 @@ function UserManagementForm() {
                       roles.map((role) => (
                         <div key={role.role}>
                           <FormControlLabel
-                            control={<Checkbox value={role.role} name="roles"
-                                               checked={formik.values.roles.includes(role.role)}
-                                               onChange={formik.handleChange} />}
+                            control={
+                              <Checkbox
+                                value={role.role}
+                                name="roles"
+                                checked={formik.values.roles.includes(role.role)}
+                                onChange={formik.handleChange}
+                              />
+                            }
                             label={<Typography sx={{ fontSize: '1rem', fontWeight: 'medium' }}>{role.role}</Typography>}
                             onChange={formik.handleChange}
                           />

@@ -1,24 +1,9 @@
-// material-ui
-import { useTheme } from '@mui/material/styles';
-import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
 import Box from '@mui/material/Box';
-
-// project import
-import MainCard from 'components/MainCard';
-import { ThemeDirection, ThemeMode } from 'config';
-
-//asset
-import WelcomeImage from 'assets/images/analytics/welcome-banner.png';
-import WelcomeImageArrow from 'assets/images/analytics/welcome-arrow.png';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
-// ==============================|| ANALYTICS - WELCOME ||============================== //
 
 export default function WelcomeBanner() {
-  const theme = useTheme();
-
   return (
     <Box
       sx={{
