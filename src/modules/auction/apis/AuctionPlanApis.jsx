@@ -170,6 +170,15 @@ const downloadAttachment = async (attachmentId) => {
     throw error;
   }
 };
+const revertAssetForLotting = async (data) => {
+  try {
+    const response = await axiosInstance.put('/v1.0/assets/revert-for-lotting', data);
+    return response.data;
+  } catch (error) {
+    console.error('Error reverting asset for lotting:', error);
+    throw error;
+  }
+};
 
 const AuctionPlanApis = {
   createAuctionPlan,
@@ -185,6 +194,7 @@ const AuctionPlanApis = {
   getPastAuctionPlans,
   approveAssetForLotting,
   uploadAttachment,
-  downloadAttachment
+  downloadAttachment,
+  revertAssetForLotting
 };
 export default AuctionPlanApis;

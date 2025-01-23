@@ -16,16 +16,10 @@ import {
     TablePagination
 } from '@mui/material';
 import { Edit, Delete, Visibility, FileDownload } from "@mui/icons-material";
-import { Add } from '@mui/icons-material';
-import { AssetsData } from '../data/AssetsData';
+
 import { useNavigate } from 'react-router-dom';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-import { openSnackbar } from '../../../api/snackbar';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import SearchComponent from '../components/assets-search-page/SearchComponent';
-import Grid from '@mui/material/Grid';
-import { Container } from '@mui/system';
+
 const mockHandovers = [
     { id: 1, lotID: "L001", bidderName: "William Sentamu", status: "Pending", date: "2025-01-20" },
     { id: 2, lotID: "L002", bidderName: "Baguma Moses", status: "Completed", date: "2025-01-15" },
@@ -72,13 +66,7 @@ const AssetsHandover = () => {
         link.download = "asset_handovers.csv";
         link.click();
     };
-    const [currentAsset, setCurrentAsset] = useState(null);
-    const [previewModal, setPreviewModal] = useState(false);
-    const [auctionableAssets, setAuctionableAssets] = useState(AssetsData);
-    const [rejectedAssets, setRejectedAssets] = useState([]);
-    const [snackbarMessage, setSnackbarMessage] = useState('');
-    const [snackbarSeverity, setSnackbarSeverity] = useState('success');
-    const [showSnackbar, setShowSnackbar] = useState(false);
+
 
     const [rows, setRows] = useState([]); // Data to display
     const [totalItems, setTotalItems] = useState(1000); // Total records from the API
@@ -89,9 +77,7 @@ const AssetsHandover = () => {
     const handleViewLotDetails = (lotID) => {
         navigate(`/assets-management/lot-details/${lotID}`);
     };
-    const handleCloseSnackbar = () => {
-        setShowSnackbar(false);
-    };
+
 
     // Fetch auction plans
     useEffect(() => {
@@ -110,136 +96,16 @@ const AssetsHandover = () => {
         });
     };
 
-    const handlePreview = (asset) => {
-        setCurrentAsset(asset);
-        setPreviewModal(true);
-    };
 
-    const handleApprove = async () => {
-        try {
-            const formattedData = {
-                data: currentAsset
-            };
 
-            let response = await AuctionPlanApis.approveAssetForLotting(formattedData);
-            if (response.header.response_code === 200) {
-                // setReadyForLotting((prev) => [...prev, updatedAsset]);
-                setAuctionableAssets((prev) => prev.filter((item) => item !== currentAsset));
-                setSnackbarMessage(`Asset ${currentAsset.assetNumber} is now available for lotting.`);
-                setSnackbarSeverity('success');
-                setShowSnackbar(true);
-                setPreviewModal(false);
-                fetchData(page, 'instanceId', rowsPerPage);
-            } else {
-                throw new Error('Error occurred approving lot');
-            }
-        } catch (error) {
-            let message = '';
 
-            if (error?.response?.data?.message) {
-                message = error.response.data.message;
-            } else if (error?.response?.data) {
-                message = JSON.stringify(error.response.data);
-            } else if (typeof error === 'string') {
-                message = error;
-            } else {
-                message = 'An error occurred';
-            }
-            openSnackbar({
-                open: true,
-                message: message,
-                variant: 'alert',
-                alert: { color: 'error' }
-            });
-
-            console.error('API Error:', error);
-        }
-    };
-
-    const handleDisapprove = () => {
-        setRejectedAssets((prev) => [...prev, { ...currentAsset, status: 'Rejected' }]);
-        setAuctionableAssets((prev) => prev.filter((item) => item !== currentAsset));
-        setSnackbarMessage(`Asset ${currentAsset['Serial Number']} moved back to Assets Preview as Rejected.`);
-        setSnackbarSeverity('warning');
-        setShowSnackbar(true);
-        setPreviewModal(false);
-    };
-
-    // Pagination Handlers
-    const handleChangePage = (event, newPage) => {
-        setPage(newPage);
-    };
-
-    const handleChangeRowsPerPage = (event) => {
-        setRowsPerPage(parseInt(event.target.value, 10));
-        setPage(0);
-    };
-
-    const handleSearch = async (query) => {
-        const requestData = {
-            filter: 'assetNumber::' + query,
-            'page-size': rowsPerPage,
-            'order-by': 'instanceId',
-            'page-number': page
-        };
-
-        AuctionPlanApis.getAllAssets(requestData).then((result) => {
-            setAuctionableAssets(result.data);
-            setRows(result.data || []);
-        });
-    };
-
-    const goToSearchERPAsset = () => {
-        navigate('/assets-management/search-erp');
-    };
 
     return (
         <>
 
             <Box sx={{ padding: "20px" }}>
-                <Typography variant="h4" sx={{ marginBottom: "20px", fontWeight: "600" }}>
-                    Asset Handover Management
-                </Typography>
 
-                {/* Filters */}
-                <Card sx={{ padding: "20px", marginBottom: "20px" }}>
-                    <Typography variant="h6" sx={{ marginBottom: "10px" }}>Filters</Typography>
-                    <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <TextField
-                                label="Lot ID"
-                                name="lotID"
-                                value={filters.lotID}
-                                onChange={handleFilterChange}
-                                fullWidth
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <TextField
-                                label="Bidder Name"
-                                name="bidderName"
-                                value={filters.bidderName}
-                                onChange={handleFilterChange}
-                                fullWidth
-                            />
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <TextField
-                                select
-                                label="Status"
-                                name="status"
-                                value={filters.status}
-                                onChange={handleFilterChange}
-                                fullWidth
-                            >
-                                <MenuItem value="">All</MenuItem>
-                                <MenuItem value="Pending">Pending</MenuItem>
-                                <MenuItem value="Ongoing">Ongoing</MenuItem>
-                                <MenuItem value="Completed">Completed</MenuItem>
-                            </TextField>
-                        </Grid>
-                    </Grid>
-                </Card>
+
 
                 {/* Table */}
                 <Card sx={{ padding: "20px" }}>
@@ -297,61 +163,13 @@ const AssetsHandover = () => {
 
                 {/* Add and Export */}
                 <Box sx={{ display: "flex", justifyContent: "space-between", marginTop: "20px" }}>
-                    <Button variant="contained" onClick={handleAddNew} startIcon={<Add />}>
-                        Add New Handover
-                    </Button>
+
                     <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />}>
                         Export CSV
                     </Button>
                 </Box>
 
-                {/* Modals */}
-                {isModalOpen && selectedHandover && (
-                    <Modal open={isModalOpen} onClose={closeModal}>
-                        <Box
-                            sx={{
-                                position: "absolute",
-                                top: "50%",
-                                left: "50%",
-                                transform: "translate(-50%, -50%)",
-                                width: 400,
-                                bgcolor: "background.paper",
-                                boxShadow: 24,
-                                borderRadius: 2,
-                                p: 4,
-                            }}
-                        >
-                            <Typography variant="h6">Handover Details</Typography>
-                            <Typography>Lot ID: {selectedHandover.lotID}</Typography>
-                            <Typography>Bidder Name: {selectedHandover.bidderName}</Typography>
-                            <Typography>Status: {selectedHandover.status}</Typography>
-                            <Typography>Date: {selectedHandover.date}</Typography>
-                            <Button onClick={closeModal}>Close</Button>
-                        </Box>
-                    </Modal>
-                )}
 
-                {isAddModalOpen && (
-                    <Modal open={isAddModalOpen} onClose={closeAddModal}>
-                        <Box
-                            sx={{
-                                position: "absolute",
-                                top: "50%",
-                                left: "50%",
-                                transform: "translate(-50%, -50%)",
-                                width: 400,
-                                bgcolor: "background.paper",
-                                boxShadow: 24,
-                                borderRadius: 2,
-                                p: 4,
-                            }}
-                        >
-                            <Typography variant="h6">Add New Handover</Typography>
-                            {/* Add form fields here */}
-                            <Button onClick={closeAddModal}>Close</Button>
-                        </Box>
-                    </Modal>
-                )}
             </Box>
         </>
     );
