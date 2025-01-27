@@ -22,18 +22,18 @@ const ReportRoutes = {
         {
           path: 'auction_report',
           element: <RegisterUser />,
-          requiredPermissions: ["handling-officer"]
+          requiredPermissions: ["reports-viewer"]
         },
         {
           path: 'auction_report',
           element: <RegisterUser />,
-          requiredPermissions: ["handling-officer"]
+          requiredPermissions: ["reports-viewer"]
         },
 
         {
           path: 'disposal_report',
           element: <UsersList />,
-          requiredPermissions: ["handling-officer"]
+          requiredPermissions: ["reports-viewer"]
         }
       ]
     }

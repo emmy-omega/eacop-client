@@ -1,106 +1,159 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import Divider from '@mui/material/Divider';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableContainer from '@mui/material/TableContainer';
-import TableCell from '@mui/material/TableCell';
-import Box from '@mui/material/Box';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Stack from '@mui/material/Stack';
-import { Button, Chip, Tab, Tabs } from '@mui/material';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+
+// Material-UI components
+import {
+  Box,
+  Button,
+  Chip,
+  Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControlLabel,
+  Snackbar,
+  Stack,
+  Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Tabs,
+  Tooltip,
+  Alert
+} from '@mui/material';
+
+// Icons
+import { Download } from '@mui/icons-material';
+
+// Third-party / Custom components
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
 import {
-  useReactTable,
+  flexRender,
   getCoreRowModel,
+  getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  getFilteredRowModel,
-  flexRender
+  useReactTable
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
-import { Download } from '@mui/icons-material';
 import MainCard from 'components/MainCard';
-import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
+
+// React Router
 import { Link } from 'react-router-dom';
 
+// Your custom API
+import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
+
+// ----------------------------------------------------------------------
+
 export default function AuctionUsersTable() {
+  // -------------------- States --------------------
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
-  const [users, setUsers] = useState([]);
-  const handleCsvExport = () => {
-    const csvData = [['Email', 'FirstName', 'LastName'], ...users.map((user) => [user.email, user.firstName, user.lastName])];
-    const csvContent = `data:text/csv;charset=utf-8,${csvData.map((e) => e.join(',')).join('\n')}`;
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'auction_users_data.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
-  // const { users } = useUserContext();
-  //fetch all procurement users from keycloak
+  // Store fetched users
+  const [users, setUsers] = useState([]);
+
+  // For roles management
+  const [allRoles, setAllRoles] = useState([]);        // All available roles from server
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [userRoles, setUserRoles] = useState([]);       // Roles for the currently selected user
+  const [openRoleModal, setOpenRoleModal] = useState(false);
+
+  // Snackbar (Alert) states
+  const [snackOpen, setSnackOpen] = useState(false);
+  const [snackMessage, setSnackMessage] = useState('');
+  const [snackSeverity, setSnackSeverity] = useState('success');
+
+  // -------------------- Effects --------------------
+  // 1. Fetch All Users on Component Mount
+  const reloadUsers = useCallback(async () => {
+    try {
+      // Adjust your query or parameters as needed
+      const result = await AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 });
+      // The API might return { data: [...]} or just [...]
+      // We'll assume result.data is the actual array
+      setUsers(result.data);
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+    }
+  }, []);
+
   useEffect(() => {
-    const controller = new AbortController();
-    const fetchData = () => {
-      AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 }).then((result) => {
-        setUsers(result.data);
-      });
-    };
-    fetchData();
+    reloadUsers();
+  }, [reloadUsers]);
+
+  // 2. Fetch All Available Roles on Component Mount
+  useEffect(() => {
+    let controller = new AbortController();
+    AuctionUserMgtApis.fetchAvailableRoles({}, controller.signal)
+      .then((result) => {
+        // If the API returns { data: ["role1", "role2", ...] }
+        // adjust accordingly. We'll assume result.data is the array
+        setAllRoles(result.data || []);
+      })
+      .catch((error) => console.error('Failed to fetch roles:', error));
+
     return () => {
       controller.abort();
     };
   }, []);
+
+  // -------------------- Table Setup --------------------
   const columns = useMemo(
     () => [
-      { header: 'FirstName', accessorKey: 'firstName' },
-      { header: 'LastName', accessorKey: 'lastName' },
-      { header: 'userName', accessorKey: 'username' },
+      { header: 'First Name', accessorKey: 'firstName' },
+      { header: 'Last Name', accessorKey: 'lastName' },
+      { header: 'User Name', accessorKey: 'username' },
       { header: 'Email', accessorKey: 'email' },
       {
         header: 'Assigned Roles',
         accessorKey: 'roles',
-        cell: (cell) => cell.row.original.roles?.join(', ') || 'No roles assigned'
+        cell: ({ row }) => {
+          const user = row.original;
+          // Display roles as a comma-separated list or chips
+          return user.roles && user.roles.length > 0
+            ? user.roles.join(', ')
+            : 'No roles assigned';
+        }
       },
-      // {
-      //   header: 'Action',
-      //   accessorKey: 'id',
-      //   cell: () => {
-      //     return (
-      //       <Button
-      //         variant="outlined"
-      //         size="small"
-      //         sx={{
-      //           fontSize: '0.75rem',
-      //           padding: '2px 4px',
-      //           minWidth: 'auto'
-      //         }}
-      //         color="primary"
-      //       >
-      //         Assign New Roles &nbsp;
-      //         <Edit />
-      //       </Button>
-      //     );
-      //   }
-      // }
       {
         header: 'Action',
         accessorKey: 'id',
-        cell: ({ row }) => (
-          <div>
-            <Link
-              to="/usermgt/manage-user"
-              state={{ user: row.original }} // Pass user data via state
-              style={{ color: 'blue' }}
-            >
-              Manage
-            </Link>
-          </div>
-        )
+        cell: ({ row }) => {
+          const user = row.original;
+          return (
+            <Stack direction="row" spacing={1}>
+              {/* Example link to another Manage User page */}
+              <Link
+                to="/usermgt/manage-user"
+                state={{ user }} // Pass user data via state
+                style={{ textDecoration: 'none' }}
+              >
+                <Button variant="outlined" size="small">
+                  Manage
+                </Button>
+              </Link>
+
+              {/* Manage Roles with Modal */}
+              <Tooltip title="Assign or remove roles for this user">
+                <Button
+                  variant="contained"
+                  color="primary"
+                  size="small"
+                  onClick={() => handleOpenRoleModal(user)}
+                >
+                  Manage Roles
+                </Button>
+              </Tooltip>
+            </Stack>
+          );
+        }
       }
     ],
     []
@@ -121,84 +174,230 @@ export default function AuctionUsersTable() {
     getFilteredRowModel: getFilteredRowModel()
   });
 
-  return (
-    <MainCard content={false}>
-      {/* Tabs Section */}
-      <Stack spacing={2}>
-        <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
-          <Tab
-            label={
-              <Stack direction="row" spacing={1} alignItems="center">
-                <span>All Users</span>
-                <Chip label={users.length} color="info" size="small" />
-              </Stack>
-            }
-          />
-        </Tabs>
-      </Stack>
-      <br />
-      {/* Search and Download Section */}
-      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
-        <DebouncedInput
-          value={globalFilter ?? ''}
-          onFilterChange={(value) => setGlobalFilter(String(value))}
-          placeholder={`Search ${users.length} Users...`}
-        />
-        <Button variant="contained" color="primary" onClick={handleCsvExport}>
-          Download
-          <Download />
-        </Button>
-      </Stack>
-      <Stack spacing={2}>
-        <ScrollX>
-          <Stack>
-            <TableContainer>
-              <Table>
-                <TableHead>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableCell
-                          key={header.id}
-                          {...header.column.columnDef.meta}
-                          onClick={header.column.getToggleSortingHandler()}
-                          style={{ cursor: 'pointer' }}
-                        >
-                          {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                          {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHead>
-                <TableBody>
-                  {table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} {...cell.column.columnDef.meta}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+  // -------------------- Handlers --------------------
+  // 1. CSV Export
+  const handleCsvExport = () => {
+    // Basic CSV generation
+    const csvData = [
+      ['Email', 'FirstName', 'LastName'],
+      ...users.map((user) => [user.email, user.firstName, user.lastName])
+    ];
+    const csvContent = `data:text/csv;charset=utf-8,${csvData
+      .map((rowArr) => rowArr.join(','))
+      .join('\n')}`;
 
-            <Divider />
-            <Box sx={{ p: 2 }}>
-              <TablePagination
-                {...{
-                  setPageSize: table.setPageSize,
-                  setPageIndex: table.setPageIndex,
-                  getState: table.getState,
-                  getPageCount: table.getPageCount
-                }}
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', 'auction_users_data.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // 2. Open the Manage Roles Modal
+  const handleOpenRoleModal = (user) => {
+    setSelectedUser(user);
+    setUserRoles(user.roles || []);
+    setOpenRoleModal(true);
+  };
+
+  const handleCloseRoleModal = () => {
+    setOpenRoleModal(false);
+    setSelectedUser(null);
+    setUserRoles([]);
+  };
+
+  // 3. Toggle a role in the user's role list
+  const handleToggleRole = (role, checked) => {
+    if (checked) {
+      // Add role
+      setUserRoles((prev) => [...prev, role]);
+    } else {
+      // Remove role
+      setUserRoles((prev) => prev.filter((r) => r !== role));
+    }
+  };
+
+  // 4. Save updated roles to backend
+  const handleSaveRoles = async () => {
+    if (!selectedUser) return;
+    try {
+      const payload = {
+        userName: selectedUser.username,
+        roles: userRoles
+      };
+      await AuctionUserMgtApis.updateUserRoles(payload);
+      setSnackMessage('Roles updated successfully');
+      setSnackSeverity('success');
+      setSnackOpen(true);
+
+      // Close Modal
+      handleCloseRoleModal();
+
+      // Reload users to reflect new roles
+      reloadUsers();
+    } catch (error) {
+      console.error('Failed to update roles:', error);
+      setSnackMessage('Failed to update roles');
+      setSnackSeverity('error');
+      setSnackOpen(true);
+    }
+  };
+
+  // 5. Close Snack
+  const handleCloseSnack = () => {
+    setSnackOpen(false);
+  };
+
+  // -------------------- Render --------------------
+  return (
+    <>
+      <MainCard content={false}>
+        {/* Tabs Section */}
+        <Stack spacing={1}>
+          <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
+            <Tab
+              label={
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <span>All Users</span>
+                  <Chip label={users.length} color="info" size="small" />
+                </Stack>
+              }
+            />
+            <Tab
+              label={
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <span>Deactivated Users</span>
+                  <Chip label="0" color="info" size="small" />
+                </Stack>
+              }
+              disabled // Placeholder tab; implement if needed
+            />
+          </Tabs>
+        </Stack>
+
+        <br />
+
+        {/* Search and Download Section */}
+        <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
+          <DebouncedInput
+            value={globalFilter ?? ''}
+            onFilterChange={(value) => setGlobalFilter(String(value))}
+            placeholder={`Search ${users.length} Users...`}
+          />
+          <Button variant="contained" color="primary" onClick={handleCsvExport}>
+            Download
+            <Download sx={{ ml: 1 }} />
+          </Button>
+        </Stack>
+
+        <Stack spacing={2}>
+          <ScrollX>
+            <Stack>
+              <TableContainer>
+                <Table>
+                  <TableHead>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <TableCell
+                            key={header.id}
+                            onClick={header.column.getToggleSortingHandler()}
+                            style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+                          >
+                            {header.isPlaceholder
+                              ? null
+                              : flexRender(header.column.columnDef.header, header.getContext())}
+                            {header.column.getIsSorted() === 'asc'
+                              ? ' 🔼'
+                              : header.column.getIsSorted() === 'desc'
+                                ? ' 🔽'
+                                : ''}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableHead>
+                  <TableBody>
+                    {table.getRowModel().rows.map((row) => (
+                      <TableRow key={row.id}>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id}>
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+
+              <Divider />
+              <Box sx={{ p: 2 }}>
+                <TablePagination
+                  {...{
+                    setPageSize: table.setPageSize,
+                    setPageIndex: table.setPageIndex,
+                    getState: table.getState,
+                    getPageCount: table.getPageCount
+                  }}
+                />
+              </Box>
+            </Stack>
+          </ScrollX>
+        </Stack>
+      </MainCard>
+
+      {/* -------------------- Manage Roles Modal -------------------- */}
+      <Dialog open={openRoleModal} onClose={handleCloseRoleModal} maxWidth="sm" fullWidth>
+        <DialogTitle>Manage Roles for {selectedUser?.username}</DialogTitle>
+        <DialogContent dividers>
+          {allRoles?.length === 0 && (
+            <p style={{ fontStyle: 'italic' }}>No available roles found.</p>
+          )}
+
+          {allRoles?.map((role) => {
+            const checked = userRoles.includes(role);
+            return (
+              <FormControlLabel
+                key={role}
+                control={
+                  <Checkbox
+                    checked={checked}
+                    onChange={(e) => handleToggleRole(role, e.target.checked)}
+                    color="primary"
+                  />
+                }
+                label={role}
               />
-            </Box>
-          </Stack>
-        </ScrollX>
-      </Stack>
-    </MainCard>
+            );
+          })}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCloseRoleModal}>Cancel</Button>
+          <Button variant="contained" onClick={handleSaveRoles}>
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* -------------------- Snackbar for Alerts -------------------- */}
+      <Snackbar
+        open={snackOpen}
+        autoHideDuration={3000}
+        onClose={handleCloseSnack}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <Alert
+          onClose={handleCloseSnack}
+          severity={snackSeverity}
+          sx={{ width: '100%' }}
+          variant="filled"
+        >
+          {snackMessage}
+        </Alert>
+      </Snackbar>
+    </>
   );
 }
