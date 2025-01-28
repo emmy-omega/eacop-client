@@ -171,7 +171,10 @@ export default function AuctionUsersTable() {
   // 1. CSV Export
   const handleCsvExport = () => {
     // Basic CSV generation
-    const csvData = [['Email', 'FirstName', 'LastName'], ...users.map((user) => [user.email, user.firstName, user.lastName])];
+    const csvData = [
+      ['Email', 'FirstName', 'LastName', 'Roles'],
+      ...users.map((user) => [user.email, user.firstName, user.lastName, user.roles])
+    ];
     const csvContent = `data:text/csv;charset=utf-8,${csvData.map((rowArr) => rowArr.join(',')).join('\n')}`;
 
     const encodedUri = encodeURI(csvContent);
