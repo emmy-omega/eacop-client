@@ -60,9 +60,9 @@ export default function AuctionUsersTable() {
   const [users, setUsers] = useState([]);
 
   // For roles management
-  const [allRoles, setAllRoles] = useState([]);        // All available roles from server
+  const [allRoles, setAllRoles] = useState([]); // All available roles from server
   const [selectedUser, setSelectedUser] = useState(null);
-  const [userRoles, setUserRoles] = useState([]);       // Roles for the currently selected user
+  const [userRoles, setUserRoles] = useState([]); // Roles for the currently selected user
   const [openRoleModal, setOpenRoleModal] = useState(false);
 
   // Snackbar (Alert) states
@@ -117,9 +117,7 @@ export default function AuctionUsersTable() {
         cell: ({ row }) => {
           const user = row.original;
           // Display roles as a comma-separated list or chips
-          return user.roles && user.roles.length > 0
-            ? user.roles.join(', ')
-            : 'No roles assigned';
+          return user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'No roles assigned';
         }
       },
       {
@@ -142,12 +140,7 @@ export default function AuctionUsersTable() {
 
               {/* Manage Roles with Modal */}
               <Tooltip title="Assign or remove roles for this user">
-                <Button
-                  variant="contained"
-                  color="primary"
-                  size="small"
-                  onClick={() => handleOpenRoleModal(user)}
-                >
+                <Button variant="contained" color="primary" size="small" onClick={() => handleOpenRoleModal(user)}>
                   Manage Roles
                 </Button>
               </Tooltip>
@@ -178,13 +171,8 @@ export default function AuctionUsersTable() {
   // 1. CSV Export
   const handleCsvExport = () => {
     // Basic CSV generation
-    const csvData = [
-      ['Email', 'FirstName', 'LastName'],
-      ...users.map((user) => [user.email, user.firstName, user.lastName])
-    ];
-    const csvContent = `data:text/csv;charset=utf-8,${csvData
-      .map((rowArr) => rowArr.join(','))
-      .join('\n')}`;
+    const csvData = [['Email', 'FirstName', 'LastName'], ...users.map((user) => [user.email, user.firstName, user.lastName])];
+    const csvContent = `data:text/csv;charset=utf-8,${csvData.map((rowArr) => rowArr.join(',')).join('\n')}`;
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
@@ -306,14 +294,8 @@ export default function AuctionUsersTable() {
                             onClick={header.column.getToggleSortingHandler()}
                             style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
                           >
-                            {header.isPlaceholder
-                              ? null
-                              : flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getIsSorted() === 'asc'
-                              ? ' 🔼'
-                              : header.column.getIsSorted() === 'desc'
-                                ? ' 🔽'
-                                : ''}
+                            {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                            {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
                           </TableCell>
                         ))}
                       </TableRow>
@@ -323,9 +305,7 @@ export default function AuctionUsersTable() {
                     {table.getRowModel().rows.map((row) => (
                       <TableRow key={row.id}>
                         {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id}>
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </TableCell>
+                          <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                         ))}
                       </TableRow>
                     ))}
@@ -353,22 +333,14 @@ export default function AuctionUsersTable() {
       <Dialog open={openRoleModal} onClose={handleCloseRoleModal} maxWidth="sm" fullWidth>
         <DialogTitle>Manage Roles for {selectedUser?.username}</DialogTitle>
         <DialogContent dividers>
-          {allRoles?.length === 0 && (
-            <p style={{ fontStyle: 'italic' }}>No available roles found.</p>
-          )}
+          {allRoles?.length === 0 && <p style={{ fontStyle: 'italic' }}>No available roles found.</p>}
 
           {allRoles?.map((role) => {
             const checked = userRoles.includes(role);
             return (
               <FormControlLabel
                 key={role}
-                control={
-                  <Checkbox
-                    checked={checked}
-                    onChange={(e) => handleToggleRole(role, e.target.checked)}
-                    color="primary"
-                  />
-                }
+                control={<Checkbox checked={checked} onChange={(e) => handleToggleRole(role, e.target.checked)} color="primary" />}
                 label={role}
               />
             );
@@ -383,18 +355,8 @@ export default function AuctionUsersTable() {
       </Dialog>
 
       {/* -------------------- Snackbar for Alerts -------------------- */}
-      <Snackbar
-        open={snackOpen}
-        autoHideDuration={3000}
-        onClose={handleCloseSnack}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        <Alert
-          onClose={handleCloseSnack}
-          severity={snackSeverity}
-          sx={{ width: '100%' }}
-          variant="filled"
-        >
+      <Snackbar open={snackOpen} autoHideDuration={3000} onClose={handleCloseSnack} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <Alert onClose={handleCloseSnack} severity={snackSeverity} sx={{ width: '100%' }} variant="filled">
           {snackMessage}
         </Alert>
       </Snackbar>

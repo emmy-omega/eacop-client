@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Typography,
-  TextField,
-  Button,
-  Grid,
-  Box,
-  Input,
-  Stack,
-  Tooltip,
-  IconButton
-} from '@mui/material';
+import { Typography, TextField, Button, Grid, Box, Input, Stack, Tooltip } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
@@ -21,7 +11,6 @@ import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 
 // Icons
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
-import CollectionsIcon from '@mui/icons-material/Collections';
 import GavelIcon from '@mui/icons-material/Gavel';
 import DescriptionIcon from '@mui/icons-material/Description';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
@@ -188,12 +177,7 @@ const AuctionLotForm = () => {
   return (
     <MainCard sx={{ p: 3 }}>
       <Stack direction="row" alignItems="center" spacing={2} mb={2}>
-        <Button
-          variant="outlined"
-          onClick={handleNavigateBack}
-          type="button"
-          startIcon={<ArrowBackIosNewOutlined />}
-        >
+        <Button variant="outlined" onClick={handleNavigateBack} type="button" startIcon={<ArrowBackIosNewOutlined />}>
           Back
         </Button>
         <Typography variant="h4" component="div">
@@ -217,28 +201,18 @@ const AuctionLotForm = () => {
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
       >
-        {({
-          values,
-          errors,
-          touched,
-          handleChange,
-          handleSubmit,
-          setFieldValue,
-          isSubmitting
-        }) => (
+        {({ values, errors, touched, handleChange, handleSubmit, setFieldValue, isSubmitting }) => (
           <form onSubmit={handleSubmit}>
             <Grid container spacing={2}>
               {/* First row of fields: Auction Plan, Lot Name, Reserve Price */}
               <Grid item xs={12} md={4}>
                 <Stack spacing={1}>
-
                   <TextField fullWidth label="Auction plan" name="auctionPlanName" value={values.auctionPlanName} readOnly />
                 </Stack>
               </Grid>
 
               <Grid item xs={12} md={4}>
                 <Stack spacing={1}>
-
                   <TextField fullWidth label="Auction Lot Name (e.g., Lot1)" name="auctionLotName" value={values.auctionLotName} readOnly />
                 </Stack>
               </Grid>
@@ -250,24 +224,17 @@ const AuctionLotForm = () => {
                       fullWidth
                       name="startingBid"
                       type="text"
-                      value={
-                        typeof values.startingBid === 'number'
-                          ? values.startingBid.toLocaleString('en-US')
-                          : values.startingBid
-                      }
+                      value={typeof values.startingBid === 'number' ? values.startingBid.toLocaleString('en-US') : values.startingBid}
                       readOnly
                       label="Reserve Price (Auto-calculated)"
                       error={touched.startingBid && Boolean(errors.startingBid)}
                       helperText={touched.startingBid && errors.startingBid}
                       InputProps={{
-                        startAdornment: (
-                          <AttachMoneyIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                        )
+                        startAdornment: <AttachMoneyIcon sx={{ mr: 1, color: 'text.secondary' }} />
                       }}
                     />
                   </Tooltip>
                 </Stack>
-
               </Grid>
 
               {/* Assets section */}
@@ -298,12 +265,7 @@ const AuctionLotForm = () => {
                     </Typography>
                   )}
                   <Box>
-                    <Button
-                      type="button"
-                      onClick={() => setIsAssetSelectorOpen(true)}
-                      variant="contained"
-                      color="secondary"
-                    >
+                    <Button type="button" onClick={() => setIsAssetSelectorOpen(true)} variant="contained" color="secondary">
                       Add Assets
                     </Button>
                   </Box>
@@ -323,17 +285,10 @@ const AuctionLotForm = () => {
                       placeholder="e.g. 1000"
                       value={values.bidIncrementInterval}
                       onChange={handleChange}
-                      error={
-                        touched.bidIncrementInterval &&
-                        Boolean(errors.bidIncrementInterval)
-                      }
-                      helperText={
-                        touched.bidIncrementInterval && errors.bidIncrementInterval
-                      }
+                      error={touched.bidIncrementInterval && Boolean(errors.bidIncrementInterval)}
+                      helperText={touched.bidIncrementInterval && errors.bidIncrementInterval}
                       InputProps={{
-                        startAdornment: (
-                          <GavelIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                        )
+                        startAdornment: <GavelIcon sx={{ mr: 1, color: 'text.secondary' }} />
                       }}
                     />
                   </Tooltip>
@@ -357,9 +312,7 @@ const AuctionLotForm = () => {
                     multiline
                     rows={2}
                     InputProps={{
-                      startAdornment: (
-                        <DescriptionIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                      )
+                      startAdornment: <DescriptionIcon sx={{ mr: 1, color: 'text.secondary' }} />
                     }}
                   />
                 </Stack>
@@ -373,11 +326,7 @@ const AuctionLotForm = () => {
                   </Typography>
                   <Tooltip title="Select one or more images to showcase your auction lot.">
                     <Box>
-                      <Button
-                        variant="outlined"
-                        component="label"
-                        startIcon={<AddPhotoAlternateIcon />}
-                      >
+                      <Button variant="outlined" component="label" startIcon={<AddPhotoAlternateIcon />}>
                         Choose Files
                         <Input
                           type="file"
@@ -432,14 +381,7 @@ const AuctionLotForm = () => {
 
               {/* Submit button */}
               <Grid item xs={12}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="primary"
-                  fullWidth
-                  disabled={isSubmitting || uploading}
-                  sx={{ mt: 2 }}
-                >
+                <Button type="submit" variant="contained" color="primary" fullWidth disabled={isSubmitting || uploading} sx={{ mt: 2 }}>
                   {isSubmitting ? 'Submitting...' : 'Create Lot'}
                 </Button>
               </Grid>

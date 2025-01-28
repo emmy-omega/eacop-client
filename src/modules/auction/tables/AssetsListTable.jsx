@@ -11,29 +11,31 @@ import {
   TableRow,
   Paper,
   Snackbar,
-  Alert, Stack, Tabs, Tab,
+  Alert,
+  Stack,
+  Tabs,
+  Tab,
   Modal,
   TablePagination,
   IconButton,
-  Chip,
-  Grid
+  Chip
 } from '@mui/material';
-import { Add, Visibility, GetApp as DownloadIcon, PictureAsPdf as PdfIcon } from '@mui/icons-material';
+import { Visibility, GetApp as DownloadIcon, PictureAsPdf as PdfIcon } from '@mui/icons-material';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import SearchComponent from '../components/assets-search-page/SearchComponent';
 
 // For Excel export
 import { utils, writeFile } from 'xlsx';
 
-import { jsPDF } from "jspdf";        // Named import for jspdf v2+
-import "jspdf-autotable";
+// import { jsPDF } from 'jspdf'; // Named import for jspdf v2+
+// import 'jspdf-autotable';
 
 // Define status colors for the Chip
 const statusColors = {
   Pending: 'warning',
   APPROVED: 'success',
   Rejected: 'error',
-  LOTTED: 'error',
+  LOTTED: 'error'
 };
 
 const AssetsListTable = () => {
@@ -49,7 +51,6 @@ const AssetsListTable = () => {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [tabValue, setTabValue] = useState(0);
-
 
   // Fetch data
   const fetchData = (pageNumber, orderBy, pageSize) => {
@@ -79,7 +80,7 @@ const AssetsListTable = () => {
       filter: 'assetNumber::' + query,
       'page-size': rowsPerPage,
       'order-by': 'instanceId',
-      'page-number': page,
+      'page-number': page
     })
       .then((result) => {
         setRows(result.data || []);
@@ -101,7 +102,6 @@ const AssetsListTable = () => {
     setAuctionableAssets(filteredAssets);
   }, [rows, tabValue]);
 
-
   // Handle "View Details" preview
   const handlePreview = (asset) => {
     setCurrentAsset(asset);
@@ -116,9 +116,7 @@ const AssetsListTable = () => {
 
       if (response.header.response_code === 200) {
         setAuctionableAssets((prev) =>
-          prev.map((item) =>
-            item.assetNumber === asset.assetNumber ? { ...item, status: 'APPROVED' } : item
-          )
+          prev.map((item) => (item.assetNumber === asset.assetNumber ? { ...item, status: 'APPROVED' } : item))
         );
         setSnackbarMessage(`Asset ${asset.assetNumber} is now ready for auction.`);
         setSnackbarSeverity('success');
@@ -142,9 +140,7 @@ const AssetsListTable = () => {
 
       if (response.header.response_code === 200) {
         setAuctionableAssets((prev) =>
-          prev.map((item) =>
-            item.assetNumber === asset.assetNumber ? { ...item, status: 'Pending' } : item
-          )
+          prev.map((item) => (item.assetNumber === asset.assetNumber ? { ...item, status: 'Pending' } : item))
         );
         setSnackbarMessage(`Asset ${asset.assetNumber} status reverted to Pending.`);
         setSnackbarSeverity('warning');
@@ -185,7 +181,7 @@ const AssetsListTable = () => {
         Description: asset.assetDescription,
         Location: asset.location,
         'Reserve Price': asset.reservePrice,
-        Status: asset.status,
+        Status: asset.status
       }));
 
       const worksheet = utils.json_to_sheet(worksheetData);
@@ -198,57 +194,57 @@ const AssetsListTable = () => {
   };
 
   // Download as PDF
-  const handleDownloadPdf = () => {
-    const doc = new jsPDF('p', 'pt');
+  // const handleDownloadPdf = () => {
+  //   const doc = new jsPDF('p', 'pt');
 
-    doc.setFontSize(18);
-    doc.text('Assets List', 40, 40);
+  //   doc.setFontSize(18);
+  //   doc.text('Assets List', 40, 40);
 
-    // Define table columns
-    const columns = [
-      { header: 'Asset Number', dataKey: 'assetNumber' },
-      { header: 'Category', dataKey: 'assetCategory' },
-      { header: 'Description', dataKey: 'assetDescription' },
-      { header: 'Location', dataKey: 'location' },
-      { header: 'Reserve Price', dataKey: 'reservePrice' },
-      { header: 'Status', dataKey: 'status' },
-    ];
+  //   // Define table columns
+  //   const columns = [
+  //     { header: 'Asset Number', dataKey: 'assetNumber' },
+  //     { header: 'Category', dataKey: 'assetCategory' },
+  //     { header: 'Description', dataKey: 'assetDescription' },
+  //     { header: 'Location', dataKey: 'location' },
+  //     { header: 'Reserve Price', dataKey: 'reservePrice' },
+  //     { header: 'Status', dataKey: 'status' }
+  //   ];
 
-    // AutoTable with styling
-    doc.autoTable({
-      startY: 60,
-      head: [columns.map((col) => col.header)],
-      body: auctionableAssets.map((asset) => [
-        asset.assetNumber,
-        asset.assetCategory,
-        asset.assetDescription,
-        asset.location,
-        asset.reservePrice,
-        asset.status,
-      ]),
-      styles: {
-        fontSize: 10,
-        halign: 'left',
-        valign: 'middle'
-      },
-      headStyles: {
-        fillColor: [52, 58, 64], // Dark header background
-        textColor: [255, 255, 255],
-        lineWidth: 0.25,
-      },
-      alternateRowStyles: {
-        fillColor: [248, 249, 250], // Lighter row color
-      },
-      theme: 'grid',
-      didDrawPage: (data) => {
-        // Footer or additional styling if needed
-        doc.setFontSize(10);
-        doc.text(`Page ${doc.internal.getNumberOfPages()}`, data.settings.margin.left, doc.internal.pageSize.getHeight() - 10);
-      },
-    });
+  //   // AutoTable with styling
+  //   doc.autoTable({
+  //     startY: 60,
+  //     head: [columns.map((col) => col.header)],
+  //     body: auctionableAssets.map((asset) => [
+  //       asset.assetNumber,
+  //       asset.assetCategory,
+  //       asset.assetDescription,
+  //       asset.location,
+  //       asset.reservePrice,
+  //       asset.status
+  //     ]),
+  //     styles: {
+  //       fontSize: 10,
+  //       halign: 'left',
+  //       valign: 'middle'
+  //     },
+  //     headStyles: {
+  //       fillColor: [52, 58, 64], // Dark header background
+  //       textColor: [255, 255, 255],
+  //       lineWidth: 0.25
+  //     },
+  //     alternateRowStyles: {
+  //       fillColor: [248, 249, 250] // Lighter row color
+  //     },
+  //     theme: 'grid',
+  //     didDrawPage: (data) => {
+  //       // Footer or additional styling if needed
+  //       doc.setFontSize(10);
+  //       doc.text(`Page ${doc.internal.getNumberOfPages()}`, data.settings.margin.left, doc.internal.pageSize.getHeight() - 10);
+  //     }
+  //   });
 
-    doc.save('assets.pdf');
-  };
+  //   doc.save('assets.pdf');
+  // };
 
   return (
     <Box sx={{ p: 3 }}>
@@ -269,18 +265,13 @@ const AssetsListTable = () => {
           <IconButton color="primary" onClick={handleDownloadExcel}>
             <DownloadIcon />
           </IconButton>
-          <IconButton color="error" onClick={handleDownloadPdf} sx={{ ml: 1 }}>
+          {/* <IconButton color="error" onClick={handleDownloadPdf} sx={{ ml: 1 }}>
             <PdfIcon />
-          </IconButton>
+          </IconButton> */}
         </Box>
       </Box>
       <Stack spacing={2}>
-        <Tabs
-          value={tabValue}
-          onChange={handleTabChange}
-          indicatorColor="primary"
-          textColor="primary"
-        >
+        <Tabs value={tabValue} onChange={handleTabChange} indicatorColor="primary" textColor="primary">
           <Tab label="ALL" />
           <Tab label="LOTTED" />
           <Tab label="APPROVED" />
@@ -309,19 +300,11 @@ const AssetsListTable = () => {
                   <TableCell>{asset.location}</TableCell>
                   <TableCell>{asset.reservePrice}</TableCell>
                   <TableCell>
-                    <Chip
-                      label={asset.status}
-                      color={statusColors[asset.status] || 'default'}
-                      variant="outlined"
-                    />
+                    <Chip label={asset.status} color={statusColors[asset.status] || 'default'} variant="outlined" />
                   </TableCell>
                   <TableCell>
                     {/* View Details */}
-                    <IconButton
-                      color="primary"
-                      onClick={() => handlePreview(asset)}
-                      disabled={asset.status === 'LOTTED'}
-                    >
+                    <IconButton color="primary" onClick={() => handlePreview(asset)} disabled={asset.status === 'LOTTED'}>
                       <Visibility />
                     </IconButton>
 
@@ -392,7 +375,7 @@ const AssetsListTable = () => {
             bgcolor: 'background.paper',
             borderRadius: '12px',
             boxShadow: 24,
-            p: 4,
+            p: 4
           }}
         >
           <Typography variant="h5" sx={{ mb: 2, fontWeight: 'bold', textAlign: 'center' }}>
