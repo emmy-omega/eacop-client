@@ -4,8 +4,9 @@ import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import * as yup from 'yup';
 import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
-import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
+import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox, Tooltip } from '@mui/material';
 import { AccountCircle, Email, VpnKey, SendSharp, ArrowBackIosNewOutlined } from '@mui/icons-material';
+import DeactivateUserModal from '../modals/DeactivateUserModal';
 
 function UserManagementForm() {
   const location = useLocation();
@@ -16,6 +17,7 @@ function UserManagementForm() {
   const [userRoles, setUserRoles] = useState([]); // Roles assigned to the user
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [deactivate, setDeactivate] = useState(false);
 
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
@@ -97,14 +99,6 @@ function UserManagementForm() {
     }
   });
 
-  // const handleCheckboxChange = (role) => {
-  //   const updatedRoles = userRoles.includes(role)
-  //     ? userRoles.filter((r) => r !== role) // Unassign the role if already assigned
-  //     : [...userRoles, role]; // Assign the role if not already assigned
-  //
-  //   setUserRoles(updatedRoles);
-  // };
-
   const goToUsersList = () => {
     navigate('/usermgt/users_list');
   };
@@ -125,6 +119,14 @@ function UserManagementForm() {
       </div>
     );
   }
+
+  const handleUserDeactivation = () => {
+    setDeactivate(true);
+  };
+
+  const handleClose = () => {
+    setDeactivate(false);
+  };
 
   return (
     <div>
@@ -173,22 +175,38 @@ function UserManagementForm() {
 
               {/* Left Side: User Details */}
               <Grid item xs={12} md={5}>
-                <Grid container spacing={2}>
-                  <Grid item xs={12} md={12}>
+                <Grid container spacing={2} alignItems="center">
+                  {/* First Name with Deactivate Button */}
+                  <Grid item xs={8} md={8}>
                     <Typography variant="h6">
                       <AccountCircle fontSize="small" /> <strong>First Name:</strong> {user.firstName}
                     </Typography>
                   </Grid>
+                  <Grid item xs={4} md={4} style={{ textAlign: 'right' }}>
+                    {user.roles.length > 0 && (
+                      <Tooltip title="Deactivate">
+                        <Button variant="contained" color="error" size="small" onClick={handleUserDeactivation}>
+                          Deactivate User
+                        </Button>
+                      </Tooltip>
+                    )}
+                  </Grid>
+
+                  {/* Last Name */}
                   <Grid item xs={12} md={12}>
                     <Typography variant="h6">
                       <AccountCircle fontSize="small" /> <strong>Last Name:</strong> {user.lastName}
                     </Typography>
                   </Grid>
+
+                  {/* Username */}
                   <Grid item xs={12} md={12}>
                     <Typography variant="h6">
                       <VpnKey fontSize="small" /> <strong>Username:</strong> {user.username}
                     </Typography>
                   </Grid>
+
+                  {/* Email */}
                   <Grid item xs={12} md={12}>
                     <Typography variant="h6">
                       <Email fontSize="small" /> <strong>Email:</strong> {user.email}
@@ -205,9 +223,6 @@ function UserManagementForm() {
                 <form onSubmit={formik.handleSubmit}>
                   <div>
                     <h2>Roles</h2>
-                    {/*<Typography variant="h3">*/}
-                    {/*<strong> <Group fontSize="small" />  Roles</strong>*/}
-                    {/*</Typography>*/}
                     {roles.length === 0 ? (
                       <p>No roles available</p>
                     ) : (
@@ -250,6 +265,7 @@ function UserManagementForm() {
             </Grid>
           </Paper>
         </Grid>
+        <DeactivateUserModal open={deactivate} handleClose={handleClose} userName={user.username} roleName={user.roles} />
       </Grid>
     </div>
   );

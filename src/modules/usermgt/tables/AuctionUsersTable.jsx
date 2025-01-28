@@ -22,7 +22,6 @@ import {
   TableHead,
   TableRow,
   Tabs,
-  Tooltip,
   Alert
 } from '@mui/material';
 
@@ -116,8 +115,11 @@ export default function AuctionUsersTable() {
         accessorKey: 'roles',
         cell: ({ row }) => {
           const user = row.original;
-          // Display roles as a comma-separated list or chips
-          return user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'No roles assigned';
+          //exclude default roles from keycloak
+          const excludeDefaultRoles = ['offline_access', 'uma_authorization', 'default-roles-pdu-auction', 'administrator'];
+          const filteredRoles = user.roles ? user.roles.filter((role) => !excludeDefaultRoles.includes(role)) : [];
+          // Display roles as a comma-separated
+          return filteredRoles.length > 0 ? filteredRoles.join(', ') : 'No roles assigned';
         }
       },
       {
@@ -137,13 +139,6 @@ export default function AuctionUsersTable() {
                   Manage
                 </Button>
               </Link>
-
-              {/* Manage Roles with Modal */}
-              <Tooltip title="Assign or remove roles for this user">
-                <Button variant="contained" color="primary" size="small" onClick={() => handleOpenRoleModal(user)}>
-                  Manage Roles
-                </Button>
-              </Tooltip>
             </Stack>
           );
         }
@@ -184,13 +179,6 @@ export default function AuctionUsersTable() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
-
-  // 2. Open the Manage Roles Modal
-  const handleOpenRoleModal = (user) => {
-    setSelectedUser(user);
-    setUserRoles(user.roles || []);
-    setOpenRoleModal(true);
   };
 
   const handleCloseRoleModal = () => {
