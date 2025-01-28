@@ -93,7 +93,8 @@ function AuctionPlanForm() {
             tenderFees: data.tenderFees
           }
         };
-
+        const jsonString = JSON.stringify(formattedData, null, 2);
+        console.log(jsonString);
         let response = await AuctionPlanApis.createAuctionPlan(formattedData);
         if (response?.header?.response_code === 200) {
           openSnackbar({
