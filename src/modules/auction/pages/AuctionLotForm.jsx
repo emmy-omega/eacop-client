@@ -20,7 +20,6 @@ import * as Yup from 'yup';
 // MUI Icons
 import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
-import CollectionsIcon from '@mui/icons-material/Collections';
 import GavelIcon from '@mui/icons-material/Gavel';
 import DescriptionIcon from '@mui/icons-material/Description';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
@@ -247,12 +246,7 @@ const AuctionLotForm = () => {
   return (
     <MainCard sx={{ p: 3 }}>
       <Stack direction="row" alignItems="center" spacing={2} mb={2}>
-        <Button
-          variant="outlined"
-          onClick={handleNavigateBack}
-          type="button"
-          startIcon={<ArrowBackIosNewOutlined />}
-        >
+        <Button variant="outlined" onClick={handleNavigateBack} type="button" startIcon={<ArrowBackIosNewOutlined />}>
           Back
         </Button>
         <Typography variant="h4" component="div">
@@ -436,9 +430,7 @@ const AuctionLotForm = () => {
                     multiline
                     rows={2}
                     InputProps={{
-                      startAdornment: (
-                        <DescriptionIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                      )
+                      startAdornment: <DescriptionIcon sx={{ mr: 1, color: 'text.secondary' }} />
                     }}
                   />
                 </Tooltip>

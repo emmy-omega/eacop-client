@@ -14,9 +14,10 @@ import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
-export default function DeactivateUserModal({ open, handleClose, confirmDeactivation }) {
+import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
+export default function DeactivateUserModal({ open, handleClose, userName, roleName }) {
   const deleteHandler = () => {
-    confirmDeactivation();
+    AuctionUserMgtApis.removeRole({ roleName: roleName, userName: userName });
     handleClose();
     openSnackbar({
       open: true,
@@ -29,7 +30,6 @@ export default function DeactivateUserModal({ open, handleClose, confirmDeactiva
       }
     });
     handleClose();
-    // window.location.href = '/usermgt/roles';
   };
 
   return (
@@ -41,7 +41,7 @@ export default function DeactivateUserModal({ open, handleClose, confirmDeactiva
           </Avatar>
           <Stack spacing={2}>
             <Typography variant="h4" align="center">
-              Are you sure you want to deactivate?
+              Are you sure you want to deactivate {userName}?
             </Typography>
             <Typography align="center">This action cannot be reversed.</Typography>
           </Stack>

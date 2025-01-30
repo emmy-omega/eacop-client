@@ -6,7 +6,8 @@ import {
   Typography,
   Paper,
   Table,
-  TableBody, Grid,
+  TableBody,
+  Grid,
   Card,
   CardContent,
   TableCell,
@@ -14,15 +15,10 @@ import {
   TableHead,
   TableRow,
   IconButton,
-  TablePagination,
+  TablePagination
 } from '@mui/material';
 import { Download, PictureAsPdf } from '@mui/icons-material';
-import {
-  PieChart, Pie, Legend, XAxis,
-  YAxis, BarChart,
-  Bar,
-  CartesianGrid, Tooltip, ResponsiveContainer, Cell
-} from 'recharts';
+import { PieChart, Pie, Legend, XAxis, YAxis, BarChart, Bar, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
 // For Excel export
 import { utils, writeFile } from 'xlsx';
@@ -172,8 +168,8 @@ const DisposalReport = () => {
       biddersList: [
         { name: 'Mikka', offer: 5000000 },
         { name: 'Senka', offer: 3000000 },
-        { name: 'Martin', offer: 2000000 },
-      ],
+        { name: 'Martin', offer: 2000000 }
+      ]
     },
     {
       serialNumber: 2,
@@ -193,7 +189,7 @@ const DisposalReport = () => {
       paymentDate: '',
       handoverDate: '',
       lotNumber: 2,
-      biddersList: [],
+      biddersList: []
     },
     {
       serialNumber: 3,
@@ -213,8 +209,8 @@ const DisposalReport = () => {
       paymentDate: '',
       handoverDate: '',
       lotNumber: 3,
-      biddersList: [],
-    },
+      biddersList: []
+    }
   ]);
   // Mock KPIs
   const totalAuctions = 15;
@@ -228,15 +224,14 @@ const DisposalReport = () => {
     { month: 'Feb', revenue: 30000 },
     { month: 'Mar', revenue: 75000 },
     { month: 'Apr', revenue: 90000 },
-    { month: 'May', revenue: 100000 },
+    { month: 'May', revenue: 100000 }
   ];
-
 
   // Disposal methods Pie Chart data (mock)
   // Could be derived from your actual disposal data if you like
   const disposalMethods = [
     { name: 'Auction', value: 1 },
-    { name: 'Not Sold', value: 2 },
+    { name: 'Not Sold', value: 2 }
     // You could add more if needed
   ];
 
@@ -261,13 +256,9 @@ const DisposalReport = () => {
       // Convert row data to a JSON structure that xlsx can handle
       const worksheetData = rows.map((item) => {
         // Format the bidders list from highest to lowest
-        const sortedBidders = [...item.biddersList].sort(
-          (a, b) => b.offer - a.offer
-        );
+        const sortedBidders = [...item.biddersList].sort((a, b) => b.offer - a.offer);
         // Convert to a single string
-        const biddersString = sortedBidders
-          .map((bidder) => `${bidder.name} - ${bidder.offer}`)
-          .join('\n');
+        const biddersString = sortedBidders.map((bidder) => `${bidder.name} - ${bidder.offer}`).join('\n');
 
         return {
           'Serial Number': item.serialNumber,
@@ -287,7 +278,7 @@ const DisposalReport = () => {
           'Payment Date': item.paymentDate,
           'Handover Approval Date': item.handoverDate,
           'LOT Number': item.lotNumber,
-          'List of Bidders & Bidding/Offer Prices': biddersString,
+          'List of Bidders & Bidding/Offer Prices': biddersString
         };
       });
 
@@ -325,17 +316,13 @@ const DisposalReport = () => {
       'Pay Date',
       'Handover',
       'LOT',
-      'Bidders List',
+      'Bidders List'
     ];
 
     // Convert rows to array for autoTable
     const body = rows.map((item) => {
-      const sortedBidders = [...item.biddersList].sort(
-        (a, b) => b.offer - a.offer
-      );
-      const biddersString = sortedBidders
-        .map((bidder) => `${bidder.name} - ${bidder.offer}`)
-        .join(',\n');
+      const sortedBidders = [...item.biddersList].sort((a, b) => b.offer - a.offer);
+      const biddersString = sortedBidders.map((bidder) => `${bidder.name} - ${bidder.offer}`).join(',\n');
 
       return [
         item.serialNumber,
@@ -355,7 +342,7 @@ const DisposalReport = () => {
         item.paymentDate,
         item.handoverDate,
         item.lotNumber,
-        biddersString,
+        biddersString
       ];
     });
 
@@ -367,8 +354,8 @@ const DisposalReport = () => {
       headStyles: { fillColor: [52, 58, 64], textColor: 255 },
       // May need to set column widths or use 'auto' to handle the wide content
       columnStyles: {
-        17: { cellWidth: 40 }, // e.g. BiddersList column might be narrower
-      },
+        17: { cellWidth: 40 } // e.g. BiddersList column might be narrower
+      }
     });
 
     doc.save('DisposalReport.pdf');
@@ -379,7 +366,6 @@ const DisposalReport = () => {
 
   return (
     <Box p={3}>
-
       <Typography variant="h4" mb={2} fontWeight="bold">
         Disposal Report
       </Typography>
@@ -411,8 +397,8 @@ const DisposalReport = () => {
                 <TableCell>Reserve Price</TableCell>
                 <TableCell>Location</TableCell>
                 <TableCell>Name of Buyer</TableCell>
-                <TableCell>Buyer's Address</TableCell>
-                <TableCell>Buyer's Contact</TableCell>
+                <TableCell>Buyer&apos;s Address</TableCell>
+                <TableCell>Buyer&apos;s Contact</TableCell>
                 <TableCell>PRN</TableCell>
                 <TableCell>PRN Status</TableCell>
                 <TableCell>Amount Paid</TableCell>
@@ -425,12 +411,8 @@ const DisposalReport = () => {
             <TableBody>
               {paginatedRows.map((item) => {
                 // Sort bidders from highest to lowest
-                const sortedBidders = [...item.biddersList].sort(
-                  (a, b) => b.offer - a.offer
-                );
-                const biddersString = sortedBidders
-                  .map((bidder) => `${bidder.name} - ${bidder.offer}`)
-                  .join('\n');
+                const sortedBidders = [...item.biddersList].sort((a, b) => b.offer - a.offer);
+                const biddersString = sortedBidders.map((bidder) => `${bidder.name} - ${bidder.offer}`).join('\n');
 
                 return (
                   <TableRow key={item.serialNumber}>
@@ -451,9 +433,7 @@ const DisposalReport = () => {
                     <TableCell>{item.paymentDate}</TableCell>
                     <TableCell>{item.handoverDate}</TableCell>
                     <TableCell>{item.lotNumber}</TableCell>
-                    <TableCell style={{ whiteSpace: 'pre-wrap' }}>
-                      {biddersString}
-                    </TableCell>
+                    <TableCell style={{ whiteSpace: 'pre-wrap' }}>{biddersString}</TableCell>
                   </TableRow>
                 );
               })}
@@ -483,10 +463,7 @@ const DisposalReport = () => {
             <PieChart>
               <Pie data={disposalMethods} dataKey="value" nameKey="name" outerRadius={100} label>
                 {disposalMethods.map((entry, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={COLORS[index % COLORS.length]}
-                  />
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
               <Tooltip />
