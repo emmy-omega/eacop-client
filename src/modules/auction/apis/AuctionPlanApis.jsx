@@ -196,7 +196,7 @@ const revertAssetForLotting = async (data) => {
   }
 };
 const submitForApproval = async (assignee, payload) => {
-  // payload = { data: [ { assetCategory: "CAR", ... }, ... ] }
+
   try {
     console.log('submitForApproval - sending data:\n', JSON.stringify(payload, null, 2));
     const response = await axiosInstance.put(
@@ -212,10 +212,10 @@ const submitForApproval = async (assignee, payload) => {
 };
 const getFilteredAssets = async (filter) => {
   try {
-    // Build a query like: /v1.0/assets?filter=assetCategory::RUGBY
+
     const encoded = encodeURIComponent(filter);
     const response = await axiosInstance.get(`v1.0/assets?filter=${encoded}`);
-    return response.data; // { data: [...array of matched assets...] }
+    return response.data;
   } catch (error) {
     console.error('Error fetching filtered assets:', error);
     throw error;
@@ -223,11 +223,10 @@ const getFilteredAssets = async (filter) => {
 };
 const getApprovedAssets = async () => {
   try {
-    // Hit the endpoint that returns assets by status = APPROVED
-    // e.g. GET /v1.0/assets/APPROVED
+
     const response = await axiosInstance.get('/v1.0/assets/APPROVED');
 
-    // If the server's response is { data: [...] }, return response.data.
+
     return response.data;
   } catch (error) {
     console.error('Error fetching approved assets:', error);
@@ -236,11 +235,22 @@ const getApprovedAssets = async () => {
 };
 const getSubmittedAssets = async () => {
   try {
-    // Hit the endpoint that returns assets by status = APPROVED
-    // e.g. GET /v1.0/assets/APPROVED
+
     const response = await axiosInstance.get('/v1.0/assets/SUBMITTED');
 
-    // If the server's response is { data: [...] }, return response.data.
+
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching approved assets:', error);
+    throw error;
+  }
+};
+const publishToPortal = async () => {
+  try {
+
+    const response = await axiosInstance.get('/v1.0/assets/SUBMITTED');
+
+
     return response.data;
   } catch (error) {
     console.error('Error fetching approved assets:', error);
@@ -266,6 +276,9 @@ const AuctionPlanApis = {
   downloadAttachment,
   revertAssetForLotting,
   submitForApproval,
-  getFilteredAssets, getApprovedAssets, getSubmittedAssets
+  getFilteredAssets,
+  getApprovedAssets,
+  getSubmittedAssets,
+  publishToPortal
 };
 export default AuctionPlanApis;
