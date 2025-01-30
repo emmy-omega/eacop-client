@@ -39,12 +39,12 @@ export const AssetsProvider = ({ children }) => {
 
   /**
    * Submits assets for approval by updating their status to 'PENDING REVIEW'.
-   * @param {Array} assetsToSubmit - Assets with status 'DRAFT' or 'REJECTED'.
+   * @param {Array} assetsToSubmit 
    */
   const handleSubmitForApproval = async (assetsToSubmit) => {
     console.log('Submitting assets for approval:', assetsToSubmit);
     try {
-      // Assume AuctionPlanApis.updateAssetStatus(assetNumber, newStatus) exists
+
       const updatePromises = assetsToSubmit.map((asset) =>
         AuctionPlanApis.approveAssetForLotting(asset.assetNumber, 'PENDING REVIEW')
       );
@@ -61,11 +61,10 @@ export const AssetsProvider = ({ children }) => {
         })
       );
 
-      // Optionally, refetch data from API to ensure sync
-      // fetchData(0, 'instanceId', 40);
+
     } catch (error) {
       console.error('Error submitting assets for approval:', error);
-      // Optionally, show a Snackbar or similar in the UI
+
     }
   };
 
@@ -80,7 +79,7 @@ export const AssetsProvider = ({ children }) => {
       await AuctionPlanApis.updateAssetStatus(updatedAsset.assetNumber, newStatus);
       console.log(`Asset ${updatedAsset.assetNumber} status updated to ${newStatus} successfully.`);
 
-      // Update local state
+
       setAllAssets((prev) =>
         prev.map((asset) =>
           asset.assetNumber === updatedAsset.assetNumber
@@ -90,15 +89,15 @@ export const AssetsProvider = ({ children }) => {
       );
     } catch (error) {
       console.error(`Error updating status for asset ${updatedAsset.assetNumber}:`, error);
-      // Optionally, show a Snackbar or similar in the UI
+
     }
   };
 
-  // Automatically fetch the first page on mount:
+
   useEffect(() => {
-    // You could pick your defaults for pageNumber, etc.
+
     fetchData(0, 'instanceId', 40);
-    // eslint-disable-next-line
+
   }, []);
 
   return (

@@ -32,8 +32,9 @@ const updateAuctionPlan = async (data, signal) => {
 
 const searchERPAsset = async (query, signal) => {
   try {
-    const response = await axiosInstance.get('/v1.0/assets/search-erp/' + query, null, { signal: signal });
-    return response.data;
+    const response = await axiosInstance.get(`/v1.0/assets/search-erp/${query}`, { signal });
+    // If the array is inside response.data.data, do this:
+    return response.data.data;
   } catch (error) {
     console.error('Error searching asset. ', error);
     throw error;
