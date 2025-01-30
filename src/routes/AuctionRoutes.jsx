@@ -3,6 +3,7 @@ import React from 'react';
 // project import
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
+import { AssetsProvider } from 'modules/auction/data/AssetsData';
 import ProtectedRoute from '../modules/auction/components/ProtectedRoute';
 
 //Auctions
@@ -17,6 +18,8 @@ const AssetsHandover = Loadable(lazy(() => import('modules/auction/pages/AssetsH
 const AuctionedLotDetails = Loadable(lazy(() => import('modules/auction/pages/AuctionedLotDetails')));
 const AssetsBulkUploadForm = Loadable(lazy(() => import('modules/auction/forms/AssetsBulkUploadForm')));
 const AssetSearchPage = Loadable(lazy(() => import('modules/auction/pages/AssetSearchPage')));
+const AssetsHandlePage = Loadable(lazy(() => import('modules/auction/pages/AssetsHandlePage')));
+const AssetsApprovalPage = Loadable(lazy(() => import('modules/auction/pages/AssetsApprovalPage')));
 // Auth
 const Unauthorized = Loadable(lazy(() => import('modules/auction/pages/Unauthorized')));
 
@@ -56,7 +59,30 @@ const AuctionRoutes = {
       children: [
         {
           path: 'assets-list',
-          element: <ProtectedRoute element={<AssetListTable />} requiredPermissions={['handling-officer', 'supervisor']} />
+          element: (
+            <ProtectedRoute
+              requiredPermissions={['handling-officer', 'supervisor']}
+              element={
+
+                <AssetsProvider>
+                  <AssetsHandlePage />
+                </AssetsProvider>
+              }
+            />
+          )
+        },
+        {
+          path: 'asset-aprovals',
+          element: (
+            <ProtectedRoute
+              requiredPermissions={['handling-officer', 'supervisor']}
+              element={
+                <AssetsProvider>
+                  <AssetsApprovalPage />
+                </AssetsProvider>
+              }
+            />
+          )
         },
         {
           path: 'search-erp',

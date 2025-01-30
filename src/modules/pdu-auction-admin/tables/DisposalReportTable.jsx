@@ -31,8 +31,125 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 
 const DisposalReport = () => {
-  // Mock data matching the requested columns
-  // NOTE: You can fetch real data instead
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearchChange = (e) => {
+    setSearchQuery(e.target.value);
+  };
+
+  const styles = {
+    dashboardContainer: {
+      display: "flex",
+      flexDirection: "column",
+      height: "100vh",
+      backgroundColor: "#f4f5f7",
+      fontFamily: "Arial, sans-serif",
+    },
+    navbar: {
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      backgroundColor: "#2c3e50",
+      padding: "10px 20px",
+      color: "white",
+    },
+    logo: {
+      fontSize: "24px",
+      fontWeight: "bold",
+    },
+    navLinks: {
+      listStyle: "none",
+      display: "flex",
+      gap: "20px",
+    },
+    navLink: {
+      textDecoration: "none",
+      color: "white",
+      fontWeight: "bold",
+      "&:hover": {
+        textDecoration: "underline",
+      },
+    },
+    dashboardMain: {
+      flex: 1,
+      padding: "20px",
+    },
+    searchBar: {
+      display: "flex",
+      gap: "10px",
+      marginBottom: "20px",
+    },
+    searchInput: {
+      width: "100%",
+      padding: "10px",
+      fontSize: "16px",
+    },
+    searchButton: {
+      padding: "10px 20px",
+      backgroundColor: "#3498db",
+      color: "white",
+      border: "none",
+      cursor: "pointer",
+      fontSize: "16px",
+      "&:hover": {
+        backgroundColor: "#2980b9",
+      },
+    },
+    overviewCards: {
+      display: "flex",
+      gap: "20px",
+      marginBottom: "20px",
+    },
+    card: {
+      flex: 1,
+      backgroundColor: "white",
+      padding: "20px",
+      borderRadius: "10px",
+      boxShadow: "0 2px 5px rgba(0, 0, 0, 0.1)",
+      textAlign: "center",
+    },
+    cardHeader: {
+      marginBottom: "10px",
+      color: "#2c3e50",
+    },
+    cardContent: {
+      fontSize: "24px",
+      fontWeight: "bold",
+      color: "#27ae60",
+    },
+    shortcuts: {
+      backgroundColor: "white",
+      padding: "20px",
+      borderRadius: "10px",
+      boxShadow: "0 2px 5px rgba(0, 0, 0, 0.1)",
+    },
+    shortcutHeader: {
+      marginBottom: "15px",
+    },
+    shortcutButtons: {
+      display: "flex",
+      gap: "15px",
+    },
+    shortcut: {
+      display: "inline-block",
+      padding: "10px 20px",
+      backgroundColor: "#e74c3c",
+      color: "white",
+      textDecoration: "none",
+      borderRadius: "5px",
+      fontWeight: "bold",
+      textAlign: "center",
+      "&:hover": {
+        backgroundColor: "#c0392b",
+      },
+    },
+    footer: {
+      textAlign: "center",
+      padding: "10px 0",
+      backgroundColor: "#2c3e50",
+      color: "white",
+    },
+  };
   const [rows] = useState([
     {
       serialNumber: 1,
@@ -454,6 +571,75 @@ const DisposalReport = () => {
           </ResponsiveContainer>
         </Box>
       </Paper>
+      <div style={styles.dashboardContainer}>
+        {/* Navigation Bar */}
+        <nav style={styles.navbar}>
+          <h1 style={styles.logo}>Assets Manager</h1>
+          <ul style={styles.navLinks}>
+            <li>
+              <a href="/home" style={styles.navLink}>Home</a>
+            </li>
+            <li>
+              <a href="/assets" style={styles.navLink}>Assets</a>
+            </li>
+            <li>
+              <a href="/handover" style={styles.navLink}>Handover</a>
+            </li>
+            <li>
+              <a href="/reports" style={styles.navLink}>Reports</a>
+            </li>
+            <li>
+              <a href="/settings" style={styles.navLink}>Settings</a>
+            </li>
+          </ul>
+        </nav>
+
+        {/* Main Dashboard Section */}
+        <div style={styles.dashboardMain}>
+          {/* Search Bar */}
+          <div style={styles.searchBar}>
+            <input
+              type="text"
+              placeholder="Search assets, users, or handovers..."
+              value={searchQuery}
+              onChange={handleSearchChange}
+              style={styles.searchInput}
+            />
+            <button style={styles.searchButton}>Search</button>
+          </div>
+
+          {/* Overview Cards */}
+          <div style={styles.overviewCards}>
+            <div style={styles.card}>
+              <h2 style={styles.cardHeader}>Total Assets</h2>
+              <p style={styles.cardContent}>1,245</p>
+            </div>
+            <div style={styles.card}>
+              <h2 style={styles.cardHeader}>Pending Handovers</h2>
+              <p style={styles.cardContent}>32</p>
+            </div>
+            <div style={styles.card}>
+              <h2 style={styles.cardHeader}>Completed Handovers</h2>
+              <p style={styles.cardContent}>985</p>
+            </div>
+          </div>
+
+          {/* Shortcuts Section */}
+          <div style={styles.shortcuts}>
+            <h2 style={styles.shortcutHeader}>Quick Actions</h2>
+            <div style={styles.shortcutButtons}>
+              <a href="/create-asset" style={styles.shortcut}>+ Add New Asset</a>
+              <a href="/handover-asset" style={styles.shortcut}>Handover Asset</a>
+              <a href="/generate-report" style={styles.shortcut}>Generate Report</a>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <footer style={styles.footer}>
+          <p>&copy; {new Date().getFullYear()} Assets Manager. All rights reserved.</p>
+        </footer>
+      </div>
     </Box>
   );
 };

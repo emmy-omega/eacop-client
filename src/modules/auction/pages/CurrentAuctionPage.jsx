@@ -34,6 +34,8 @@ const CurrentAuctionPage = () => {
           if (result.data.lots) {
             setLots(result.data.lots);
           }
+          // Log auction plan data
+          console.log('Fetched auction plan data:', result.data);
         });
       } catch (err) {
         if (isMounted) setError(err.message);
@@ -54,7 +56,7 @@ const CurrentAuctionPage = () => {
     return () => {
       isMounted = false; // Cleanup on unmount
     };
-  }, []);
+  }, []); // Fetch plan on component mount
 
   const handleNavigateToCreateLot = () => {
     const state = {
@@ -76,7 +78,7 @@ const CurrentAuctionPage = () => {
   };
 
   if (isFetching) {
-    return <div> Loading...</div>;
+    return <div>Loading...</div>;
   }
 
   if (!plan) {
@@ -93,7 +95,6 @@ const CurrentAuctionPage = () => {
         >
           Create plan
         </Button>
-        {/*{setTimeout(() => navigate('/'), 3000)}*/}
       </div>
     );
   }
@@ -117,12 +118,11 @@ const CurrentAuctionPage = () => {
         <Divider sx={{ borderWidth: 1 }} />
       </Grid>
       <Grid item xs={12} md={12}>
-        {/*<AppBar position="static">*/}
         <Box
           sx={{
             display: 'flex',
-            alignItems: 'center', // Vertically center the items
-            my: 3 // Add some horizontal padding
+            alignItems: 'center',
+            my: 3
           }}
         >
           <GavelIcon />
@@ -136,7 +136,6 @@ const CurrentAuctionPage = () => {
             </Button>
           )}
         </Box>
-        {/*</AppBar>*/}
         <LotDisplay lotData={lots} />
       </Grid>
     </Grid>

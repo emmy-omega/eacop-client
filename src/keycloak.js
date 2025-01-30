@@ -2,7 +2,7 @@ import Keycloak from 'keycloak-js';
 
 // Keycloak configuration
 const keycloak = new Keycloak({
-  url: 'http://10.1.70.219:8099/',
+  url: 'https://testauth.ura.go.ug/auth/',
   realm: 'pdu-auction',
   clientId: 'auction'
 });

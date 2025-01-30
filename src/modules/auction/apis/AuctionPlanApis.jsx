@@ -90,7 +90,7 @@ const getAvailableAssetsForLotting = async (data, signal) => {
 
 const createAuctionLot = async (data, planId) => {
   try {
-    const response = await axiosInstance.post('/v1.0/auction/lots/register/' + planId, data);
+    const response = await axiosInstance.post(`/v1.0/auction/lots/register/${planId}`, data);
     return response.data;
   } catch (error) {
     console.error('Error submitting the form:', error);
@@ -103,6 +103,7 @@ const getRunningPlan = async () => {
     const response = await axiosInstance.get('/v1.0/auction/plan/running-plan');
     return response.data;
   } catch (error) {
+
     console.error('Error getting plan:', error);
     throw error;
   }
@@ -134,16 +135,31 @@ const getPastAuctionPlans = async (data) => {
   }
 };
 
-const approveAssetForLotting = async (data) => {
+
+const approveAssetForLotting = async (assetData) => {
   try {
-    const response = await axiosInstance.put('v1.0/assets/approve-for-lotting', data);
-    return response.data;
+    // e.g., assetData = { data: [ {assetCategory: 'RUGBY', ...}, ... ] }
+    console.log(
+      'approveAssetForLotting - request payload:\n',
+      JSON.stringify(assetData, null, 2)
+    );
+
+    const response = await axiosInstance.put(
+      '/v1.0/assets/approve-for-lotting',
+      assetData // The body: { data: [...] }
+    );
+
+    console.log(
+      'approveAssetForLotting - response:\n',
+      JSON.stringify(response.data, null, 2)
+    );
+
+    return response.data; // e.g. { success: true, updatedAssets: [...], ... }
   } catch (error) {
-    console.error('Error getting plan:', error);
+    console.error('Error submitting asset for lotting:', error);
     throw error;
   }
 };
-
 const uploadAttachment = async (formData) => {
   try {
     const response = await axiosInstance.post('/v1.0/attachment/upload', formData, {
@@ -179,6 +195,59 @@ const revertAssetForLotting = async (data) => {
     throw error;
   }
 };
+const submitForApproval = async (assignee, payload) => {
+  // payload = { data: [ { assetCategory: "CAR", ... }, ... ] }
+  try {
+    console.log('submitForApproval - sending data:\n', JSON.stringify(payload, null, 2));
+    const response = await axiosInstance.put(
+      `/v1.0/assets/submit-for-approval/${assignee}`,
+      payload
+    );
+    console.log('submitForApproval - response:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Error submitting asset for approval:', error);
+    throw error;
+  }
+};
+const getFilteredAssets = async (filter) => {
+  try {
+    // Build a query like: /v1.0/assets?filter=assetCategory::RUGBY
+    const encoded = encodeURIComponent(filter);
+    const response = await axiosInstance.get(`v1.0/assets?filter=${encoded}`);
+    return response.data; // { data: [...array of matched assets...] }
+  } catch (error) {
+    console.error('Error fetching filtered assets:', error);
+    throw error;
+  }
+};
+const getApprovedAssets = async () => {
+  try {
+    // Hit the endpoint that returns assets by status = APPROVED
+    // e.g. GET /v1.0/assets/APPROVED
+    const response = await axiosInstance.get('/v1.0/assets/APPROVED');
+
+    // If the server's response is { data: [...] }, return response.data.
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching approved assets:', error);
+    throw error;
+  }
+};
+const getSubmittedAssets = async () => {
+  try {
+    // Hit the endpoint that returns assets by status = APPROVED
+    // e.g. GET /v1.0/assets/APPROVED
+    const response = await axiosInstance.get('/v1.0/assets/SUBMITTED');
+
+    // If the server's response is { data: [...] }, return response.data.
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching approved assets:', error);
+    throw error;
+  }
+};
+
 
 const AuctionPlanApis = {
   createAuctionPlan,
@@ -195,6 +264,8 @@ const AuctionPlanApis = {
   approveAssetForLotting,
   uploadAttachment,
   downloadAttachment,
-  revertAssetForLotting
+  revertAssetForLotting,
+  submitForApproval,
+  getFilteredAssets, getApprovedAssets, getSubmittedAssets
 };
 export default AuctionPlanApis;

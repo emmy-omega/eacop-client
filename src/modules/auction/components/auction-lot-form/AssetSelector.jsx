@@ -4,66 +4,92 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import { Box } from '@mui/system';
 
-const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, onClose }) => {
+const AssetSelector = ({
+  apiUrl,
+  onSelectionChange,
+  selectedAssets,
+  onSubmit,
+  onClose
+}) => {
   const [assets, setAssets] = useState([]);
   const [loadingAssets, setLoadingAssets] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Fetch assets from the API
+  // Fetch only APPROVED assets on component mount
   useEffect(() => {
     let isMounted = true;
 
     const fetchAssets = async () => {
       setLoadingAssets(true);
       setError(null);
+
       try {
-        await AuctionPlanApis.getAvailableAssetsForLotting(null).then((result) => {
-          if (isMounted) setAssets(result.data);
-        });
+        const result = await AuctionPlanApis.getApprovedAssets();
+        // e.g. result = { data: [ {assetNumber: "...", status: "APPROVED"}, ... ] }
+        if (isMounted) {
+          setAssets(result.data);
+        }
       } catch (err) {
-        if (isMounted) setError(err.message);
+        if (isMounted) {
+          setError(err.message);
+        }
       } finally {
-        if (isMounted) setLoadingAssets(false);
+        if (isMounted) {
+          setLoadingAssets(false);
+        }
       }
     };
 
     fetchAssets();
-
     return () => {
       isMounted = false; // Cleanup on unmount
     };
   }, [apiUrl]);
 
-  // Filter assets based on the search term
-  const filteredAssets = assets.filter((asset) => asset.assetNumber.toLowerCase().includes(searchTerm.toLowerCase()));
+  // Local filter by assetNumber (case-insensitive)
+  const filteredAssets = assets.filter((asset) =>
+    asset.assetNumber.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
-  // Handle asset selection toggle
+  // Toggle selection of a particular asset
   const handleToggle = (asset) => {
-    const isSelected = selectedAssets.some((selectedAsset) => selectedAsset.assetNumber === asset.assetNumber);
-    const updatedAssets = isSelected
-      ? selectedAssets.filter((selectedAsset) => selectedAsset.assetNumber !== asset.assetNumber)
+    const isSelected = selectedAssets.some(
+      (sel) => sel.assetNumber === asset.assetNumber
+    );
+    const updated = isSelected
+      ? selectedAssets.filter((sel) => sel.assetNumber !== asset.assetNumber)
       : [...selectedAssets, asset];
-    onSelectionChange(updatedAssets);
+
+    onSelectionChange(updated);
   };
 
+  // "Done" button: pass current selection up, then close
   const handleDone = () => {
     onSubmit(selectedAssets);
     onClose();
   };
 
+  // If you want to re-fetch APPROVED assets or do server-side search:
+  // (Otherwise, we simply filter them locally with `filteredAssets` above)
   const handleSearch = async () => {
-    setLoadingAssets(true);
-    setError(null);
+    // Example: re-fetch from server or just rely on local filtering
+    // This snippet does local filtering only, so we do nothing more here:
+    // setSearchTerm(...) is done in the onChange, so the displayed list is re-filtered.
+
+    // If you wanted a server search, you could do:
+    /*
     try {
-      AuctionPlanApis.getAvailableAssetsForLotting({ q: searchTerm }).then((result) => {
-        setAssets(result.data);
-      });
+      setLoadingAssets(true);
+      setError(null);
+      const result = await AuctionPlanApis.getApprovedAssets(searchTerm);
+      setAssets(result.data);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoadingAssets(false);
     }
+    */
   };
 
   return (
@@ -73,8 +99,10 @@ const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, on
         <button onClick={onClose} style={closeButtonStyle}>
           ×
         </button>
-        {/*{loadingAssets && <p>Loading assets...</p>}*/}
+
         {error && <p style={{ color: 'red' }}>{error}</p>}
+
+        {/* Search bar */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, my: 1 }}>
           <TextField
             type="text"
@@ -83,30 +111,50 @@ const AssetSelector = ({ apiUrl, onSelectionChange, selectedAssets, onSubmit, on
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ flex: 1 }}
           />
-          <Button type="button" variant="contained" color="primary" onClick={handleSearch}>
+          <Button
+            type="button"
+            variant="contained"
+            color="primary"
+            onClick={handleSearch}
+          >
             Search
           </Button>
         </Box>
-        <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #ccc', padding: '10px' }}>
-          {!loadingAssets &&
-            (assets.length > 0 ? (
-              assets.map((asset) => (
+
+        {/* Display List */}
+        <div
+          style={{
+            maxHeight: '300px',
+            overflowY: 'auto',
+            border: '1px solid #ccc',
+            padding: '10px'
+          }}
+        >
+          {loadingAssets ? (
+            <div>Loading...</div>
+          ) : filteredAssets.length > 0 ? (
+            filteredAssets.map((asset) => {
+              const isChecked = selectedAssets.some(
+                (sel) => sel.assetNumber === asset.assetNumber
+              );
+              return (
                 <div key={asset.assetNumber}>
                   <label>
                     <input
                       type="checkbox"
-                      checked={selectedAssets.some((selectedAsset) => selectedAsset.assetNumber === asset.assetNumber)}
+                      checked={isChecked}
                       onChange={() => handleToggle(asset)}
                     />
-                    {asset.assetNumber} <strong>(Reserve price: {asset.reservePrice}</strong>)
+                    {asset.assetNumber} <strong>(Reserve: {new Intl.NumberFormat('en-US').format(asset.reservePrice)})</strong>
                   </label>
                 </div>
-              ))
-            ) : (
-              <p>No assets found.</p>
-            ))}
-          {loadingAssets && <div>Loading...</div>}
+              );
+            })
+          ) : (
+            <p>No assets found.</p>
+          )}
         </div>
+
         <Button onClick={handleDone} variant="outlined" sx={{ my: 1 }}>
           Done
         </Button>

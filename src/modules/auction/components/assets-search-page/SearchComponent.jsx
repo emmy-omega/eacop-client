@@ -10,13 +10,13 @@ const SearchComponent = ({ placeholder }) => {
   const handleSearch = async () => {
     if (query.trim()) {
       try {
-        setLoading(true); // Set loading state
-        const response = await AuctionPlanApis.searchERPAsset(query); // Call the API
-        console.log('Search results:', response); // Log the results or handle them as needed
-        setLoading(false); // Reset loading state
+        setLoading(true);
+        const response = await AuctionPlanApis.searchERPAsset(query);
+        console.log('Search results:', response);
+        setLoading(false);
       } catch (error) {
         console.error('Error searching assets:', error);
-        setLoading(false); // Reset loading state in case of error
+        setLoading(false);
       }
     } else {
       alert('Please enter a search term');

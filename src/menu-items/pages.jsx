@@ -13,7 +13,11 @@ import {
   BarChart as AuctionReportIcon,
   PieChart as DisposalReportIcon,
   Security as SecurityIcon,
-  TransferWithinAStation as AssetHandoverIcon
+  TransferWithinAStation as AssetHandoverIcon,
+  CheckCircle as CheckCircleIcon,
+  ThumbUp as ThumbUpIcon,
+  AssignmentTurnedIn as AssignmentTurnedInIcon,
+  VerifiedUser as VerifiedUserIcon,
 } from '@mui/icons-material';
 
 // type
@@ -33,7 +37,11 @@ const icons = {
   AuctionReportIcon,
   DisposalReportIcon,
   SecurityIcon,
-  AssetHandoverIcon
+  AssetHandoverIcon,
+  CheckCircleIcon,
+  ThumbUpIcon,
+  AssignmentTurnedInIcon,
+  VerifiedUserIcon,
 };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
@@ -57,12 +65,20 @@ const pages = {
           icon: icons.AssetsIcon
         },
         {
+          id: 'assets-approvals',
+          title: 'Asset Approvals',
+          type: 'item',
+          url: '/assets-management/asset-aprovals',
+          icon: icons.CheckCircleIcon
+        },
+        {
           id: 'assets-list',
           title: 'Asset Handover',
           type: 'item',
           url: '/assets-management/asset-handover',
           icon: icons.AssetHandoverIcon
         }
+
       ]
     },
     {

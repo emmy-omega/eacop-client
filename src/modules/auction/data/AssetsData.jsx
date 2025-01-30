@@ -1,172 +1,119 @@
-export const AssetsData = [
-  {
-    SubjectOfDisposal: 'Office Chairs',
-    Department: 'Administration',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-001',
-    AssetRecord: 'AR-001',
-    SerialNumber: 'SN-12345',
-    AssetType: 'Furniture',
-    AssetCode: 'AC-001-FN',
-    AssetDescription: 'Ergonomic Office Chair with adjustable height',
-    DocumentationIncluded: true,
-    Quantity: 10,
-    Currency: 'USD',
-    ReservePrice: 50.0,
-    Location: 'Head Office',
-    status: 'Approved'
-  },
-  {
-    SubjectOfDisposal: 'Desktop Computers',
-    Department: 'IT',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-002',
-    AssetRecord: 'AR-002',
-    SerialNumber: 'SN-67890',
-    AssetType: 'Electronics',
-    AssetCode: 'AC-002-EL',
-    AssetDescription: 'High-performance desktop computer',
-    DocumentationIncluded: false,
-    Quantity: 5,
-    Currency: 'USD',
-    ReservePrice: 300.0,
-    Location: 'IT Department',
-    status: 'Not Approved'
-  },
-  {
-    SubjectOfDisposal: 'Filing Cabinets',
-    Department: 'Records Management',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-003',
-    AssetRecord: 'AR-003',
-    SerialNumber: 'SN-24680',
-    AssetType: 'Furniture',
-    AssetCode: 'AC-003-FN',
-    AssetDescription: '4-drawer steel filing cabinet',
-    DocumentationIncluded: true,
-    Quantity: 15,
-    Currency: 'USD',
-    ReservePrice: 75.0,
-    Location: 'Records Office',
-    status: 'Approved'
-  },
-  {
-    SubjectOfDisposal: 'Air Conditioners',
-    Department: 'Facilities',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-004',
-    AssetRecord: 'AR-004',
-    SerialNumber: 'SN-13579',
-    AssetType: 'Electronics',
-    AssetCode: 'AC-004-EL',
-    AssetDescription: 'Split-system air conditioners',
-    DocumentationIncluded: true,
-    Quantity: 3,
-    Currency: 'USD',
-    ReservePrice: 200.0,
-    Location: 'Server Room',
-    status: 'Not Approved'
-  },
-  {
-    SubjectOfDisposal: 'Laptops',
-    Department: 'IT',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-005',
-    AssetRecord: 'AR-005',
-    SerialNumber: 'SN-86420',
-    AssetType: 'Electronics',
-    AssetCode: 'AC-005-EL',
-    AssetDescription: 'Lightweight business laptops',
-    DocumentationIncluded: true,
-    Quantity: 7,
-    Currency: 'USD',
-    ReservePrice: 400.0,
-    Location: 'IT Store',
-    status: 'Approved'
-  },
-  {
-    SubjectOfDisposal: 'Projectors',
-    Department: 'Training',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-006',
-    AssetRecord: 'AR-006',
-    SerialNumber: 'SN-97531',
-    AssetType: 'Electronics',
-    AssetCode: 'AC-006-EL',
-    AssetDescription: 'LCD multimedia projectors',
-    DocumentationIncluded: true,
-    Quantity: 2,
-    Currency: 'USD',
-    ReservePrice: 150.0,
-    Location: 'Conference Room',
-    status: 'Approved'
-  },
-  {
-    SubjectOfDisposal: 'Bookshelves',
-    Department: 'Library',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-007',
-    AssetRecord: 'AR-007',
-    SerialNumber: 'SN-48264',
-    AssetType: 'Furniture',
-    AssetCode: 'AC-007-FN',
-    AssetDescription: 'Wooden bookshelves',
-    DocumentationIncluded: false,
-    Quantity: 20,
-    Currency: 'USD',
-    ReservePrice: 30.0,
-    Location: 'Library Store',
-    status: 'Approved'
-  },
-  {
-    SubjectOfDisposal: 'Printers',
-    Department: 'Printing',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-008',
-    AssetRecord: 'AR-008',
-    SerialNumber: 'SN-31975',
-    AssetType: 'Electronics',
-    AssetCode: 'AC-008-EL',
-    AssetDescription: 'All-in-one printers',
-    DocumentationIncluded: true,
-    Quantity: 4,
-    Currency: 'USD',
-    ReservePrice: 120.0,
-    Location: 'Printing Office',
-    status: 'Approved'
-  },
-  {
-    SubjectOfDisposal: 'Conference Tables',
-    Department: 'Meetings',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-009',
-    AssetRecord: 'AR-009',
-    SerialNumber: 'SN-75319',
-    AssetType: 'Furniture',
-    AssetCode: 'AC-009-FN',
-    AssetDescription: 'Large conference tables',
-    DocumentationIncluded: true,
-    Quantity: 2,
-    Currency: 'USD',
-    ReservePrice: 250.0,
-    Location: 'Main Boardroom',
-    status: 'Approved'
-  },
-  {
-    SubjectOfDisposal: 'Whiteboards',
-    Department: 'Training',
-    FinancialYear: '2024/2025',
-    DisposalReferenceNumber: 'DRN-010',
-    AssetRecord: 'AR-010',
-    SerialNumber: 'SN-86142',
-    AssetType: 'Stationery',
-    AssetCode: 'AC-010-ST',
-    AssetDescription: 'Magnetic whiteboards',
-    DocumentationIncluded: false,
-    Quantity: 5,
-    Currency: 'USD',
-    ReservePrice: 40.0,
-    Location: 'Training Room',
-    status: 'Approved'
-  }
-];
+
+import React, { createContext, useState, useEffect } from 'react';
+import AuctionPlanApis from '../apis/AuctionPlanApis';
+
+export const AssetsData = createContext();
+
+export const AssetsProvider = ({ children }) => {
+  const [allAssets, setAllAssets] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [totalItems, setTotalItems] = useState(0);
+
+
+  const fetchData = (pageNumber, orderBy, pageSize) => {
+    setLoading(true);
+    console.log(`Fetching assets: Page ${pageNumber}, Order By ${orderBy}, Page Size ${pageSize}`);
+    AuctionPlanApis.getAllAssets({
+      'page-size': pageSize,
+      'order-by': orderBy,
+      'page-number': pageNumber,
+    })
+      .then((result) => {
+        const fetchedAssets = (result.data || []).map((asset) => ({
+          ...asset,
+          status: asset.status || 'DRAFT',
+        }));
+        console.log('Fetched assets:', fetchedAssets);
+        setAllAssets(fetchedAssets);
+        setTotalItems(result.totalCount || fetchedAssets.length);
+      })
+      .catch((error) => {
+        console.error('Error fetching data:', error?.response || error?.message);
+        setAllAssets([]);
+        setTotalItems(0);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  /**
+   * Submits assets for approval by updating their status to 'PENDING REVIEW'.
+   * @param {Array} assetsToSubmit - Assets with status 'DRAFT' or 'REJECTED'.
+   */
+  const handleSubmitForApproval = async (assetsToSubmit) => {
+    console.log('Submitting assets for approval:', assetsToSubmit);
+    try {
+      // Assume AuctionPlanApis.updateAssetStatus(assetNumber, newStatus) exists
+      const updatePromises = assetsToSubmit.map((asset) =>
+        AuctionPlanApis.approveAssetForLotting(asset.assetNumber, 'PENDING REVIEW')
+      );
+      await Promise.all(updatePromises);
+      console.log('All assets submitted for approval successfully.');
+
+      // Update local state
+      setAllAssets((prev) =>
+        prev.map((asset) => {
+          const found = assetsToSubmit.find(
+            (a) => a.assetNumber === asset.assetNumber
+          );
+          return found ? { ...asset, status: 'PENDING REVIEW' } : asset;
+        })
+      );
+
+      // Optionally, refetch data from API to ensure sync
+      // fetchData(0, 'instanceId', 40);
+    } catch (error) {
+      console.error('Error submitting assets for approval:', error);
+      // Optionally, show a Snackbar or similar in the UI
+    }
+  };
+
+  /**
+   * Approves or rejects an asset by updating its status.
+   * @param {Object} updatedAsset - The asset to update.
+   * @param {string} newStatus - The new status ('LOTTED' or 'REJECTED').
+   */
+  const handleStatusChange = async (updatedAsset, newStatus) => {
+    console.log(`Changing status of asset ${updatedAsset.assetNumber} to ${newStatus}`);
+    try {
+      await AuctionPlanApis.updateAssetStatus(updatedAsset.assetNumber, newStatus);
+      console.log(`Asset ${updatedAsset.assetNumber} status updated to ${newStatus} successfully.`);
+
+      // Update local state
+      setAllAssets((prev) =>
+        prev.map((asset) =>
+          asset.assetNumber === updatedAsset.assetNumber
+            ? { ...asset, status: newStatus }
+            : asset
+        )
+      );
+    } catch (error) {
+      console.error(`Error updating status for asset ${updatedAsset.assetNumber}:`, error);
+      // Optionally, show a Snackbar or similar in the UI
+    }
+  };
+
+  // Automatically fetch the first page on mount:
+  useEffect(() => {
+    // You could pick your defaults for pageNumber, etc.
+    fetchData(0, 'instanceId', 40);
+    // eslint-disable-next-line
+  }, []);
+
+  return (
+    <AssetsData.Provider
+      value={{
+        allAssets,
+        setAllAssets,
+        loading,
+        totalItems,
+        fetchData,
+        handleSubmitForApproval,
+        handleStatusChange,
+      }}
+    >
+      {children}
+    </AssetsData.Provider>
+  );
+};
