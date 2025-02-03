@@ -1,9 +1,22 @@
+// src/components/AssetsBulkUploadForm.js
 import React, { useState } from 'react';
-import { Box, Button, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Alert } from '@mui/material';
+import {
+  Box,
+  Button,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Alert
+} from '@mui/material';
 import { useDropzone } from 'react-dropzone';
 import Papa from 'papaparse';
-//import AssetsPreview from "./AssetsPreview";
-import AssetsPreview from '../pages/AssetsPreview';
+
+import AssetsPreview from '../pages/AssetsPreview'; // Adjust the import path as needed
 
 const AssetsBulkUploadForm = () => {
   const [data, setData] = useState([]);
@@ -30,8 +43,33 @@ const AssetsBulkUploadForm = () => {
               if (result.errors.length > 0) {
                 setError('Error parsing file. Please ensure the file is properly formatted.');
               } else {
-                setData(result.data);
+                // Validate mandatory fields
+                const mandatoryFields = [
+                  'Subject of Disposal',
+                  'Department',
+                  'Financial year',
+                  'Disposal RefNo',
+                  'Serial Number',
+                  'Asset Type',
+                  'Asset Code',
+                  'Asset Description',
+                  'Quantity',
+                  'Currency',
+                  'Reserve Price',
+                  'Location'
+                ];
+
+                const missingFields = mandatoryFields.filter(field => !result.meta.fields.includes(field));
+                if (missingFields.length > 0) {
+                  setError(`Missing mandatory fields: ${missingFields.join(', ')}`);
+                } else {
+                  setData(result.data);
+                }
               }
+            },
+            error: (error) => {
+              console.error('Error parsing CSV:', error);
+              setError('Error parsing file. Please ensure the file is properly formatted.');
             }
           });
         };
@@ -44,7 +82,11 @@ const AssetsBulkUploadForm = () => {
   });
 
   const handleUpload = () => {
-    setPreviewMode(true); // Redirect to AssetsPreview
+    if (data.length === 0) {
+      setError('No data to submit.');
+      return;
+    }
+    setPreviewMode(true);
   };
 
   return previewMode ? (

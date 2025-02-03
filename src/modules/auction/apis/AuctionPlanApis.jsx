@@ -147,7 +147,7 @@ const approveAssetForLotting = async (assetData) => {
 
     const response = await axiosInstance.put(
       '/v1.0/assets/approve-for-lotting',
-      assetData // The body: { data: [...] }
+      assetData
     );
 
     console.log(
@@ -155,7 +155,7 @@ const approveAssetForLotting = async (assetData) => {
       JSON.stringify(response.data, null, 2)
     );
 
-    return response.data; // e.g. { success: true, updatedAssets: [...], ... }
+    return response.data;
   } catch (error) {
     console.error('Error submitting asset for lotting:', error);
     throw error;
@@ -258,6 +258,23 @@ const publishToPortal = async () => {
     throw error;
   }
 };
+const getAllAssetsBatch = async () => {
+  try {
+    const response = await axiosInstance.get('/v1.0/assets?page-number=1&page-size=12');
+
+    // Check if the response data is an array
+    if (Array.isArray(response.data.data)) {
+      return response.data.data;
+    } else {
+      throw new Error('Unexpected API response format.');
+    }
+  } catch (error) {
+    console.error('Error fetching assets:', error);
+    throw error;
+  }
+};
+
+
 
 
 const AuctionPlanApis = {
@@ -266,7 +283,7 @@ const AuctionPlanApis = {
   updateAuctionPlan,
   searchERPAsset,
   submitAssets,
-  getAllAssets,
+  getAllAssets, getAllAssetsBatch,
   getAvailableAssetsForLotting,
   createAuctionLot,
   getRunningPlan,
