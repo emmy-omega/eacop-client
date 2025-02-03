@@ -1,18 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Typography,
-  TextField,
-  Button,
-  Grid,
-  Box,
-  Input,
-  Stack,
-  Tooltip,
-  IconButton,
-  Snackbar,
-  Alert,
-  CircularProgress
-} from '@mui/material';
+import { Typography, TextField, Button, Grid, Box, Input, Stack, Tooltip, Snackbar, Alert } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
@@ -35,16 +22,10 @@ import AssetSelector from '../components/auction-lot-form/AssetSelector';
 const requiredMsg = 'This field is required';
 
 const validationSchema = Yup.object({
-
   description: Yup.string().required(requiredMsg),
   startingBid: Yup.number().min(1, 'Must be > 0').required(requiredMsg),
-  images: Yup.array()
-    .min(1, 'Please upload at least one image.')
-    .required('Images are required'),
-  bidIncrementInterval: Yup.number()
-    .typeError('Must be a number')
-    .min(1, 'Must be >= 1')
-    .required(requiredMsg)
+  images: Yup.array().min(1, 'Please upload at least one image.').required('Images are required'),
+  bidIncrementInterval: Yup.number().typeError('Must be a number').min(1, 'Must be >= 1').required(requiredMsg)
 });
 
 const AuctionLotForm = () => {
@@ -77,9 +58,7 @@ const AuctionLotForm = () => {
     if (errorFields.length === 0) return; // no errors
 
     const firstErrorField = errorFields[0];
-    const fieldElement = formRef.current.querySelector(
-      `[name="${firstErrorField}"]`
-    );
+    const fieldElement = formRef.current.querySelector(`[name="${firstErrorField}"]`);
     if (fieldElement) {
       fieldElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       fieldElement.focus();
@@ -103,12 +82,7 @@ const AuctionLotForm = () => {
     if (images.length === 0) return;
 
     setUploading(true);
-    console.log(
-      'handleImageUpload => instanceId:',
-      instanceId,
-      '\nimages:',
-      images
-    );
+    console.log('handleImageUpload => instanceId:', instanceId, '\nimages:', images);
 
     try {
       const formData = new FormData();
@@ -159,19 +133,10 @@ const AuctionLotForm = () => {
         throw new Error('createAuctionLot function is undefined. Check import/export.');
       }
       console.log('Creating lot => payload:', JSON.stringify(payload, null, 2));
-      const response = await AuctionPlanApis.createAuctionLot(
-        payload,
-        values.auctionPlan
-      );
+      const response = await AuctionPlanApis.createAuctionLot(payload, values.auctionPlan);
 
-      console.log(
-        'createAuctionLot => response:\n',
-        JSON.stringify(response, null, 2)
-      );
-      if (
-        response?.header?.response_code === 202 ||
-        response?.header?.response_code === 200
-      ) {
+      console.log('createAuctionLot => response:\n', JSON.stringify(response, null, 2));
+      if (response?.header?.response_code === 202 || response?.header?.response_code === 200) {
         const instanceId = response.data.instanceId;
         await handleImageUpload(values.images, instanceId);
 
@@ -211,10 +176,7 @@ const AuctionLotForm = () => {
     const files = Array.from(e.target.files || []);
     const validImages = files.filter((file) => file.type.startsWith('image/'));
     if (validImages.length < files.length) {
-      handleShowSnackbar(
-        'Some selected files are not images and were ignored.',
-        'warning'
-      );
+      handleShowSnackbar('Some selected files are not images and were ignored.', 'warning');
     }
     if (validImages.length === 0) return;
 
@@ -274,10 +236,7 @@ const AuctionLotForm = () => {
          */
         onSubmit={(values, formikHelpers) => {
           const { errors } = formikHelpers;
-          console.log(
-            'Formik onSubmit => errors:\n',
-            JSON.stringify(errors, null, 2)
-          );
+          console.log('Formik onSubmit => errors:\n', JSON.stringify(errors, null, 2));
 
           // If any errors exist, focus that field
           focusFirstErrorField(errors);
@@ -288,14 +247,7 @@ const AuctionLotForm = () => {
           }
         }}
       >
-        {({
-          values,
-          errors,
-          touched,
-          handleChange,
-          setFieldValue,
-          isSubmitting
-        }) => (
+        {({ values, errors, touched, handleChange, setFieldValue, isSubmitting }) => (
           <Form noValidate>
             <Grid container spacing={3}>
               {/* Auction Plan (READ-ONLY) */}
@@ -336,19 +288,13 @@ const AuctionLotForm = () => {
                     label="Reserve Price (Auto)"
                     name="startingBid"
                     type="text"
-                    value={
-                      typeof values.startingBid === 'number'
-                        ? values.startingBid.toLocaleString()
-                        : values.startingBid
-                    }
+                    value={typeof values.startingBid === 'number' ? values.startingBid.toLocaleString() : values.startingBid}
                     onChange={handleChange}
                     error={touched.startingBid && Boolean(errors.startingBid)}
                     helperText={touched.startingBid && errors.startingBid}
                     InputProps={{
                       readOnly: true,
-                      startAdornment: (
-                        <AttachMoneyIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                      )
+                      startAdornment: <AttachMoneyIcon sx={{ mr: 1, color: 'text.secondary' }} />
                     }}
                   />
                 </Tooltip>
@@ -374,11 +320,7 @@ const AuctionLotForm = () => {
                   </Typography>
                 )}
                 <Box sx={{ mt: 1 }}>
-                  <Button
-                    variant="contained"
-                    color="secondary"
-                    onClick={() => setIsAssetSelectorOpen(true)}
-                  >
+                  <Button variant="contained" color="secondary" onClick={() => setIsAssetSelectorOpen(true)}>
                     Add Assets
                   </Button>
                 </Box>
@@ -398,19 +340,10 @@ const AuctionLotForm = () => {
                       const val = e.target.value.replace(/\D/g, '');
                       setFieldValue('bidIncrementInterval', val);
                     }}
-                    error={
-                      touched.bidIncrementInterval &&
-                      Boolean(errors.bidIncrementInterval)
-                    }
-                    helperText={
-                      touched.bidIncrementInterval && errors.bidIncrementInterval
-                        ? errors.bidIncrementInterval
-                        : ''
-                    }
+                    error={touched.bidIncrementInterval && Boolean(errors.bidIncrementInterval)}
+                    helperText={touched.bidIncrementInterval && errors.bidIncrementInterval ? errors.bidIncrementInterval : ''}
                     InputProps={{
-                      startAdornment: (
-                        <GavelIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                      )
+                      startAdornment: <GavelIcon sx={{ mr: 1, color: 'text.secondary' }} />
                     }}
                   />
                 </Tooltip>
@@ -459,9 +392,7 @@ const AuctionLotForm = () => {
                         type="file"
                         sx={{ display: 'none' }}
                         inputProps={{ accept: 'image/*', multiple: true }}
-                        onChange={(e) =>
-                          handleImageChange(e, setFieldValue, values.images)
-                        }
+                        onChange={(e) => handleImageChange(e, setFieldValue, values.images)}
                       />
                     </Button>
                   </Box>
@@ -573,12 +504,7 @@ const AuctionLotForm = () => {
         autoHideDuration={4000}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
-        <Alert
-          onClose={handleCloseSnackbar}
-          severity={snackbarSeverity}
-          variant="filled"
-          sx={{ width: '100%' }}
-        >
+        <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity} variant="filled" sx={{ width: '100%' }}>
           {snackbarMessage}
         </Alert>
       </Snackbar>

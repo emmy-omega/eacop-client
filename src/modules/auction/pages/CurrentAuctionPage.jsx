@@ -35,7 +35,6 @@ const CurrentAuctionPage = () => {
             setLots(result.data.lots);
           }
           // Log auction plan data
-          console.log('Fetched auction plan data:', result.data);
         });
       } catch (err) {
         if (isMounted) setError(err.message);
