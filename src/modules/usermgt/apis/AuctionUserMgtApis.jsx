@@ -63,12 +63,35 @@ const updateUserRoles = async (formData) => {
   }
 };
 
+const fetchAvailableGroups = async (data, signal) => {
+  try {
+    const response = await axiosInstance.get('/v1.0/users/available-groups', data, { signal: signal });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching user group list:', error);
+    throw error;
+  }
+};
+
+const fetchGroupsByUsername = async (username) => {
+  try {
+    const response = await axiosInstance.get('/v1.0/users/groups/' + username);
+    console.log('resp', response);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching user group list:', error);
+    throw error;
+  }
+};
+
 const AuctionUserMgtApis = {
   fetchAllUsers,
   assignRole,
   removeRole,
   fetchAvailableRoles,
-  updateUserRoles
+  updateUserRoles,
+  fetchAvailableGroups,
+  fetchGroupsByUsername
 };
 
 export default AuctionUserMgtApis;
