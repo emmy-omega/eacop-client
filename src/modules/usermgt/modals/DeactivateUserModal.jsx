@@ -15,13 +15,13 @@ import { PopupTransition } from 'components/@extended/Transitions';
 // assets
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
-export default function DeactivateUserModal({ open, handleClose, userName, roleName }) {
+export default function DeactivateUserModal({ open, handleClose, userName, groupName }) {
   const deleteHandler = () => {
-    AuctionUserMgtApis.removeRole({ roleName: roleName, userName: userName });
+    AuctionUserMgtApis.removeUserFromAGroup(groupName, userName);
     handleClose();
     openSnackbar({
       open: true,
-      message: 'User Has Been Deactivated successfully',
+      message: 'User Has Been Removed From  Group successfully',
       anchorOrigin: { vertical: 'top', horizontal: 'center' },
       variant: 'alert',
       alert: {

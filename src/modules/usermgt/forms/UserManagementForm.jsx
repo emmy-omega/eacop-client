@@ -80,6 +80,7 @@ function UserManagementForm() {
   }, [user?.username]);
 
   const formik = useFormik({
+    enableReinitialize: true,
     initialValues: {
       username: userData.username,
       groups: userGroups.map((group) => group.name) || []
@@ -91,15 +92,15 @@ function UserManagementForm() {
         const formattedData = {
           data: {
             username: data.username,
-            groups: data.userGroups
+            groups: data.groups
           }
         };
 
-        let response = await AuctionUserMgtApis.updateUserRoles(formattedData);
+        let response = await AuctionUserMgtApis.updateUserGroups(formattedData);
         if (response.header.response_code === 202 || response.header.response_code === 200) {
           openSnackbar({
             open: true,
-            message: 'User roles updated successfully',
+            message: 'User Groups updated successfully',
             variant: 'alert',
             alert: {
               severity: 'success',
@@ -109,7 +110,7 @@ function UserManagementForm() {
           });
           navigate(`/usermgt/users_list`);
         } else {
-          throw new Error('Error occurred updating roles');
+          throw new Error('Error occurred updating user groups');
         }
       } catch (error) {
         let message = '';
@@ -163,7 +164,8 @@ function UserManagementForm() {
   const handleClose = () => {
     setDeactivate(false);
   };
-  console.log('userGroupsuserGroups', userGroups);
+  console.log('First item name:', formik.values.groups.includes(userGroups.map((group) => group.name)));
+
   return (
     <div>
       <Grid
@@ -269,10 +271,10 @@ function UserManagementForm() {
                 <form onSubmit={formik.handleSubmit}>
                   <div>
                     <h2>User Groups</h2>
-                    {groups.length === 0 ? (
+                    {userGroups.length === 0 ? (
                       <p>No Groups Available</p>
                     ) : (
-                      groups.map((group) => (
+                      userGroups.map((group) => (
                         <div key={group.id}>
                           <FormControlLabel
                             control={
@@ -328,12 +330,8 @@ function UserManagementForm() {
                   </div>
                   <br />
                   <p>
-                    <Button variant="contained" color="primary" type="submit" endIcon={<SendOutlined />}>
-                      {formik.isSubmitting ? 'Submitting...' : 'Update Groups'}
-                    </Button>
-                    &nbsp; &nbsp; &nbsp;
-                    <Button variant="outlined" color="success" startIcon={<UserAddOutlined />}>
-                      Assign User To Group
+                    <Button variant="contained" color="primary" type="submit" startIcon={<UserAddOutlined />}>
+                      {formik.isSubmitting ? 'Submitting...' : ' Add User To Group'}
                     </Button>
                     &nbsp; &nbsp; &nbsp;
                     <Tooltip title="Remove User From Group">
@@ -347,7 +345,7 @@ function UserManagementForm() {
             </Grid>
           </Paper>
         </Grid>
-        <DeactivateUserModal open={deactivate} handleClose={handleClose} userName={user.username} roleName={user.roles} />
+        <DeactivateUserModal open={deactivate} handleClose={handleClose} userName={user.username} groupName={formik.values.groups} />
       </Grid>
     </div>
   );

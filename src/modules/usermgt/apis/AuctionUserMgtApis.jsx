@@ -83,7 +83,30 @@ const fetchGroupsByUsername = async (username) => {
     throw error;
   }
 };
+const updateUserGroups = async (formData) => {
+  try {
+    const response = await axiosInstance.put('/v1.0/users/update-groups', formData);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating user Groups:', error);
+    throw error;
+  }
+};
+const removeUserFromAGroup = async (data, signal) => {
+  try {
+    const { groupName, userName } = data;
+    const params = {
+      groupName: groupName,
+      userName: userName
+    };
 
+    const response = await axiosInstance.put('/v1.0/users/remove-role', params, { signal: signal });
+    return response.data;
+  } catch (error) {
+    console.error('Error removing role:', error);
+    throw error;
+  }
+};
 const AuctionUserMgtApis = {
   fetchAllUsers,
   assignRole,
@@ -91,7 +114,9 @@ const AuctionUserMgtApis = {
   fetchAvailableRoles,
   updateUserRoles,
   fetchAvailableGroups,
-  fetchGroupsByUsername
+  fetchGroupsByUsername,
+  updateUserGroups,
+  removeUserFromAGroup
 };
 
 export default AuctionUserMgtApis;
