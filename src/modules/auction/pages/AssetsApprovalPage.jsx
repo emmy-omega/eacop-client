@@ -1,4 +1,4 @@
-// src/pages/AssetsApprovalPage.jsx
+
 import React, { useContext } from 'react';
 import { AssetsData } from '../data/AssetsData';
 import ApprovalTable from '../tables/ApprovalTable';

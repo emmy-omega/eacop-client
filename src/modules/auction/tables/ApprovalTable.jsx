@@ -102,7 +102,7 @@ const ApprovalTable = () => {
         };
     }, []);
 
-    // Merge for "All" tab.
+
     const allAssets = useMemo(() => {
         const merged = [...submittedAssets];
         approvedAssets.forEach(approved => {

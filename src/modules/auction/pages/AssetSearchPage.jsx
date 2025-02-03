@@ -12,7 +12,7 @@ import Grid from '@mui/material/Grid';
 
 const AssetSearchPage = () => {
   const [results, setResults] = useState([]);
-  const [selectedResult, setSelectedResult] = useState(null); // Tracks the selected result
+  const [selectedResult, setSelectedResult] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [savedResults, setSavedResults] = useState([]);
@@ -48,7 +48,7 @@ const AssetSearchPage = () => {
             }
           ]);
         } else {
-          setResults(response.data || []); // Adjust for API response structure
+          setResults(response.data || []);
         }
       } else {
         throw new Error('Error occurred searching ERP');
@@ -61,11 +61,11 @@ const AssetSearchPage = () => {
   };
 
   const handleSelectResult = (result) => {
-    setSelectedResult(result); // Set the selected result
+    setSelectedResult(result);
   };
 
   const handleSaveResult = (result) => {
-    // Check if the result is already saved
+
     if (!savedResults.some((saved) => saved.assetNumber === result.assetNumber)) {
       setSavedResults([...savedResults, result]);
     } else {
@@ -78,7 +78,7 @@ const AssetSearchPage = () => {
   };
 
   const handleBack = () => {
-    setSelectedResult(null); // Clear the selected result and go back to the results
+    setSelectedResult(null);
   };
 
   const handleUpdateResult = (result, updates) => {
@@ -90,7 +90,7 @@ const AssetSearchPage = () => {
   const handleSaveToAuction = async () => {
     setIsSubmitting(true);
 
-    // validate all assets have reserve price
+
     const allReservePricesValid = savedResults.every((asset) => asset.reservePrice > 0);
     if (!allReservePricesValid) {
       openSnackbar({
@@ -161,22 +161,16 @@ const AssetSearchPage = () => {
       {isLoading && <p>Loading...</p>}
       {error && <p style={{ color: 'red' }}>Error: {error}</p>}
 
-      {/*{!selectedResult ? (<>*/}
-      {/*  <SearchResultsComponent results={results} onSelect={handleSelectResult} onSave={handleSaveResult} />*/}
-      {/*    <SavedResultsComponent savedResults={savedResults} onRemove={handleRemoveResult} />*/}
-      {/*  </>*/}
-      {/*) : (*/}
-      {/*  <ResultDetailsComponent result={selectedResult} onBack={handleBack} />*/}
-      {/*)}*/}
+
 
       {!selectedResult ? (
         <div className="results-container">
-          {/* Search Results Column */}
+
           <div className="results-column">
             <SearchResultsComponent results={results} onSelect={handleSelectResult} onSave={handleSaveResult} />
           </div>
 
-          {/* Saved Results Column */}
+
           <div className="results-column">
             <SavedResultsComponent
               savedResults={savedResults}

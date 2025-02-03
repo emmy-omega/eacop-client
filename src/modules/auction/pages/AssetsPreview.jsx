@@ -1,4 +1,4 @@
-// src/components/AssetsPreview.jsx
+
 import React, { useState } from 'react';
 import {
   Box,
@@ -23,7 +23,7 @@ import {
 } from '@mui/material';
 import { Edit, Delete, Preview } from '@mui/icons-material';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-// Adjust the import path as needed
+
 import { v4 as uuidv4 } from 'uuid';
 
 const AssetsPreview = ({ assets }) => {
@@ -40,51 +40,51 @@ const AssetsPreview = ({ assets }) => {
       ...asset,
       status: 'DRAFTED',
       image: null,
-      submitted: false // Indicates if the asset has been successfully submitted
+      submitted: false
     }))
   );
   const [loading, setLoading] = useState(false);
 
-  // Handle selection of individual assets
+
   const handleSelect = (asset) => {
-    if (asset.submitted) return; // Prevent selecting already submitted assets
+    if (asset.submitted) return;
     setSelectedAssets((prev) =>
       prev.includes(asset) ? prev.filter((item) => item !== asset) : [...prev, asset]
     );
   };
 
-  // Handle submission of selected assets
+
   const handleSubmit = async () => {
     setLoading(true);
     setErrorMsg('');
 
-    // Map selected assets to JSON format as per API requirements
+
     const mappedAssets = {
       data: selectedAssets.map((asset) => ({
         assetNumber: asset['Serial Number'] || 'N/A',
         assetDescription: asset['Asset Type'] || 'N/A',
         tagNumber: asset['Disposal RefNo'] || 'N/A',
         assetCategory: asset['Subject of Disposal'] || 'N/A',
-        assetType: 'N/A', // Placeholder as no corresponding field
+        assetType: 'N/A',
         serialNumber: asset['Serial Number'] || 'N/A',
         assetCost: asset['Reserve Price'] ? parseFloat(asset['Reserve Price']) : 0,
-        engravementNumber: 'N/A', // Placeholder as no corresponding field
-        acquisitionDate: 'N/A', // Placeholder as no corresponding field
-        assetCondition: 'N/A', // Placeholder as no corresponding field
+        engravementNumber: 'N/A',
+        acquisitionDate: 'N/A',
+        assetCondition: 'N/A',
         department: asset['Department'] || 'N/A',
         location: asset['Location'] || 'N/A'
       }))
     };
 
-    // Debugging: Log the mappedAssets being sent to the backend
+
     console.log('Mapped Assets to Submit:', mappedAssets);
     console.log('Mapped Assets JSON String:', JSON.stringify(mappedAssets, null, 2));
 
     try {
-      // Fetch existing assets to validate ASSET_NUMBER uniqueness
+
       const existingAssets = await AuctionPlanApis.getAllAssetsBatch();
 
-      // Debugging: Log the fetched existingAssets
+
       console.log('Fetched Existing Assets:', existingAssets);
       console.log('Fetched Existing Assets JSON String:', JSON.stringify(existingAssets, null, 2));
 
@@ -94,7 +94,7 @@ const AssetsPreview = ({ assets }) => {
 
       const existingAssetNumbers = existingAssets.map((existing) => existing.assetNumber);
 
-      // Identify duplicates based on assetNumber
+
       const duplicates = mappedAssets.data.filter((asset) =>
         existingAssetNumbers.includes(asset.assetNumber)
       );
@@ -105,11 +105,11 @@ const AssetsPreview = ({ assets }) => {
           `Asset(s) with Asset Number(s) ${duplicateNumbers} already exist in the system. Please deselect and choose another one.`
         );
 
-        // Debugging: Log duplicates
+
         console.log('Duplicate Assets Found:', duplicates);
         console.log('Duplicate Assets JSON String:', JSON.stringify(duplicates, null, 2));
 
-        // Deselect duplicates by marking them as submitted to disable in UI
+
         setAssetStatus((prev) =>
           prev.map((item) =>
             duplicates.some((dup) => dup.assetNumber === item['Serial Number'])
@@ -118,7 +118,7 @@ const AssetsPreview = ({ assets }) => {
           )
         );
 
-        // Remove duplicates from selectedAssets
+
         setSelectedAssets((prev) =>
           prev.filter(
             (asset) => !duplicates.some((dup) => dup.assetNumber === asset['Serial Number'])
@@ -126,25 +126,24 @@ const AssetsPreview = ({ assets }) => {
         );
       }
 
-      // Filter out duplicates for submission
+
       const assetsToSubmit = mappedAssets.data.filter(
         (asset) => !existingAssetNumbers.includes(asset.assetNumber)
       );
 
-      // Debugging: Log assets to be submitted after filtering duplicates
+
       console.log('Assets to Submit After Filtering Duplicates:', assetsToSubmit);
       console.log('Assets to Submit After Filtering Duplicates JSON String:', JSON.stringify(assetsToSubmit, null, 2));
 
       if (assetsToSubmit.length > 0) {
-        // Submit assets via API
+
         await AuctionPlanApis.submitAssets(mappedAssets);
 
-        // Debugging: Confirm submission
+
         console.log('Assets submitted successfully:', assetsToSubmit);
 
         setSuccess(true);
 
-        // Mark submitted assets as 'submitted' to disable in UI
         setAssetStatus((prev) =>
           prev.map((item) =>
             selectedAssets.some(
@@ -155,19 +154,19 @@ const AssetsPreview = ({ assets }) => {
           )
         );
 
-        // Clear selectedAssets
+
         setSelectedAssets([]);
       }
     } catch (error) {
       console.error('Error submitting assets:', error);
       if (error.response) {
-        // Server responded with a status other than 2xx
+
         setErrorMsg(`Error submitting assets: ${error.response.data.message || 'Server Error'}`);
       } else if (error.request) {
-        // No response received
+
         setErrorMsg('No response from server. Please try again later.');
       } else {
-        // Other errors
+
         setErrorMsg(`Error submitting assets: ${error.message}`);
       }
     } finally {
@@ -175,20 +174,20 @@ const AssetsPreview = ({ assets }) => {
     }
   };
 
-  // Handle closing of Snackbar alerts
+
   const handleCloseSnackbar = () => {
     setSuccess(false);
     setDeleteSuccess(false);
     setErrorMsg('');
   };
 
-  // Handle editing an asset (e.g., uploading an image)
+
   const handleEdit = (asset) => {
     setCurrentAsset(asset);
     setOpenModal(true);
   };
 
-  // Handle saving changes after editing
+
   const handleSave = (image) => {
     setAssetStatus((prev) =>
       prev.map((item) =>
@@ -198,7 +197,7 @@ const AssetsPreview = ({ assets }) => {
     setOpenModal(false);
   };
 
-  // Handle deletion of an asset
+
   const handleDelete = (asset) => {
     setCurrentAsset(asset);
     setDeleteMessage(`Record with asset no: ${asset['Serial Number']} has been deleted successfully.`);
@@ -206,7 +205,7 @@ const AssetsPreview = ({ assets }) => {
     setDeleteSuccess(true);
   };
 
-  // Handle previewing an asset
+
   const handlePreview = (asset) => {
     setCurrentAsset(asset);
     setPreviewModal(true);
@@ -342,7 +341,7 @@ const AssetsPreview = ({ assets }) => {
         </Alert>
       </Snackbar>
 
-      {/* Edit Modal */}
+
       <Modal open={openModal} onClose={() => setOpenModal(false)}>
         <Box
           sx={{
