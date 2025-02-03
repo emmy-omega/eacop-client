@@ -1,4 +1,3 @@
-
 import React, { createContext, useState, useEffect } from 'react';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 
@@ -9,21 +8,18 @@ export const AssetsProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
 
-
   const fetchData = (pageNumber, orderBy, pageSize) => {
     setLoading(true);
-    console.log(`Fetching assets: Page ${pageNumber}, Order By ${orderBy}, Page Size ${pageSize}`);
     AuctionPlanApis.getAllAssets({
       'page-size': pageSize,
       'order-by': orderBy,
-      'page-number': pageNumber,
+      'page-number': pageNumber
     })
       .then((result) => {
         const fetchedAssets = (result.data || []).map((asset) => ({
           ...asset,
-          status: asset.status || 'DRAFT',
+          status: asset.status || 'DRAFT'
         }));
-        console.log('Fetched assets:', fetchedAssets);
         setAllAssets(fetchedAssets);
         setTotalItems(result.totalCount || fetchedAssets.length);
       })
@@ -42,21 +38,15 @@ export const AssetsProvider = ({ children }) => {
    * @param {Array} assetsToSubmit - Assets with status 'DRAFT' or 'REJECTED'.
    */
   const handleSubmitForApproval = async (assetsToSubmit) => {
-    console.log('Submitting assets for approval:', assetsToSubmit);
     try {
       // Assume AuctionPlanApis.updateAssetStatus(assetNumber, newStatus) exists
-      const updatePromises = assetsToSubmit.map((asset) =>
-        AuctionPlanApis.approveAssetForLotting(asset.assetNumber, 'PENDING REVIEW')
-      );
+      const updatePromises = assetsToSubmit.map((asset) => AuctionPlanApis.approveAssetForLotting(asset.assetNumber, 'PENDING REVIEW'));
       await Promise.all(updatePromises);
-      console.log('All assets submitted for approval successfully.');
 
       // Update local state
       setAllAssets((prev) =>
         prev.map((asset) => {
-          const found = assetsToSubmit.find(
-            (a) => a.assetNumber === asset.assetNumber
-          );
+          const found = assetsToSubmit.find((a) => a.assetNumber === asset.assetNumber);
           return found ? { ...asset, status: 'PENDING REVIEW' } : asset;
         })
       );
@@ -75,18 +65,12 @@ export const AssetsProvider = ({ children }) => {
    * @param {string} newStatus - The new status ('LOTTED' or 'REJECTED').
    */
   const handleStatusChange = async (updatedAsset, newStatus) => {
-    console.log(`Changing status of asset ${updatedAsset.assetNumber} to ${newStatus}`);
     try {
       await AuctionPlanApis.updateAssetStatus(updatedAsset.assetNumber, newStatus);
-      console.log(`Asset ${updatedAsset.assetNumber} status updated to ${newStatus} successfully.`);
 
       // Update local state
       setAllAssets((prev) =>
-        prev.map((asset) =>
-          asset.assetNumber === updatedAsset.assetNumber
-            ? { ...asset, status: newStatus }
-            : asset
-        )
+        prev.map((asset) => (asset.assetNumber === updatedAsset.assetNumber ? { ...asset, status: newStatus } : asset))
       );
     } catch (error) {
       console.error(`Error updating status for asset ${updatedAsset.assetNumber}:`, error);
@@ -110,7 +94,7 @@ export const AssetsProvider = ({ children }) => {
         totalItems,
         fetchData,
         handleSubmitForApproval,
-        handleStatusChange,
+        handleStatusChange
       }}
     >
       {children}
