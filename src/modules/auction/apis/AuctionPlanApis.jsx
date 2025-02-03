@@ -224,16 +224,16 @@ const getFilteredAssets = async (filter) => {
 };
 const getApprovedAssets = async () => {
   try {
-
     const response = await axiosInstance.get('/v1.0/assets/APPROVED');
-
-
-    return response.data;
+    // Possibly the array is in `response.data.data`
+    // or just `response.data`
+    return response.data.data; // or `.data` or something else
   } catch (error) {
     console.error('Error fetching approved assets:', error);
     throw error;
   }
 };
+
 const getSubmittedAssets = async () => {
   try {
 
