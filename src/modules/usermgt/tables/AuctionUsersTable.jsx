@@ -155,7 +155,7 @@ export default function AuctionUsersTable() {
         accessorKey: 'groups',
         cell: ({ row }) => {
           const user = row.original;
-          return user.groups && user.groups.length > 0 ? user.groups.join(', ') : 'No Groups';
+          return user.groups && user.groups.length > 0 ? user.groups.join(', ') : 'No Groups Available';
         }
       },
       {
