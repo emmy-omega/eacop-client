@@ -1,0 +1,188 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import {
+  Box,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  Card,
+  TableRow,
+  TablePagination,
+  IconButton,
+  Tooltip,
+  Typography
+} from '@mui/material';
+import { Visibility, FileDownload } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
+import AuctionPlanApis from '../apis/AuctionPlanApis';
+import useAuth from 'hooks/useAuth';
+import LoadingScreen from 'components/LoadingScreen';
+import ErrorScreen from 'components/ErrorScreen';
+
+const ROWS_PER_PAGE_OPTIONS = [5, 10, 15];
+const INITIAL_PAGE = 0;
+const INITIAL_ROWS_PER_PAGE = 10;
+
+const HandoverReview = () => {
+  const navigate = useNavigate();
+  const {
+    state: { user }
+  } = useAuth();
+
+  const [state, setState] = useState({
+    page: INITIAL_PAGE,
+    rowsPerPage: INITIAL_ROWS_PER_PAGE,
+    handovers: [],
+    isLoading: true,
+    error: null
+  });
+
+  const { page, rowsPerPage, handovers, isLoading, error } = state;
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setState((prev) => ({ ...prev, isLoading: true, error: null }));
+        const result = await AuctionPlanApis.retrieveHandovers({
+          'page-size': rowsPerPage,
+          'order-by': 'instanceId',
+          'page-number': page
+        });
+        setState((prev) => ({
+          ...prev,
+          handovers: result.data,
+          isLoading: false
+        }));
+      } catch (error) {
+        setState((prev) => ({
+          ...prev,
+          error: error.message || 'Failed to fetch data',
+          isLoading: false
+        }));
+      }
+    };
+    fetchData();
+  }, [page, rowsPerPage]);
+
+  const handlePageChange = useCallback((event, newPage) => {
+    setState((prev) => ({ ...prev, page: newPage }));
+  }, []);
+
+  const handleRowsPerPageChange = useCallback((event) => {
+    setState((prev) => ({
+      ...prev,
+      rowsPerPage: parseInt(event.target.value, 10),
+      page: 0
+    }));
+  }, []);
+
+  const handleViewHandoverDetails = useCallback(
+    (handover) => {
+      navigate(`/assets-management/handover-details/${handover.instanceId}/${handover.auctionLot.instanceId}`, {
+        state: handover
+      });
+    },
+    [navigate]
+  );
+
+  const handleExport = useCallback(() => {
+    const headers = ['Lot ID', 'Bidder Name', 'Status', 'Date'];
+    const csvData = handovers.map((handover) => [handover.lotID, handover.bidderName, handover.status, handover.date].join(','));
+
+    const csvContent = [headers.join(','), ...csvData].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'asset_handovers.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }, [handovers]);
+
+  const getActionButton = useCallback(
+    (handover) => {
+      if (handover.status === 'REVIEW' && user.roles.includes('handover_supervisor')) {
+        return (
+          <Button onClick={() => handleViewHandoverDetails(handover)} variant="contained" color="primary">
+            Review
+          </Button>
+        );
+      }
+
+      if (handover.status === 'APPROVED' && handover.attachments.length === 0 && user.roles.includes('handover_initiator')) {
+        return (
+          <Button onClick={() => handleViewHandoverDetails(handover)} variant="contained" color="primary">
+            Upload certificate
+          </Button>
+        );
+      }
+
+      return (
+        <Tooltip title="View handover Details">
+          <IconButton onClick={() => handleViewHandoverDetails(handover)} color="primary">
+            <Visibility />
+          </IconButton>
+        </Tooltip>
+      );
+    },
+    [handleViewHandoverDetails, user.roles]
+  );
+
+  if (isLoading) return <LoadingScreen />;
+  if (error) return <ErrorScreen error={error} />;
+
+  return (
+    <Box sx={{ padding: '20px' }}>
+      <Typography variant="h4" sx={{ mb: 3 }}>
+        Handover Review
+      </Typography>
+      <Card sx={{ padding: '20px', mb: 2 }}>
+        <TableContainer>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>Handover ID</TableCell>
+                <TableCell>Lot Number</TableCell>
+                <TableCell>Remarks</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Author</TableCell>
+                <TableCell>Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {handovers.map((handover) => (
+                <TableRow key={handover.instanceId}>
+                  <TableCell>{handover.instanceId}</TableCell>
+                  <TableCell>{handover.auctionLot.lotNumber}</TableCell>
+                  <TableCell>{handover.comments[0].remarks}</TableCell>
+                  <TableCell>{handover.comments[0].status}</TableCell>
+                  <TableCell>{handover.comments[0]?.author}</TableCell>
+                  <TableCell>{getActionButton(handover)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+
+        <TablePagination
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          component="div"
+          count={handovers.length}
+          rowsPerPage={rowsPerPage}
+          page={page}
+          onPageChange={handlePageChange}
+          onRowsPerPageChange={handleRowsPerPageChange}
+        />
+      </Card>
+
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={handovers.length === 0}>
+          Export CSV
+        </Button>
+      </Box>
+    </Box>
+  );
+};
+
+export default HandoverReview;
