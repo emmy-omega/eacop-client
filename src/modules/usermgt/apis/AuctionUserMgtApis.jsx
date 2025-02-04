@@ -73,10 +73,9 @@ const fetchAvailableGroups = async (data, signal) => {
   }
 };
 
-const fetchGroupsByUsername = async (username) => {
+const fetchGroupsByUsername = async (username, signal) => {
   try {
-    const response = await axiosInstance.get('/v1.0/users/groups/' + username);
-    console.log('resp', response);
+    const response = await axiosInstance.get('/v1.0/users/groups/' + username, { signal: signal });
     return response.data;
   } catch (error) {
     console.error('Error fetching user group list:', error);

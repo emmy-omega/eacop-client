@@ -63,7 +63,8 @@ export default function AuctionUsersTable() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [userRoles, setUserRoles] = useState([]); // Roles for the currently selected user
   const [openRoleModal, setOpenRoleModal] = useState(false);
-
+  const [userGroups, setGroups] = useState([]);
+  const [loading, setLoading] = useState(false);
   // Snackbar (Alert) states
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMessage, setSnackMessage] = useState('');
@@ -103,6 +104,29 @@ export default function AuctionUsersTable() {
     };
   }, []);
 
+  useEffect(() => {
+    const getUserGroupByUsername = async () => {
+      if (users.length === 0) return;
+      setLoading(true);
+      try {
+        let controller = new AbortController();
+        const currentUser = users[0];
+        if (!currentUser?.username) {
+          console.error('username not found in the list');
+          return;
+        }
+        const result = await AuctionUserMgtApis.fetchGroupsByUsername(currentUser.username, controller.signal);
+        setGroups(result.data || []);
+      } catch (error) {
+        console.error('Failed to fetch user groups:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    getUserGroupByUsername();
+  }, [users]);
+
   // -------------------- Table Setup --------------------
   const columns = useMemo(
     () => [
@@ -111,16 +135,8 @@ export default function AuctionUsersTable() {
       { header: 'User Name', accessorKey: 'username' },
       { header: 'Email', accessorKey: 'email' },
       {
-        header: 'Assigned Roles',
-        accessorKey: 'roles',
-        cell: ({ row }) => {
-          const user = row.original;
-          //exclude default roles from keycloak
-          const excludeDefaultRoles = ['offline_access', 'uma_authorization', 'default-roles-pdu-auction', 'administrator'];
-          const filteredRoles = user.roles ? user.roles.filter((role) => !excludeDefaultRoles.includes(role)) : [];
-          // Display roles as a comma-separated
-          return filteredRoles.length > 0 ? filteredRoles.join(', ') : 'No roles assigned';
-        }
+        header: 'Assigned User Groups',
+        accessorKey: 'groups'
       },
       {
         header: 'Action',

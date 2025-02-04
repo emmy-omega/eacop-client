@@ -4,8 +4,8 @@ import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import * as yup from 'yup';
 import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
-import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox, Tooltip } from '@mui/material';
-import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined, SendOutlined } from '@mui/icons-material';
+import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
+import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
 import DeactivateUserModal from '../modals/DeactivateUserModal';
 import { UserAddOutlined } from '@ant-design/icons';
 
@@ -83,7 +83,7 @@ function UserManagementForm() {
     enableReinitialize: true,
     initialValues: {
       username: userData.username,
-      groups: userGroups.map((group) => group.name) || []
+      groups: userGroups.map((group) => group.id) || []
     },
     validationSchema,
     onSubmit: async (data, { setSubmitting }) => {
@@ -100,7 +100,7 @@ function UserManagementForm() {
         if (response.header.response_code === 202 || response.header.response_code === 200) {
           openSnackbar({
             open: true,
-            message: 'User Groups updated successfully',
+            message: 'User Groups Updated Successfully',
             variant: 'alert',
             alert: {
               severity: 'success',
@@ -164,7 +164,6 @@ function UserManagementForm() {
   const handleClose = () => {
     setDeactivate(false);
   };
-  console.log('First item name:', formik.values.groups.includes(userGroups.map((group) => group.name)));
 
   return (
     <div>
@@ -271,17 +270,17 @@ function UserManagementForm() {
                 <form onSubmit={formik.handleSubmit}>
                   <div>
                     <h2>User Groups</h2>
-                    {userGroups.length === 0 ? (
+                    {groups.length === 0 ? (
                       <p>No Groups Available</p>
                     ) : (
-                      userGroups.map((group) => (
+                      groups.map((group) => (
                         <div key={group.id}>
                           <FormControlLabel
                             control={
                               <Checkbox
-                                value={group.name}
+                                value={group.id}
                                 name="groups"
-                                checked={formik.values.groups.includes(group.name)}
+                                checked={formik.values.groups.includes(group.id)}
                                 onChange={formik.handleChange}
                                 sx={{
                                   color: '#1976d2',
@@ -331,14 +330,13 @@ function UserManagementForm() {
                   <br />
                   <p>
                     <Button variant="contained" color="primary" type="submit" startIcon={<UserAddOutlined />}>
-                      {formik.isSubmitting ? 'Submitting...' : ' Add User To Group'}
+                      {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
                     </Button>
-                    &nbsp; &nbsp; &nbsp;
-                    <Tooltip title="Remove User From Group">
+                    {/* <Tooltip title="Remove User From Group">
                       <Button variant="contained" color="error" onClick={handleUserDeactivation}>
                         Deactivate
                       </Button>
-                    </Tooltip>
+                    </Tooltip> */}
                   </p>
                 </form>
               </Grid>
