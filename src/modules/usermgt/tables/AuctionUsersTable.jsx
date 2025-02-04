@@ -105,18 +105,34 @@ export default function AuctionUsersTable() {
   }, []);
 
   useEffect(() => {
-    const getUserGroupByUsername = async () => {
+    const fetchUserGroups = async () => {
       if (users.length === 0) return;
       setLoading(true);
       try {
         let controller = new AbortController();
-        const currentUser = users[0];
-        if (!currentUser?.username) {
-          console.error('username not found in the list');
-          return;
-        }
-        const result = await AuctionUserMgtApis.fetchGroupsByUsername(currentUser.username, controller.signal);
-        setGroups(result.data || []);
+
+        // Fetch groups for all users concurrently
+        const groupPromises = users.map(async (user) => {
+          if (!user.username) return null;
+          const result = await AuctionUserMgtApis.fetchGroupsByUsername(user.username, controller.signal);
+          return { username: user.username, groups: result.data || [] };
+        });
+
+        const groupResults = await Promise.all(groupPromises);
+
+        // Create a mapping of username -> groups
+        const userGroupsMap = groupResults.reduce((acc, item) => {
+          if (item) acc[item.username] = item.groups;
+          return acc;
+        }, {});
+
+        // Update users to include their respective groups
+        setUsers((prevUsers) =>
+          prevUsers.map((user) => ({
+            ...user,
+            groups: userGroupsMap[user.username] || []
+          }))
+        );
       } catch (error) {
         console.error('Failed to fetch user groups:', error);
       } finally {
@@ -124,8 +140,8 @@ export default function AuctionUsersTable() {
       }
     };
 
-    getUserGroupByUsername();
-  }, [users]);
+    fetchUserGroups();
+  }, [users]); // Trigger when users change
 
   // -------------------- Table Setup --------------------
   const columns = useMemo(
@@ -136,7 +152,11 @@ export default function AuctionUsersTable() {
       { header: 'Email', accessorKey: 'email' },
       {
         header: 'Assigned User Groups',
-        accessorKey: 'groups'
+        accessorKey: 'groups',
+        cell: ({ row }) => {
+          const user = row.original;
+          return user.groups && user.groups.length > 0 ? user.groups.join(', ') : 'No Groups';
+        }
       },
       {
         header: 'Action',
