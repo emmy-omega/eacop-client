@@ -17,7 +17,7 @@ import {
   CheckCircle as CheckCircleIcon,
   ThumbUp as ThumbUpIcon,
   AssignmentTurnedIn as AssignmentTurnedInIcon,
-  VerifiedUser as VerifiedUserIcon,
+  VerifiedUser as VerifiedUserIcon
 } from '@mui/icons-material';
 
 // type
@@ -41,7 +41,7 @@ const icons = {
   CheckCircleIcon,
   ThumbUpIcon,
   AssignmentTurnedInIcon,
-  VerifiedUserIcon,
+  VerifiedUserIcon
 };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
@@ -78,7 +78,6 @@ const pages = {
           url: '/assets-management/asset-handover',
           icon: icons.AssetHandoverIcon
         }
-
       ]
     },
     {

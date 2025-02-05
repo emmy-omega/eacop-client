@@ -13,7 +13,6 @@ const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/Auctio
 const CurrentAuctionPage = Loadable(lazy(() => import('modules/auction/pages/CurrentAuctionPage')));
 const PublishedAuctionPage = Loadable(lazy(() => import('modules/auction/pages/PublishedAuctionPage')));
 //Assets
-const AssetListTable = Loadable(lazy(() => import('modules/auction/tables/AssetsListTable')));
 const AssetsHandover = Loadable(lazy(() => import('modules/auction/pages/AssetsHandover')));
 const AuctionedLotDetails = Loadable(lazy(() => import('modules/auction/pages/AuctionedLotDetails')));
 const AssetsBulkUploadForm = Loadable(lazy(() => import('modules/auction/forms/AssetsBulkUploadForm')));
@@ -51,7 +50,6 @@ const AuctionRoutes = {
           path: 'past-auction-plan',
           element: <ProtectedRoute element={<PublishedAuctionPage />} requiredPermissions={['handling-officer', 'supervisor']} />
         }
-
       ]
     },
     {
@@ -63,7 +61,6 @@ const AuctionRoutes = {
             <ProtectedRoute
               requiredPermissions={['handling-officer', 'supervisor']}
               element={
-
                 <AssetsProvider>
                   <AssetsHandlePage />
                 </AssetsProvider>

@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-
-// Material-UI components
 import {
   Box,
   Button,
@@ -63,8 +61,6 @@ export default function AuctionUsersTable() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [userRoles, setUserRoles] = useState([]); // Roles for the currently selected user
   const [openRoleModal, setOpenRoleModal] = useState(false);
-  const [userGroups, setGroups] = useState([]);
-  const [loading, setLoading] = useState(false);
   // Snackbar (Alert) states
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMessage, setSnackMessage] = useState('');
@@ -76,8 +72,6 @@ export default function AuctionUsersTable() {
     try {
       // Adjust your query or parameters as needed
       const result = await AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 });
-      // The API might return { data: [...]} or just [...]
-      // We'll assume result.data is the actual array
       setUsers(result.data);
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -93,8 +87,6 @@ export default function AuctionUsersTable() {
     let controller = new AbortController();
     AuctionUserMgtApis.fetchAvailableRoles({}, controller.signal)
       .then((result) => {
-        // If the API returns { data: ["role1", "role2", ...] }
-        // adjust accordingly. We'll assume result.data is the array
         setAllRoles(result.data || []);
       })
       .catch((error) => console.error('Failed to fetch roles:', error));
@@ -104,45 +96,6 @@ export default function AuctionUsersTable() {
     };
   }, []);
 
-  useEffect(() => {
-    const fetchUserGroups = async () => {
-      if (users.length === 0) return;
-      setLoading(true);
-      try {
-        let controller = new AbortController();
-
-        // Fetch groups for all users concurrently
-        const groupPromises = users.map(async (user) => {
-          if (!user.username) return null;
-          const result = await AuctionUserMgtApis.fetchGroupsByUsername(user.username, controller.signal);
-          return { username: user.username, groups: result.data || [] };
-        });
-
-        const groupResults = await Promise.all(groupPromises);
-
-        // Create a mapping of username -> groups
-        const userGroupsMap = groupResults.reduce((acc, item) => {
-          if (item) acc[item.username] = item.groups;
-          return acc;
-        }, {});
-
-        // Update users to include their respective groups
-        setUsers((prevUsers) =>
-          prevUsers.map((user) => ({
-            ...user,
-            groups: userGroupsMap[user.username] || []
-          }))
-        );
-      } catch (error) {
-        console.error('Failed to fetch user groups:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserGroups();
-  }, [users]); // Trigger when users change
-
   // -------------------- Table Setup --------------------
   const columns = useMemo(
     () => [
@@ -151,26 +104,13 @@ export default function AuctionUsersTable() {
       { header: 'User Name', accessorKey: 'username' },
       { header: 'Email', accessorKey: 'email' },
       {
-        header: 'Assigned User Groups',
-        accessorKey: 'groups',
-        cell: ({ row }) => {
-          const user = row.original;
-          return user.groups && user.groups.length > 0 ? user.groups.join(', ') : 'No Groups Available';
-        }
-      },
-      {
         header: 'Action',
         accessorKey: 'id',
         cell: ({ row }) => {
           const user = row.original;
           return (
             <Stack direction="row" spacing={1}>
-              {/* Example link to another Manage User page */}
-              <Link
-                to="/usermgt/manage-user"
-                state={{ user }} // Pass user data via state
-                style={{ textDecoration: 'none' }}
-              >
+              <Link to="/usermgt/manage-user" state={{ user }} style={{ textDecoration: 'none' }}>
                 <Button variant="outlined" size="small">
                   Manage
                 </Button>
@@ -264,8 +204,6 @@ export default function AuctionUsersTable() {
   const handleCloseSnack = () => {
     setSnackOpen(false);
   };
-
-  // -------------------- Render --------------------
   return (
     <>
       <MainCard content={false}>
@@ -280,7 +218,7 @@ export default function AuctionUsersTable() {
                 </Stack>
               }
             />
-            <Tab
+            {/* <Tab
               label={
                 <Stack direction="row" spacing={1} alignItems="center">
                   <span>Deactivated Users</span>
@@ -288,7 +226,7 @@ export default function AuctionUsersTable() {
                 </Stack>
               }
               disabled // Placeholder tab; implement if needed
-            />
+            /> */}
           </Tabs>
         </Stack>
 

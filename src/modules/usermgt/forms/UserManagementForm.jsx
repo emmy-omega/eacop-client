@@ -6,21 +6,19 @@ import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
 import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
 import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
-import DeactivateUserModal from '../modals/DeactivateUserModal';
 import { UserAddOutlined } from '@ant-design/icons';
 
 function UserManagementForm() {
   const location = useLocation();
   const navigate = useNavigate();
   const user = location.state?.user;
-  const [userData] = useState(user || {}); // Use user data if available, else empty object
-  const [roles, setRoles] = useState([]); // List of all available roles
+  const [userData] = useState(user || {});
+  const [roles, setRoles] = useState([]);
   const [groups, setUserGroups] = useState([]);
   const [userGroups, setGroups] = useState([]);
-  const [userRoles, setUserRoles] = useState([]); // Roles assigned to the user
+  const [userRoles, setUserRoles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [deactivate, setDeactivate] = useState(false);
 
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
@@ -157,13 +155,13 @@ function UserManagementForm() {
     );
   }
 
-  const handleUserDeactivation = () => {
-    setDeactivate(true);
-  };
+  // const handleUserDeactivation = () => {
+  //   setDeactivate(true);
+  // };
 
-  const handleClose = () => {
-    setDeactivate(false);
-  };
+  // const handleClose = () => {
+  //   setDeactivate(false);
+  // };
 
   return (
     <div>
@@ -185,11 +183,10 @@ function UserManagementForm() {
               borderRadius: 8,
               backgroundColor: '#ffffff',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.1)',
-              width: '120%', // 80% width
-              margin: 'auto' // Center horizontally
+              width: '120%',
+              margin: 'auto'
             }}
           >
-            {/* Back Navigation Button */}
             <Button
               variant="outlined"
               color="primary"
@@ -343,7 +340,7 @@ function UserManagementForm() {
             </Grid>
           </Paper>
         </Grid>
-        <DeactivateUserModal open={deactivate} handleClose={handleClose} userName={user.username} groupName={formik.values.groups} />
+        {/* <DeactivateUserModal open={deactivate} handleClose={handleClose} userName={user.username} groupName={formik.values.groups} /> */}
       </Grid>
     </div>
   );
