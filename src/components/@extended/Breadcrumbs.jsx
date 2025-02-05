@@ -190,8 +190,7 @@ export default function Breadcrumbs({
                 sx={{ textDecoration: 'none' }}
                 color={!link.to ? 'text.primary' : 'text.secondary'}
               >
-                {link.icon && <CollapseIcon style={iconSX} />}
-                {link.title}
+
               </Typography>
             );
           })}
@@ -202,34 +201,14 @@ export default function Breadcrumbs({
     // main
     if (item?.breadcrumbs !== false || custom) {
       breadcrumbContent = (
-        <MainCard
-          border={card}
-          sx={card === false ? { mb: 3, bgcolor: 'inherit', backgroundImage: 'none', ...sx } : { mb: 3, ...sx }}
-          {...others}
-          content={card}
-          shadow="none"
+        <div
+
         >
-          <Grid
-            container
-            direction={rightAlign ? 'row' : 'column'}
-            justifyContent={rightAlign ? 'space-between' : 'flex-start'}
-            alignItems={rightAlign ? 'center' : 'flex-start'}
-            spacing={1}
-          >
-            {title && !titleBottom && (
-              <Grid item>
-                <Typography variant="h2">{custom ? heading : item?.title}</Typography>
-              </Grid>
-            )}
-            <Grid item>{tempContent}</Grid>
-            {title && titleBottom && (
-              <Grid item sx={{ mt: card === false ? 0.25 : 1 }}>
-                <Typography variant="h2">{custom ? heading : item?.title}</Typography>
-              </Grid>
-            )}
-          </Grid>
+
+
+
           {card === false && divider !== false && <Divider sx={{ mt: 2 }} />}
-        </MainCard>
+        </div>
       );
     }
   }

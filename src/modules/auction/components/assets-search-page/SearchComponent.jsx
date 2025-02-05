@@ -30,7 +30,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import AuctionPlanApis from '../../../auction/apis/AuctionPlanApis';
 
 const SearchComponent = ({ onAssetsRegistered }) => {
-  // Local state
+
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]); // full search result set
   const [selectedAssets, setSelectedAssets] = useState([]);
@@ -43,17 +43,15 @@ const SearchComponent = ({ onAssetsRegistered }) => {
   const [conflictAssets, setConflictAssets] = useState([]);
   const [successSnackbarOpen, setSuccessSnackbarOpen] = useState(false);
 
-  // Client-side pagination.
+
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  // Asset Details modal.
+
   const [assetDetailsOpen, setAssetDetailsOpen] = useState(false);
   const [currentAsset, setCurrentAsset] = useState(null);
 
-  // ----------------------------
-  // SEARCH HANDLER
-  // ----------------------------
+
   const handleSearch = async () => {
     console.log("Search triggered with query:", query);
     setIsLoading(true);
@@ -70,9 +68,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     }
   };
 
-  // ----------------------------
-  // ASSET SELECTION
-  // ----------------------------
+
   const handleSelectAsset = (asset) => {
     const alreadySelected = selectedAssets.find(a => a.assetNumber === asset.assetNumber);
     let newSelection;
@@ -88,9 +84,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
   const isAssetSelected = (assetNumber) =>
     selectedAssets.some(a => a.assetNumber === assetNumber);
 
-  // ----------------------------
-  // DETAILS MODAL
-  // ----------------------------
+
   const handleShowDetails = (asset) => {
     console.log("Showing details for asset:", JSON.stringify(asset, null, 2));
     setCurrentAsset(asset);
@@ -102,18 +96,14 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     setCurrentAsset(null);
   };
 
-  // ----------------------------
-  // SUBMISSION HANDLERS
-  // ----------------------------
-  // Called when the user clicks "Add Selected Assets" (opens confirmation dialog)
+
   const handleAdd = () => {
     if (selectedAssets.length > 0) {
       setConfirmDialogOpen(true);
     }
   };
 
-  // Called when the user confirms submission.
-  // It cross-checks the selected assets against the existing assets.
+
   const handleConfirmAdd = async () => {
     setConfirmDialogOpen(false);
     setSubmissionLoading(true);
@@ -126,18 +116,18 @@ const SearchComponent = ({ onAssetsRegistered }) => {
         : [];
       const existingAssetNumbers = new Set(existingAssets.map(asset => asset.assetNumber));
 
-      // Check if any selected asset already exists.
+
       const conflicts = selectedAssets.filter(asset =>
         existingAssetNumbers.has(asset.assetNumber)
       );
       if (conflicts.length > 0) {
-        // Instead of immediately rejecting, show a warning popup.
+
         setConflictAssets(conflicts);
         setWarningDialogOpen(true);
         setSubmissionLoading(false);
         return;
       }
-      // No conflicts? Proceed with submission.
+
       await submitSelectedAssets(selectedAssets);
     } catch (error) {
       console.error("Error during asset submission:", error);
@@ -146,7 +136,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     }
   };
 
-  // This helper function submits the provided assets.
+
   const submitSelectedAssets = async (assetsToSubmit) => {
     const payloadAssets = assetsToSubmit.map(asset => ({
       assetNumber: asset.assetNumber,
@@ -156,7 +146,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
       assetType: asset.assetType || "",
       serialNumber: asset.serialNumber || "",
       assetCost: asset.assetCost,
-      reservePrice: Number(asset.assetCost) || 0, // ensure numeric conversion
+      reservePrice: Number(asset.assetCost) || 0,
       engravementNumber: asset.engravementNumber || "",
       acquisitionDate: asset.acquisitionDate || "",
       assetCondition: asset.assetCondition || "",
@@ -174,9 +164,9 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     }
   };
 
-  // If there are conflicts, let the user decide whether to deselect them.
+
   const handleProceedWithoutConflicts = async () => {
-    // Remove conflicting assets from the selection.
+
     const filteredSelection = selectedAssets.filter(
       asset => !conflictAssets.some(conflict => conflict.assetNumber === asset.assetNumber)
     );
@@ -209,9 +199,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     setSuccessSnackbarOpen(false);
   };
 
-  // ----------------------------
-  // CLIENT-SIDE PAGINATION
-  // ----------------------------
+
   const displayedResults = searchResults.slice(
     page * rowsPerPage,
     page * rowsPerPage + rowsPerPage
@@ -231,7 +219,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
 
   return (
     <Box p={2}>
-      {/* Search Input and Button */}
+
       <Box mb={2} display="flex" alignItems="center" gap={2}>
         <TextField
           label="Search Assets"
@@ -245,16 +233,25 @@ const SearchComponent = ({ onAssetsRegistered }) => {
           <SearchIcon sx={{ mr: 0.5 }} />
           Search
         </Button>
+
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={handleAdd}
+          disabled={selectedAssets.length === 0 || submissionLoading}
+        >
+          Add Selected Assets
+        </Button>
       </Box>
 
-      {/* Loading Spinner */}
+
       {isLoading ? (
         <Box display="flex" justifyContent="center" my={2}>
           <CircularProgress />
         </Box>
       ) : (
         <>
-          {/* Search Results Table */}
+
           <TableContainer component={Paper} sx={{ mb: 2 }}>
             <Table>
               <TableHead>
@@ -305,7 +302,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
             </Table>
           </TableContainer>
 
-          {/* Pagination */}
+
           <TablePagination
             component="div"
             count={searchResults.length}
@@ -315,33 +312,47 @@ const SearchComponent = ({ onAssetsRegistered }) => {
             onRowsPerPageChange={handleChangeRowsPerPage}
           />
 
-          {/* Add Selected Assets Button */}
-          <Box mb={4} textAlign="center">
-            <Button variant="contained" color="secondary" onClick={handleAdd} disabled={selectedAssets.length === 0 || submissionLoading}>
-              Add Selected Assets
-            </Button>
-          </Box>
+
         </>
       )}
 
-      {/* Confirmation Dialog */}
+
       <Dialog open={confirmDialogOpen} onClose={handleCancelConfirm}>
-        <DialogTitle>Confirm Draft Assets</DialogTitle>
+        <DialogTitle
+          sx={{
+            fontWeight: 'bold',
+            textDecoration: 'underline',
+            textDecorationColor: 'blue',
+            textDecorationThickness: '3px',
+            fontSize: '1.25rem',
+          }}
+        >
+          Confirm Draft Assets
+        </DialogTitle>
         <DialogContent>
           <DialogContentText>
-            You are about to add {selectedAssets.length} asset(s) to the Assets table.
+            You are about to add <b>{selectedAssets.length} asset(s)</b> to the Assets table.
             Do you wish to continue?
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCancelConfirm} color="primary">Cancel</Button>
-          <Button onClick={handleConfirmAdd} color="primary" autoFocus>Continue</Button>
+          <Button onClick={handleCancelConfirm} color="primary" sx={{ boxShadow: 2 }}>Cancel</Button>
+          <Button onClick={handleConfirmAdd} color="primary" autoFocus sx={{ boxShadow: 2 }}>Continue</Button>
         </DialogActions>
       </Dialog>
 
-      {/* Warning Dialog for Conflicts */}
+
+
       <Dialog open={warningDialogOpen} onClose={handleCancelWarning}>
-        <DialogTitle>Warning: Conflicting Assets Detected</DialogTitle>
+        <DialogTitle
+          sx={{
+            fontWeight: 'bold',
+            textDecoration: 'underline',
+            textDecorationColor: 'blue',
+            textDecorationThickness: '3px',
+            fontSize: '1.25rem',
+          }}
+        >Warning: Conflicting Assets Detected</DialogTitle>
         <DialogContent>
           <DialogContentText>
             The following asset(s) already exist in the system:
@@ -356,14 +367,14 @@ const SearchComponent = ({ onAssetsRegistered }) => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCancelWarning} color="primary">Cancel</Button>
-          <Button onClick={handleProceedWithoutConflicts} color="primary" autoFocus>
+          <Button onClick={handleCancelWarning} color="primary" sx={{ boxShadow: 2 }}>Cancel</Button>
+          <Button onClick={handleProceedWithoutConflicts} color="primary" sx={{ boxShadow: 2 }} autoFocus>
             Deselect &amp; Proceed
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Rejection Dialog (optional if needed) */}
+
       <Dialog open={rejectDialogOpen} onClose={handleCloseRejectDialog}>
         <DialogTitle>Asset Already Exists</DialogTitle>
         <DialogContent>
@@ -379,21 +390,21 @@ const SearchComponent = ({ onAssetsRegistered }) => {
         </DialogActions>
       </Dialog>
 
-      {/* Submission Loader */}
+
       {submissionLoading && (
         <Box display="flex" justifyContent="center" my={2}>
           <CircularProgress />
         </Box>
       )}
 
-      {/* Success Snackbar */}
+
       <Snackbar open={successSnackbarOpen} autoHideDuration={4000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert onClose={handleCloseSnackbar} severity="success" sx={{ width: '100%' }}>
           Assets drafted successfully!
         </Alert>
       </Snackbar>
 
-      {/* Asset Details Modal */}
+
       <Modal open={assetDetailsOpen} onClose={handleCloseDetails}>
         <Box
           sx={{

@@ -6,6 +6,7 @@ import DashboardLayout from 'layout/Dashboard';
 
 const AuctionReportTable = Loadable(lazy(() => import('../tables/AuctionReportTable')));
 const DisposalReportTable = Loadable(lazy(() => import('../tables/DisposalReportTable')));
+const ReportsDashboard = Loadable(lazy(() => import('modules/reportsMgt/pages/ReportsDashboard')));
 const AuctionReportRoutes = {
   path: '/',
   element: <DashboardLayout />,
@@ -20,6 +21,11 @@ const AuctionReportRoutes = {
         {
           path: 'disposal_report',
           element: <DisposalReportTable />
+        },
+        {
+          path: 'all_reports',
+          element: <ReportsDashboard />
+
         }
       ]
     }

@@ -33,7 +33,7 @@ const updateAuctionPlan = async (data, signal) => {
 const searchERPAsset = async (query, signal) => {
   try {
     const response = await axiosInstance.get(`/v1.0/assets/search-erp/${query}`, { signal });
-    // If the array is inside response.data.data, do this:
+
     return response.data.data;
   } catch (error) {
     console.error('Error searching asset. ', error);
@@ -61,7 +61,7 @@ const getAllAssets = async (data, signal) => {
       { signal: signal }
     );
 
-    // Log the response for debugging
+
     console.log('Response received:', JSON.stringify(response.data, null, 2));
 
     return response.data;
@@ -91,7 +91,16 @@ const getAvailableAssetsForLotting = async (data, signal) => {
 
 const createAuctionLot = async (data, planId) => {
   try {
-    const response = await axiosInstance.post(`/v1.0/auction/lots/register/${planId}`, data);
+    console.log(
+      'createAuctionLot -> final axios POST =>',
+      `/v1.0/auction/lots/register/${planId}`
+    );
+    console.log('createAuctionLot -> payload:\n', JSON.stringify(data, null, 2));
+
+    const response = await axiosInstance.post(
+      `/v1.0/auction/lots/register/${planId}`,
+      data
+    );
     return response.data;
   } catch (error) {
     console.error('Error submitting the form:', error);
@@ -139,7 +148,7 @@ const getPastAuctionPlans = async (data) => {
 
 const approveAssetForLotting = async (assetData) => {
   try {
-    // e.g., assetData = { data: [ {assetCategory: 'RUGBY', ...}, ... ] }
+
     console.log(
       'approveAssetForLotting - request payload:\n',
       JSON.stringify(assetData, null, 2)

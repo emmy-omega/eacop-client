@@ -1,78 +1,166 @@
-import React from 'react';
-import { Typography, Tooltip, Box, Grid } from '@mui/material';
+import React, { useState, useEffect } from 'react';
+import { Typography, Tooltip, Box, Grid, Paper } from '@mui/material';
 import EventIcon from '@mui/icons-material/Event';
+import Countdown from 'react-countdown';
 
-const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status }) => {
+const PlanDetails = ({
+  year,
+  serialNbr,
+  financialYear,
+  startDate,
+  description,
+  viewDate,
+  bidDate,
+  closeDate,
+  status,
+}) => {
+  const [timeLeft, setTimeLeft] = useState(null);
+
+
+  const renderer = ({ days, hours, minutes, seconds }) => {
+    return (
+      <Typography variant="h5" sx={{ color: 'error.main' }}>
+        {days}d {hours}h {minutes}m {seconds}s
+      </Typography>
+    );
+  };
+
+  useEffect(() => {
+
+    const countdownEndDate = new Date(closeDate).getTime();
+    const currentDate = new Date().getTime();
+    const timeRemaining = countdownEndDate - currentDate;
+    setTimeLeft(timeRemaining);
+  }, [closeDate]);
+
   return (
-    <Grid container spacing={2}>
-      <Grid item xs={12} md={12}>
-        <Box className={status === 'OPEN' ? 'alert-banner open' : 'alert-banner closed'}>{status}</Box>
-        <Grid item xs={12} md={6}>
-          <Box
-            sx={{
-              p: 2,
-              backgroundColor: (theme) => theme.palette.grey[100],
-              borderRadius: 1,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 2,
-              mb: 2
-            }}
-          >
-            <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-              Disposal Reference Number:
-            </Typography>
-            <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-              URA/DISP/CS/{year}/{serialNbr}
-            </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+    <Grid container spacing={2}
+      sx={{
+        p: { xs: 2, md: 0 },
+        backgroundColor: '#f5f5f5',
+        borderRadius: 0,
+        position: 'relative',
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          width: '100%',
+          height: '5px',
+          backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
+        },
+      }}
+    >
+
+
+      <Grid item xs={12}>
+        <Paper
+          sx={{
+            p: 2,
+            borderRadius: 2,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            mb: 2,
+          }}
+        >
+
+          <Box sx={{ flex: 1 }}>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                Disposal Reference Number:
+              </Typography>
+              <Typography variant="h5" sx={{ color: 'text.secondary' }}>
+                URA/DISP/CS/{year}/{serialNbr}
+              </Typography>
+
+
+              <Box
+                sx={{
+                  display: 'inline-block',
+                  backgroundColor: status === 'OPEN' ? 'success.light' : 'error.light',
+                  color: status === 'OPEN' ? 'success.dark' : 'error.dark',
+                  fontWeight: 'bold',
+                  px: 2,
+                  py: 0,
+                  borderRadius: 3,
+                  ml: 2,
+                }}
+              >
+                {status}
+              </Box>
+            </Box>
+
+            {/* Subject of Disposal */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                Subject of Disposal:
+              </Typography>
+              <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                {description}
+              </Typography>
+            </Box>
+          </Box>
+
+          {/* Right Section: Financial Year */}
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
               Financial Year:
             </Typography>
             <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-              {year}/{serialNbr}
+              {financialYear}
             </Typography>
           </Box>
+        </Paper>
 
-          <Box sx={{
-            p: 2,
-            backgroundColor: (theme) => theme.palette.grey[100],
-            borderRadius: 0,
+        <Paper
+          sx={{
+            p: 0,
+            backgroundColor: 'error.light',
+            borderRadius: 2,
             display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
             alignItems: 'center',
-            gap: 2,
-            mb: 2
-          }}>
-            <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-              Subject of Disposal: &nbsp;
+          }}
+        >
+          <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>
+            Time Remaining for Auction
+          </Typography>
+          {timeLeft > 0 ? (
+            <Countdown date={closeDate} renderer={renderer} />
+          ) : (
+            <Typography variant="h6" sx={{ color: 'text.primary' }}>
+              Auction Closed
             </Typography>
-            <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-              {description}
-            </Typography>
-          </Box>
-        </Grid>
+          )}
+        </Paper>
       </Grid>
 
+      {/* Dates Section */}
       <Grid item xs={12} md={3}>
         <Tooltip title="The earliest date from which the auction is considered active" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-            <EventIcon sx={{ mr: 1 }} color="secondary" />
+            <EventIcon sx={{ mr: 1 }} color="primary" />
             <Typography variant="body1" color="text.primary">
               Start Date: {startDate}
             </Typography>
           </Box>
         </Tooltip>
       </Grid>
+
       <Grid item xs={12} md={3}>
         <Tooltip title="Period when the items can be inspected" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="info" />
             <Typography variant="body1" color="text.primary">
-              Inspection Date : {viewDate}
+              Inspection Date: {viewDate}
             </Typography>
-
           </Box>
         </Tooltip>
       </Grid>
+
       <Grid item xs={12} md={3}>
         <Tooltip title="The date on which actual bidding begins" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -83,6 +171,7 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, v
           </Box>
         </Tooltip>
       </Grid>
+
       <Grid item xs={12} md={3}>
         <Tooltip title="Final day/time the auction will be closed" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>

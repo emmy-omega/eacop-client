@@ -103,10 +103,41 @@ const AssetsHandover = () => {
     return (
         <>
 
+
+
+            <Paper
+                elevation={1}
+                sx={{
+                    p: { xs: 1, md: 2 },
+                    borderRadius: 1,
+                    mb: 0
+                }}
+            >
+                <Typography
+                    variant="h4"
+                    component="div"
+                    sx={{
+                        fontWeight: 'bold',
+                        mb: 1,
+                        textAlign: 'center',
+                        color: 'primary.main'
+                    }}
+                >
+                    Asset Handover Management
+                </Typography>
+                <Typography
+                    variant="body1"
+                    sx={{
+                        mb: 1,
+                        textAlign: 'center',
+                        color: 'text.primary'
+                    }}
+                >
+                    Manage your Handover Process. Confirm winning Bids, review Lotted wins, upload supporting documentation.
+                </Typography>
+            </Paper>
+
             <Box sx={{ padding: "20px" }}>
-
-
-
                 {/* Table */}
                 <Card sx={{ padding: "20px" }}>
                     <TableContainer>
