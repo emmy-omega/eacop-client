@@ -230,13 +230,26 @@ const CurrentAuctionPage = () => {
               my: 1
             }}
           >
-            <GavelIcon />
-            <Typography variant="h3" component="div" sx={{ mx: 1 }}>
+
+            <Typography
+              variant="h4"
+              component="div"
+              sx={{
+                fontWeight: 'bold',
+                mb: 1,
+                textAlign: 'center',
+                color: 'primary.main',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} />
               Auction Lots
             </Typography>
 
             {canCreateLot && (
-              <Button onClick={handleNavigateToCreateLot} size="large" type="submit" variant="contained" color="primary" sx={{ mx: 5 }}>
+              <Button onClick={handleNavigateToCreateLot} size="large" type="submit" variant="contained" color="primary" sx={{ mx: 3 }}>
                 Create new lot
               </Button>
             )}
