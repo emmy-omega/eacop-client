@@ -89,17 +89,17 @@ const getAvailableAssetsForLotting = async (data, signal) => {
   }
 };
 
-const createAuctionLot = async (data, planId) => {
+const createAuctionLot = async (payload, auctionId) => {
   try {
     console.log(
       'createAuctionLot -> final axios POST =>',
-      `/v1.0/auction/lots/register/${planId}`
+      `/v1.0/auction/lots/register/${auctionId}`
     );
-    console.log('createAuctionLot -> payload:\n', JSON.stringify(data, null, 2));
+    console.log('createAuctionLot -> payload:\n', JSON.stringify(payload, null, 2));
 
     const response = await axiosInstance.post(
-      `/v1.0/auction/lots/register/${planId}`,
-      data
+      `/v1.0/auction/lots/register/${auctionId}`,
+      payload
     );
     return response.data;
   } catch (error) {
@@ -107,6 +107,9 @@ const createAuctionLot = async (data, planId) => {
     throw error;
   }
 };
+
+
+
 
 const getRunningPlan = async () => {
   try {
