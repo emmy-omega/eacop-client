@@ -7,4 +7,10 @@ const keycloak = new Keycloak({
   clientId: 'auction'
 });
 
+// const keycloak = new Keycloak({
+//   url: 'http://localhost:9080',
+//   realm: 'pdu',
+//   clientId: 'auction'
+// });
+
 export default keycloak;

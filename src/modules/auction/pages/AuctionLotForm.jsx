@@ -48,26 +48,27 @@ const validationSchema = Yup.object({
  */
 class LotUpload {
   #file;
-  constructor(file, attachmentType) {
+  constructor(file) {
     this.fileName = file.name;
-    this.attachmentType = attachmentType;
     this.fileContent = null; // Will store an array of numbers
     this.fileType = file.type;
     this.#file = file;
   }
   async loadFileContent() {
-    this.fileContent = await this._fileToBinary();
+    this.fileContent = (await this._fileToBinary());
   }
   _fileToBinary() {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.readAsArrayBuffer(this.#file);
-      reader.onload = () => {
-        // Convert the ArrayBuffer to a Uint8Array, then to a plain array
-        const uint8Arr = new Uint8Array(reader.result);
-        resolve(Array.from(uint8Arr));
+      reader.onloadend = () => {
+        const arrayBuffer = reader.result;
+        const uint8Array = new Uint8Array(arrayBuffer);
+        const binary = [...uint8Array].map((byte) => String.fromCharCode(byte)).join('');
+        const base64 = btoa(binary);
+        resolve(base64);
       };
-      reader.onerror = (error) => reject(error);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(this.#file);
     });
   }
 }
@@ -169,10 +170,9 @@ const AuctionLotForm = () => {
       // Convert images to binary (array of numbers) using LotUpload.
       const convertedImages = [];
       for (let file of values.images) {
-        const attachment = new LotUpload(file, 'image');
+        const attachment = new LotUpload(file);
         await attachment.loadFileContent();
         convertedImages.push({
-          instanceId: lotNumber,
           fileName: attachment.fileName,
           fileContent: attachment.fileContent, // An array of numbers
           // Use "contentType" (not fileType) as expected by the backend.
