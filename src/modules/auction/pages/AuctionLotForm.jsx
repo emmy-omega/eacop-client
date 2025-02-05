@@ -33,7 +33,6 @@ import AssetSelector from '../components/auction-lot-form/AssetSelector';
 
 const requiredMsg = 'This field is required';
 
-// Validation Schema (images are optional here)
 const validationSchema = Yup.object({
   description: Yup.string().required(requiredMsg),
   startingBid: Yup.number().min(1, 'Must be > 0').required(requiredMsg),
@@ -44,29 +43,29 @@ const validationSchema = Yup.object({
 });
 
 /**
- * Class to convert a file to Base64.
- * Uses FileReader.readAsDataURL to produce a Base64-encoded string.
+ * LotUpload class converts a file to a byte array.
+ * The file is read as an ArrayBuffer, then converted into a plain array of numbers.
  */
 class LotUpload {
   #file;
   constructor(file, attachmentType) {
     this.fileName = file.name;
     this.attachmentType = attachmentType;
-    this.fileContent = null;
+    this.fileContent = null; // Will store an array of numbers
     this.fileType = file.type;
     this.#file = file;
   }
   async loadFileContent() {
-    this.fileContent = await this._fileToBase64();
+    this.fileContent = await this._fileToBinary();
   }
-  _fileToBase64() {
+  _fileToBinary() {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.readAsDataURL(this.#file);
+      reader.readAsArrayBuffer(this.#file);
       reader.onload = () => {
-        // The result is like "data:image/png;base64,xxxx"
-        // We split on the comma and take the second part.
-        resolve(reader.result.split(',')[1]);
+        // Convert the ArrayBuffer to a Uint8Array, then to a plain array
+        const uint8Arr = new Uint8Array(reader.result);
+        resolve(Array.from(uint8Arr));
       };
       reader.onerror = (error) => reject(error);
     });
@@ -75,31 +74,28 @@ class LotUpload {
 
 const AuctionLotForm = () => {
   const [selectedAssets, setSelectedAssets] = useState([]);
-  const [imagePreviews, setImagePreviews] = useState([]); // Local previews for images
+  const [imagePreviews, setImagePreviews] = useState([]);
   const [uploading, setUploading] = useState(false);
 
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState('info');
   const [openSnackbar, setOpenSnackbar] = useState(false);
 
-  // Running auction plan info
   const [runningPlan, setRunningPlan] = useState(null);
   const [isAssetSelectorOpen, setIsAssetSelectorOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const state = location.state; // May contain plan info passed via route
-
+  const state = location.state;
   const formRef = useRef(null);
-  // Use a ref to auto-assign lot numbers starting from 30.
+
+  // Auto-assign lot numbers starting from 30 (or use state.nextLot if provided)
   const nextLotRef = useRef(state?.nextLot || 30);
 
-  // Fetch the running plan on mount.
   useEffect(() => {
     async function fetchPlan() {
       try {
         const planResponse = await AuctionPlanApis.getRunningPlan();
         console.log('fetchPlan -> runningPlan:\n', JSON.stringify(planResponse, null, 2));
-        // Assuming the response data contains the running plan.
         setRunningPlan(planResponse.data);
       } catch (err) {
         console.error('Could not fetch running plan:', err);
@@ -108,12 +104,10 @@ const AuctionLotForm = () => {
     fetchPlan();
   }, []);
 
-  // Debug: log route state
   useEffect(() => {
     console.log('AuctionLotForm -> location.state:\n', JSON.stringify(state, null, 2));
   }, [state]);
 
-  // Snackbar handler.
   const handleShowSnackbar = (message, severity = 'info') => {
     setSnackbarMessage(message);
     setSnackbarSeverity(severity);
@@ -121,7 +115,6 @@ const AuctionLotForm = () => {
   };
   const handleCloseSnackbar = () => setOpenSnackbar(false);
 
-  // Focus the first invalid field.
   const focusFirstErrorField = (errors = {}) => {
     if (!formRef.current) return;
     const errorFields = Object.keys(errors);
@@ -134,20 +127,14 @@ const AuctionLotForm = () => {
     }
   };
 
-  /**
-   * Calculate reserve price as the sum of the selected assets’ cost values.
-   * (Falls back to asset.reservePrice if costValue is not available.)
-   */
   const calculateReservePrice = (assets) => {
     return assets.reduce(
-      (total, asset) => total + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0),
+      (total, asset) =>
+        total + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0),
       0
     );
   };
 
-  /**
-   * Handle image file selection and create local previews.
-   */
   const handleImageChange = (e, setFieldValue, currentImages) => {
     const files = Array.from(e.target.files || []);
     const validImages = files.filter((f) => f.type.startsWith('image/'));
@@ -163,9 +150,6 @@ const AuctionLotForm = () => {
     setImagePreviews(previews);
   };
 
-  /**
-   * Remove a selected image.
-   */
   const handleRemoveImage = (index, setFieldValue, values) => {
     const updatedPreviews = imagePreviews.filter((_, i) => i !== index);
     setImagePreviews(updatedPreviews);
@@ -173,19 +157,16 @@ const AuctionLotForm = () => {
     setFieldValue('images', updatedImages);
   };
 
-  /**
-   * Build final payload, convert images to Base64 using LotUpload, and submit.
-   */
   const handleSubmit = async (values, { resetForm, setSubmitting }) => {
     console.log('handleSubmit -> raw form values:\n', JSON.stringify(values, null, 2));
     try {
       setUploading(true);
 
-      // Auto-assign a lot number (starting at 30 and incrementing for each new lot)
+      // Auto-assign lot number
       const lotNumber = nextLotRef.current;
       nextLotRef.current += 1;
 
-      // Convert each image file using LotUpload and use lotNumber as the instanceId.
+      // Convert images to binary (array of numbers) using LotUpload.
       const convertedImages = [];
       for (let file of values.images) {
         const attachment = new LotUpload(file, 'image');
@@ -193,27 +174,28 @@ const AuctionLotForm = () => {
         convertedImages.push({
           instanceId: lotNumber,
           fileName: attachment.fileName,
-          fileContent: attachment.fileContent, // Base64 string
+          fileContent: attachment.fileContent, // An array of numbers
+          // Use "contentType" (not fileType) as expected by the backend.
           contentType: attachment.fileType
         });
       }
 
-      // Determine the auction id from the running plan (fallback to 1 if not available)
-      const auctionId = runningPlan?.auction_id || 1;
+      // Use the plan's instanceId as the auction id.
+      const auctionId = runningPlan?.instanceId;
       console.log('handleSubmit -> using auctionId:', auctionId);
       if (!auctionId) {
         throw new Error('No valid auction id found. Check running plan.');
       }
 
-      // Build the payload exactly as specified, wrapped in a "data" key.
+      // Build the payload exactly as specified by Swagger.
       const payload = {
         data: {
-          status: 'AVAILABLE',
+          status: "AVAILABLE",
           description: values.description,
-          currency: 'UGX',
+          currency: "UGX",
           reservePrice: calculateReservePrice(selectedAssets),
           items: selectedAssets.map((asset) => ({
-            description: asset.assetDescription, // or asset.description if available
+            description: asset.assetDescription,
             quantity: asset.quantity || 1,
             location: asset.location,
             assetCode: asset.assetNumber,
@@ -228,7 +210,7 @@ const AuctionLotForm = () => {
 
       console.log('handleSubmit -> final JSON payload:\n', JSON.stringify(payload, null, 2));
 
-      // Submit the payload using AuctionPlanApis; the URL will be /v1.0/auction/lots/register/{auctionId}
+      // The request URL will be: /v1.0/auction/lots/register/{auctionId}
       const response = await AuctionPlanApis.createAuctionLot(payload, auctionId);
       console.log('handleSubmit -> createAuctionLot response:\n', JSON.stringify(response, null, 2));
 
@@ -256,9 +238,6 @@ const AuctionLotForm = () => {
     }
   };
 
-  /**
-   * Navigate back.
-   */
   const handleNavigateBack = () => {
     navigate('/auction-management/running-auction-plan');
   };
@@ -277,7 +256,6 @@ const AuctionLotForm = () => {
         <Typography variant="h4">Create Auction Lot</Typography>
       </Stack>
 
-      {/* Display Running Auction Plan Info */}
       {runningPlan && (
         <Box
           sx={{
@@ -295,7 +273,7 @@ const AuctionLotForm = () => {
             <strong>Plan ID:</strong> {runningPlan.instanceId || 'N/A'}
           </Typography>
           <Typography variant="body2">
-            <strong>Auction ID:</strong> {runningPlan.auction_id || 'N/A'}
+            <strong>Auction ID:</strong> {runningPlan.instanceId || 'N/A'}
           </Typography>
         </Box>
       )}
@@ -309,7 +287,7 @@ const AuctionLotForm = () => {
           description: state?.nextLot ? `Lot ${state.nextLot}` : '',
           startingBid: 0,
           bidIncrementInterval: 1,
-          images: [] // File objects will be stored here
+          images: []
         }}
         validationSchema={validationSchema}
         onSubmit={async (values, formikHelpers) => {
@@ -324,7 +302,6 @@ const AuctionLotForm = () => {
         {({ values, errors, touched, handleChange, setFieldValue, isSubmitting }) => (
           <Form noValidate>
             <Grid container spacing={3}>
-              {/* Auction Plan Name (read-only) */}
               <Grid item xs={12} md={4}>
                 <TextField
                   fullWidth
@@ -336,7 +313,6 @@ const AuctionLotForm = () => {
                 />
               </Grid>
 
-              {/* Auction Lot Name (read-only) */}
               <Grid item xs={12} md={4}>
                 <TextField
                   fullWidth
@@ -348,7 +324,6 @@ const AuctionLotForm = () => {
                 />
               </Grid>
 
-              {/* Reserve Price (auto-sum from selected assets) */}
               <Grid item xs={12} md={4}>
                 <Tooltip title="This sum is auto-calculated from the selected assets.">
                   <TextField
@@ -372,7 +347,6 @@ const AuctionLotForm = () => {
                 </Tooltip>
               </Grid>
 
-              {/* Selected Assets */}
               <Grid item xs={12}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                   Selected Assets
@@ -402,7 +376,6 @@ const AuctionLotForm = () => {
                 </Box>
               </Grid>
 
-              {/* Bid Increment Interval */}
               <Grid item xs={12} md={6}>
                 <Tooltip title="Minimum increment by which subsequent bids can increase.">
                   <TextField
@@ -424,7 +397,6 @@ const AuctionLotForm = () => {
                 </Tooltip>
               </Grid>
 
-              {/* Description */}
               <Grid item xs={12} md={6}>
                 <Tooltip title="Provide a brief description of the auction lot.">
                   <TextField
@@ -445,7 +417,6 @@ const AuctionLotForm = () => {
                 </Tooltip>
               </Grid>
 
-              {/* Images */}
               <Grid item xs={12}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                   Images <CollectionsIcon sx={{ ml: 1, mb: '-3px' }} />
@@ -514,7 +485,6 @@ const AuctionLotForm = () => {
                 </Box>
               </Grid>
 
-              {/* Submit Button */}
               <Grid item xs={12}>
                 <Button
                   type="submit"
@@ -529,7 +499,6 @@ const AuctionLotForm = () => {
               </Grid>
             </Grid>
 
-            {/* Asset Selector Dialog */}
             {isAssetSelectorOpen && (
               <AssetSelector
                 selectedAssets={selectedAssets}
@@ -551,7 +520,6 @@ const AuctionLotForm = () => {
         )}
       </Formik>
 
-      {/* Snackbar for notifications */}
       <Snackbar
         open={openSnackbar}
         onClose={handleCloseSnackbar}
