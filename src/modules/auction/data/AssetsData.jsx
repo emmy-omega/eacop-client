@@ -35,7 +35,7 @@ export const AssetsProvider = ({ children }) => {
 
   /**
    * Submits assets for approval by updating their status to 'PENDING REVIEW'.
-   * @param {Array} assetsToSubmit - Assets with status 'DRAFT' or 'REJECTED'.
+   * @param {Array} assetsToSubmit 
    */
   const handleSubmitForApproval = async (assetsToSubmit) => {
     try {
@@ -51,11 +51,10 @@ export const AssetsProvider = ({ children }) => {
         })
       );
 
-      // Optionally, refetch data from API to ensure sync
-      // fetchData(0, 'instanceId', 40);
+
     } catch (error) {
       console.error('Error submitting assets for approval:', error);
-      // Optionally, show a Snackbar or similar in the UI
+
     }
   };
 
@@ -68,21 +67,21 @@ export const AssetsProvider = ({ children }) => {
     try {
       await AuctionPlanApis.updateAssetStatus(updatedAsset.assetNumber, newStatus);
 
-      // Update local state
+
       setAllAssets((prev) =>
         prev.map((asset) => (asset.assetNumber === updatedAsset.assetNumber ? { ...asset, status: newStatus } : asset))
       );
     } catch (error) {
       console.error(`Error updating status for asset ${updatedAsset.assetNumber}:`, error);
-      // Optionally, show a Snackbar or similar in the UI
+
     }
   };
 
-  // Automatically fetch the first page on mount:
+
   useEffect(() => {
-    // You could pick your defaults for pageNumber, etc.
+
     fetchData(0, 'instanceId', 40);
-    // eslint-disable-next-line
+
   }, []);
 
   return (

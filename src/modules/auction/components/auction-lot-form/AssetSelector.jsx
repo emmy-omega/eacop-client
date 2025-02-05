@@ -1,11 +1,49 @@
+// src/components/assets-search-page/AssetSelector.jsx
 import React, { useState, useEffect } from 'react';
 import AuctionPlanApis from '../../apis/AuctionPlanApis';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
-import { Box } from '@mui/system';
+import {
+  Box,
+  Paper,
+  Typography,
+  Button,
+  TextField,
+  IconButton,
+  Checkbox
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import { styled } from '@mui/system';
+
+// Styled components for a professional modal look.
+const ModalOverlay = styled(Box)(({ theme }) => ({
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  zIndex: 1000
+}));
+
+const ModalContent = styled(Paper)(({ theme }) => ({
+  padding: theme.spacing(3),
+  maxWidth: 500,
+  width: '100%',
+  position: 'relative'
+}));
+
+const AssetListBox = styled(Box)(({ theme }) => ({
+  maxHeight: '300px',
+  overflowY: 'auto',
+  border: '1px solid #e0e0e0',
+  borderRadius: theme.shape.borderRadius,
+  padding: theme.spacing(1),
+  marginBottom: theme.spacing(2)
+}));
 
 const AssetSelector = ({
-  apiUrl,
   onSelectionChange,
   selectedAssets,
   onSubmit,
@@ -16,19 +54,19 @@ const AssetSelector = ({
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Fetch only APPROVED assets on component mount
+  // Fetch only approved assets on mount.
   useEffect(() => {
     let isMounted = true;
 
-    const fetchAssets = async () => {
+    const fetchApprovedAssets = async () => {
       setLoadingAssets(true);
       setError(null);
-
       try {
+        // Call the new function that hits /v1.0/assets/APPROVED
         const result = await AuctionPlanApis.getApprovedAssets();
-        // e.g. result = { data: [ {assetNumber: "...", status: "APPROVED"}, ... ] }
+        // If the endpoint returns an array directly:
         if (isMounted) {
-          setAssets(result.data);
+          setAssets(result);
         }
       } catch (err) {
         if (isMounted) {
@@ -41,18 +79,18 @@ const AssetSelector = ({
       }
     };
 
-    fetchAssets();
+    fetchApprovedAssets();
     return () => {
-      isMounted = false; // Cleanup on unmount
+      isMounted = false;
     };
-  }, [apiUrl]);
+  }, []);
 
-  // Local filter by assetNumber (case-insensitive)
+  // Local filtering by asset number (case-insensitive)
   const filteredAssets = assets.filter((asset) =>
     asset.assetNumber.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Toggle selection of a particular asset
+  // Toggle selection for an asset
   const handleToggle = (asset) => {
     const isSelected = selectedAssets.some(
       (sel) => sel.assetNumber === asset.assetNumber
@@ -64,135 +102,94 @@ const AssetSelector = ({
     onSelectionChange(updated);
   };
 
-  // "Done" button: pass current selection up, then close
+  // "Done" button
   const handleDone = () => {
     onSubmit(selectedAssets);
     onClose();
   };
 
-  // If you want to re-fetch APPROVED assets or do server-side search:
-  // (Otherwise, we simply filter them locally with `filteredAssets` above)
-  const handleSearch = async () => {
-    // Example: re-fetch from server or just rely on local filtering
-    // This snippet does local filtering only, so we do nothing more here:
-    // setSearchTerm(...) is done in the onChange, so the displayed list is re-filtered.
-
-    // If you wanted a server search, you could do:
-    /*
-    try {
-      setLoadingAssets(true);
-      setError(null);
-      const result = await AuctionPlanApis.getApprovedAssets(searchTerm);
-      setAssets(result.data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoadingAssets(false);
-    }
-    */
-  };
-
   return (
-    <div style={modalStyle}>
-      <div style={modalContentStyle}>
-        <h3>Select Assets</h3>
-        <button onClick={onClose} style={closeButtonStyle}>
-          ×
-        </button>
+    <ModalOverlay>
+      <ModalContent elevation={3}>
+        <Box
+          sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}
+        >
+          <Typography variant="h6" component="h3">
+            Select Assets
+          </Typography>
+          <IconButton onClick={onClose} size="small">
+            <CloseIcon />
+          </IconButton>
+        </Box>
 
-        {error && <p style={{ color: 'red' }}>{error}</p>}
+        {error && (
+          <Typography variant="body2" color="error" sx={{ mb: 2 }}>
+            {error}
+          </Typography>
+        )}
 
-        {/* Search bar */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, my: 1 }}>
+        {/* Search Bar */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
           <TextField
             type="text"
             placeholder="Search assets..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            sx={{ flex: 1 }}
+            fullWidth
+            variant="outlined"
           />
           <Button
-            type="button"
             variant="contained"
             color="primary"
-            onClick={handleSearch}
+            onClick={() => {
+              // Local filtering is automatic via 'filteredAssets'.
+              // This button can serve as a refresh or direct filter trigger if needed.
+            }}
           >
             Search
           </Button>
         </Box>
 
-        {/* Display List */}
-        <div
-          style={{
-            maxHeight: '300px',
-            overflowY: 'auto',
-            border: '1px solid #ccc',
-            padding: '10px'
-          }}
-        >
+        {/* Asset List */}
+        <AssetListBox>
           {loadingAssets ? (
-            <div>Loading...</div>
+            <Typography variant="body2">Loading assets...</Typography>
           ) : filteredAssets.length > 0 ? (
             filteredAssets.map((asset) => {
               const isChecked = selectedAssets.some(
                 (sel) => sel.assetNumber === asset.assetNumber
               );
               return (
-                <div key={asset.assetNumber}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => handleToggle(asset)}
-                    />
-                    {asset.assetNumber} <strong>(Reserve: {new Intl.NumberFormat('en-US').format(asset.reservePrice)})</strong>
-                  </label>
-                </div>
+                <Box
+                  key={asset.assetNumber}
+                  sx={{ display: 'flex', alignItems: 'center', mb: 1 }}
+                >
+                  <Checkbox
+                    checked={isChecked}
+                    onChange={() => handleToggle(asset)}
+                  />
+                  <Typography variant="body2" sx={{ flexGrow: 1 }}>
+                    {asset.assetNumber}{' '}
+                    <strong>
+                      (Reserve:{' '}
+                      {new Intl.NumberFormat('en-US').format(asset.reservePrice)}
+                      )
+                    </strong>
+                  </Typography>
+                </Box>
               );
             })
           ) : (
-            <p>No assets found.</p>
+            <Typography variant="body2">No assets found.</Typography>
           )}
-        </div>
+        </AssetListBox>
 
-        <Button onClick={handleDone} variant="outlined" sx={{ my: 1 }}>
+        <Button onClick={handleDone} variant="outlined" fullWidth>
           Done
         </Button>
-      </div>
-    </div>
+      </ModalContent>
+    </ModalOverlay>
   );
-};
-
-const modalStyle = {
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  width: '100%',
-  height: '100%',
-  backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  zIndex: 1000
-};
-
-const modalContentStyle = {
-  backgroundColor: 'white',
-  padding: '20px',
-  borderRadius: '5px',
-  maxWidth: '500px',
-  width: '100%',
-  position: 'relative'
-};
-
-const closeButtonStyle = {
-  position: 'absolute',
-  top: '10px',
-  right: '10px',
-  background: 'none',
-  border: 'none',
-  fontSize: '20px',
-  cursor: 'pointer'
 };
 
 export default AssetSelector;

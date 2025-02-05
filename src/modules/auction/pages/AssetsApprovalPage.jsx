@@ -1,22 +1,13 @@
-// src/pages/ApprovalPage.jsx
+
 import React, { useContext } from 'react';
 import { AssetsData } from '../data/AssetsData';
 import ApprovalTable from '../tables/ApprovalTable';
-
-import {
-    Box,
-    Paper,
-    Typography,
-    CircularProgress
-} from '@mui/material';
+import { Box, Paper, Typography, CircularProgress } from '@mui/material';
 
 const AssetsApprovalPage = () => {
     const { allAssets, handleStatusChange } = useContext(AssetsData);
 
-
-    const pendingReviewAssets = allAssets.filter((asset) => asset.status === 'SUBMITTED');
-
-
+    const pendingReviewAssets = allAssets.filter(asset => asset.status === 'SUBMITTED');
 
     if (!allAssets.length) {
         return (
@@ -53,8 +44,8 @@ const AssetsApprovalPage = () => {
                     left: 0,
                     width: '100%',
                     height: '5px',
-                    backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
-                },
+                    backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+                }
             }}
         >
             <Paper
@@ -93,7 +84,6 @@ const AssetsApprovalPage = () => {
                 <ApprovalTable pendingAssets={pendingReviewAssets} onStatusChange={handleStatusChange} />
             </Box>
         </Box>
-
     );
 };
 

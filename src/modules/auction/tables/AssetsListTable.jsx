@@ -92,13 +92,13 @@ const AssetsListTable = ({
 
   useEffect(() => {
     let isMounted = true;
-    AuctionUserMgtApis.fetchAllUsers({ role: 'lot_creator' })
+    AuctionUserMgtApis.fetchAllUsers({ role: 'asset-approver' })
       .then((data) => {
         if (!isMounted) return;
         if (data && Array.isArray(data.data)) {
 
           const filtered = data.data.filter(
-            (user) => Array.isArray(user.roles) && user.roles.includes('lot_creator')
+            (user) => Array.isArray(user.roles) && user.roles.includes('asset-approver')
           );
           setApprovers(filtered);
           console.log('Approvers fetched =>', filtered);

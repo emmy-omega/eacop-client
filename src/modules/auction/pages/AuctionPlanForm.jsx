@@ -22,7 +22,7 @@ import { openSnackbar } from 'api/snackbar';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import { useNavigate } from 'react-router';
 
-// ICONS (optional)
+
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import BusinessIcon from '@mui/icons-material/Business';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
@@ -30,7 +30,7 @@ import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 function AuctionPlanForm() {
   const navigate = useNavigate();
 
-  // --- Validation schema ---
+
   const validationSchema = yup.object({
     description: yup.string().required('Description is required'),
     financialYear: yup.string().required('Financial year is required'),
@@ -46,7 +46,7 @@ function AuctionPlanForm() {
       .positive('Amount must be positive')
   });
 
-  // --- Initial form values ---
+
   const createAuctionPlanFormData = {
     description: '',
     financialYear: '',
@@ -60,7 +60,7 @@ function AuctionPlanForm() {
     tenderFees: ''
   };
 
-  // --- Function to format date to local date/time string for the API ---
+
   function formatDateToLocal(date) {
     const d = new Date(date);
     const year = d.getFullYear();
@@ -72,7 +72,7 @@ function AuctionPlanForm() {
     return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
   }
 
-  // --- Formik setup ---
+
   const formik = useFormik({
     initialValues: createAuctionPlanFormData,
     validationSchema,
@@ -146,7 +146,7 @@ function AuctionPlanForm() {
       <form onSubmit={formik.handleSubmit}>
         <Grid container spacing={2}>
 
-          {/* Left Column: Department, Tender Fee, Financial Year */}
+
           <Grid item xs={12} md={4}>
             <Stack spacing={2}>
               <FormControl fullWidth>
@@ -212,7 +212,7 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
 
-          {/* Right Column: Description */}
+
           <Grid item xs={12} md={8}>
             <Stack spacing={2} sx={{ height: '100%' }}>
               <InputLabel htmlFor="description">
@@ -236,7 +236,7 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
 
-          {/* Row for date pickers */}
+
           <Grid item xs={12}>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6} md={3}>
@@ -344,7 +344,7 @@ function AuctionPlanForm() {
             </Grid>
           </Grid>
 
-          {/* Submit Button */}
+
           <Grid item xs={12}>
             <Button
               variant="contained"

@@ -8,6 +8,7 @@ import * as Yup from 'yup';
 import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import GavelIcon from '@mui/icons-material/Gavel';
+import CollectionsIcon from '@mui/icons-material/Collections';
 import DescriptionIcon from '@mui/icons-material/Description';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';

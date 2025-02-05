@@ -59,7 +59,7 @@ const AuctionRoutes = {
           path: 'assets-list',
           element: (
             <ProtectedRoute
-              requiredPermissions={['handling-officer', 'supervisor']}
+              requiredPermissions={['asset_creator', 'asset_reviewer', 'lot_creator']}
               element={
                 <AssetsProvider>
                   <AssetsHandlePage />
@@ -72,7 +72,7 @@ const AuctionRoutes = {
           path: 'asset-aprovals',
           element: (
             <ProtectedRoute
-              requiredPermissions={['handling-officer', 'supervisor']}
+              requiredPermissions={['asset-approver']}
               element={
                 <AssetsProvider>
                   <AssetsApprovalPage />

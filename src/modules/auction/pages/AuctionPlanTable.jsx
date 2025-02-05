@@ -33,7 +33,7 @@ export default function AuctionPlanTable() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  // Fetch auction plans
+
   useEffect(() => {
     const fetchAuctionPlans = async () => {
       try {
@@ -145,7 +145,7 @@ export default function AuctionPlanTable() {
 
   return (
     <MainCard content={false}>
-      {/* Tabs Section */}
+
       <Stack spacing={2}>
         <Tabs value={activeTab} onChange={(e, newValue) => setActiveTab(newValue)}>
           <Tab
@@ -159,7 +159,7 @@ export default function AuctionPlanTable() {
         </Tabs>
       </Stack>
       <br />
-      {/* Search and Download Section */}
+
       <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
         <DebouncedInput
           value={globalFilter ?? ''}
@@ -174,7 +174,7 @@ export default function AuctionPlanTable() {
         </CSVLink>
       </Stack>
 
-      {/* Table Section */}
+
       <Stack spacing={2}>
         <ScrollX>
           <Stack>

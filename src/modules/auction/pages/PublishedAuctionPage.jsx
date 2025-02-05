@@ -50,12 +50,12 @@ const PublishedAuctionPage = () => {
         <Divider sx={{ borderWidth: 1 }} />
       </Grid>
       <Grid item xs={12} md={12}>
-        {/*<AppBar position="static">*/}
+
         <Box
           sx={{
             display: 'flex',
-            alignItems: 'center', // Vertically center the items
-            my: 3 // Add some horizontal padding
+            alignItems: 'center',
+            my: 3
           }}
         >
           <GavelIcon />
@@ -63,7 +63,7 @@ const PublishedAuctionPage = () => {
             Auction Lots
           </Typography>
         </Box>
-        {/*</AppBar>*/}
+
         <LotDisplay lotData={plan.lots} />
       </Grid>
     </Grid>
