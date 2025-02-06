@@ -141,7 +141,7 @@ const AuctionedLotDetails = () => {
         Lot Details - Lot ID: L123
       </Typography>
 
-      {/* Assets Table */}
+
       <Grid container spacing={3} sx={{ marginBottom: '20px' }}>
         {mockAssets.map((asset, index) => (
           <Grid item xs={12} key={index}>
@@ -161,7 +161,7 @@ const AuctionedLotDetails = () => {
                 }
               }}
             >
-              {/* Image Section */}
+
               <Box
                 sx={{
                   display: 'none',
@@ -182,7 +182,7 @@ const AuctionedLotDetails = () => {
                 <img src={asset.image || '/assets/images/placeholder.png'} alt={asset.description || 'Default description'} />
               </Box>
 
-              {/* Content Section */}
+
               <CardContent sx={{ flex: 1, padding: '8px 16px' }}>
                 <Typography variant="h6" sx={{ fontWeight: '600', marginBottom: '8px' }}>
                   {asset.assetNumber}
@@ -220,7 +220,7 @@ const AuctionedLotDetails = () => {
                   borderBottom: '2px solid',
                   borderColor: 'primary.light',
                   paddingBottom: '4px',
-                  textTransform: 'capitalize' // Makes titles consistent
+                  textTransform: 'capitalize'
                 }}
               >
                 Confirm Winning Bidder Details

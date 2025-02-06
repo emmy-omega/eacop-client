@@ -107,7 +107,42 @@ const createAuctionLot = async (payload, auctionId) => {
     throw error;
   }
 };
+const fetchAllLots = async () => {
+  const pageSize = 50;
+  let pageNumber = 1;
+  let allLots = [];
+  let hasMoreData = true;
 
+  try {
+    while (hasMoreData) {
+      const response = await axiosInstance.get(`/v1.0/auction/lots`, {
+        params: {
+          'page-number': pageNumber,
+          'page-size': pageSize,
+        },
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+
+      console.log(`Fetch All Lots -> Page ${pageNumber} Data:`, response.data);
+
+
+      const lots = response.data?.data || [];
+      allLots = [...allLots, ...lots];
+
+
+      hasMoreData = lots.length === pageSize;
+      pageNumber += 1;
+    }
+
+    console.log('Fetch All Lots -> All Lots:', allLots);
+    return allLots;
+  } catch (error) {
+    console.error('Fetch All Lots -> Error:', error);
+    throw new Error('Failed to fetch all lots. Please check the API or network.');
+  }
+};
 
 
 
@@ -237,9 +272,8 @@ const getFilteredAssets = async (filter) => {
 const getApprovedAssets = async () => {
   try {
     const response = await axiosInstance.get('/v1.0/assets/APPROVED');
-    // Possibly the array is in `response.data.data`
-    // or just `response.data`
-    return response.data.data; // or `.data` or something else
+
+    return response.data.data;
   } catch (error) {
     console.error('Error fetching approved assets:', error);
     throw error;
@@ -274,7 +308,7 @@ const getAllAssetsBatch = async () => {
   try {
     const response = await axiosInstance.get('/v1.0/assets?page-number=1&page-size=12');
 
-    // Check if the response data is an array
+
     if (Array.isArray(response.data.data)) {
       return response.data.data;
     } else {
@@ -309,6 +343,6 @@ const AuctionPlanApis = {
   getFilteredAssets,
   getApprovedAssets,
   getSubmittedAssets,
-  publishToPortal
+  publishToPortal, fetchAllLots
 };
 export default AuctionPlanApis;

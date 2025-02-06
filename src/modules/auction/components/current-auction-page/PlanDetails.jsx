@@ -92,7 +92,7 @@ const PlanDetails = ({
               </Box>
             </Box>
 
-            {/* Subject of Disposal */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                 Subject of Disposal:
@@ -103,7 +103,7 @@ const PlanDetails = ({
             </Box>
           </Box>
 
-          {/* Right Section: Financial Year */}
+
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
               Financial Year:
@@ -138,7 +138,7 @@ const PlanDetails = ({
         </Paper>
       </Grid>
 
-      {/* Dates Section */}
+
       <Grid item xs={12} md={3}>
         <Tooltip title="The earliest date from which the auction is considered active" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>

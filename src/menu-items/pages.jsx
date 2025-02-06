@@ -140,13 +140,13 @@ const pages = {
           url: '/reports/disposal_report',
           icon: icons.DisposalReportIcon
         },
-        {
-          id: 'all_reports',
-          title: 'All Reports',
-          type: 'item',
-          url: '/reports/all_reports',
-          icon: icons.AuctionReportIcon
-        },
+        // {
+        //   id: 'all_reports',
+        //   title: 'All Reports',
+        //   type: 'item',
+        //   url: '/reports/all_reports',
+        //   icon: icons.AuctionReportIcon
+        // },
       ]
     }
   ]

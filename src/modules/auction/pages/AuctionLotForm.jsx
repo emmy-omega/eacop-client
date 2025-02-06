@@ -15,7 +15,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
 
-// MUI Icons
+
 import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import GavelIcon from '@mui/icons-material/Gavel';
@@ -24,7 +24,7 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 
-// Apis
+
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import axiosInstance from 'utils/axios';
 
@@ -42,15 +42,12 @@ const validationSchema = Yup.object({
     .required(requiredMsg)
 });
 
-/**
- * LotUpload class converts a file to a byte array.
- * The file is read as an ArrayBuffer, then converted into a plain array of numbers.
- */
+
 class LotUpload {
   #file;
   constructor(file) {
     this.fileName = file.name;
-    this.fileContent = null; // Will store an array of numbers
+    this.fileContent = null;
     this.fileType = file.type;
     this.#file = file;
   }
@@ -89,7 +86,7 @@ const AuctionLotForm = () => {
   const state = location.state;
   const formRef = useRef(null);
 
-  // Auto-assign lot numbers starting from 30 (or use state.nextLot if provided)
+
   const nextLotRef = useRef(state?.nextLot || 30);
 
   useEffect(() => {
@@ -163,31 +160,31 @@ const AuctionLotForm = () => {
     try {
       setUploading(true);
 
-      // Auto-assign lot number
+
       const lotNumber = nextLotRef.current;
       nextLotRef.current += 1;
 
-      // Convert images to binary (array of numbers) using LotUpload.
+
       const convertedImages = [];
       for (let file of values.images) {
         const attachment = new LotUpload(file);
         await attachment.loadFileContent();
         convertedImages.push({
           fileName: attachment.fileName,
-          fileContent: attachment.fileContent, // An array of numbers
-          // Use "contentType" (not fileType) as expected by the backend.
+          fileContent: attachment.fileContent,
+
           contentType: attachment.fileType
         });
       }
 
-      // Use the plan's instanceId as the auction id.
+
       const auctionId = runningPlan?.instanceId;
       console.log('handleSubmit -> using auctionId:', auctionId);
       if (!auctionId) {
         throw new Error('No valid auction id found. Check running plan.');
       }
 
-      // Build the payload exactly as specified by Swagger.
+
       const payload = {
         data: {
           status: "AVAILABLE",
@@ -210,7 +207,7 @@ const AuctionLotForm = () => {
 
       console.log('handleSubmit -> final JSON payload:\n', JSON.stringify(payload, null, 2));
 
-      // The request URL will be: /v1.0/auction/lots/register/{auctionId}
+
       const response = await AuctionPlanApis.createAuctionLot(payload, auctionId);
       console.log('handleSubmit -> createAuctionLot response:\n', JSON.stringify(response, null, 2));
 

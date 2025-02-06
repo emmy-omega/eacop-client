@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   Card,
   CardContent,
@@ -10,62 +10,47 @@ import {
   Modal,
   Divider,
   CardMedia,
-  ToggleButton,
-  ToggleButtonGroup,
   Table,
+  TableBody,
+  TableCell,
+  TableContainer,
   TableHead,
   TableRow,
-  TableCell,
-  TableBody,
-  TableContainer,
   Paper,
-} from '@mui/material';
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@mui/material";
 import {
   Visibility,
   ArrowBackIosNewRounded,
   ArrowForwardIosRounded,
-} from '@mui/icons-material';
-import TableChartIcon from '@mui/icons-material/TableChart';
-import ViewModuleIcon from '@mui/icons-material/ViewModule';
-import Slider from 'react-slick';
-import { API_URL } from '../../../../api/apiConstants';
+  List,
+  GridView,
+  PriceCheck,
+  MonetizationOn,
+  Gavel,
+  LocationOn,
+  Inventory,
+  DirectionsCar,
+} from "@mui/icons-material";
+import Slider from "react-slick";
 
-// ============================
-// Custom Arrow Component for Slider
-// ============================
+
 const ArrowButton = ({ IconComponent, onClick, style }) => (
-  <Box
-    onClick={onClick}
-    sx={{
-      position: 'absolute',
-      top: '50%',
-      transform: 'translateY(-50%)',
-      zIndex: 2,
-      cursor: 'pointer',
-      ...style,
-    }}
-  >
-    <IconComponent style={{ fontSize: 20, color: '#fff' }} />
+  <Box onClick={onClick} sx={{ position: "absolute", top: "50%", transform: "translateY(-50%)", zIndex: 2, cursor: "pointer", ...style }}>
+    <IconComponent style={{ fontSize: 20, color: "#fff" }} />
   </Box>
 );
 
-const PrevArrow = (props) => (
-  <ArrowButton IconComponent={ArrowBackIosNewRounded} onClick={props.onClick} style={{ left: '10px' }} />
-);
+const PrevArrow = (props) => <ArrowButton IconComponent={ArrowBackIosNewRounded} onClick={props.onClick} style={{ left: "10px" }} />;
+const NextArrow = (props) => <ArrowButton IconComponent={ArrowForwardIosRounded} onClick={props.onClick} style={{ right: "10px" }} />;
 
-const NextArrow = (props) => (
-  <ArrowButton IconComponent={ArrowForwardIosRounded} onClick={props.onClick} style={{ right: '10px' }} />
-);
-
-// ============================
-// Main Component: LotDisplay
-// ============================
 const LotDisplay = ({ lotData }) => {
   const [openModal, setOpenModal] = useState(false);
   const [selectedLot, setSelectedLot] = useState(null);
-  const [viewMode, setViewMode] = useState('card'); // 'card' or 'table'
+  const [viewMode, setViewMode] = useState("cards");
 
-  // Slick slider settings for modal image slider
+
   const sliderSettings = {
     dots: true,
     infinite: true,
@@ -78,15 +63,11 @@ const LotDisplay = ({ lotData }) => {
     nextArrow: <NextArrow />,
   };
 
-  // Base image URL (append instanceId to load the image)
-  const baseImageUrl = `${API_URL}/v1/attachment/image?instanceId=`;
 
-  // If no data, show a message
-  if (!lotData || lotData.length === 0) {
-    return <Typography variant="body1">No lots available.</Typography>;
-  }
+  const formatCurrency = (amount, currency) => {
+    return `${currency} ${amount.toLocaleString()}`;
+  };
 
-  // Modal open/close handlers
   const handleOpenModal = (lot) => {
     setSelectedLot(lot);
     setOpenModal(true);
@@ -97,121 +78,49 @@ const LotDisplay = ({ lotData }) => {
     setSelectedLot(null);
   };
 
-  // Handle view mode toggle
-  const handleViewModeChange = (event, newMode) => {
-    if (newMode !== null) {
-      setViewMode(newMode);
-    }
-  };
-
   return (
-    <Box p={1}>
-      {/* Toggle between Card and Table view */}
-      <Box display="flex" justifyContent="flex-end" mb={2}>
-        <ToggleButtonGroup
-          value={viewMode}
-          exclusive
-          onChange={handleViewModeChange}
-          size="small"
-          aria-label="view mode"
-        >
-          <ToggleButton value="card" aria-label="card view">
-            <ViewModuleIcon />
-          </ToggleButton>
-          <ToggleButton value="table" aria-label="table view">
-            <TableChartIcon />
-          </ToggleButton>
-        </ToggleButtonGroup>
-      </Box>
+    <Box p={2}>
 
-      {viewMode === 'card' ? (
-        // ============================
-        // CARD VIEW
-        // ============================
+      <ToggleButtonGroup value={viewMode} exclusive onChange={(event, newView) => newView && setViewMode(newView)} sx={{ mb: 2 }}>
+        <ToggleButton value="cards">
+          <GridView /> Cards
+        </ToggleButton>
+        <ToggleButton value="table">
+          <List /> Table
+        </ToggleButton>
+      </ToggleButtonGroup>
+
+
+      {viewMode === "cards" ? (
         <Grid container spacing={2}>
           {lotData.map((lot) => {
-            // Use the first image (if available) as the cover image
-            const coverImage =
-              lot.images && lot.images.length > 0
-                ? `${baseImageUrl}${lot.images[0].instanceId}`
-                : null;
+            const coverImage = lot.images?.length > 0 ? `data:${lot.images[0].contentType};base64,${lot.images[0].fileContent}` : null;
 
             return (
-              <Grid item xs={12} key={lot.instanceId}>
-                <Card
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    p: 2,
-                    borderRadius: 2,
-                    boxShadow: 3,
-                    transition: 'box-shadow 0.3s, transform 0.3s',
-                    overflow: 'hidden',
-                    '&:hover': {
-                      boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.15)',
-                      transform: 'scale(1.01)',
-                    },
-                  }}
-                >
-                  {/* Minimal Info on the Left */}
-                  <CardContent sx={{ flex: 1 }}>
-                    <Box display="flex" alignItems="center" justifyContent="space-between">
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        {lot.description || 'Lot'}
-                      </Typography>
-                      {lot.status === 'AVAILABLE' ? (
-                        <Chip label="Available" color="success" size="small" />
-                      ) : (
-                        <Chip label={lot.status} color="error" size="small" />
-                      )}
+              <Grid item xs={12} sm={6} md={4} key={lot.instanceId}>
+                <Card sx={{ p: 2, borderRadius: 2, boxShadow: 3, transition: "all 0.3s ease-in-out", "&:hover": { boxShadow: "0px 8px 20px rgba(0, 0, 0, 0.2)", transform: "scale(1.02)" } }}>
+                  <CardContent>
+                    <Box display="flex" justifyContent="space-between">
+                      <Typography variant="h6" sx={{ fontWeight: 600 }}>{lot.description}</Typography>
+                      <Chip label={lot.status} color={lot.status === "AVAILABLE" ? "success" : "error"} size="small" />
                     </Box>
 
                     <Divider sx={{ my: 1 }} />
 
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                      <strong>Reserve Price:</strong> {lot.currency} {lot.reservePrice}
-                    </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      <strong>Bid Interval:</strong> {lot.currency} {lot.bidIncrementInterval}
+                      <PriceCheck sx={{ fontSize: 16, mr: 1 }} />
+                      <strong>Reserve Price:</strong> {formatCurrency(lot.reservePrice, lot.currency)}
+                    </Typography>
+
+                    <Typography variant="body2" color="text.secondary">
+                      <Gavel sx={{ fontSize: 16, mr: 1 }} />
+                      <strong>Bid Interval:</strong> {formatCurrency(lot.bidIncrementInterval, lot.currency)}
                     </Typography>
                   </CardContent>
 
-                  {/* Cover Image */}
-                  {coverImage ? (
-                    <CardMedia
-                      component="img"
-                      image={coverImage}
-                      alt={lot.description}
-                      sx={{
-                        width: 120,
-                        height: 90,
-                        objectFit: 'cover',
-                        borderRadius: 1,
-                        mr: 2,
-                      }}
-                    />
-                  ) : (
-                    <Box
-                      sx={{
-                        width: 120,
-                        height: 90,
-                        backgroundColor: '#f0f0f0',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        borderRadius: 1,
-                        mr: 2,
-                      }}
-                    >
-                      <Typography variant="caption" color="text.secondary">
-                        No Image
-                      </Typography>
-                    </Box>
-                  )}
+                  {coverImage ? <CardMedia component="img" image={coverImage} sx={{ height: 140 }} /> : <Box sx={{ height: 140, backgroundColor: "#f0f0f0", display: "flex", alignItems: "center", justifyContent: "center" }}><Typography variant="caption">No Image</Typography></Box>}
 
-                  {/* Action Button */}
-                  <IconButton onClick={() => handleOpenModal(lot)} color="primary" size="large">
+                  <IconButton onClick={() => handleOpenModal(lot)} color="primary">
                     <Visibility />
                   </IconButton>
                 </Card>
@@ -220,64 +129,25 @@ const LotDisplay = ({ lotData }) => {
           })}
         </Grid>
       ) : (
-        // ============================
-        // TABLE VIEW
-        // ============================
-        <TableContainer component={Paper} sx={{ boxShadow: 3 }}>
+        <TableContainer component={Paper}>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 'bold' }}>Lot ID</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Bid Interval</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Image</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
+                <TableCell>Description</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Reserve Price</TableCell>
+                <TableCell>Bid Interval</TableCell>
+                <TableCell>Action</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {lotData.map((lot) => (
-                <TableRow key={lot.instanceId} hover>
-                  <TableCell>{lot.instanceId || '-'}</TableCell>
-                  <TableCell>{lot.description || 'Lot'}</TableCell>
-                  <TableCell>
-                    {lot.status === 'AVAILABLE' ? (
-                      <Chip label="Available" color="success" size="small" />
-                    ) : (
-                      <Chip label={lot.status} color="error" size="small" />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {lot.currency} {lot.reservePrice}
-                  </TableCell>
-                  <TableCell>
-                    {lot.currency} {lot.bidIncrementInterval}
-                  </TableCell>
-                  <TableCell>
-                    {lot.images && lot.images.length > 0 ? (
-                      <CardMedia
-                        component="img"
-                        image={`${baseImageUrl}${lot.images[0].instanceId}`}
-                        alt={lot.description}
-                        sx={{
-                          width: 60,
-                          height: 60,
-                          objectFit: 'cover',
-                          borderRadius: 1,
-                        }}
-                      />
-                    ) : (
-                      <Typography variant="caption" color="text.secondary">
-                        No Image
-                      </Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <IconButton onClick={() => handleOpenModal(lot)} color="primary" size="small">
-                      <Visibility />
-                    </IconButton>
-                  </TableCell>
+                <TableRow key={lot.instanceId}>
+                  <TableCell>{lot.description}</TableCell>
+                  <TableCell><Chip label={lot.status} color={lot.status === "AVAILABLE" ? "success" : "error"} size="small" /></TableCell>
+                  <TableCell>{formatCurrency(lot.reservePrice, lot.currency)}</TableCell>
+                  <TableCell>{formatCurrency(lot.bidIncrementInterval, lot.currency)}</TableCell>
+                  <TableCell><IconButton onClick={() => handleOpenModal(lot)} color="primary"><Visibility /></IconButton></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -285,90 +155,32 @@ const LotDisplay = ({ lotData }) => {
         </TableContainer>
       )}
 
-      {/* Modal for Full Lot Details */}
+
       <Modal open={openModal} onClose={handleCloseModal}>
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: { xs: '90%', sm: 600 },
-            bgcolor: 'background.paper',
-            p: 3,
-            boxShadow: 24,
-            borderRadius: 2,
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }}
-        >
+        <Box sx={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: 600, bgcolor: "background.paper", p: 3, boxShadow: 24, borderRadius: 2 }}>
           {selectedLot && (
             <>
-              {/* Image Slider if images exist */}
-              {selectedLot.images && selectedLot.images.length > 0 && (
-                <Box sx={{ mb: 2 }}>
-                  <Slider {...sliderSettings}>
-                    {selectedLot.images.map((image) => (
-                      <div key={image.instanceId}>
-                        <img
-                          src={`${baseImageUrl}${image.instanceId}`}
-                          alt={image.fileName}
-                          style={{
-                            width: '100%',
-                            height: '300px',
-                            objectFit: 'cover',
-                            borderRadius: '8px',
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </Slider>
-                </Box>
+
+              {selectedLot.images?.length > 0 && (
+                <Slider {...sliderSettings}>
+                  {selectedLot.images.map((image) => (
+                    <img key={image.instanceId} src={`data:${image.contentType};base64,${image.fileContent}`} style={{ width: "100%", height: "300px", objectFit: "cover" }} />
+                  ))}
+                </Slider>
               )}
 
-              {/* Lot Details */}
-              <Typography variant="h5" sx={{ mb: 2, fontWeight: 'bold' }}>
-                {selectedLot.description}
-              </Typography>
-              <Typography variant="body2" sx={{ mb: 1 }}>
-                <strong>Status:</strong> {selectedLot.status}
-              </Typography>
-              <Typography variant="body2" sx={{ mb: 1 }}>
-                <strong>Reserve Price:</strong> {selectedLot.currency} {selectedLot.reservePrice}
-              </Typography>
-              <Typography variant="body2" sx={{ mb: 1 }}>
-                <strong>Bid Interval:</strong> {selectedLot.currency} {selectedLot.bidIncrementInterval}
-              </Typography>
+
+              <Typography variant="h5" sx={{ mt: 2, fontWeight: "bold" }}>{selectedLot.description}</Typography>
+              <Chip label={selectedLot.status} color={selectedLot.status === "AVAILABLE" ? "success" : "error"} />
+
 
               <Divider sx={{ my: 2 }} />
-
-              {/* Lot Items */}
-              <Typography variant="h6" sx={{ mb: 1, fontWeight: 'medium' }}>
-                Lot Items
-              </Typography>
-              {selectedLot.items && selectedLot.items.length > 0 ? (
-                selectedLot.items.map((item) => (
-                  <Box key={item.instanceId} sx={{ mb: 2 }}>
-                    <Typography variant="body2">
-                      • <strong>Description:</strong> {item.description}
-                    </Typography>
-                    <Typography variant="body2">
-                      • <strong>Quantity:</strong> {item.quantity}
-                    </Typography>
-                    <Typography variant="body2">
-                      • <strong>Location:</strong> {item.location}
-                    </Typography>
-                    <Typography variant="body2">
-                      • <strong>Asset Code:</strong> {item.assetCode}
-                    </Typography>
-                    <Typography variant="body2">
-                      • <strong>Asset Type:</strong> {item.assetType}
-                    </Typography>
-                  </Box>
-                ))
-              ) : (
-                <Typography variant="body2">No items found for this lot.</Typography>
-              )}
+              <Typography variant="h6">Lot Items</Typography>
+              {selectedLot.items?.map((item) => (
+                <Typography variant="body2" key={item.instanceId}>
+                  <Inventory sx={{ fontSize: 16, mr: 1 }} /> {item.description} - {item.quantity} units
+                </Typography>
+              ))}
             </>
           )}
         </Box>
