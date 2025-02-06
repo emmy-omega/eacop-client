@@ -13,12 +13,12 @@ export default function WelcomeBanner() {
         sx={{
           p: { xs: 3, md: 2 },
 
-          mb: 2,
-          borderRadius: '5px',
+          mb: 1,
+          borderRadius: '4px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          // Light blue gradient background
+
           background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
           transition: 'transform 0.3s ease, box-shadow 0.3s ease',
@@ -38,19 +38,7 @@ export default function WelcomeBanner() {
             Streamline your disposal processes with ease and efficiency. Here, you can manage assets, track disposal requests, and monitor
             approvals seamlessly.
           </Typography>
-          <Button
-            variant="contained"
-            sx={{
-              marginTop: '16px',
-              backgroundColor: '#1e90ff',
-              color: '#ffffff',
-              '&:hover': {
-                backgroundColor: '#1565c0'
-              }
-            }}
-          >
-            Explore Auctions
-          </Button>
+
         </Box>
 
         {/* Right Side Image or Icon */}
@@ -62,7 +50,7 @@ export default function WelcomeBanner() {
             alignItems: 'center'
           }}
         >
-          <img src={URALogo} alt="URA Logo" width="120" />
+          <img src={URALogo} alt="URA Logo" width="90" />
         </Box>
       </Paper>
 
