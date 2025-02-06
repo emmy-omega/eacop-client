@@ -27,6 +27,7 @@ import {
   MenuItem,
   CircularProgress
 } from '@mui/material';
+import { Assignment as AssetIcon, Category as CategoryIcon, LocationOn as LocationIcon, AttachMoney as PriceIcon, BarChart as StatusIcon } from '@mui/icons-material';
 
 import {
   Visibility,
@@ -392,232 +393,178 @@ const AssetsListTable = ({
         </Box>
       </Box>
 
-
-      <Stack spacing={2} sx={{ mb: 2 }}>
-        <Tabs
-          value={tabValue}
-          onChange={handleTabChange}
-          indicatorColor="primary"
-          textColor="primary"
-          sx={{ mb: 3 }}
-        >
-          <Tab
-            label={
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                ALL
-                <Chip
-                  label={allCount}
-                  size="small"
-                  sx={{
-                    marginLeft: 1,
-                    backgroundColor: '#A2C2E1',
-                    color: 'white',
+      <Paper
+        elevation={1}
+        sx={{
+          p: { xs: 1, md: 2 },
+          borderRadius: 1,
+          mb: 0
+        }}
+      >
+        <Stack spacing={2} sx={{ mb: 1, p: 0, borderRadius: 2, backgroundColor: '#f4f6f8' }}>
+          <Tabs
+            value={tabValue}
+            onChange={handleTabChange}
+            indicatorColor="primary"
+            textColor="primary"
+            sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
+          >
+            {[
+              { label: "ALL", value: "all", count: allCount, color: "#1E88E5" },
+              { label: "DRAFTED", value: "drafted", count: draftedCount, color: "#90A4AE" },
+              { label: "SUBMITTED", value: "submitted", count: submittedCount, color: "#64B5F6" },
+              { label: "APPROVED", value: "approved", count: approvedCount, color: "#42A5F5" },
+              { label: "REJECTED", value: "rejected", count: rejectedCount, color: "#1565C0" },
+            ].map((tab) => (
+              <Tab
+                key={tab.value}
+                label={
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    {tab.label}
+                    <Chip
+                      label={tab.count}
+                      size="small"
+                      sx={{
+                        marginLeft: 1,
+                        backgroundColor: tab.color,
+                        color: 'white',
+                        fontWeight: 'bold',
+                        height: '24px',
+                        padding: '0 10px',
+                        borderRadius: '16px',
+                        boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.2)'
+                      }}
+                    />
+                  </Box>
+                }
+                value={tab.value}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 'bold',
+                  minWidth: 100,
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    color: tab.color,
+                  },
+                  '&.Mui-selected': {
                     fontWeight: 'bold',
-                    height: '22px',
-                    padding: '0 8px',
-                  }}
-                />
-              </Box>
-            }
-            value="all"
-            sx={{ textTransform: 'none', fontWeight: 'bold', minWidth: 80 }}
-          />
-          <Tab
-            label={
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                DRAFTED
-                <Chip
-                  label={draftedCount}
-                  size="small"
-                  sx={{
-                    marginLeft: 1,
-                    backgroundColor: '#FFD15C',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    height: '22px',
-                    padding: '0 8px',
-                  }}
-                />
-              </Box>
-            }
-            value="drafted"
-            sx={{ textTransform: 'none', fontWeight: 'bold', minWidth: 100 }}
-          />
-          <Tab
-            label={
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                SUBMITTED
-                <Chip
-                  label={submittedCount}
-                  size="small"
-                  sx={{
-                    marginLeft: 1,
-                    backgroundColor: '#FFB74D',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    height: '22px',
-                    padding: '0 8px',
-                  }}
-                />
-              </Box>
-            }
-            value="submitted"
-            sx={{ textTransform: 'none', fontWeight: 'bold', minWidth: 120 }}
-          />
-          <Tab
-            label={
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                APPROVED
-                <Chip
-                  label={approvedCount}
-                  size="small"
-                  sx={{
-                    marginLeft: 1,
-                    backgroundColor: '#81C784',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    height: '22px',
-                    padding: '0 8px',
-                  }}
-                />
-              </Box>
-            }
-            value="approved"
-            sx={{ textTransform: 'none', fontWeight: 'bold', minWidth: 120 }}
-          />
-          <Tab
-            label={
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                REJECTED
-                <Chip
-                  label={rejectedCount}
-                  size="small"
-                  sx={{
-                    marginLeft: 1,
-                    backgroundColor: '#F44154',
-                    color: 'white',
-                    fontWeight: 'bold',
-                    height: '22px',
-                    padding: '0 8px',
-                  }}
-                />
-              </Box>
-            }
-            value="rejected"
-            sx={{ textTransform: 'none', fontWeight: 'bold', minWidth: 120 }}
-          />
-        </Tabs>
-      </Stack>
+                    color: tab.color,
+                  },
+                }}
+              />
+            ))}
+          </Tabs>
+        </Stack>
 
 
-      {loading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-          <CircularProgress />
-        </Box>
-      )}
+        {loading && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
+            <CircularProgress />
+          </Box>
+        )}
 
 
-      {!loading && (
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead
-              sx={{
-                backgroundColor: '#f5f5f5'
-              }}
-            >
-              <TableRow>
-                <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {pageData.map((asset) => {
-                const isHighlighted = highlightedAssets.some(
-                  (item) => item.assetNumber === asset.assetNumber
-                );
-                return (
-                  <TableRow
-                    key={asset.assetNumber}
-                    sx={{
-                      backgroundColor: isHighlighted
-                        ? 'rgba(0, 128, 0, 0.1)'
-                        : 'inherit',
-                      '&:hover': {
-                        backgroundColor: '#fafafa'
-                      }
-                    }}
-                  >
-                    <TableCell>{asset.assetNumber}</TableCell>
-                    <TableCell>{asset.assetCategory}</TableCell>
-                    <TableCell>{asset.assetDescription}</TableCell>
-                    <TableCell>{asset.location}</TableCell>
-                    <TableCell>{new Intl.NumberFormat('en-US').format(asset.reservePrice)}</TableCell>
-                    <TableCell>
-                      <Chip
-                        label={asset.status}
-                        color={statusColors[asset.status] || 'default'}
-                        variant="outlined"
-                      />
-                    </TableCell>
-                    <TableCell>
+        {!loading && (
+          <TableContainer component={Paper}>
+            <Table>
+              <TableHead
+                sx={{
+                  backgroundColor: '#f5f5f5'
+                }}
+              >
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pageData.map((asset) => {
+                  const isHighlighted = highlightedAssets.some(
+                    (item) => item.assetNumber === asset.assetNumber
+                  );
+                  return (
+                    <TableRow
+                      key={asset.assetNumber}
+                      sx={{
+                        backgroundColor: isHighlighted
+                          ? 'rgb(161, 223, 242)'
+                          : 'inherit',
+                        '&:hover': {
+                          backgroundColor: '#fafafa'
+                        }
+                      }}
+                    >
+                      <TableCell>{asset.assetNumber}</TableCell>
+                      <TableCell>{asset.assetCategory}</TableCell>
+                      <TableCell>{asset.assetDescription}</TableCell>
+                      <TableCell>{asset.location}</TableCell>
+                      <TableCell>{new Intl.NumberFormat('en-US').format(asset.reservePrice)}</TableCell>
+                      <TableCell>
+                        <Chip
+                          label={asset.status}
+                          color={statusColors[asset.status] || 'default'}
+                          variant="outlined"
+                        />
+                      </TableCell>
+                      <TableCell>
 
-                      <IconButton
-                        color="primary"
-                        onClick={() => handlePreview(asset)}
-                        sx={{ mr: 1 }}
-                      >
-                        <Visibility />
-                      </IconButton>
-
-
-                      {asset.status === 'DRAFTED' && (
-                        <Button
-                          variant="contained"
-                          size="small"
-                          sx={{
-                            textTransform: 'none',
-                            fontWeight: 'bold',
-                            backgroundColor: isHighlighted
-                              ? '#f44336'
-                              : '#1976d2',
-                            ml: 1,
-                            '&:hover': {
-                              backgroundColor: isHighlighted
-                                ? '#e53935'
-                                : '#1565c0'
-                            }
-                          }}
-                          onClick={() => handleMarkAsReady(asset)}
+                        <IconButton
+                          color="primary"
+                          onClick={() => handlePreview(asset)}
+                          sx={{ mr: 1 }}
                         >
-                          {isHighlighted ? 'Remove' : 'Mark as Ready'}
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                          <Visibility />
+                        </IconButton>
 
 
-          <TablePagination
-            rowsPerPageOptions={[5, 10, 20]}
-            component="div"
-            count={displayedAssets.length}
-            rowsPerPage={rowsPerPage}
-            page={page}
-            onPageChange={handleChangePage}
-            onRowsPerPageChange={handleChangeRowsPerPage}
-          />
-        </TableContainer>
-      )}
+                        {asset.status === 'DRAFTED' && (
+                          <Button
+                            variant="contained"
+                            size="small"
+                            sx={{
+                              textTransform: 'none',
+                              fontWeight: 'bold',
+                              backgroundColor: isHighlighted
+                                ? '#f44336'
+                                : '#1976d2',
+                              ml: 1,
+                              '&:hover': {
+                                backgroundColor: isHighlighted
+                                  ? '#e53935'
+                                  : '#1565c0'
+                              }
+                            }}
+                            onClick={() => handleMarkAsReady(asset)}
+                          >
+                            {isHighlighted ? 'Remove' : 'Mark as Ready'}
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
 
 
+            <TablePagination
+              rowsPerPageOptions={[5, 10, 20]}
+              component="div"
+              count={displayedAssets.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handleChangePage}
+              onRowsPerPageChange={handleChangeRowsPerPage}
+            />
+          </TableContainer>
+        )}
+
+      </Paper>
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={4000}
@@ -733,42 +680,95 @@ const AssetsListTable = ({
             bgcolor: 'background.paper',
             borderRadius: '12px',
             boxShadow: 24,
-            p: 4
+            p: 4,
+            maxHeight: '80vh',
+            overflowY: 'auto',
           }}
         >
           <Typography
             variant="h5"
-            sx={{ mb: 2, fontWeight: 'bold', textAlign: 'center' }}
+            sx={{
+              mb: 2,
+              fontWeight: 'bold',
+              textAlign: 'center',
+              color: 'text.primary',
+              textDecoration: 'underline',
+              textDecorationColor: 'blue',
+              textDecorationThickness: '4px',
+            }}
           >
             Asset Details
           </Typography>
           {currentAsset && (
             <>
-              <Typography variant="body1" sx={{ mb: 1 }}>
-                <strong>Asset Number:</strong> {currentAsset.assetNumber}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 1 }}>
-                <strong>Category:</strong> {currentAsset.assetCategory}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 1 }}>
-                <strong>Description:</strong> {currentAsset.assetDescription}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 1 }}>
-                <strong>Location:</strong> {currentAsset.location}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 1 }}>
-                <strong>Reserve Price:</strong> {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 1 }}>
-                <strong>Status:</strong> {currentAsset.status}
-              </Typography>
-              <Box sx={{ textAlign: 'right', mt: 2 }}>
-                <Button variant="outlined" onClick={handleClosePreview}>
-                  Close
-                </Button>
+              {/* Asset Number */}
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <AssetIcon sx={{ mr: 1, color: 'primary.main' }} />
+                <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                  <strong>Asset Number:</strong> {currentAsset.assetNumber}
+                </Typography>
+              </Box>
+
+              {/* Category */}
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <CategoryIcon sx={{ mr: 1, color: 'warning.main' }} />
+                <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                  <strong>Category:</strong> {currentAsset.assetCategory}
+                </Typography>
+              </Box>
+
+              {/* Description */}
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                  <strong>Description:</strong> {currentAsset.assetDescription}
+                </Typography>
+              </Box>
+
+              {/* Location */}
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <LocationIcon sx={{ mr: 1, color: 'info.main' }} />
+                <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                  <strong>Location:</strong> {currentAsset.location}
+                </Typography>
+              </Box>
+
+              {/* Reserve Price */}
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <PriceIcon sx={{ mr: 1, color: 'success.main' }} />
+                <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                  <strong>Reserve Price:</strong> {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
+                </Typography>
+              </Box>
+
+              {/* Status */}
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <StatusIcon sx={{ mr: 1, color: 'error.main' }} />
+                <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                  <strong>Status:</strong>
+                  <Chip
+                    label={currentAsset.status}
+                    color={currentAsset.status === 'Available' ? 'success' : currentAsset.status === 'Sold' ? 'error' : 'default'}
+                    sx={{ ml: 1 }}
+                  />
+                </Typography>
               </Box>
             </>
           )}
+
+          <Box sx={{ textAlign: 'right', mt: 2 }}>
+            <Button
+              variant="outlined"
+              onClick={handleClosePreview}
+              sx={{
+                fontWeight: 'bold',
+                textTransform: 'none',
+                '&:hover': { backgroundColor: '#1976d2' },
+                boxShadow: 2,
+              }}
+            >
+              Close
+            </Button>
+          </Box>
         </Box>
       </Modal>
     </Box>

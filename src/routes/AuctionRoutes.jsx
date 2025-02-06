@@ -75,7 +75,7 @@ const AuctionRoutes = {
           path: 'asset-aprovals',
           element: (
             <ProtectedRoute
-              requiredPermissions={['asset-approver']}
+              requiredPermissions={['asset-approver', 'asset_creator']}
               element={
                 <AssetsProvider>
                   <AssetsApprovalPage />

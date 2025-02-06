@@ -13,7 +13,7 @@ export default function DashboardAnalytics() {
       title: 'Create Auction Plan',
       description: 'Design and schedule new auction plans for assets.',
       icon: <AddCircleOutline fontSize="large" />,
-      link: '/auction-management/auction-plan-form'
+      link: '/auction-management/running-auction-plan'
     },
     {
       title: 'View Auctions',
@@ -28,10 +28,10 @@ export default function DashboardAnalytics() {
       link: '/reports/auction_report'
     },
     {
-      title: 'Auction History',
-      description: 'Review historical auction data and reports.',
+      title: 'Asset Management',
+      description: 'Review and prepare assets for lotting.',
       icon: <History fontSize="large" />,
-      link: '/auction-history'
+      link: '/assets-management/assets-list'
     }
   ];
 
@@ -48,7 +48,7 @@ export default function DashboardAnalytics() {
       <Box sx={{ padding: '20px' }}>
         <Grid container spacing={3}>
           {cards.map((card, index) => (
-            <Grid item xs={12} sm={6} md={3} key={index}>
+            <Grid item xs={12} sm={4} md={3} key={index}>
               <Card
                 sx={{
                   cursor: 'pointer',
@@ -104,12 +104,12 @@ export default function DashboardAnalytics() {
                   variant="contained"
                   sx={{
                     alignSelf: 'center',
-                    backgroundColor: 'primary.main',
+                    background: 'linear-gradient(45deg, #00e5ff, #0066ff)',
                     color: 'white',
                     borderRadius: '8px',
                     px: 4,
                     '&:hover': {
-                      backgroundColor: 'primary.dark'
+                      background: 'linear-gradient(45deg, #0066ff, #00e5ff)'
                     }
                   }}
                 >

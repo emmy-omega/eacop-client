@@ -4,6 +4,7 @@ import AssetsListTable from '../tables/AssetsListTable';
 
 import AuctionUserMgtApis from 'modules/usermgt/apis/AuctionUserMgtApis';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 
 import {
@@ -60,7 +61,7 @@ const AssetsHandlePage = () => {
     return (
         <Box
             sx={{
-                p: { xs: 2, md: 4 },
+                p: { xs: 2, md: 3 },
                 backgroundColor: '#f5f5f5',
                 borderRadius: 0,
                 position: 'relative',
@@ -75,37 +76,51 @@ const AssetsHandlePage = () => {
                 },
             }}
         >
+
             <Paper
-                elevation={1}
+                elevation={2}
                 sx={{
-                    p: { xs: 1, md: 2 },
-                    borderRadius: 1,
-                    mb: 0
+                    p: { xs: 3, md: 2 },
+
+                    mb: 1,
+                    borderRadius: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+
+                    background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+                    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                    // Slight hover effect for a dynamic feel
+                    '&:hover': {
+                        transform: 'scale(1.02)',
+                        boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+                    }
                 }}
             >
-                <Typography
-                    variant="h4"
-                    component="div"
+                {/* Left Side Content */}
+                <Box>
+                    <Typography variant="h4" sx={{ fontWeight: 600 }}>
+                        Assets Management
+                    </Typography>
+                    <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+                        Manage your assets below. Select items to submit for approval, or browse by
+                        their statuses.
+                    </Typography>
+
+                </Box>
+
+                {/* Right Side Image or Icon */}
+                <Box
                     sx={{
-                        fontWeight: 'bold',
-                        mb: 1,
-                        textAlign: 'center',
-                        color: 'primary.main'
+                        width: '40%',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
                     }}
                 >
-                    Assets Management
-                </Typography>
-                <Typography
-                    variant="body1"
-                    sx={{
-                        mb: 1,
-                        textAlign: 'center',
-                        color: 'text.primary'
-                    }}
-                >
-                    Manage your assets below. Select items to submit for approval, or browse by
-                    their statuses.
-                </Typography>
+                    <img src={URALogo} alt="URA Logo" width="90" />
+                </Box>
             </Paper>
 
             <AssetsListTable

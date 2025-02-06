@@ -8,6 +8,7 @@ import DashboardLayout from 'layout/Dashboard';
 
 const RegisterUser = Loadable(lazy(() => import('modules/usermgt/RegisterUser')));
 const UsersList = Loadable(lazy(() => import('modules/usermgt/tables/UsersList')));
+const ReportsDashboard = Loadable(lazy(() => import('modules/reportsMgt/pages/ReportsDashboard')));
 
 // const IntegrityRisks = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRisks')));
 // const IntegrityRiskDetails = Loadable(lazy(() => import('modules/integrity-risk-profile/pages/IntegrityRiskDetails')));
@@ -24,15 +25,16 @@ const ReportRoutes = {
           element: <RegisterUser />,
           requiredPermissions: ["reports-viewer"]
         },
-        {
-          path: 'auction_report',
-          element: <RegisterUser />,
-          requiredPermissions: ["reports-viewer"]
-        },
+        ,
 
         {
           path: 'disposal_report',
           element: <UsersList />,
+          requiredPermissions: ["reports-viewer"]
+        },
+        {
+          path: 'all_reports',
+          element: <ReportsDashboard />,
           requiredPermissions: ["reports-viewer"]
         }
       ]

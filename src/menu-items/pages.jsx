@@ -1,4 +1,4 @@
-// assets
+
 import {
   Inventory as AssetsIcon,
   UploadFile as BulkUploadIcon,
@@ -20,9 +20,7 @@ import {
   VerifiedUser as VerifiedUserIcon,
 } from '@mui/icons-material';
 
-// type
 
-// icons
 const icons = {
   AssetsIcon,
   BulkUploadIcon,
@@ -141,7 +139,14 @@ const pages = {
           type: 'item',
           url: '/reports/disposal_report',
           icon: icons.DisposalReportIcon
-        }
+        },
+        // {
+        //   id: 'all_reports',
+        //   title: 'All Reports',
+        //   type: 'item',
+        //   url: '/reports/all_reports',
+        //   icon: icons.AuctionReportIcon
+        // },
       ]
     }
   ]

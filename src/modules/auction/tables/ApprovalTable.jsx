@@ -27,6 +27,7 @@ import {
     Tab,
     CircularProgress
 } from '@mui/material';
+import { Assignment as AssetIcon, Category as CategoryIcon, LocationOn as LocationIcon, AttachMoney as PriceIcon, BarChart as StatusIcon } from '@mui/icons-material';
 import {
     Visibility as VisibilityIcon,
     PictureAsPdf as PdfIcon,
@@ -64,7 +65,7 @@ const ApprovalTable = () => {
     const [lottingModalMessage, setLottingModalMessage] = useState('');
     const [activeTab, setActiveTab] = useState('all');
 
-    // Fetch assets from getAllAssets and filter by status.
+
     useEffect(() => {
         let mounted = true;
         async function fetchSubmittedAssets() {
@@ -282,247 +283,283 @@ const ApprovalTable = () => {
         selectedRows.some(row => row.assetNumber === asset.assetNumber);
 
     return (
-        <Box sx={{ p: { xs: 1, md: 3 }, backgroundColor: '#f9f9f9', borderRadius: 2 }}>
-            <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-                <Tabs
-                    value={activeTab}
-                    onChange={handleTabChange}
-                    textColor="primary"
-                    indicatorColor="primary"
-                    sx={{ mb: 3 }}
-                >
-                    <Tab
-                        label={
-                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                All
-                                <Chip
-                                    label={allCount}
-                                    size="small"
-                                    sx={{
-                                        marginLeft: 1,
-                                        backgroundColor: '#A2C2E1',
-                                        color: 'white',
-                                        fontWeight: 'bold',
-                                        height: '22px',
-                                        padding: '0 8px'
-                                    }}
-                                />
-                            </Box>
-                        }
-                        value="all"
-                        sx={{ fontWeight: 'bold', minWidth: 100 }}
-                    />
-                    <Tab
-                        label={
-                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                Submitted
-                                <Chip
-                                    label={submittedCount}
-                                    size="small"
-                                    sx={{
-                                        marginLeft: 1,
-                                        backgroundColor: '#FDB84D',
-                                        color: 'white',
-                                        fontWeight: 'bold',
-                                        height: '22px',
-                                        padding: '0 8px'
-                                    }}
-                                />
-                            </Box>
-                        }
-                        value="submitted"
-                        sx={{ fontWeight: 'bold', minWidth: 120 }}
-                    />
-                    <Tab
-                        label={
-                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                Approved
-                                <Chip
-                                    label={approvedCount}
-                                    size="small"
-                                    sx={{
-                                        marginLeft: 1,
-                                        backgroundColor: '#81C784',
-                                        color: 'white',
-                                        fontWeight: 'bold',
-                                        height: '22px',
-                                        padding: '0 8px'
-                                    }}
-                                />
-                            </Box>
-                        }
-                        value="approved"
-                        sx={{ fontWeight: 'bold', minWidth: 120 }}
-                    />
-                </Tabs>
-            </Box>
-
-            <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-                <TextField
-                    label="Search"
-                    variant="outlined"
-                    size="small"
-                    value={searchTerm}
-                    onChange={handleSearchInput}
-                    sx={{
-                        width: 400,
-                        '& .MuiOutlinedInput-root': { '&:hover fieldset': { borderColor: 'primary.main' } }
-                    }}
-                    placeholder="Type to filter assets"
-                    helperText="Filter by asset number, category, location, or description"
-                />
-                <Box>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        sx={{ mr: 2, fontWeight: 'bold', textTransform: 'none', '&:hover': { backgroundColor: '#1976d2' } }}
-                        disabled={selectedRows.length === 0 || loading}
-                        onClick={handleSubmitForLotting}
+        <Paper
+            elevation={1}
+            sx={{
+                p: { xs: 1, md: 2 },
+                borderRadius: 1,
+                mb: 0
+            }}
+        >
+            <Box sx={{ p: { xs: 1, md: 3 }, backgroundColor: '#f9f9f9', borderRadius: 2 }}>
+                <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
+                    <Tabs
+                        value={activeTab}
+                        onChange={handleTabChange}
+                        textColor="primary"
+                        indicatorColor="primary"
+                        sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
                     >
-                        Submit for Lotting
-                    </Button>
-                    <IconButton color="primary" onClick={handleDownloadExcel} disabled={loading} sx={{ mr: 1, '&:hover': { backgroundColor: '#e3f2fd' } }}>
-                        <DownloadIcon />
-                    </IconButton>
-                    <IconButton color="secondary" onClick={handleDownloadPdf} disabled={loading} sx={{ '&:hover': { backgroundColor: '#ffebee' } }}>
-                        <PdfIcon />
-                    </IconButton>
-                </Box>
-            </Stack>
-
-            {loading && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-                    <CircularProgress size={32} />
-                </Box>
-            )}
-
-            {!loading && (
-                <TableContainer component={Paper} sx={{ mb: 2 }}>
-                    <Table>
-                        <TableHead sx={{ backgroundColor: '#f0f0f0' }}>
-                            <TableRow>
-                                <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Asset Number</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Category</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Description</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Location</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Reserve Price</TableCell>
-                                <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Status</TableCell>
-                                <TableCell align="center" sx={{ fontWeight: 'bold', color: 'text.primary' }}>Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-
-                        <TableBody>
-                            {paginatedData.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} align="center">
-                                        No assets found for this tab/search.
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                paginatedData.map((asset, idx) => {
-                                    const selected = isRowSelected(asset);
-                                    return (
-                                        <TableRow
-                                            key={idx}
+                        {[
+                            { label: "All", value: "all", count: allCount, color: "#1E88E5" },
+                            { label: "SUBMITTED", value: "submitted", count: submittedCount, color: "#64B5F6" },
+                            { label: "APPROVED", value: "approved", count: approvedCount, color: "#90A4AE" },
+                        ].map((tab) => (
+                            <Tab
+                                key={tab.value}
+                                label={
+                                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                        {tab.label}
+                                        <Chip
+                                            label={tab.count}
+                                            size="small"
                                             sx={{
-                                                backgroundColor: selected ? 'rgba(0, 128, 0, 0.05)' : 'inherit',
-                                                '&:hover': { backgroundColor: '#fafafa' }
+                                                marginLeft: 1,
+                                                backgroundColor: tab.color,
+                                                color: 'white',
+                                                fontWeight: 'bold',
+                                                height: '24px',
+                                                padding: '0 10px',
+                                                borderRadius: '16px',
+                                                boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.2)'
                                             }}
-                                        >
-                                            <TableCell>{asset.assetNumber}</TableCell>
-                                            <TableCell>{asset.assetCategory}</TableCell>
-                                            <TableCell>{asset.assetDescription}</TableCell>
-                                            <TableCell>{asset.location}</TableCell>
-                                            <TableCell>{new Intl.NumberFormat('en-US').format(asset.reservePrice)}</TableCell>
-                                            <TableCell>
-                                                <Chip label={asset.status} color={statusColors[asset.status] || 'default'} variant="outlined" />
-                                            </TableCell>
-                                            <TableCell align="center">
-                                                <IconButton color="primary" onClick={() => handleViewDetails(asset)} sx={{ mr: 1 }}>
-                                                    <VisibilityIcon />
-                                                </IconButton>
-                                                {asset.status === 'SUBMITTED' && (
-                                                    <>
-                                                        <IconButton color="success" onClick={() => handleApprove(asset)} disabled={selected} sx={{ mr: 1 }}>
-                                                            <ApproveIcon />
-                                                        </IconButton>
-                                                        <IconButton color="error" onClick={() => handleReject(asset)}>
-                                                            <RejectIcon />
-                                                        </IconButton>
-                                                    </>
-                                                )}
-                                            </TableCell>
-                                        </TableRow>
-                                    );
-                                })
-                            )}
-                        </TableBody>
-                    </Table>
-                    <TablePagination
-                        rowsPerPageOptions={[5, 10, 20]}
-                        component="div"
-                        count={filteredData.length}
-                        rowsPerPage={rowsPerPage}
-                        page={page}
-                        onPageChange={handleChangePage}
-                        onRowsPerPageChange={handleChangeRowsPerPage}
-                    />
-                </TableContainer>
-            )}
-
-            <Snackbar open={snackbarOpen} autoHideDuration={4000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
-                <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity} variant="filled" sx={{ width: '100%' }}>
-                    {snackbarMessage}
-                </Alert>
-            </Snackbar>
-
-            <Modal open={previewOpen} onClose={handleClosePreview}>
-                <Box
-                    sx={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        width: { xs: 300, md: 600 },
-                        bgcolor: 'background.paper',
-                        borderRadius: '12px',
-                        boxShadow: 24,
-                        p: 4
-                    }}
-                >
-                    <Typography variant="h5" sx={{ mb: 2, fontWeight: 'bold', textAlign: 'center', color: 'text.primary' }}>
-                        Asset Details
-                    </Typography>
-                    {currentAsset && (
-                        <Box>
-                            <Typography variant="body1" sx={{ mb: 1 }}>
-                                <strong>Asset Number:</strong> {currentAsset.assetNumber}
-                            </Typography>
-                            <Typography variant="body1" sx={{ mb: 1 }}>
-                                <strong>Category:</strong> {currentAsset.assetCategory}
-                            </Typography>
-                            <Typography variant="body1" sx={{ mb: 1 }}>
-                                <strong>Description:</strong> {currentAsset.assetDescription}
-                            </Typography>
-                            <Typography variant="body1" sx={{ mb: 1 }}>
-                                <strong>Location:</strong> {currentAsset.location}
-                            </Typography>
-                            <Typography variant="body1" sx={{ mb: 1 }}>
-                                <strong>Reserve Price:</strong> {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
-                            </Typography>
-                            <Typography variant="body1" sx={{ mb: 1 }}>
-                                <strong>Status:</strong> {currentAsset.status}
-                            </Typography>
-                        </Box>
-                    )}
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-                        <Button variant="contained" onClick={handleClosePreview} sx={{ fontWeight: 'bold', textTransform: 'none', '&:hover': { backgroundColor: '#1976d2' } }}>
-                            Close
-                        </Button>
-                    </Box>
+                                        />
+                                    </Box>
+                                }
+                                value={tab.value}
+                                sx={{
+                                    fontWeight: 'bold',
+                                    minWidth: 100,
+                                    transition: 'all 0.3s ease',
+                                    '&:hover': {
+                                        color: tab.color,
+                                    },
+                                    '&.Mui-selected': {
+                                        fontWeight: 'bold',
+                                        color: tab.color,
+                                    },
+                                }}
+                            />
+                        ))}
+                    </Tabs>
                 </Box>
-            </Modal>
-        </Box>
+
+                <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+                    <TextField
+                        label="Search"
+                        variant="outlined"
+                        size="small"
+                        value={searchTerm}
+                        onChange={handleSearchInput}
+                        sx={{
+                            width: 400,
+                            '& .MuiOutlinedInput-root': { '&:hover fieldset': { borderColor: 'primary.main' } }
+                        }}
+                        placeholder="Type to filter assets"
+                        helperText="Filter by asset number, category, location, or description"
+                    />
+                    <Box>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            sx={{ mr: 2, fontWeight: 'bold', textTransform: 'none', '&:hover': { backgroundColor: '#1976d2' } }}
+                            disabled={selectedRows.length === 0 || loading}
+                            onClick={handleSubmitForLotting}
+                        >
+                            Submit for Lotting
+                        </Button>
+                        <IconButton color="primary" onClick={handleDownloadExcel} disabled={loading} sx={{ mr: 1, '&:hover': { backgroundColor: '#e3f2fd' } }}>
+                            <DownloadIcon />
+                        </IconButton>
+                        <IconButton color="secondary" onClick={handleDownloadPdf} disabled={loading} sx={{ '&:hover': { backgroundColor: '#ffebee' } }}>
+                            <PdfIcon />
+                        </IconButton>
+                    </Box>
+                </Stack>
+
+                {loading && (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+                        <CircularProgress size={32} />
+                    </Box>
+                )}
+
+                {!loading && (
+                    <TableContainer component={Paper} sx={{ mb: 2 }}>
+                        <Table>
+                            <TableHead sx={{ backgroundColor: '#f0f0f0' }}>
+                                <TableRow>
+                                    <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Asset Number</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Category</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Description</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Location</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Reserve Price</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold', color: 'text.primary' }}>Status</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 'bold', color: 'text.primary' }}>Actions</TableCell>
+                                </TableRow>
+                            </TableHead>
+
+                            <TableBody>
+                                {paginatedData.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={7} align="center">
+                                            No assets found for this tab/search.
+                                        </TableCell>
+                                    </TableRow>
+                                ) : (
+                                    paginatedData.map((asset, idx) => {
+                                        const selected = isRowSelected(asset);
+                                        return (
+                                            <TableRow
+                                                key={idx}
+                                                sx={{
+                                                    backgroundColor: selected ? 'rgba(0, 128, 0, 0.05)' : 'inherit',
+                                                    '&:hover': { backgroundColor: '#fafafa' }
+                                                }}
+                                            >
+                                                <TableCell>{asset.assetNumber}</TableCell>
+                                                <TableCell>{asset.assetCategory}</TableCell>
+                                                <TableCell>{asset.assetDescription}</TableCell>
+                                                <TableCell>{asset.location}</TableCell>
+                                                <TableCell>{new Intl.NumberFormat('en-US').format(asset.reservePrice)}</TableCell>
+                                                <TableCell>
+                                                    <Chip label={asset.status} color={statusColors[asset.status] || 'default'} variant="outlined" />
+                                                </TableCell>
+                                                <TableCell align="center">
+                                                    <IconButton color="primary" onClick={() => handleViewDetails(asset)} sx={{ mr: 1 }}>
+                                                        <VisibilityIcon />
+                                                    </IconButton>
+                                                    {asset.status === 'SUBMITTED' && (
+                                                        <>
+                                                            <IconButton color="success" onClick={() => handleApprove(asset)} disabled={selected} sx={{ mr: 1 }}>
+                                                                <ApproveIcon />
+                                                            </IconButton>
+                                                            <IconButton color="error" onClick={() => handleReject(asset)}>
+                                                                <RejectIcon />
+                                                            </IconButton>
+                                                        </>
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        );
+                                    })
+                                )}
+                            </TableBody>
+                        </Table>
+                        <TablePagination
+                            rowsPerPageOptions={[5, 10, 20]}
+                            component="div"
+                            count={filteredData.length}
+                            rowsPerPage={rowsPerPage}
+                            page={page}
+                            onPageChange={handleChangePage}
+                            onRowsPerPageChange={handleChangeRowsPerPage}
+                        />
+                    </TableContainer>
+                )}
+
+                <Snackbar open={snackbarOpen} autoHideDuration={4000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
+                    <Alert onClose={handleCloseSnackbar} severity={snackbarSeverity} variant="filled" sx={{ width: '100%' }}>
+                        {snackbarMessage}
+                    </Alert>
+                </Snackbar>
+
+                <Modal open={previewOpen} onClose={handleClosePreview}>
+                    <Box
+                        sx={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            width: { xs: 300, md: 600 },
+                            bgcolor: 'background.paper',
+                            borderRadius: '12px',
+                            boxShadow: 24,
+                            p: 4,
+                            maxHeight: '80vh',
+                            overflowY: 'auto',
+                        }}
+                    >
+                        <Typography
+                            variant="h5"
+                            sx={{
+                                mb: 2,
+                                fontWeight: 'bold',
+                                textAlign: 'center',
+                                color: 'text.primary',
+                                textDecoration: 'underline',
+                                textDecorationColor: 'blue',
+                                textDecorationThickness: '4px',
+                            }}
+                        >
+                            Asset Details
+                        </Typography>
+                        {currentAsset && (
+                            <Box>
+                                {/* Asset Number */}
+                                <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                                    <AssetIcon sx={{ mr: 1, color: 'primary.main' }} />
+                                    <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                                        <strong>Asset Number:</strong> {currentAsset.assetNumber}
+                                    </Typography>
+                                </Box>
+
+                                {/* Category */}
+                                <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                                    <CategoryIcon sx={{ mr: 1, color: 'warning.main' }} />
+                                    <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                                        <strong>Category:</strong> {currentAsset.assetCategory}
+                                    </Typography>
+                                </Box>
+
+                                {/* Location */}
+                                <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                                    <LocationIcon sx={{ mr: 1, color: 'info.main' }} />
+                                    <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                                        <strong>Location:</strong> {currentAsset.location}
+                                    </Typography>
+                                </Box>
+
+                                {/* Reserve Price */}
+                                <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                                    <PriceIcon sx={{ mr: 1, color: 'success.main' }} />
+                                    <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                                        <strong>Reserve Price:</strong> {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
+                                    </Typography>
+                                </Box>
+
+                                {/* Status */}
+                                <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                                    <StatusIcon sx={{ mr: 1, color: 'error.main' }} />
+                                    <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                                        <strong>Status:</strong>
+                                        <Chip
+                                            label={currentAsset.status}
+                                            color={currentAsset.status === 'Available' ? 'success' : currentAsset.status === 'Sold' ? 'error' : 'default'}
+                                            sx={{ ml: 1 }}
+                                        />
+                                    </Typography>
+                                </Box>
+                            </Box>
+                        )}
+
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+                            <Button
+                                variant="contained"
+                                onClick={handleClosePreview}
+                                sx={{
+                                    fontWeight: 'bold',
+                                    textTransform: 'none',
+                                    '&:hover': { backgroundColor: '#1976d2' },
+                                    boxShadow: 2,
+                                }}
+                            >
+                                Close
+                            </Button>
+                        </Box>
+                    </Box>
+                </Modal>
+            </Box>
+        </Paper>
     );
 };
 
