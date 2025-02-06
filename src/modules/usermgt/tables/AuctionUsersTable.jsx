@@ -22,10 +22,10 @@ import {
   TableHead,
   TableRow,
   Tabs,
-  Alert
+  Alert, Paper, Typography
 } from '@mui/material';
 
-// Icons
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import { Download } from '@mui/icons-material';
 
 // Third-party / Custom components
@@ -40,7 +40,7 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-
+import { People } from "@mui/icons-material";
 // React Router
 import { Link } from 'react-router-dom';
 
@@ -162,10 +162,9 @@ export default function AuctionUsersTable() {
     getFilteredRowModel: getFilteredRowModel()
   });
 
-  // -------------------- Handlers --------------------
-  // 1. CSV Export
+
   const handleCsvExport = () => {
-    // Basic CSV generation
+
     const csvData = [
       ['Email', 'FirstName', 'LastName', 'Roles'],
       ...users.map((user) => [user.email, user.firstName, user.lastName, user.roles])
@@ -231,7 +230,52 @@ export default function AuctionUsersTable() {
 
   // -------------------- Render --------------------
   return (
-    <>
+    <> <Paper
+      elevation={2}
+      sx={{
+        p: { xs: 3, md: 2 },
+
+        mb: 1,
+        borderRadius: '4px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+
+        background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+        transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+
+        '&:hover': {
+          transform: 'scale(1.02)',
+          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+        }
+      }}
+    >
+
+      <Box>
+
+        <Typography variant="h4" sx={{ fontWeight: 600 }}>
+          <People sx={{ mr: 1, color: 'primary.main' }} /> {/* Auction Icon */}
+          User Management
+        </Typography>
+        <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+          Efficiently manage user accounts by activating, deactivating, and assigning roles to ensure seamless access and security.
+        </Typography>
+
+      </Box>
+
+      {/* Right Side Image or Icon */}
+      <Box
+        sx={{
+          width: '40%',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center'
+        }}
+      >
+        <img src={URALogo} alt="URA Logo" width="90" />
+      </Box>
+    </Paper>
       <MainCard content={false}>
         {/* Tabs Section */}
         <Stack spacing={1}>
@@ -251,14 +295,14 @@ export default function AuctionUsersTable() {
                   <Chip label="0" color="info" size="small" />
                 </Stack>
               }
-              disabled // Placeholder tab; implement if needed
+              disabled
             />
           </Tabs>
         </Stack>
 
         <br />
 
-        {/* Search and Download Section */}
+
         <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
           <DebouncedInput
             value={globalFilter ?? ''}

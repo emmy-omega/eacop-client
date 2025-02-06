@@ -36,17 +36,17 @@ export default function DashboardAnalytics() {
   ];
 
   const handleCardClick = (link) => {
-    navigate(link); // Use navigate for handling all card clicks
+    navigate(link);
   };
 
   return (
-    <Grid container rowSpacing={4} columnSpacing={3}>
+    <Grid container >
       <Grid item xs={12}>
         <WelcomeBanner />
       </Grid>
 
       <Box sx={{ padding: '20px' }}>
-        <Grid container spacing={3}>
+        <Grid container spacing={8}>
           {cards.map((card, index) => (
             <Grid item xs={12} sm={4} md={3} key={index}>
               <Card

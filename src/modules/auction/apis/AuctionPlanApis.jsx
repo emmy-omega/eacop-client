@@ -304,22 +304,60 @@ const publishToPortal = async () => {
     throw error;
   }
 };
+
+//   try {
+//     const response = await axiosInstance.get('/v1.0/assets?page-number=1&page-size=200');
+
+
+//     if (Array.isArray(response.data.data)) {
+//       return response.data.data;
+//     } else {
+//       throw new Error('Unexpected API response format.');
+//     }
+//   } catch (error) {
+//     console.error('Error fetching assets:', error);
+//     throw error;
+//   }
+// };
 const getAllAssetsBatch = async () => {
-  try {
-    const response = await axiosInstance.get('/v1.0/assets?page-number=1&page-size=12');
+  let allData = [];
+  let pageNumber = 1;
+  const pageSize = 200;
+
+  while (true) {
+    try {
+      const response = await axiosInstance.get(
+        `/v1.0/assets?page-number=${pageNumber}&page-size=${pageSize}`
+      );
+
+      if (
+        !response?.data?.data ||
+        !Array.isArray(response.data.data) ||
+        response.data.data.length === 0
+      ) {
+
+        break;
+      }
 
 
-    if (Array.isArray(response.data.data)) {
-      return response.data.data;
-    } else {
-      throw new Error('Unexpected API response format.');
+      allData = [...allData, ...response.data.data];
+
+
+      pageNumber++;
+    } catch (error) {
+      if (error.response && error.response.status === 404) {
+
+        break;
+      } else {
+
+        console.error('Error fetching assets:', error);
+        throw error;
+      }
     }
-  } catch (error) {
-    console.error('Error fetching assets:', error);
-    throw error;
   }
-};
 
+  return allData;
+};
 
 
 

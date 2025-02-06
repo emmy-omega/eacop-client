@@ -27,18 +27,21 @@ import {
   MenuItem,
   CircularProgress
 } from '@mui/material';
-import { Assignment as AssetIcon, Category as CategoryIcon, LocationOn as LocationIcon, AttachMoney as PriceIcon, BarChart as StatusIcon } from '@mui/icons-material';
-
 import {
+  Assignment as AssetIcon,
+  Category as CategoryIcon,
+  LocationOn as LocationIcon,
+  AttachMoney as PriceIcon,
+  BarChart as StatusIcon,
   Visibility,
   GetApp as DownloadIcon,
   PictureAsPdf as PdfIcon
 } from '@mui/icons-material';
-
-import SearchComponent from '../components/assets-search-page/SearchComponent';
 import { utils, writeFile } from 'xlsx';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
+
+import SearchComponent from '../components/assets-search-page/SearchComponent';
 
 
 const statusColors = {
@@ -49,19 +52,20 @@ const statusColors = {
 };
 
 const AssetsListTable = ({
-  allAssets = [],
   AuctionUserMgtApis,
   AuctionPlanApis
 }) => {
 
   const [rows, setRows] = useState([]);
   const [displayedAssets, setDisplayedAssets] = useState([]);
+
+
   const [tabValue, setTabValue] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
 
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
 
 
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -85,10 +89,23 @@ const AssetsListTable = ({
 
 
   useEffect(() => {
-    setRows(allAssets);
-    setDisplayedAssets(allAssets);
-    console.log('AssetsListTable: allAssets updated =>', allAssets);
-  }, [allAssets]);
+    const fetchAllAssets = async () => {
+      setLoading(true);
+      try {
+
+        const allAssets = await AuctionPlanApis.getAllAssetsBatch();
+        setRows(allAssets);
+        setDisplayedAssets(allAssets);
+        console.log('Fetched assets:', allAssets);
+      } catch (error) {
+        console.error('Error fetching assets:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAllAssets();
+  }, [AuctionPlanApis]);
 
 
   useEffect(() => {
@@ -97,16 +114,15 @@ const AssetsListTable = ({
       .then((data) => {
         if (!isMounted) return;
         if (data && Array.isArray(data.data)) {
-
           const filtered = data.data.filter(
             (user) => Array.isArray(user.roles) && user.roles.includes('asset-approver')
           );
           setApprovers(filtered);
-          console.log('Approvers fetched =>', filtered);
+          console.log('Approvers fetched:', filtered);
         }
       })
       .catch((err) => {
-        console.error('Error fetching approvers =>', err);
+        console.error('Error fetching approvers:', err);
         setApprovers([]);
       });
 
@@ -118,6 +134,7 @@ const AssetsListTable = ({
 
   useEffect(() => {
     let filtered = [...rows];
+
 
     switch (tabValue) {
       case 'drafted':
@@ -153,14 +170,12 @@ const AssetsListTable = ({
   }, [rows, tabValue, searchTerm]);
 
 
-  const handleSearch = (query) => {
-    setSearchTerm(query);
-  };
-
-
   const handleTabChange = (event, newValue) => {
     setTabValue(newValue);
     setPage(0);
+  };
+  const handleSearch = (query) => {
+    setSearchTerm(query);
   };
 
 
@@ -179,6 +194,7 @@ const AssetsListTable = ({
     setPreviewModalOpen(false);
     setCurrentAsset(null);
   };
+
 
   const handleMarkAsReady = (asset) => {
     const found = highlightedAssets.find((item) => item.assetNumber === asset.assetNumber);
@@ -203,7 +219,6 @@ const AssetsListTable = ({
     setOpenSubmitModal(false);
   };
 
-
   const handleConfirmSubmit = async (approver) => {
     if (!approver) {
       alert('Please select an approver.');
@@ -215,15 +230,14 @@ const AssetsListTable = ({
 
     setLoading(true);
     try {
+
       await AuctionPlanApis.submitForApproval(approver, payload);
 
       showSnackbar('Assets submitted successfully!', 'success');
 
-      const allRefreshed = await AuctionPlanApis.getAllAssets();
-      if (allRefreshed && Array.isArray(allRefreshed.data)) {
-        setRows(allRefreshed.data);
-      }
 
+      const refreshedAssets = await AuctionPlanApis.getAllAssetsBatch();
+      setRows(refreshedAssets);
       setHighlightedAssets([]);
     } catch (err) {
       console.error('Error submitting assets =>', err);
@@ -242,6 +256,7 @@ const AssetsListTable = ({
     setRowsPerPage(parseInt(event.target.value, 10));
     setPage(0);
   };
+
 
   const startIndex = page * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
@@ -287,6 +302,7 @@ const AssetsListTable = ({
       const doc = new jsPDF('p', 'pt');
       doc.setFontSize(18);
       doc.text('Assets List', 40, 40);
+
       const columns = [
         { header: 'Asset Number', dataKey: 'assetNumber' },
         { header: 'Category', dataKey: 'assetCategory' },
@@ -295,6 +311,7 @@ const AssetsListTable = ({
         { header: 'Reserve Price', dataKey: 'reservePrice' },
         { header: 'Status', dataKey: 'status' }
       ];
+
       doc.autoTable({
         startY: 60,
         head: [columns.map((col) => col.header)],
@@ -319,6 +336,7 @@ const AssetsListTable = ({
           );
         }
       });
+
       doc.save('assets.pdf');
       console.log('AssetsListTable: PDF downloaded');
       showSnackbar('PDF downloaded!', 'success');
@@ -329,11 +347,8 @@ const AssetsListTable = ({
   };
 
 
-
   return (
     <Box sx={{ p: 3 }}>
-
-
 
       <Box
         sx={{
@@ -343,9 +358,7 @@ const AssetsListTable = ({
           mb: 2
         }}
       >
-
         <SearchComponent onSearch={handleSearch} />
-
 
         <Button
           variant="contained"
@@ -362,7 +375,6 @@ const AssetsListTable = ({
         >
           Submit to Approver
         </Button>
-
 
         <Box>
           <IconButton
@@ -393,6 +405,7 @@ const AssetsListTable = ({
         </Box>
       </Box>
 
+
       <Paper
         elevation={1}
         sx={{
@@ -401,7 +414,10 @@ const AssetsListTable = ({
           mb: 0
         }}
       >
-        <Stack spacing={2} sx={{ mb: 1, p: 0, borderRadius: 2, backgroundColor: '#f4f6f8' }}>
+        <Stack
+          spacing={2}
+          sx={{ mb: 1, p: 0, borderRadius: 2, backgroundColor: '#f4f6f8' }}
+        >
           <Tabs
             value={tabValue}
             onChange={handleTabChange}
@@ -410,11 +426,11 @@ const AssetsListTable = ({
             sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
           >
             {[
-              { label: "ALL", value: "all", count: allCount, color: "#1E88E5" },
-              { label: "DRAFTED", value: "drafted", count: draftedCount, color: "#90A4AE" },
-              { label: "SUBMITTED", value: "submitted", count: submittedCount, color: "#64B5F6" },
-              { label: "APPROVED", value: "approved", count: approvedCount, color: "#42A5F5" },
-              { label: "REJECTED", value: "rejected", count: rejectedCount, color: "#1565C0" },
+              { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
+              { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#90A4AE' },
+              { label: 'SUBMITTED', value: 'submitted', count: submittedCount, color: '#64B5F6' },
+              { label: 'APPROVED', value: 'approved', count: approvedCount, color: '#42A5F5' },
+              { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#1565C0' }
             ].map((tab) => (
               <Tab
                 key={tab.value}
@@ -444,12 +460,12 @@ const AssetsListTable = ({
                   minWidth: 100,
                   transition: 'all 0.3s ease',
                   '&:hover': {
-                    color: tab.color,
+                    color: tab.color
                   },
                   '&.Mui-selected': {
                     fontWeight: 'bold',
-                    color: tab.color,
-                  },
+                    color: tab.color
+                  }
                 }}
               />
             ))}
@@ -491,9 +507,7 @@ const AssetsListTable = ({
                     <TableRow
                       key={asset.assetNumber}
                       sx={{
-                        backgroundColor: isHighlighted
-                          ? 'rgb(161, 223, 242)'
-                          : 'inherit',
+                        backgroundColor: isHighlighted ? 'rgb(161, 223, 242)' : 'inherit',
                         '&:hover': {
                           backgroundColor: '#fafafa'
                         }
@@ -503,7 +517,9 @@ const AssetsListTable = ({
                       <TableCell>{asset.assetCategory}</TableCell>
                       <TableCell>{asset.assetDescription}</TableCell>
                       <TableCell>{asset.location}</TableCell>
-                      <TableCell>{new Intl.NumberFormat('en-US').format(asset.reservePrice)}</TableCell>
+                      <TableCell>
+                        {new Intl.NumberFormat('en-US').format(asset.reservePrice)}
+                      </TableCell>
                       <TableCell>
                         <Chip
                           label={asset.status}
@@ -512,7 +528,6 @@ const AssetsListTable = ({
                         />
                       </TableCell>
                       <TableCell>
-
                         <IconButton
                           color="primary"
                           onClick={() => handlePreview(asset)}
@@ -521,7 +536,6 @@ const AssetsListTable = ({
                           <Visibility />
                         </IconButton>
 
-
                         {asset.status === 'DRAFTED' && (
                           <Button
                             variant="contained"
@@ -529,14 +543,10 @@ const AssetsListTable = ({
                             sx={{
                               textTransform: 'none',
                               fontWeight: 'bold',
-                              backgroundColor: isHighlighted
-                                ? '#f44336'
-                                : '#1976d2',
+                              backgroundColor: isHighlighted ? '#f44336' : '#1976d2',
                               ml: 1,
                               '&:hover': {
-                                backgroundColor: isHighlighted
-                                  ? '#e53935'
-                                  : '#1565c0'
+                                backgroundColor: isHighlighted ? '#e53935' : '#1565c0'
                               }
                             }}
                             onClick={() => handleMarkAsReady(asset)}
@@ -553,7 +563,7 @@ const AssetsListTable = ({
 
 
             <TablePagination
-              rowsPerPageOptions={[5, 10, 20]}
+              rowsPerPageOptions={[5, 10, 20, 50]}
               component="div"
               count={displayedAssets.length}
               rowsPerPage={rowsPerPage}
@@ -563,8 +573,9 @@ const AssetsListTable = ({
             />
           </TableContainer>
         )}
-
       </Paper>
+
+
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={4000}
@@ -605,8 +616,6 @@ const AssetsListTable = ({
             You are about to submit <strong>{highlightedAssets.length}</strong>{' '}
             asset(s) for approval. Are you sure?
           </Typography>
-
-
           <Box sx={{ my: 2 }}>
             <Select
               value={selectedApprover}
@@ -682,7 +691,7 @@ const AssetsListTable = ({
             boxShadow: 24,
             p: 4,
             maxHeight: '80vh',
-            overflowY: 'auto',
+            overflowY: 'auto'
           }}
         >
           <Typography
@@ -694,7 +703,7 @@ const AssetsListTable = ({
               color: 'text.primary',
               textDecoration: 'underline',
               textDecorationColor: 'blue',
-              textDecorationThickness: '4px',
+              textDecorationThickness: '4px'
             }}
           >
             Asset Details
@@ -736,7 +745,8 @@ const AssetsListTable = ({
               <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
                 <PriceIcon sx={{ mr: 1, color: 'success.main' }} />
                 <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                  <strong>Reserve Price:</strong> {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
+                  <strong>Reserve Price:</strong>{' '}
+                  {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
                 </Typography>
               </Box>
 
@@ -747,7 +757,13 @@ const AssetsListTable = ({
                   <strong>Status:</strong>
                   <Chip
                     label={currentAsset.status}
-                    color={currentAsset.status === 'Available' ? 'success' : currentAsset.status === 'Sold' ? 'error' : 'default'}
+                    color={
+                      currentAsset.status === 'Available'
+                        ? 'success'
+                        : currentAsset.status === 'Sold'
+                          ? 'error'
+                          : 'default'
+                    }
                     sx={{ ml: 1 }}
                   />
                 </Typography>
@@ -763,7 +779,7 @@ const AssetsListTable = ({
                 fontWeight: 'bold',
                 textTransform: 'none',
                 '&:hover': { backgroundColor: '#1976d2' },
-                boxShadow: 2,
+                boxShadow: 2
               }}
             >
               Close
