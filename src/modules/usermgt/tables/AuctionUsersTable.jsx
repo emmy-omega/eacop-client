@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-
-// Material-UI components
 import {
   Box,
   Button,
@@ -63,7 +61,6 @@ export default function AuctionUsersTable() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [userRoles, setUserRoles] = useState([]); // Roles for the currently selected user
   const [openRoleModal, setOpenRoleModal] = useState(false);
-
   // Snackbar (Alert) states
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMessage, setSnackMessage] = useState('');
@@ -75,8 +72,6 @@ export default function AuctionUsersTable() {
     try {
       // Adjust your query or parameters as needed
       const result = await AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 });
-      // The API might return { data: [...]} or just [...]
-      // We'll assume result.data is the actual array
       setUsers(result.data);
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -92,8 +87,6 @@ export default function AuctionUsersTable() {
     let controller = new AbortController();
     AuctionUserMgtApis.fetchAvailableRoles({}, controller.signal)
       .then((result) => {
-        // If the API returns { data: ["role1", "role2", ...] }
-        // adjust accordingly. We'll assume result.data is the array
         setAllRoles(result.data || []);
       })
       .catch((error) => console.error('Failed to fetch roles:', error));
@@ -111,30 +104,13 @@ export default function AuctionUsersTable() {
       { header: 'User Name', accessorKey: 'username' },
       { header: 'Email', accessorKey: 'email' },
       {
-        header: 'Assigned Roles',
-        accessorKey: 'roles',
-        cell: ({ row }) => {
-          const user = row.original;
-          //exclude default roles from keycloak
-          const excludeDefaultRoles = ['offline_access', 'uma_authorization', 'default-roles-pdu-auction', 'administrator'];
-          const filteredRoles = user.roles ? user.roles.filter((role) => !excludeDefaultRoles.includes(role)) : [];
-          // Display roles as a comma-separated
-          return filteredRoles.length > 0 ? filteredRoles.join(', ') : 'No roles assigned';
-        }
-      },
-      {
         header: 'Action',
         accessorKey: 'id',
         cell: ({ row }) => {
           const user = row.original;
           return (
             <Stack direction="row" spacing={1}>
-              {/* Example link to another Manage User page */}
-              <Link
-                to="/usermgt/manage-user"
-                state={{ user }} // Pass user data via state
-                style={{ textDecoration: 'none' }}
-              >
+              <Link to="/usermgt/manage-user" state={{ user }} style={{ textDecoration: 'none' }}>
                 <Button variant="outlined" size="small">
                   Manage
                 </Button>
@@ -228,8 +204,6 @@ export default function AuctionUsersTable() {
   const handleCloseSnack = () => {
     setSnackOpen(false);
   };
-
-  // -------------------- Render --------------------
   return (
     <>
       <MainCard content={false}>
@@ -244,7 +218,7 @@ export default function AuctionUsersTable() {
                 </Stack>
               }
             />
-            <Tab
+            {/* <Tab
               label={
                 <Stack direction="row" spacing={1} alignItems="center">
                   <span>Deactivated Users</span>
@@ -252,7 +226,7 @@ export default function AuctionUsersTable() {
                 </Stack>
               }
               disabled // Placeholder tab; implement if needed
-            />
+            /> */}
           </Tabs>
         </Stack>
 
