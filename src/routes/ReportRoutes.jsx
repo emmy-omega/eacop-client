@@ -23,19 +23,18 @@ const ReportRoutes = {
         {
           path: 'auction_report',
           element: <RegisterUser />,
-          requiredPermissions: ["reports-viewer"]
+          requiredPermissions: ['reports-viewer']
         },
-        ,
 
         {
           path: 'disposal_report',
           element: <UsersList />,
-          requiredPermissions: ["reports-viewer"]
+          requiredPermissions: ['reports-viewer']
         },
         {
           path: 'all_reports',
           element: <ReportsDashboard />,
-          requiredPermissions: ["reports-viewer"]
+          requiredPermissions: ['reports-viewer']
         }
       ]
     }

@@ -37,7 +37,6 @@ export default function AuctionPlanTable() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-
   useEffect(() => {
     const fetchAuctionPlans = async () => {
       try {
@@ -166,21 +165,18 @@ export default function AuctionPlanTable() {
           // Slight hover effect for a dynamic feel
           '&:hover': {
             transform: 'scale(1.02)',
-            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)',
-
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
           }
         }}
       >
         {/* Left Side Content */}
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 600 }}>
-
             Past Auctions Dashboard
           </Typography>
           <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
             Review all completed auctions, analyze performance metrics, and gain insights into historical trends.
           </Typography>
-
         </Box>
 
         {/* Right Side Image or Icon */}
@@ -197,7 +193,6 @@ export default function AuctionPlanTable() {
       </Paper>
       <br />
       <MainCard content={false}>
-
         <Stack spacing={2}>
           <Tabs value={activeTab} onChange={(e, newValue) => setActiveTab(newValue)}>
             <Tab
@@ -226,7 +221,6 @@ export default function AuctionPlanTable() {
           </CSVLink>
         </Stack>
 
-
         <Stack spacing={2}>
           <ScrollX>
             <Stack>
@@ -236,17 +230,9 @@ export default function AuctionPlanTable() {
                     {table.getHeaderGroups().map((headerGroup) => (
                       <TableRow key={headerGroup.id}>
                         {headerGroup.headers.map((header) => (
-                          <TableCell
-                            key={header.id}
-                            style={{ cursor: 'pointer' }}
-                            onClick={header.column.getToggleSortingHandler()}
-                          >
+                          <TableCell key={header.id} style={{ cursor: 'pointer' }} onClick={header.column.getToggleSortingHandler()}>
                             {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getIsSorted() === 'asc'
-                              ? ' 🔼'
-                              : header.column.getIsSorted() === 'desc'
-                                ? ' 🔽'
-                                : ''}
+                            {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
                           </TableCell>
                         ))}
                       </TableRow>
@@ -263,9 +249,7 @@ export default function AuctionPlanTable() {
                       table.getRowModel().rows.map((row) => (
                         <TableRow key={row.id}>
                           {row.getVisibleCells().map((cell) => (
-                            <TableCell key={cell.id}>
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                            </TableCell>
+                            <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                           ))}
                         </TableRow>
                       ))
