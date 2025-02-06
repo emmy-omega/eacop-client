@@ -66,7 +66,7 @@ export default function Header() {
 
           }}
         >
-          WELCOME TO THE URA ASSETS DISPOSAL DASHBOARD
+          URA ASSETS DISPOSAL DASHBOARD
         </Typography>
       </Box>
       {headerContent}

@@ -9,6 +9,8 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 import { Box } from '@mui/system';
 import Divider from '@mui/material/Divider';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+
 import useAuth from '../../../hooks/useAuth';
 import { Gavel as AuctionIcon } from '@mui/icons-material';
 
@@ -55,9 +57,9 @@ const CurrentAuctionPage = () => {
     checkCanCreateLot();
 
     return () => {
-      isMounted = false; // Cleanup on unmount
+      isMounted = false;
     };
-  }, []); // Fetch plan on component mount
+  }, []);
 
   const handleNavigateToCreateLot = () => {
     const state = {
@@ -84,45 +86,53 @@ const CurrentAuctionPage = () => {
 
   if (!plan) {
     return (
-      <div>
+      <>
         <Paper
-          elevation={1}
+          elevation={2}
           sx={{
-            p: { xs: 1, md: 2 },
-            borderRadius: 1,
-            mb: 0,
-            '&:hover': {
-              boxShadow: 6,
-              cursor: 'pointer',
+            p: { xs: 3, md: 2 },
 
-            },
+            mb: 1,
+            borderRadius: '4px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+
+            background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+            transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+            // Slight hover effect for a dynamic feel
+            '&:hover': {
+              transform: 'scale(1.02)',
+              boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)',
+
+            }
           }}
         >
-          <Typography
-            variant="h4"
-            component="div"
+          {/* Left Side Content */}
+          <Box>
+            <Typography variant="h4" sx={{ fontWeight: 600 }}>
+              <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> {/* Auction Icon */}
+              Auction Management
+            </Typography>
+            <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+
+              Manage your auctions below. Create Auctions, Lots and preview them here.
+            </Typography>
+
+          </Box>
+
+          {/* Right Side Image or Icon */}
+          <Box
             sx={{
-              fontWeight: 'bold',
-              mb: 1,
-              textAlign: 'center',
-              color: 'primary.main',
+              width: '40%',
               display: 'flex',
               justifyContent: 'center',
-              alignItems: 'center',
+              alignItems: 'center'
             }}
           >
-            Auction Management
-          </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              mb: 1,
-              textAlign: 'center',
-              color: 'text.primary',
-            }}
-          >
-            Manage your auctions below. Create Auctions, Lots and preview them here .
-          </Typography>
+            <img src={URALogo} alt="URA Logo" width="90" />
+          </Box>
         </Paper>
         <Typography variant="subtitle1">No upcoming plan available.</Typography>
         <br />
@@ -135,62 +145,60 @@ const CurrentAuctionPage = () => {
         >
           Create plan
         </Button>
-      </div>
+      </>
     );
   }
 
   return (
     <>
       <Paper
-        elevation={1}
+        elevation={2}
         sx={{
-          p: { xs: 1, md: 2 },
-          borderRadius: 1,
-          mb: 0,
-          '&:hover': {
-            boxShadow: 6,
-            cursor: 'pointer',
+          p: { xs: 3, md: 2 },
 
-          },
-          position: 'relative',
-          '&::after': {
-            content: '""',
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            width: '100%',
-            height: '5px',
-            backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
-          },
+          mb: 1,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          // Slight hover effect for a dynamic feel
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)',
+
+          }
         }}
       >
-        <Typography
-          variant="h4"
-          component="div"
+        {/* Left Side Content */}
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 600 }}>
+            <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> {/* Auction Icon */}
+            Auction Management
+          </Typography>
+          <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+
+            Manage your auctions below. Create Auctions, Lots and preview them here.
+          </Typography>
+
+        </Box>
+
+        {/* Right Side Image or Icon */}
+        <Box
           sx={{
-            fontWeight: 'bold',
-            mb: 1,
-            textAlign: 'center',
-            color: 'primary.main',
+            width: '40%',
             display: 'flex',
             justifyContent: 'center',
-            alignItems: 'center',
+            alignItems: 'center'
           }}
         >
-          <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> {/* Auction Icon */}
-          Auction Management
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{
-            mb: 1,
-            textAlign: 'center',
-            color: 'text.primary',
-          }}
-        >
-          Manage your auctions below. Create Auctions, Lots and preview them here.
-        </Typography>
+          <img src={URALogo} alt="URA Logo" width="90" />
+        </Box>
       </Paper>
+
       <br />
       <Grid container spacing={0}>
         <Grid item xs={12} md={12}>

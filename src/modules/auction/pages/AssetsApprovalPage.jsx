@@ -3,7 +3,7 @@ import React, { useContext } from 'react';
 import { AssetsData } from '../data/AssetsData';
 import ApprovalTable from '../tables/ApprovalTable';
 import { Box, Paper, Typography, CircularProgress } from '@mui/material';
-
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 const AssetsApprovalPage = () => {
     const { allAssets, handleStatusChange } = useContext(AssetsData);
 
@@ -33,7 +33,7 @@ const AssetsApprovalPage = () => {
     return (
         <Box
             sx={{
-                p: { xs: 2, md: 4 },
+                p: { xs: 2, md: 3 },
                 backgroundColor: '#f5f5f5',
                 borderRadius: 0,
                 position: 'relative',
@@ -48,38 +48,52 @@ const AssetsApprovalPage = () => {
                 }
             }}
         >
+
             <Paper
-                elevation={1}
+                elevation={2}
                 sx={{
-                    p: { xs: 1, md: 2 },
-                    borderRadius: 1,
-                    mb: 1
+                    p: { xs: 3, md: 2 },
+
+                    mb: 1,
+                    borderRadius: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+
+                    background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+                    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                    // Slight hover effect for a dynamic feel
+                    '&:hover': {
+                        transform: 'scale(1.02)',
+                        boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+                    }
                 }}
             >
-                <Typography
-                    variant="h4"
-                    component="div"
-                    sx={{
-                        fontWeight: 'bold',
-                        mb: 2,
-                        textAlign: 'center',
-                        color: 'primary.main'
-                    }}
-                >
-                    Approval Dashboard
-                </Typography>
-                <Typography
-                    variant="body1"
-                    sx={{
-                        mb: 1,
-                        textAlign: 'center',
-                        color: 'text.primary'
-                    }}
-                >
-                    Below is a list of assets currently awaiting your review and approval.
-                </Typography>
-            </Paper>
+                {/* Left Side Content */}
+                <Box>
+                    <Typography variant="h4" sx={{ fontWeight: 600 }}>
+                        Approvals Management
+                    </Typography>
+                    <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+                        Below is a list of assets currently awaiting your review and approval.
+                    </Typography>
 
+                </Box>
+
+                {/* Right Side Image or Icon */}
+                <Box
+                    sx={{
+                        width: '40%',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center'
+                    }}
+                >
+                    <img src={URALogo} alt="URA Logo" width="90" />
+                </Box>
+            </Paper>
+            <br />
             <Box sx={{ px: { xs: 1, md: 3 } }}>
                 <ApprovalTable pendingAssets={pendingReviewAssets} onStatusChange={handleStatusChange} />
             </Box>
