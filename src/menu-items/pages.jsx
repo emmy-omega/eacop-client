@@ -16,8 +16,10 @@ import {
   TransferWithinAStation as AssetHandoverIcon,
   CheckCircle as CheckCircleIcon,
   ThumbUp as ThumbUpIcon,
+  FileUpload as FileUploadIcon,
   AssignmentTurnedIn as AssignmentTurnedInIcon,
   VerifiedUser as VerifiedUserIcon,
+  Assignment as AssetIcon,
 } from '@mui/icons-material';
 
 
@@ -37,9 +39,9 @@ const icons = {
   SecurityIcon,
   AssetHandoverIcon,
   CheckCircleIcon,
-  ThumbUpIcon,
+  ThumbUpIcon, FileUploadIcon,
   AssignmentTurnedInIcon,
-  VerifiedUserIcon,
+  VerifiedUserIcon, AssetIcon,
 };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
@@ -75,6 +77,20 @@ const pages = {
           type: 'item',
           url: '/assets-management/asset-handover',
           icon: icons.AssetHandoverIcon
+        },
+        {
+          id: 'assets-list',
+          title: 'Asset Bulk Upload',
+          type: 'item',
+          url: '/assets-management/bulk-upload-form',
+          icon: icons.FileUploadIcon
+        },
+        {
+          id: 'assets-dashboard',
+          title: 'Asset Dashboard',
+          type: 'item',
+          url: '/assets-management/asset-dashboard',
+          icon: icons.AssetIcon
         }
 
       ]
@@ -97,6 +113,13 @@ const pages = {
           title: 'Past Auctions',
           type: 'item',
           url: '/auction-management/past-auctions',
+          icon: icons.PastAuctionsIcon
+        },
+        {
+          id: 'auction-dashboard',
+          title: 'Auction Dashboard',
+          type: 'item',
+          url: '/auction-management/auction-dashboard',
           icon: icons.PastAuctionsIcon
         }
       ]

@@ -12,6 +12,7 @@ const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/Auction
 const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
 const CurrentAuctionPage = Loadable(lazy(() => import('modules/auction/pages/CurrentAuctionPage')));
 const PublishedAuctionPage = Loadable(lazy(() => import('modules/auction/pages/PublishedAuctionPage')));
+const AuctionDashboard = Loadable(lazy(() => import('modules/auction/pages/AuctionDashboard')));
 //Assets
 const AssetListTable = Loadable(lazy(() => import('modules/auction/tables/AssetsListTable')));
 const AssetsHandover = Loadable(lazy(() => import('modules/auction/pages/AssetsHandover')));
@@ -20,6 +21,7 @@ const AssetsBulkUploadForm = Loadable(lazy(() => import('modules/auction/forms/A
 const AssetSearchPage = Loadable(lazy(() => import('modules/auction/pages/AssetSearchPage')));
 const AssetsHandlePage = Loadable(lazy(() => import('modules/auction/pages/AssetsHandlePage')));
 const AssetsApprovalPage = Loadable(lazy(() => import('modules/auction/pages/AssetsApprovalPage')));
+const AssetDashboard = Loadable(lazy(() => import('modules/auction/pages/AssetDashboard')));
 // Auth
 const Unauthorized = Loadable(lazy(() => import('modules/auction/pages/Unauthorized')));
 
@@ -50,6 +52,10 @@ const AuctionRoutes = {
         {
           path: 'past-auction-plan',
           element: <ProtectedRoute element={<PublishedAuctionPage />} requiredPermissions={['handling-officer', 'supervisor']} />
+        },
+        {
+          path: 'auction-dashboard',
+          element: <ProtectedRoute element={<AuctionDashboard />} requiredPermissions={['handling-officer', 'supervisor']} />
         }
 
       ]
@@ -90,7 +96,7 @@ const AuctionRoutes = {
         },
         {
           path: 'bulk-upload-form',
-          element: <ProtectedRoute element={<AssetsBulkUploadForm />} requiredPermissions={['user-management', 'handling-officer']} />
+          element: <ProtectedRoute element={<AssetsBulkUploadForm />} requiredPermissions={['handling-officer', 'supervisor']} />
         },
         {
           path: 'asset-handover',
@@ -99,6 +105,10 @@ const AuctionRoutes = {
         {
           path: 'lot-details/:lotID',
           element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handling-officer', 'supervisor']} />
+        },
+        {
+          path: 'asset-dashboard',
+          element: <ProtectedRoute element={<AssetDashboard />} requiredPermissions={['handling-officer', 'supervisor']} />
         }
       ]
     },

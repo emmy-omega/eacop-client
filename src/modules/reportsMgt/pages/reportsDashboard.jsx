@@ -362,7 +362,7 @@ export default function ReportsDashboard() {
                     <Grid item xs={12} md={6}>
                         <SectionPaper>
                             <Typography variant="h6" gutterBottom>
-                                Auction Revenue Report
+                                Auction Lot Revenue Report
                             </Typography>
                             <ChartContainer>
                                 <ResponsiveContainer width="100%" height="100%">
@@ -396,45 +396,8 @@ export default function ReportsDashboard() {
                             </DataGridWrapper>
                         </SectionPaper>
                     </Grid>
-                    {/* Bidder Participation Report (Bar Chart) */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Bidder Participation Report
-                            </Typography>
-                            <ChartContainer>
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={bidderParticipationData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis dataKey="bidder" />
-                                        <YAxis label={{ value: 'Total Bids', angle: -90, position: 'insideLeft' }} />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Bar dataKey="totalBids" fill="#82ca9d" name="Total Bids" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </ChartContainer>
-                        </SectionPaper>
-                    </Grid>
-                    {/* Reserve Price Analysis Report (Scatter Chart) */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Reserve Price Analysis Report
-                            </Typography>
-                            <ChartContainer>
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <ScatterChart>
-                                        <CartesianGrid />
-                                        <XAxis type="number" dataKey="reservePrice" name="Reserve Price" unit="$" />
-                                        <YAxis type="number" dataKey="finalPrice" name="Final Price" unit="$" />
-                                        <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-                                        <Scatter data={reservePriceAnalysisData} fill="#ff7300" name="Auctions" />
-                                    </ScatterChart>
-                                </ResponsiveContainer>
-                            </ChartContainer>
-                        </SectionPaper>
-                    </Grid>
+
+
                 </Grid>
             </TabPanel>
 
@@ -442,7 +405,24 @@ export default function ReportsDashboard() {
             <TabPanel value={tabIndex} index={1}>
                 <Grid container spacing={3}>
                     {/* Asset Inventory Report */}
-                    <Grid item xs={12}>
+                    <Grid item xs={12} md={6}>
+                        <SectionPaper>
+                            <Typography variant="h6" gutterBottom>
+                                Asset Allocation Report
+                            </Typography>
+                            <DataGridWrapper style={{ height: 300, width: '100%' }}>
+                                <DataGrid
+                                    rows={assetAllocationData.map((row, index) => ({ id: index + 1, ...row }))}
+                                    columns={[
+                                        { field: 'assetId', headerName: 'Asset ID', width: 100 },
+                                        { field: 'assignedDepartment', headerName: 'Department', width: 150 },
+                                    ]}
+                                    pageSize={5}
+                                />
+                            </DataGridWrapper>
+                        </SectionPaper>
+                    </Grid>
+                    <Grid item xs={12} md={6}>
                         <SectionPaper>
                             <Typography variant="h6" gutterBottom>
                                 Asset Inventory Report
@@ -481,29 +461,7 @@ export default function ReportsDashboard() {
                             </ChartContainer>
                         </SectionPaper>
                     </Grid>
-                    {/* Depreciation Report (Line Chart) */}
-                    <Grid item xs={12} md={6}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Depreciation Report
-                            </Typography>
-                            <ChartContainer>
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={depreciationData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis
-                                            dataKey="assetId"
-                                            label={{ value: 'Asset ID', position: 'insideBottom', offset: -5 }}
-                                        />
-                                        <YAxis label={{ value: 'Depreciation ($)', angle: -90, position: 'insideLeft' }} />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Line type="monotone" dataKey="depreciationAmount" stroke="#82ca9d" name="Depreciation" />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </ChartContainer>
-                        </SectionPaper>
-                    </Grid>
+
                     {/* Asset Disposal Report */}
                     <Grid item xs={12}>
                         <SectionPaper>
@@ -544,17 +502,13 @@ export default function ReportsDashboard() {
                     <Grid item xs={12} md={6}>
                         <SectionPaper>
                             <Typography variant="h6" gutterBottom>
-                                Asset Condition Report
+                                Asset Inventory Report
                             </Typography>
-                            <DataGridWrapper style={{ height: 300, width: '100%' }}>
+                            <DataGridWrapper style={{ height: 400, width: '100%' }}>
                                 <DataGrid
-                                    rows={assetConditionData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'assetId', headerName: 'Asset ID', width: 100 },
-                                        { field: 'condition', headerName: 'Condition', width: 120 },
-                                        { field: 'maintenanceHistory', headerName: 'Maintenance History', width: 250 },
-                                    ]}
-                                    pageSize={5}
+                                    rows={assetInventoryData}
+                                    columns={assetInventoryColumns}
+                                    pageSize={8}
                                 />
                             </DataGridWrapper>
                         </SectionPaper>
@@ -585,115 +539,16 @@ export default function ReportsDashboard() {
                             </ChartContainer>
                         </SectionPaper>
                     </Grid>
-                    {/* Commission and Fees Report */}
-                    <Grid item xs={12} md={6}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Commission and Fees Report
-                            </Typography>
-                            <ChartContainer>
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={commissionFeesData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis
-                                            dataKey="auctionId"
-                                            label={{ value: 'Auction ID', position: 'insideBottom', offset: -5 }}
-                                        />
-                                        <YAxis label={{ value: 'Amount ($)', angle: -90, position: 'insideLeft' }} />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Bar dataKey="commissionPaid" fill="#8884d8" name="Commission Paid" />
-                                        <Bar dataKey="fees" fill="#82ca9d" name="Fees" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </ChartContainer>
-                        </SectionPaper>
-                    </Grid>
-                    {/* Expense Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Expense Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 350, width: '100%' }}>
-                                <DataGrid
-                                    rows={expenseData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'expenseId', headerName: 'Expense ID', width: 110 },
-                                        { field: 'description', headerName: 'Description', width: 200 },
-                                        { field: 'cost', headerName: 'Cost ($)', width: 130 },
-                                        { field: 'date', headerName: 'Date', width: 120 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
-                    {/* Accounts Receivable Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Accounts Receivable Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 350, width: '100%' }}>
-                                <DataGrid
-                                    rows={accountsReceivableData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'transactionId', headerName: 'Transaction ID', width: 130 },
-                                        { field: 'buyer', headerName: 'Buyer', width: 130 },
-                                        { field: 'outstandingAmount', headerName: 'Outstanding ($)', width: 150 },
-                                        { field: 'dueDate', headerName: 'Due Date', width: 120 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
-                    {/* Tax and Compliance Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Tax and Compliance Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 350, width: '100%' }}>
-                                <DataGrid
-                                    rows={taxComplianceData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'transactionId', headerName: 'Transaction ID', width: 130 },
-                                        { field: 'taxObligation', headerName: 'Tax Obligation ($)', width: 150 },
-                                        { field: 'vat', headerName: 'VAT ($)', width: 130 },
-                                        { field: 'other', headerName: 'Other ($)', width: 130 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
+
+
+
                 </Grid>
             </TabPanel>
 
             {/* ---------------- Compliance & Audit Reports ---------------- */}
             <TabPanel value={tabIndex} index={3}>
                 <Grid container spacing={3}>
-                    {/* Transaction Audit Trail Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Transaction Audit Trail Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 350, width: '100%' }}>
-                                <DataGrid
-                                    rows={transactionAuditData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'transactionId', headerName: 'Transaction ID', width: 150 },
-                                        { field: 'activity', headerName: 'Activity', width: 150 },
-                                        { field: 'timestamp', headerName: 'Timestamp', width: 200 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
+
                     {/* User Access and Activity Report */}
                     <Grid item xs={12}>
                         <SectionPaper>
@@ -713,25 +568,7 @@ export default function ReportsDashboard() {
                             </DataGridWrapper>
                         </SectionPaper>
                     </Grid>
-                    {/* Regulatory Compliance Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Regulatory Compliance Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 300, width: '100%' }}>
-                                <DataGrid
-                                    rows={regulatoryComplianceData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'regulationId', headerName: 'Regulation ID', width: 150 },
-                                        { field: 'status', headerName: 'Status', width: 150 },
-                                        { field: 'remarks', headerName: 'Remarks', width: 250 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
+
                 </Grid>
             </TabPanel>
 
@@ -758,73 +595,15 @@ export default function ReportsDashboard() {
                             </DataGridWrapper>
                         </SectionPaper>
                     </Grid>
-                    {/* Vendor Performance Report */}
-                    <Grid item xs={12} md={6}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Vendor Performance Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 350, width: '100%' }}>
-                                <DataGrid
-                                    rows={vendorPerformanceData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'vendorId', headerName: 'Vendor ID', width: 120 },
-                                        { field: 'reliabilityScore', headerName: 'Reliability Score', width: 150 },
-                                        { field: 'deliveryPerformance', headerName: 'Delivery (%)', width: 150 },
-                                        { field: 'assetQuality', headerName: 'Asset Quality', width: 150 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
-                    {/* Customer Satisfaction Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Customer Satisfaction Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 350, width: '100%' }}>
-                                <DataGrid
-                                    rows={customerSatisfactionData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'feedbackId', headerName: 'Feedback ID', width: 130 },
-                                        { field: 'rating', headerName: 'Rating', width: 100 },
-                                        { field: 'comments', headerName: 'Comments', width: 300 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
+
+
                 </Grid>
             </TabPanel>
 
             {/* ---------------- Forecasting & Analytics Reports ---------------- */}
             <TabPanel value={tabIndex} index={5}>
                 <Grid container spacing={3}>
-                    {/* Market Trends Analysis Report (Line Chart) */}
-                    <Grid item xs={12} md={6}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Market Trends Analysis Report
-                            </Typography>
-                            <ChartContainer>
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={marketTrendsData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis dataKey="date" />
-                                        <YAxis label={{ value: 'Value', angle: -90, position: 'insideLeft' }} />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Line type="monotone" dataKey="priceFluctuation" stroke="#ff7300" name="Price Fluctuation" />
-                                        <Line type="monotone" dataKey="demandPattern" stroke="#8884d8" name="Demand Pattern" />
-                                        <Line type="monotone" dataKey="assetPerformance" stroke="#82ca9d" name="Asset Performance" />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </ChartContainer>
-                        </SectionPaper>
-                    </Grid>
+
                     {/* Auction Success Rate Report (Bar Chart) */}
                     <Grid item xs={12} md={6}>
                         <SectionPaper>
@@ -849,47 +628,7 @@ export default function ReportsDashboard() {
                             </ChartContainer>
                         </SectionPaper>
                     </Grid>
-                    {/* Predictive Pricing Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Predictive Pricing Report
-                            </Typography>
-                            <DataGridWrapper style={{ height: 350, width: '100%' }}>
-                                <DataGrid
-                                    rows={predictivePricingData.map((row, index) => ({ id: index + 1, ...row }))}
-                                    columns={[
-                                        { field: 'auctionId', headerName: 'Auction ID', width: 130 },
-                                        { field: 'recommendedPrice', headerName: 'Recommended Price ($)', width: 200 },
-                                    ]}
-                                    pageSize={5}
-                                />
-                            </DataGridWrapper>
-                        </SectionPaper>
-                    </Grid>
-                    {/* Liquidity Report */}
-                    <Grid item xs={12}>
-                        <SectionPaper>
-                            <Typography variant="h6" gutterBottom>
-                                Liquidity Report
-                            </Typography>
-                            <ChartContainer>
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={liquidityData}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis
-                                            dataKey="assetId"
-                                            label={{ value: 'Asset ID', position: 'insideBottom', offset: -5 }}
-                                        />
-                                        <YAxis label={{ value: 'Days to Sell', angle: -90, position: 'insideLeft' }} />
-                                        <Tooltip />
-                                        <Legend />
-                                        <Bar dataKey="daysToSell" fill="#8884d8" name="Days to Sell" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </ChartContainer>
-                        </SectionPaper>
-                    </Grid>
+
                 </Grid>
             </TabPanel>
             <TabPanel value={tabIndex} index={6}>
