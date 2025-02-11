@@ -61,17 +61,12 @@ const getAllAssets = async (data, signal) => {
       { signal: signal }
     );
 
-
-    console.log('Response received:', JSON.stringify(response.data, null, 2));
-
     return response.data;
   } catch (error) {
     console.error('Error fetching auction plan list:', error);
     throw error;
   }
 };
-
-
 
 const getAvailableAssetsForLotting = async (data, signal) => {
   try {
@@ -91,16 +86,7 @@ const getAvailableAssetsForLotting = async (data, signal) => {
 
 const createAuctionLot = async (payload, auctionId) => {
   try {
-    console.log(
-      'createAuctionLot -> final axios POST =>',
-      `/v1.0/auction/lots/register/${auctionId}`
-    );
-    console.log('createAuctionLot -> payload:\n', JSON.stringify(payload, null, 2));
-
-    const response = await axiosInstance.post(
-      `/v1.0/auction/lots/register/${auctionId}`,
-      payload
-    );
+    const response = await axiosInstance.post(`/v1.0/auction/lots/register/${auctionId}`, payload);
     return response.data;
   } catch (error) {
     console.error('Error submitting the form:', error);
@@ -118,25 +104,20 @@ const fetchAllLots = async () => {
       const response = await axiosInstance.get(`/v1.0/auction/lots`, {
         params: {
           'page-number': pageNumber,
-          'page-size': pageSize,
+          'page-size': pageSize
         },
         headers: {
-          Accept: 'application/json',
-        },
+          Accept: 'application/json'
+        }
       });
-
-      console.log(`Fetch All Lots -> Page ${pageNumber} Data:`, response.data);
-
 
       const lots = response.data?.data || [];
       allLots = [...allLots, ...lots];
-
 
       hasMoreData = lots.length === pageSize;
       pageNumber += 1;
     }
 
-    console.log('Fetch All Lots -> All Lots:', allLots);
     return allLots;
   } catch (error) {
     console.error('Fetch All Lots -> Error:', error);
@@ -144,14 +125,11 @@ const fetchAllLots = async () => {
   }
 };
 
-
-
 const getRunningPlan = async () => {
   try {
     const response = await axiosInstance.get('/v1.0/auction/plan/running-plan');
     return response.data;
   } catch (error) {
-
     console.error('Error getting plan:', error);
     throw error;
   }
@@ -183,25 +161,9 @@ const getPastAuctionPlans = async (data) => {
   }
 };
 
-
 const approveAssetForLotting = async (assetData) => {
   try {
-
-    console.log(
-      'approveAssetForLotting - request payload:\n',
-      JSON.stringify(assetData, null, 2)
-    );
-
-    const response = await axiosInstance.put(
-      '/v1.0/assets/approve-for-lotting',
-      assetData
-    );
-
-    console.log(
-      'approveAssetForLotting - response:\n',
-      JSON.stringify(response.data, null, 2)
-    );
-
+    const response = await axiosInstance.put('/v1.0/assets/approve-for-lotting', assetData);
     return response.data;
   } catch (error) {
     console.error('Error submitting asset for lotting:', error);
@@ -212,8 +174,8 @@ const uploadAttachment = async (formData) => {
   try {
     const response = await axiosInstance.post('/v1.0/attachment/upload', formData, {
       headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+        'Content-Type': 'multipart/form-data'
+      }
     });
     return response.data;
   } catch (error) {
@@ -226,7 +188,7 @@ const downloadAttachment = async (attachmentId) => {
   try {
     const response = await axiosInstance.get('/v1.0/attachment/download', {
       params: { attachmentId },
-      responseType: 'blob',
+      responseType: 'blob'
     });
     return response;
   } catch (error) {
@@ -244,14 +206,8 @@ const revertAssetForLotting = async (data) => {
   }
 };
 const submitForApproval = async (assignee, payload) => {
-
   try {
-    console.log('submitForApproval - sending data:\n', JSON.stringify(payload, null, 2));
-    const response = await axiosInstance.put(
-      `/v1.0/assets/submit-for-approval/${assignee}`,
-      payload
-    );
-    console.log('submitForApproval - response:', response.data);
+    const response = await axiosInstance.put(`/v1.0/assets/submit-for-approval/${assignee}`, payload);
     return response.data;
   } catch (error) {
     console.error('Error submitting asset for approval:', error);
@@ -260,7 +216,6 @@ const submitForApproval = async (assignee, payload) => {
 };
 const getFilteredAssets = async (filter) => {
   try {
-
     const encoded = encodeURIComponent(filter);
     const response = await axiosInstance.get(`v1.0/assets?filter=${encoded}`);
     return response.data;
@@ -282,9 +237,7 @@ const getApprovedAssets = async () => {
 
 const getSubmittedAssets = async () => {
   try {
-
     const response = await axiosInstance.get('/v1.0/assets/SUBMITTED');
-
 
     return response.data;
   } catch (error) {
@@ -294,9 +247,7 @@ const getSubmittedAssets = async () => {
 };
 const publishToPortal = async () => {
   try {
-
     const response = await axiosInstance.get('/v1.0/assets/SUBMITTED');
-
 
     return response.data;
   } catch (error) {
@@ -307,7 +258,6 @@ const publishToPortal = async () => {
 const getAllAssetsBatch = async () => {
   try {
     const response = await axiosInstance.get('/v1.0/assets?page-number=1&page-size=12');
-
 
     if (Array.isArray(response.data.data)) {
       return response.data.data;
@@ -320,16 +270,14 @@ const getAllAssetsBatch = async () => {
   }
 };
 
-
-
-
 const AuctionPlanApis = {
   createAuctionPlan,
   getAllAuctionPlans,
   updateAuctionPlan,
   searchERPAsset,
   submitAssets,
-  getAllAssets, getAllAssetsBatch,
+  getAllAssets,
+  getAllAssetsBatch,
   getAvailableAssetsForLotting,
   createAuctionLot,
   getRunningPlan,
@@ -343,6 +291,7 @@ const AuctionPlanApis = {
   getFilteredAssets,
   getApprovedAssets,
   getSubmittedAssets,
-  publishToPortal, fetchAllLots
+  publishToPortal,
+  fetchAllLots
 };
 export default AuctionPlanApis;
