@@ -160,6 +160,14 @@ const AssetsBulkUploadForm = () => {
                 from our resources.
               </Typography>
             </li>
+            <li>
+              <Typography variant="body2">
+                <Link href="src\assets\documents\Assets_Template.csv" download>
+                  Download the Excel Template
+                </Link>{' '}
+                from our resources.
+              </Typography>
+            </li>
           </ul>
           <Typography variant="body2" color="textSecondary">
             If the format does not match exactly, the upload will not pass our

@@ -46,8 +46,7 @@ import { Link } from 'react-router-dom';
 
 // Your custom API
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
-import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
-// ----------------------------------------------------------------------
+
 
 export default function AuctionUsersTable() {
   // -------------------- States --------------------
