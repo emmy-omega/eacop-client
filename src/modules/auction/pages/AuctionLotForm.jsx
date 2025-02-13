@@ -1,20 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Typography,
-  TextField,
-  Button,
-  Grid,
-  Box,
-  Input,
-  Stack,
-  Tooltip,
-  Snackbar,
-  Alert
-} from '@mui/material';
+import { Typography, TextField, Button, Grid, Box, Input, Stack, Tooltip, Snackbar, Alert } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
-
 
 import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
@@ -24,9 +12,7 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 
-
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-import axiosInstance from 'utils/axios';
 
 import MainCard from 'components/MainCard';
 import AssetSelector from '../components/auction-lot-form/AssetSelector';
@@ -36,12 +22,8 @@ const requiredMsg = 'This field is required';
 const validationSchema = Yup.object({
   description: Yup.string().required(requiredMsg),
   startingBid: Yup.number().min(1, 'Must be > 0').required(requiredMsg),
-  bidIncrementInterval: Yup.number()
-    .typeError('Must be a number')
-    .min(1, 'Must be >= 1')
-    .required(requiredMsg)
+  bidIncrementInterval: Yup.number().typeError('Must be a number').min(1, 'Must be >= 1').required(requiredMsg)
 });
-
 
 class LotUpload {
   #file;
@@ -52,7 +34,7 @@ class LotUpload {
     this.#file = file;
   }
   async loadFileContent() {
-    this.fileContent = (await this._fileToBinary());
+    this.fileContent = await this._fileToBinary();
   }
   _fileToBinary() {
     return new Promise((resolve, reject) => {
@@ -86,14 +68,12 @@ const AuctionLotForm = () => {
   const state = location.state;
   const formRef = useRef(null);
 
-
   const nextLotRef = useRef(state?.nextLot || 30);
 
   useEffect(() => {
     async function fetchPlan() {
       try {
         const planResponse = await AuctionPlanApis.getRunningPlan();
-        console.log('fetchPlan -> runningPlan:\n', JSON.stringify(planResponse, null, 2));
         setRunningPlan(planResponse.data);
       } catch (err) {
         console.error('Could not fetch running plan:', err);
@@ -102,9 +82,7 @@ const AuctionLotForm = () => {
     fetchPlan();
   }, []);
 
-  useEffect(() => {
-    console.log('AuctionLotForm -> location.state:\n', JSON.stringify(state, null, 2));
-  }, [state]);
+  useEffect(() => {}, [state]);
 
   const handleShowSnackbar = (message, severity = 'info') => {
     setSnackbarMessage(message);
@@ -126,11 +104,7 @@ const AuctionLotForm = () => {
   };
 
   const calculateReservePrice = (assets) => {
-    return assets.reduce(
-      (total, asset) =>
-        total + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0),
-      0
-    );
+    return assets.reduce((total, asset) => total + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0), 0);
   };
 
   const handleImageChange = (e, setFieldValue, currentImages) => {
@@ -160,10 +134,8 @@ const AuctionLotForm = () => {
     try {
       setUploading(true);
 
-
       const lotNumber = nextLotRef.current;
       nextLotRef.current += 1;
-
 
       const convertedImages = [];
       for (let file of values.images) {
@@ -177,19 +149,17 @@ const AuctionLotForm = () => {
         });
       }
 
-
       const auctionId = runningPlan?.instanceId;
       console.log('handleSubmit -> using auctionId:', auctionId);
       if (!auctionId) {
         throw new Error('No valid auction id found. Check running plan.');
       }
 
-
       const payload = {
         data: {
-          status: "AVAILABLE",
+          status: 'AVAILABLE',
           description: values.description,
-          currency: "UGX",
+          currency: 'UGX',
           reservePrice: calculateReservePrice(selectedAssets),
           items: selectedAssets.map((asset) => ({
             description: asset.assetDescription,
@@ -205,11 +175,7 @@ const AuctionLotForm = () => {
         }
       };
 
-      console.log('handleSubmit -> final JSON payload:\n', JSON.stringify(payload, null, 2));
-
-
       const response = await AuctionPlanApis.createAuctionLot(payload, auctionId);
-      console.log('handleSubmit -> createAuctionLot response:\n', JSON.stringify(response, null, 2));
 
       if (response?.header?.response_code === 200 || response?.header?.response_code === 202) {
         handleShowSnackbar('Lot created successfully!', 'success');
@@ -242,12 +208,7 @@ const AuctionLotForm = () => {
   return (
     <MainCard sx={{ p: 3 }}>
       <Stack direction="row" alignItems="center" spacing={2} mb={2}>
-        <Button
-          variant="outlined"
-          onClick={handleNavigateBack}
-          type="button"
-          startIcon={<ArrowBackIosNewOutlined />}
-        >
+        <Button variant="outlined" onClick={handleNavigateBack} type="button" startIcon={<ArrowBackIosNewOutlined />}>
           Back
         </Button>
         <Typography variant="h4">Create Auction Lot</Typography>

@@ -28,7 +28,6 @@ import {
   CircularProgress,
   Tooltip
 } from '@mui/material';
-
 import {
   Assignment as AssetIcon,
   Category as CategoryIcon,
@@ -107,7 +106,6 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
   useEffect(() => {
     fetchAllAssets();
   }, [fetchAllAssets]);
-
 
   useEffect(() => {
     let isMounted = true;
@@ -221,9 +219,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     }
   };
 
-  // -------------------------
-  // Submit to Approver
-  // -------------------------
+
   const handleOpenSubmitModal = () => {
     if (highlightedAssets.length > 0) {
       setOpenSubmitModal(true);
@@ -240,7 +236,6 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     }
 
     const payload = { data: highlightedAssets };
-    console.log('Submitting assets =>', JSON.stringify(payload, null, 2));
 
     setLoading(true);
     try {
@@ -279,9 +274,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     setPage(0);
   };
 
-  // -------------------------
-  // Snackbar
-  // -------------------------
+
   const handleCloseSnackbar = () => setSnackbarOpen(false);
   const showSnackbar = (message, severity = 'info') => {
     setSnackbarMessage(message);
@@ -289,9 +282,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     setSnackbarOpen(true);
   };
 
-  // -------------------------
-  // Export to Excel
-  // -------------------------
+
   const handleDownloadExcel = () => {
     try {
       const worksheetData = displayedAssets.map((asset) => ({
@@ -349,11 +340,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         theme: 'grid',
         didDrawPage: (data) => {
           doc.setFontSize(10);
-          doc.text(
-            `Page ${doc.internal.getNumberOfPages()}`,
-            data.settings.margin.left,
-            doc.internal.pageSize.getHeight() - 10
-          );
+          doc.text(`Page ${doc.internal.getNumberOfPages()}`, data.settings.margin.left, doc.internal.pageSize.getHeight() - 10);
         }
       });
 
@@ -431,10 +418,10 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             <PdfIcon />
           </IconButton>
         </Box>
-      </Box>
+      </Box >
 
       {/* Tabs */}
-      <Paper
+      < Paper
         elevation={1}
         sx={{
           p: { xs: 1, md: 2 },
@@ -498,131 +485,125 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         </Stack>
 
         {/* Loading */}
-        {loading && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-            <CircularProgress />
-          </Box>
-        )}
+        {
+          loading && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
+              <CircularProgress />
+            </Box>
+          )
+        }
 
         {/* Table of Assets */}
-        {!loading && (
-          <TableContainer component={Paper}>
-            <Table>
-              <TableHead
-                sx={{
-                  backgroundColor: '#f5f5f5'
-                }}
-              >
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
-                </TableRow>
-              </TableHead>
+        {
+          !loading && (
+            <TableContainer component={Paper}>
+              <Table>
+                <TableHead
+                  sx={{
+                    backgroundColor: '#f5f5f5'
+                  }}
+                >
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
+                  </TableRow>
+                </TableHead>
 
-              <TableBody>
-                {pageData.map((asset) => {
-                  const isHighlighted = highlightedAssets.some(
-                    (item) => item.assetNumber === asset.assetNumber
-                  );
-                  return (
-                    <TableRow
-                      key={asset.assetNumber}
-                      sx={{
-                        backgroundColor: isHighlighted ? 'rgb(161, 223, 242)' : 'inherit',
-                        '&:hover': {
-                          backgroundColor: '#fafafa'
-                        }
-                      }}
-                    >
-                      <TableCell>{asset.assetNumber}</TableCell>
-                      <TableCell>{asset.assetCategory}</TableCell>
-                      <TableCell>{asset.assetDescription}</TableCell>
-                      <TableCell>{asset.location}</TableCell>
-                      <TableCell>
-                        {new Intl.NumberFormat('en-US').format(asset.reservePrice)}
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={asset.status}
-                          color={statusColors[asset.status] || 'default'}
-                          variant="outlined"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        {/* Tooltip on the Visibility icon */}
-                        <Tooltip title="View Additional Details">
-                          <IconButton
-                            color="primary"
-                            onClick={() => handlePreview(asset)}
-                            sx={{ mr: 1 }}
-                          >
-                            <Visibility />
-                          </IconButton>
-                        </Tooltip>
+                <TableBody>
+                  {pageData.map((asset) => {
+                    const isHighlighted = highlightedAssets.some((item) => item.assetNumber === asset.assetNumber);
+                    return (
+                      <TableRow
+                        key={asset.assetNumber}
+                        sx={{
+                          backgroundColor: isHighlighted ? 'rgb(161, 223, 242)' : 'inherit',
+                          '&:hover': {
+                            backgroundColor: '#fafafa'
+                          }
+                        }}
+                      >
+                        <TableCell>{asset.assetNumber}</TableCell>
+                        <TableCell>{asset.assetCategory}</TableCell>
+                        <TableCell>{asset.assetDescription}</TableCell>
+                        <TableCell>{asset.location}</TableCell>
+                        <TableCell>
+                          {new Intl.NumberFormat('en-US').format(asset.reservePrice)}
+                        </TableCell>
+                        <TableCell>
+                          <Chip label={asset.status} color={statusColors[asset.status] || 'default'} variant="outlined" />
+                        </TableCell>
+                        <TableCell>
+                          {/* Tooltip on the Visibility icon */}
+                          <Tooltip title="View Additional Details">
+                            <IconButton
+                              color="primary"
+                              onClick={() => handlePreview(asset)}
+                              sx={{ mr: 1 }}
+                            >
+                              <Visibility />
+                            </IconButton>
+                          </Tooltip>
 
-                        {asset.status === 'DRAFTED' && (
-                          <Button
-                            variant="contained"
-                            size="small"
-                            sx={{
-                              textTransform: 'none',
-                              fontWeight: 'bold',
-                              backgroundColor: isHighlighted ? '#f44336' : '#1976d2',
-                              ml: 1,
-                              '&:hover': {
-                                backgroundColor: isHighlighted ? '#e53935' : '#1565c0'
-                              }
-                            }}
-                            onClick={() => handleMarkAsReady(asset)}
-                          >
-                            {isHighlighted ? 'Remove' : 'Mark as Ready'}
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                          {
+                            asset.status === 'DRAFTED' && (
+                              <Button
+                                variant="contained"
+                                size="small"
+                                sx={{
+                                  textTransform: 'none',
+                                  fontWeight: 'bold',
+                                  backgroundColor: isHighlighted ? '#f44336' : '#1976d2',
+                                  ml: 1,
+                                  '&:hover': {
+                                    backgroundColor: isHighlighted ? '#e53935' : '#1565c0'
+                                  }
+                                }}
+                                onClick={() => handleMarkAsReady(asset)}
+                              >
+                                {isHighlighted ? 'Remove' : 'Mark as Ready'}
+                              </Button>
+                            )
+                          }
+                        </TableCell >
+                      </TableRow >
+                    );
+                  })}
+                </TableBody >
+              </Table >
 
-            {/* Pagination */}
-            <TablePagination
-              rowsPerPageOptions={[5, 10, 20, 50]}
-              component="div"
-              count={displayedAssets.length}
-              rowsPerPage={rowsPerPage}
-              page={page}
-              onPageChange={handleChangePage}
-              onRowsPerPageChange={handleChangeRowsPerPage}
-            />
-          </TableContainer>
-        )}
-      </Paper>
+              {/* Pagination */}
+              < TablePagination
+                rowsPerPageOptions={[5, 10, 20, 50]}
+                component="div"
+                count={displayedAssets.length}
+                rowsPerPage={rowsPerPage}
+                page={page}
+                onPageChange={handleChangePage}
+                onRowsPerPageChange={handleChangeRowsPerPage}
+              />
+            </TableContainer >
+          )}
+      </Paper >
 
       {/* Snackbar */}
-      <Snackbar
+      < Snackbar
         open={snackbarOpen}
         autoHideDuration={4000}
         onClose={handleCloseSnackbar}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
-        <Alert
-          severity={snackbarSeverity}
-          variant="filled"
-          onClose={handleCloseSnackbar}
-          sx={{ width: '100%' }}
-        >
+        <Alert severity={snackbarSeverity} variant="filled" onClose={handleCloseSnackbar} sx={{ width: '100%' }}>
           {snackbarMessage}
         </Alert>
-      </Snackbar>
+      </Snackbar >
 
       {/* Submit Modal */}
-      <Dialog
+      < Dialog
         open={openSubmitModal}
         onClose={handleCloseSubmitModal}
         maxWidth="sm"
@@ -635,16 +616,12 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
           }
         }}
       >
-        <DialogTitle
-          sx={{ fontWeight: 'bold', fontSize: '1.25rem', textAlign: 'center' }}
-        >
-          Confirm Submission
-        </DialogTitle>
+        <DialogTitle sx={{ fontWeight: 'bold', fontSize: '1.25rem', textAlign: 'center' }}>Confirm Submission</DialogTitle>
         <DialogContent>
           <Typography variant="body1" sx={{ mb: 2 }}>
-            You are about to submit <strong>{highlightedAssets.length}</strong> asset(s)
-            for approval. Are you sure?
-          </Typography>
+            You are about to submit < strong > {highlightedAssets.length}</strong > asset(s)
+            for approval.Are you sure ?
+          </Typography >
           <Box sx={{ my: 2 }}>
             <Select
               value={selectedApprover}
@@ -668,7 +645,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
               )}
             </Select>
           </Box>
-        </DialogContent>
+        </DialogContent >
         <DialogActions sx={{ justifyContent: 'center' }}>
           <Button
             onClick={handleCloseSubmitModal}
@@ -700,10 +677,10 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             Submit
           </Button>
         </DialogActions>
-      </Dialog>
+      </Dialog >
 
       {/* Preview Modal */}
-      <Modal open={previewModalOpen} onClose={handleClosePreview}>
+      < Modal open={previewModalOpen} onClose={handleClosePreview} >
         <Box
           sx={{
             position: 'absolute',
@@ -810,8 +787,8 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             </Button>
           </Box>
         </Box>
-      </Modal>
-    </Box>
+      </Modal >
+    </Box >
   );
 };
 

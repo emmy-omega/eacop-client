@@ -10,8 +10,7 @@ import {
   Select,
   Tooltip,
   FormHelperText,
-  Typography,
-  IconButton
+  Typography
 } from '@mui/material';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -22,14 +21,12 @@ import { openSnackbar } from 'api/snackbar';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import { useNavigate } from 'react-router';
 
-
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import BusinessIcon from '@mui/icons-material/Business';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 
 function AuctionPlanForm() {
   const navigate = useNavigate();
-
 
   const validationSchema = yup.object({
     description: yup.string().required('Description is required'),
@@ -39,13 +36,8 @@ function AuctionPlanForm() {
     bidDate: yup.date().nullable().required('Bid date is required'),
     closeDate: yup.date().nullable().required('Close date is required'),
     department: yup.string().required('Department is required'),
-    tenderFees: yup
-      .number()
-      .typeError('Please enter a valid number')
-      .required('Tender fee is required')
-      .positive('Amount must be positive')
+    tenderFees: yup.number().typeError('Please enter a valid number').required('Tender fee is required').positive('Amount must be positive')
   });
-
 
   const createAuctionPlanFormData = {
     description: '',
@@ -60,7 +52,6 @@ function AuctionPlanForm() {
     tenderFees: ''
   };
 
-
   function formatDateToLocal(date) {
     const d = new Date(date);
     const year = d.getFullYear();
@@ -71,7 +62,6 @@ function AuctionPlanForm() {
     const seconds = String(d.getSeconds()).padStart(2, '0');
     return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
   }
-
 
   const formik = useFormik({
     initialValues: createAuctionPlanFormData,
@@ -145,8 +135,6 @@ function AuctionPlanForm() {
 
       <form onSubmit={formik.handleSubmit}>
         <Grid container spacing={2}>
-
-
           <Grid item xs={12} md={4}>
             <Stack spacing={2}>
               <FormControl fullWidth>
@@ -169,9 +157,7 @@ function AuctionPlanForm() {
                   <MenuItem value="EOO">EOO</MenuItem>
                   <MenuItem value="CD">CD</MenuItem>
                 </Select>
-                {formik.touched.department && formik.errors.department && (
-                  <FormHelperText error>{formik.errors.department}</FormHelperText>
-                )}
+                {formik.touched.department && formik.errors.department && <FormHelperText error>{formik.errors.department}</FormHelperText>}
               </FormControl>
 
               <Stack spacing={1}>
@@ -195,9 +181,7 @@ function AuctionPlanForm() {
               </Stack>
 
               <Stack spacing={1}>
-                <InputLabel htmlFor="financialYear">
-                  Financial Year
-                </InputLabel>
+                <InputLabel htmlFor="financialYear">Financial Year</InputLabel>
                 <TextField
                   fullWidth
                   placeholder="Enter financial year"
@@ -212,12 +196,9 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
 
-
           <Grid item xs={12} md={8}>
             <Stack spacing={2} sx={{ height: '100%' }}>
-              <InputLabel htmlFor="description">
-                Auction Description
-              </InputLabel>
+              <InputLabel htmlFor="description">Auction Description</InputLabel>
               <TextField
                 fullWidth
                 id="description"
@@ -235,7 +216,6 @@ function AuctionPlanForm() {
               />
             </Stack>
           </Grid>
-
 
           <Grid item xs={12}>
             <Grid container spacing={2}>
@@ -344,15 +324,8 @@ function AuctionPlanForm() {
             </Grid>
           </Grid>
 
-
           <Grid item xs={12}>
-            <Button
-              variant="contained"
-              type="submit"
-              disabled={formik.isSubmitting}
-              fullWidth
-              sx={{ mt: 2 }}
-            >
+            <Button variant="contained" type="submit" disabled={formik.isSubmitting} fullWidth sx={{ mt: 2 }}>
               {formik.isSubmitting ? 'Submitting...' : 'Create'}
             </Button>
           </Grid>

@@ -114,7 +114,7 @@ export default function AssignRoleTable() {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel()
   });
-  console.log('selectedUser', selectedUser);
+
   return (
     <MainCard content={false}>
       {/* Tabs Section */}

@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-
-// Material-UI components
 import {
   Box,
   Button,
@@ -22,7 +20,9 @@ import {
   TableHead,
   TableRow,
   Tabs,
-  Alert, Paper, Typography
+  Alert,
+  Paper,
+  Typography
 } from '@mui/material';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
@@ -46,7 +46,7 @@ import { Link } from 'react-router-dom';
 
 // Your custom API
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
-
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 // ----------------------------------------------------------------------
 
 export default function AuctionUsersTable() {
@@ -63,7 +63,6 @@ export default function AuctionUsersTable() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [userRoles, setUserRoles] = useState([]); // Roles for the currently selected user
   const [openRoleModal, setOpenRoleModal] = useState(false);
-
   // Snackbar (Alert) states
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMessage, setSnackMessage] = useState('');
@@ -75,8 +74,6 @@ export default function AuctionUsersTable() {
     try {
       // Adjust your query or parameters as needed
       const result = await AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 });
-      // The API might return { data: [...]} or just [...]
-      // We'll assume result.data is the actual array
       setUsers(result.data);
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -92,8 +89,6 @@ export default function AuctionUsersTable() {
     let controller = new AbortController();
     AuctionUserMgtApis.fetchAvailableRoles({}, controller.signal)
       .then((result) => {
-        // If the API returns { data: ["role1", "role2", ...] }
-        // adjust accordingly. We'll assume result.data is the array
         setAllRoles(result.data || []);
       })
       .catch((error) => console.error('Failed to fetch roles:', error));
@@ -111,30 +106,13 @@ export default function AuctionUsersTable() {
       { header: 'User Name', accessorKey: 'username' },
       { header: 'Email', accessorKey: 'email' },
       {
-        header: 'Assigned Roles',
-        accessorKey: 'roles',
-        cell: ({ row }) => {
-          const user = row.original;
-          //exclude default roles from keycloak
-          const excludeDefaultRoles = ['offline_access', 'uma_authorization', 'default-roles-pdu-auction', 'administrator'];
-          const filteredRoles = user.roles ? user.roles.filter((role) => !excludeDefaultRoles.includes(role)) : [];
-          // Display roles as a comma-separated
-          return filteredRoles.length > 0 ? filteredRoles.join(', ') : 'No roles assigned';
-        }
-      },
-      {
         header: 'Action',
         accessorKey: 'id',
         cell: ({ row }) => {
           const user = row.original;
           return (
             <Stack direction="row" spacing={1}>
-              {/* Example link to another Manage User page */}
-              <Link
-                to="/usermgt/manage-user"
-                state={{ user }} // Pass user data via state
-                style={{ textDecoration: 'none' }}
-              >
+              <Link to="/usermgt/manage-user" state={{ user }} style={{ textDecoration: 'none' }}>
                 <Button variant="outlined" size="small">
                   Manage
                 </Button>
@@ -227,55 +205,51 @@ export default function AuctionUsersTable() {
   const handleCloseSnack = () => {
     setSnackOpen(false);
   };
-
-  // -------------------- Render --------------------
   return (
-    <> <Paper
-      elevation={2}
-      sx={{
-        p: { xs: 3, md: 2 },
-
-        mb: 1,
-        borderRadius: '4px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-
-        background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
-        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-        transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-
-        '&:hover': {
-          transform: 'scale(1.02)',
-          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
-        }
-      }}
-    >
-
-      <Box>
-
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          <People sx={{ mr: 1, color: 'primary.main' }} /> {/* Auction Icon */}
-          User Management
-        </Typography>
-        <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
-          Efficiently manage user accounts by activating, deactivating, and assigning roles to ensure seamless access and security.
-        </Typography>
-
-      </Box>
-
-      {/* Right Side Image or Icon */}
-      <Box
+    <>
+      <Paper
+        elevation={2}
         sx={{
-          width: '40%',
+          p: { xs: 3, md: 2 },
+
+          mb: 1,
+          borderRadius: '4px',
           display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center'
+          alignItems: 'center',
+          justifyContent: 'space-between',
+
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          // Slight hover effect for a dynamic feel
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
         }}
       >
-        <img src={URALogo} alt="URA Logo" width="90" />
-      </Box>
-    </Paper>
+        {/* Left Side Content */}
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 600 }}>
+            User Management Dashboard
+          </Typography>
+          <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+            Manage Users. Simplify Access. Strengthen Security.
+          </Typography>
+        </Box>
+
+        {/* Right Side Image or Icon */}
+        <Box
+          sx={{
+            width: '40%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
+          <img src={URALogo} alt="URA Logo" width="90" />
+        </Box>
+      </Paper>
       <MainCard content={false}>
         {/* Tabs Section */}
         <Stack spacing={1}>
@@ -288,15 +262,15 @@ export default function AuctionUsersTable() {
                 </Stack>
               }
             />
-            <Tab
+            {/* <Tab
               label={
                 <Stack direction="row" spacing={1} alignItems="center">
                   <span>Deactivated Users</span>
                   <Chip label="0" color="info" size="small" />
                 </Stack>
               }
-              disabled
-            />
+              disabled // Placeholder tab; implement if needed
+            /> */}
           </Tabs>
         </Stack>
 

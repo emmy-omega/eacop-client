@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import { Typography, Paper, Grid } from '@mui/material';
-import GavelIcon from '@mui/icons-material/Gavel';
 import PlanDetails from '../components/current-auction-page/PlanDetails';
 import LotDisplay from '../components/current-auction-page/LotDisplay';
 import Button from '@mui/material/Button';
 import { useNavigate } from 'react-router-dom';
 import { ArrowBackIosNewOutlined } from '@mui/icons-material';
 import { Box } from '@mui/system';
-import Divider from '@mui/material/Divider';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 import useAuth from '../../../hooks/useAuth';
@@ -103,8 +101,7 @@ const CurrentAuctionPage = () => {
 
             '&:hover': {
               transform: 'scale(1.02)',
-              boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)',
-
+              boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
             }
           }}
         >
@@ -115,10 +112,8 @@ const CurrentAuctionPage = () => {
               Auction Management
             </Typography>
             <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
-
               Manage your auctions below. Create Auctions, Lots and preview them here.
             </Typography>
-
           </Box>
 
 
@@ -167,8 +162,7 @@ const CurrentAuctionPage = () => {
           // Slight hover effect for a dynamic feel
           '&:hover': {
             transform: 'scale(1.02)',
-            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)',
-
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
           }
         }}
       >
@@ -179,10 +173,8 @@ const CurrentAuctionPage = () => {
             Auction Management
           </Typography>
           <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
-
             Manage your auctions below. Create Auctions, Lots and preview them here.
           </Typography>
-
         </Box>
 
         {/* Right Side Image or Icon */}
@@ -214,7 +206,10 @@ const CurrentAuctionPage = () => {
           />
         </Grid>
 
-        <Grid item xs={12} md={12}
+        <Grid
+          item
+          xs={12}
+          md={12}
           sx={{
             p: { xs: 2, md: 4 },
             backgroundColor: '#f5f5f5',
@@ -227,9 +222,10 @@ const CurrentAuctionPage = () => {
               left: 0,
               width: '100%',
               height: '5px',
-              backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
-            },
-          }}>
+              backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+            }
+          }}
+        >
           <Box
             sx={{
               display: 'flex',
@@ -237,7 +233,6 @@ const CurrentAuctionPage = () => {
               my: 1
             }}
           >
-
             <Typography
               variant="h4"
               component="div"
@@ -248,7 +243,7 @@ const CurrentAuctionPage = () => {
                 color: 'primary.main',
                 display: 'flex',
                 justifyContent: 'center',
-                alignItems: 'center',
+                alignItems: 'center'
               }}
             >
               <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} />
