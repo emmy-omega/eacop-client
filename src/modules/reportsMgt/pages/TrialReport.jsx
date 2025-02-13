@@ -493,59 +493,13 @@ const TrialReport = () => {
                 </Grid>
             </Grid>
 
-            {/* Performance Chart */}
-            <Paper sx={{ p: 2 }}>
-                <Typography variant="h6" mb={2}>
-                    Monthly Revenue Performance
-                </Typography>
-                <Box sx={{ width: '100%', height: 300 }}>
-                    <ResponsiveContainer>
-                        <BarChart data={performanceData}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="month" />
-                            <YAxis />
-                            <Tooltip />
-                            <Bar dataKey="revenue" fill="#1976d2" />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </Box>
-            </Paper>
+
             <div style={styles.dashboardContainer}>
-                {/* Navigation Bar */}
-                <nav style={styles.navbar}>
-                    <h1 style={styles.logo}>Assets Manager</h1>
-                    <ul style={styles.navLinks}>
-                        <li>
-                            <a href="/home" style={styles.navLink}>Home</a>
-                        </li>
-                        <li>
-                            <a href="/assets" style={styles.navLink}>Assets</a>
-                        </li>
-                        <li>
-                            <a href="/handover" style={styles.navLink}>Handover</a>
-                        </li>
-                        <li>
-                            <a href="/reports" style={styles.navLink}>Reports</a>
-                        </li>
-                        <li>
-                            <a href="/settings" style={styles.navLink}>Settings</a>
-                        </li>
-                    </ul>
-                </nav>
+
 
                 {/* Main Dashboard Section */}
                 <div style={styles.dashboardMain}>
-                    {/* Search Bar */}
-                    <div style={styles.searchBar}>
-                        <input
-                            type="text"
-                            placeholder="Search assets, users, or handovers..."
-                            value={searchQuery}
-                            onChange={handleSearchChange}
-                            style={styles.searchInput}
-                        />
-                        <button style={styles.searchButton}>Search</button>
-                    </div>
+
 
                     {/* Overview Cards */}
                     <div style={styles.overviewCards}>
@@ -563,21 +517,9 @@ const TrialReport = () => {
                         </div>
                     </div>
 
-                    {/* Shortcuts Section */}
-                    <div style={styles.shortcuts}>
-                        <h2 style={styles.shortcutHeader}>Quick Actions</h2>
-                        <div style={styles.shortcutButtons}>
-                            <a href="/create-asset" style={styles.shortcut}>+ Add New Asset</a>
-                            <a href="/handover-asset" style={styles.shortcut}>Handover Asset</a>
-                            <a href="/generate-report" style={styles.shortcut}>Generate Report</a>
-                        </div>
-                    </div>
+
                 </div>
 
-                {/* Footer */}
-                <footer style={styles.footer}>
-                    <p>&copy; {new Date().getFullYear()} Assets Manager. All rights reserved.</p>
-                </footer>
             </div>
         </>
     );
