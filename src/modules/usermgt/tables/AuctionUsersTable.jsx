@@ -73,7 +73,7 @@ export default function AuctionUsersTable() {
   const reloadUsers = useCallback(async () => {
     try {
       // Adjust your query or parameters as needed
-      const result = await AuctionUserMgtApis.fetchAllUsers({ pageSize: 1000 });
+      const result = await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 10000 });
       setUsers(result.data);
     } catch (error) {
       console.error('Failed to fetch users:', error);

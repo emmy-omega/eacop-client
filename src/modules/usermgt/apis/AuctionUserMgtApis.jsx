@@ -106,6 +106,16 @@ const removeUserFromAGroup = async (data, signal) => {
     throw error;
   }
 };
+
+const fetchGroupedUsers = async (data, signal) => {
+  try {
+    const response = await axiosInstance.get('/v1.0/users/grouped', data, { signal: signal });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching user list:', error);
+    throw error;
+  }
+};
 const AuctionUserMgtApis = {
   fetchAllUsers,
   assignRole,
@@ -115,7 +125,8 @@ const AuctionUserMgtApis = {
   fetchAvailableGroups,
   fetchGroupsByUsername,
   updateUserGroups,
-  removeUserFromAGroup
+  removeUserFromAGroup,
+  fetchGroupedUsers
 };
 
 export default AuctionUserMgtApis;
