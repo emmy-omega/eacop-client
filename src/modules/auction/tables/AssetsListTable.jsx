@@ -103,19 +103,15 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     }
   }, [AuctionPlanApis]);
 
-  // -------------------------
-  // on mount -> fetch all
-  // -------------------------
+
   useEffect(() => {
     fetchAllAssets();
   }, [fetchAllAssets]);
 
-  // -------------------------
-  // fetch Approvers
-  // -------------------------
+
   useEffect(() => {
     let isMounted = true;
-    AuctionUserMgtApis.fetchAllUsers({ role: 'asset-approver' })
+    AuctionUserMgtApis.fetchAllUsers({ role: 'asset-supervisor' })
       .then((data) => {
         if (!isMounted) return;
         if (data && Array.isArray(data.data)) {

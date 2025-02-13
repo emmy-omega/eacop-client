@@ -84,14 +84,15 @@ const pages = {
           type: 'item',
           url: '/assets-management/bulk-upload-form',
           icon: icons.FileUploadIcon
-        },
-        {
-          id: 'assets-dashboard',
-          title: 'Asset Dashboard',
-          type: 'item',
-          url: '/assets-management/asset-dashboard',
-          icon: icons.AssetIcon
         }
+        // ,
+        // {
+        //   id: 'assets-dashboard',
+        //   title: 'Asset Dashboard',
+        //   type: 'item',
+        //   url: '/assets-management/asset-dashboard',
+        //   icon: icons.AssetIcon
+        // }
 
       ]
     },
@@ -114,14 +115,15 @@ const pages = {
           type: 'item',
           url: '/auction-management/past-auctions',
           icon: icons.PastAuctionsIcon
-        },
-        {
-          id: 'auction-dashboard',
-          title: 'Auction Dashboard',
-          type: 'item',
-          url: '/auction-management/auction-dashboard',
-          icon: icons.PastAuctionsIcon
         }
+        ,
+        // {
+        //   id: 'auction-dashboard',
+        //   title: 'Auction Dashboard',
+        //   type: 'item',
+        //   url: '/auction-management/auction-dashboard',
+        //   icon: icons.PastAuctionsIcon
+        // }
       ]
     },
     {
