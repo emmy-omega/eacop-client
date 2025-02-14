@@ -25,7 +25,7 @@ import {
   Typography
 } from '@mui/material';
 
-// Icons
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import { Download } from '@mui/icons-material';
 
 // Third-party / Custom components
@@ -40,14 +40,13 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-
+import { People } from "@mui/icons-material";
 // React Router
 import { Link } from 'react-router-dom';
 
 // Your custom API
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
-import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
-// ----------------------------------------------------------------------
+
 
 export default function AuctionUsersTable() {
   // -------------------- States --------------------
@@ -140,10 +139,9 @@ export default function AuctionUsersTable() {
     getFilteredRowModel: getFilteredRowModel()
   });
 
-  // -------------------- Handlers --------------------
-  // 1. CSV Export
+
   const handleCsvExport = () => {
-    // Basic CSV generation
+
     const csvData = [
       ['Email', 'FirstName', 'LastName', 'Roles'],
       ...users.map((user) => [user.email, user.firstName, user.lastName, user.roles])
@@ -277,7 +275,7 @@ export default function AuctionUsersTable() {
 
         <br />
 
-        {/* Search and Download Section */}
+
         <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
           <DebouncedInput
             value={globalFilter ?? ''}
