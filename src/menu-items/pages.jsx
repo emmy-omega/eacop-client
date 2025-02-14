@@ -1,4 +1,3 @@
-
 import {
   Inventory as AssetsIcon,
   UploadFile as BulkUploadIcon,
@@ -19,9 +18,8 @@ import {
   FileUpload as FileUploadIcon,
   AssignmentTurnedIn as AssignmentTurnedInIcon,
   VerifiedUser as VerifiedUserIcon,
-  Assignment as AssetIcon,
+  Assignment as AssetIcon
 } from '@mui/icons-material';
-
 
 const icons = {
   AssetsIcon,
@@ -39,9 +37,11 @@ const icons = {
   SecurityIcon,
   AssetHandoverIcon,
   CheckCircleIcon,
-  ThumbUpIcon, FileUploadIcon,
+  ThumbUpIcon,
+  FileUploadIcon,
   AssignmentTurnedInIcon,
-  VerifiedUserIcon, AssetIcon,
+  VerifiedUserIcon,
+  AssetIcon
 };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
@@ -93,7 +93,6 @@ const pages = {
         //   url: '/assets-management/asset-dashboard',
         //   icon: icons.AssetIcon
         // }
-
       ]
     },
     {
@@ -116,7 +115,6 @@ const pages = {
           url: '/auction-management/past-auctions',
           icon: icons.PastAuctionsIcon
         }
-        ,
         // {
         //   id: 'auction-dashboard',
         //   title: 'Auction Dashboard',
@@ -131,7 +129,7 @@ const pages = {
       title: 'User Management',
       type: 'collapse',
       icon: icons.AssignRoleIcon,
-      permission: 'auction-admin',
+      permission: ['system_admin', 'asset_reviewer'],
       path: '/usermgt',
       children: [
         {
@@ -140,7 +138,7 @@ const pages = {
           type: 'item',
           url: '/usermgt/users_list',
           icon: icons.AssignRoleIcon,
-          permission: 'user-management'
+          permission: ['system_admin', 'asset_reviewer']
         }
       ]
     },
@@ -164,7 +162,7 @@ const pages = {
           type: 'item',
           url: '/reports/disposal_report',
           icon: icons.DisposalReportIcon
-        },
+        }
         // {
         //   id: 'all_reports',
         //   title: 'All Reports',
