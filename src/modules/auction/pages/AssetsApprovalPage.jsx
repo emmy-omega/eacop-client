@@ -1,13 +1,15 @@
-
 import React, { useContext } from 'react';
 import { AssetsData } from '../data/AssetsData';
 import ApprovalTable from '../tables/ApprovalTable';
 import { Box, Paper, Typography, CircularProgress } from '@mui/material';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+
 const AssetsApprovalPage = () => {
     const { allAssets, handleStatusChange } = useContext(AssetsData);
 
-    const pendingReviewAssets = allAssets.filter(asset => asset.status === 'SUBMITTED');
+    const pendingReviewAssets = allAssets.filter(
+        (asset) => asset.status === 'SUBMITTED'
+    );
 
     if (!allAssets.length) {
         return (
@@ -48,29 +50,24 @@ const AssetsApprovalPage = () => {
                 }
             }}
         >
-
             <Paper
                 elevation={2}
                 sx={{
                     p: { xs: 3, md: 2 },
-
                     mb: 1,
                     borderRadius: '4px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-
                     background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
                     boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
                     transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-                    // Slight hover effect for a dynamic feel
                     '&:hover': {
                         transform: 'scale(1.02)',
                         boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
                     }
                 }}
             >
-                {/* Left Side Content */}
                 <Box>
                     <Typography variant="h4" sx={{ fontWeight: 600 }}>
                         Approvals Management
@@ -78,10 +75,7 @@ const AssetsApprovalPage = () => {
                     <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
                         Below is a list of assets currently awaiting your review and approval.
                     </Typography>
-
                 </Box>
-
-                {/* Right Side Image or Icon */}
                 <Box
                     sx={{
                         width: '40%',
@@ -95,7 +89,10 @@ const AssetsApprovalPage = () => {
             </Paper>
             <br />
             <Box sx={{ px: { xs: 1, md: 3 } }}>
-                <ApprovalTable pendingAssets={pendingReviewAssets} onStatusChange={handleStatusChange} />
+                <ApprovalTable
+                    pendingAssets={pendingReviewAssets}
+                    onStatusChange={handleStatusChange}
+                />
             </Box>
         </Box>
     );

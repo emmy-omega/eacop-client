@@ -46,7 +46,7 @@ const AuctionRoutes = {
         },
         {
           path: 'past-auctions',
-          element: <ProtectedRoute element={<AuctionPlanTable />} requiredPermissions={['asset-approver', 'supervisor']} />
+          element: <ProtectedRoute element={<AuctionPlanTable />} requiredPermissions={['asset-approver', 'asset_reviewer']} />
         },
         {
           path: 'past-auction-plan',
