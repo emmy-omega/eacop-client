@@ -1,16 +1,2 @@
 ﻿Subject of Disposal,Department,Financial year,Disposal RefNo,Serial Number,Asset Type,Asset Code,Asset Description,Quantity,Currency,Reserve Price,Location
-Kettles,IT,2024/25,UF 09114,PDU-456,Honda Motor Cycle,UF 09114,Honda Motor Cycle,1,UGX,50,NAKAWA HEADQUARTERS 
-Kettles,HR,2024/25,UF 0911,PDU-457,Honda Motor Cycle,UF 0911,Honda Xl125 Motorcycle,1,UGX,50,NIP BUILDING 
-Kettles,DT,2024/25,UF 0913,PDU-458,Honda Motor Cycle,UF 0913,Honda Xl125 Motorcycle,1,UGX,60,MADI OPEI 
-Kettles,DT,2024/25,UF 0914,PDU-459,Honda Motor Cycle,UF 0914,Honda Xl125 Motorcycle,1,UGX,80,NAKAWA HEADQUARTERS 
-Kettles,DT,2024/25,UF 0915,PDU-460,Honda Motor Cycle,UF 0915,Jianshz Motor Cycle,1,UGX,52,NAKAWA HEADQUARTERS 
-Kettles,CC,2024/25,UF 0780,PDU-461,Honda Motor Cycle,UF 0780,Honda Xl Motorcycle,1,UGX,45,NAKAWA HEADQUARTERS 
-Kettles,CDT,2023/24,UF 0811,PDU-462,Honda Motor Cycle,UF 0811,Honda Xl Motorcycle,1,UGX,121,MBALE 
-Kettles,TID,2023/24,UF 0816,PDU-463,Honda Motor Cycle,UF 0816,Honda Xl Motorcycle,1,UGX,4841,NAKAWA HEADQUARTERS 
-Kettles,TID,2023/24,UAC 422U,PDU-464,Bushman Bsa Motor Cycle,UAC 422U,Honda Xl Motorcycle,1,UGX,5150,NAKAWA HEADQUARTERS 
-Kettles,TID,2023/24,UAC 427U,PDU-465,Bushman Bsa Motor Cycle,UAC 427U,Honda Xl Motorcycle,1,UGX,5484,NAKAWA HEADQUARTERS 
-Kettles,TID,2023/24,UAC 416U,PDU-466,Bushman Bsa Motor Cycle,UAC 416U,Mitsubishi Pajero,1,UGX,212,NAKAWA HEADQUARTERS 
-Kettles,TID,2024/25,UAC 430U,PDU-467,Bushman Bsa Motor Cycle,UAC 430U,Mitsubishi Pajero,1,UGX,511,"ESTATES, UTILITIES, ETC "
-Kettles,BP,2024/25,UAC 429U,PDU-468,Suzuki Ts185 Motor Cycle,UAC 429U,Suzuki Samurai 4wd,1,UGX,2151,NAKAWA HEADQUARTERS 
-Kettles,BP,2023/24,UAC 423U,PDU-469,Suzuki Ts185 Motor Cycle,UAC 423U,Mitsubishi Pajero,1,UGX,54581,"ESTATES, UTILITIES, ETC "
-Kettles,BP,2023/24,UAC 415U,MDA-902,Bushman Bsa Motor Cycle,UAC 415U,Mercedes Benz 416 CDI,1,UGX,21,NAKAWA HEADQUARTERS 
+Vehicles,Information Technology and Innovation,2025/26,URA-152515,UBA156K,Double cabin,URA-152515,Double cabin hilux 2006,1,UGX,1500000,Nakawa HQ
