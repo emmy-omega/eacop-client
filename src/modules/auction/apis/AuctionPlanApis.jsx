@@ -205,15 +205,16 @@ const revertAssetForLotting = async (data) => {
     throw error;
   }
 };
-const submitForApproval = async (assignee, payload) => {
+const submitForApproval = async (payload) => {
   try {
-    const response = await axiosInstance.put(`/v1.0/assets/submit-for-approval/${assignee}`, payload);
+    const response = await axiosInstance.put('/v1.0/assets/submit-for-approval', payload);
     return response.data;
   } catch (error) {
     console.error('Error submitting asset for approval:', error);
     throw error;
   }
 };
+
 const getFilteredAssets = async (filter) => {
   try {
     const encoded = encodeURIComponent(filter);
@@ -383,6 +384,21 @@ const getAllAssetsBatch = async () => {
   return allData;
 };
 
+const getHandoverDetails = async () => {
+  try {
+    const response = await axiosInstance.get('/v1.0/auction/handovers');
+
+    const handovers = response?.data?.data || [];
+
+
+    handovers.sort((a, b) => (b.instanceId || 0) - (a.instanceId || 0));
+
+    return handovers;
+  } catch (error) {
+    console.error('Error fetching handover details:', error);
+    throw error;
+  }
+}
 
 const AuctionPlanApis = {
   createAuctionPlan,
@@ -414,6 +430,8 @@ const AuctionPlanApis = {
   rejectHandover,
   getAuctionLot,
   getHandoverById,
-  finalizeHandover
+  finalizeHandover,
+  fetchAllLots,
+  getHandoverDetails
 };
 export default AuctionPlanApis;

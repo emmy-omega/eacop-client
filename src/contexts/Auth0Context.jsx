@@ -38,7 +38,6 @@ export const Auth0Provider = ({ children }) => {
 
           // Retrieve user roles from keycloak
           const roles = keycloak.tokenParsed.realm_access?.roles || [];
-
           dispatch({
             type: LOGIN,
             payload: {

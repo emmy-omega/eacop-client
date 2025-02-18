@@ -23,7 +23,6 @@ import {
   DialogTitle,
   DialogActions,
   DialogContent,
-  MenuItem,
   CircularProgress,
   Tooltip
 } from '@mui/material';
@@ -42,7 +41,25 @@ import { utils, writeFile } from 'xlsx';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 
+import axios from 'axios';
+
 import SearchComponent from '../components/assets-search-page/SearchComponent';
+
+// Create an axios instance (adjust baseURL if needed)
+const axiosInstance = axios.create({
+  // baseURL: 'http://your-api-url'
+});
+
+// (The fetchGroupsByUsername function is defined for potential future use.)
+const fetchGroupsByUsername = async (username, signal) => {
+  try {
+    const response = await axiosInstance.get('/v1.0/users/groups/' + username, { signal });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching user group list:', error);
+    throw error;
+  }
+};
 
 // Map statuses to MUI Chip colors
 const statusColors = {
@@ -69,6 +86,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
 
   // Submission Modal
   const [openSubmitModal, setOpenSubmitModal] = useState(false);
+  // (The approvers state is still fetched for other parts of the UI if needed.)
   const [approvers, setApprovers] = useState([]);
 
   // Snackbar
@@ -106,7 +124,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
 
   useEffect(() => {
     let isMounted = true;
-    AuctionUserMgtApis.fetchAllUsers({ role: 'asset-supervisor' })
+    AuctionUserMgtApis.fetchAllUsers({ role: 'asset-approver' })
       .then((data) => {
         if (!isMounted) return;
         if (data && Array.isArray(data.data)) {
@@ -225,25 +243,19 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     setOpenSubmitModal(false);
   };
 
-  // ─── MODIFIED: Automatically assign the first approver ──────────────────────
+
   const handleConfirmSubmit = async () => {
-    if (approvers.length === 0) {
-      alert('No approver available.');
-      return;
-    }
-
-    const approver = approvers[0].username; // Automatically assign the first approver
-    const payload = { data: highlightedAssets };
-
     setLoading(true);
     try {
-      await AuctionPlanApis.submitForApproval(approver, payload);
+
+      const payload = { data: highlightedAssets };
+      await AuctionPlanApis.submitForApproval(payload);
       showSnackbar('Assets submitted successfully!', 'success');
 
-      // Refresh assets -> newly added remain on top
+      // Refresh assets so that newly added items show on top
       await fetchAllAssets();
 
-      // clear highlights
+      // Clear the highlighted assets
       setHighlightedAssets([]);
     } catch (err) {
       console.error('Error submitting assets =>', err);
