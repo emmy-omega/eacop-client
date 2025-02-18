@@ -58,7 +58,6 @@ export default function Navigation() {
       .map((item) => ({ ...item })); // Create a new object to avoid mutating the original
   };
 
-
   useLayoutEffect(() => {
     const items = filterMenuByPermissions(menuItem.items);
 

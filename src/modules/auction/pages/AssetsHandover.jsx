@@ -1,225 +1,165 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
-    Box,
-    Button,
-    Typography,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead, Card,
-    TableRow,
-    Paper, TextField, MenuItem, IconButton, Tooltip,
-    Snackbar,
-    Alert,
-    Modal,
-    TablePagination
+  Box,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  Card,
+  TableRow,
+  TablePagination,
+  Typography
 } from '@mui/material';
-import { Edit, Delete, Visibility, FileDownload } from "@mui/icons-material";
-
+import { FileDownload } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
-
 import AuctionPlanApis from '../apis/AuctionPlanApis';
+import LoadingScreen from 'components/LoadingScreen';
+import ErrorScreen from 'components/ErrorScreen';
 
-const mockHandovers = [
-    { id: 1, lotID: "L001", bidderName: "William Sentamu", status: "Pending", date: "2025-01-20" },
-    { id: 2, lotID: "L002", bidderName: "Baguma Moses", status: "Completed", date: "2025-01-15" },
-    { id: 3, lotID: "L003", bidderName: "Peter Kimera", status: "Ongoing", date: "2025-01-18" },
-];
+const ROWS_PER_PAGE_OPTIONS = [5, 10, 15];
+const INITIAL_PAGE = 0;
+const INITIAL_ROWS_PER_PAGE = 10;
 
 const AssetsHandover = () => {
-    const [handovers, setHandovers] = useState(mockHandovers);
-    const [filters, setFilters] = useState({ lotID: "", bidderName: "", status: "", dateRange: "" });
-    // const [page, setPage] = useState(0);
-    // const [rowsPerPage, setRowsPerPage] = useState(5);
-    const [selectedHandover, setSelectedHandover] = useState(null);
-    const [isModalOpen, setModalOpen] = useState(false);
-    const [isAddModalOpen, setAddModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const [state, setState] = useState({
+    page: INITIAL_PAGE,
+    rowsPerPage: INITIAL_ROWS_PER_PAGE,
+    fullyPaidLots: [],
+    isLoading: true,
+    error: null
+  });
 
-    const handleFilterChange = (e) => {
-        setFilters({ ...filters, [e.target.name]: e.target.value });
-    };
+  const { page, rowsPerPage, fullyPaidLots, isLoading, error } = state;
 
-    const handlePageChange = (event, newPage) => setPage(newPage);
+  const fetchData = useCallback(async () => {
+    try {
+      setState((prev) => ({ ...prev, isLoading: true, error: null }));
+      const result = await AuctionPlanApis.getFullyPaidLots({
+        'page-size': rowsPerPage,
+        'order-by': 'instanceId',
+        'page-number': page
+      });
+      setState((prev) => ({
+        ...prev,
+        fullyPaidLots: result.data,
+        isLoading: false
+      }));
+    } catch (error) {
+      setState((prev) => ({
+        ...prev,
+        error: error.message || 'Failed to fetch data',
+        isLoading: false
+      }));
+    }
+  }, [page, rowsPerPage]);
 
-    const handleRowsPerPageChange = (event) => setRowsPerPage(parseInt(event.target.value, 10));
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
-    const openModal = (handover) => {
-        setSelectedHandover(handover);
-        setModalOpen(true);
-    };
+  const handlePageChange = (event, newPage) => {
+    setState((prev) => ({ ...prev, page: newPage }));
+  };
 
-    const closeModal = () => {
-        setSelectedHandover(null);
-        setModalOpen(false);
-    };
+  const handleRowsPerPageChange = (event) => {
+    setState((prev) => ({
+      ...prev,
+      rowsPerPage: parseInt(event.target.value, 10),
+      page: 0
+    }));
+  };
 
-    const handleAddNew = () => setAddModalOpen(true);
+  const handleViewLotDetails = useCallback(
+    (fullyPaidLot) => {
+      navigate(`/assets-management/lot-details/${fullyPaidLot.instanceId}`, {
+        state: fullyPaidLot
+      });
+    },
+    [navigate]
+  );
 
-    const closeAddModal = () => setAddModalOpen(false);
+  const handleExport = useCallback(() => {
+    const headers = ['Lot Number', 'Description', 'Status', 'Bidder TIN', 'Year'];
+    const csvData = fullyPaidLots.map((lot) => {
+      const winningBid = lot.bids.find((bid) => bid.currentHighest === 'Y');
+      return [lot.lotNumber, lot.description, lot.status, winningBid?.tin || 'N/A', winningBid?.year || 'N/A'].join(',');
+    });
 
-    const handleExport = () => {
-        const csvContent = "data:text/csv;charset=utf-8," +
-            ["Lot ID,Bidder Name,Status,Date"].join(",") + "\n" +
-            handovers.map(h => `${h.lotID},${h.bidderName},${h.status},${h.date}`).join("\n");
-        const link = document.createElement("a");
-        link.href = encodeURI(csvContent);
-        link.download = "asset_handovers.csv";
-        link.click();
-    };
+    const csvContent = [headers.join(','), ...csvData].join('\n');
 
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'initiate_handover_list.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }, [fullyPaidLots]);
 
-    const [rows, setRows] = useState([]); // Data to display
-    const [totalItems, setTotalItems] = useState(1000); // Total records from the API
-    const [page, setPage] = useState(0); // Current page (zero-based index)
-    const [rowsPerPage, setRowsPerPage] = useState(10); // Records per page
+  if (isLoading) return <LoadingScreen />;
+  if (error) return <ErrorScreen error={error} />;
 
-    const navigate = useNavigate();
-    const handleViewLotDetails = (lotID) => {
-        navigate(`/assets-management/lot-details/${lotID}`);
-    };
+  return (
+    <Box sx={{ padding: '20px' }}>
+      <Typography variant="h4" sx={{ mb: 3 }}>
+        Assets Handover
+      </Typography>
 
+      <Card sx={{ padding: '20px', mb: 2 }}>
+        <TableContainer>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>Lot Number</TableCell>
+                <TableCell>Description</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Bidder TIN</TableCell>
+                <TableCell>Year</TableCell>
+                <TableCell>Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {fullyPaidLots.map((lot) => {
+                const winningBid = lot.bids.find((bid) => bid.currentHighest === 'Y');
+                return (
+                  <TableRow key={lot.instanceId}>
+                    <TableCell>{lot.lotNumber}</TableCell>
+                    <TableCell>{lot.description}</TableCell>
+                    <TableCell>{lot.status}</TableCell>
+                    <TableCell>{winningBid?.tin || 'N/A'}</TableCell>
+                    <TableCell>{winningBid?.year || 'N/A'}</TableCell>
+                    <TableCell>
+                      <Button onClick={() => handleViewLotDetails(lot)} variant="contained" color="primary">
+                        Initiate Handover
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
 
-    // Fetch auction plans
-    useEffect(() => {
-        if (page * rowsPerPage >= totalItems && totalItems > 0) {
-            // Adjust page if the current page exceeds the total available pages
-            setPage(Math.max(0, Math.ceil(totalItems / rowsPerPage) - 1));
-        } else {
-            fetchData(page, 'instanceId', rowsPerPage);
-        }
-    }, [page, rowsPerPage, totalItems]);
+        <TablePagination
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          component="div"
+          count={fullyPaidLots.length}
+          rowsPerPage={rowsPerPage}
+          page={page}
+          onPageChange={handlePageChange}
+          onRowsPerPageChange={handleRowsPerPageChange}
+        />
+      </Card>
 
-    const fetchData = (page, orderBy, pageSize) => {
-        AuctionPlanApis.getAllAssets({ 'page-size': pageSize, 'order-by': orderBy, 'page-number': page }).then((result) => {
-            setAuctionableAssets(result.data);
-            setRows(result.data || []);
-        });
-    };
-
-
-
-
-
-    return (
-        <>
-
-            <Paper
-                elevation={2}
-                sx={{
-                    p: { xs: 3, md: 2 },
-
-                    mb: 1,
-                    borderRadius: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-
-                    background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
-                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-                    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-                    // Slight hover effect for a dynamic feel
-                    '&:hover': {
-                        transform: 'scale(1.02)',
-                        boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
-                    }
-                }}
-            >
-                {/* Left Side Content */}
-                <Box>
-                    <Typography variant="h4" sx={{ fontWeight: 600 }}>
-                        Asset Handover Management
-                    </Typography>
-                    <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
-
-                        Manage your Hand-over process. Review the assets scheduled for handover. Ensure that all documentation is in order and that the assets have been verified before proceeding
-                    </Typography>
-
-                </Box>
-
-                {/* Right Side Image or Icon */}
-                <Box
-                    sx={{
-                        width: '40%',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center'
-                    }}
-                >
-                    <img src={URALogo} alt="URA Logo" width="90" />
-                </Box>
-            </Paper>
-
-
-
-            <Box sx={{ padding: "20px" }}>
-                {/* Table */}
-                <Card sx={{ padding: "20px" }}>
-                    <TableContainer>
-                        <Table>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>Lot ID</TableCell>
-                                    <TableCell>Bidder Name</TableCell>
-                                    <TableCell>Status</TableCell>
-                                    <TableCell>Date</TableCell>
-                                    <TableCell>Actions</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {handovers.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((handover) => (
-                                    <TableRow key={handover.id}>
-                                        <TableCell>{handover.lotID}</TableCell>
-                                        <TableCell>{handover.bidderName}</TableCell>
-                                        <TableCell>{handover.status}</TableCell>
-                                        <TableCell>{handover.date}</TableCell>
-                                        <TableCell>
-                                            <Tooltip title="View Lot Details">
-                                                <IconButton
-                                                    onClick={() => handleViewLotDetails(handover.lotID)}
-                                                    color="primary"
-                                                >
-                                                    <Visibility />
-                                                </IconButton>
-                                            </Tooltip>
-                                            <IconButton>
-
-                                                <Edit />
-                                            </IconButton>
-                                            <IconButton>
-
-                                                <Delete />
-                                            </IconButton>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                    <TablePagination
-                        rowsPerPageOptions={[5, 10, 15]}
-                        component="div"
-                        count={handovers.length}
-                        rowsPerPage={rowsPerPage}
-                        page={page}
-                        onPageChange={handlePageChange}
-                        onRowsPerPageChange={handleRowsPerPageChange}
-                    />
-                </Card>
-
-                {/* Add and Export */}
-                <Box sx={{ display: "flex", justifyContent: "space-between", marginTop: "20px" }}>
-
-                    <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />}>
-                        Export CSV
-                    </Button>
-                </Box>
-
-
-            </Box>
-        </>
-    );
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={fullyPaidLots.length === 0}>
+          Export CSV
+        </Button>
+      </Box>
+    </Box>
+  );
 };
 
 export default AssetsHandover;

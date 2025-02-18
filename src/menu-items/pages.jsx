@@ -59,6 +59,13 @@ const pages = {
       children: [
         {
           id: 'assets-list',
+          title: 'Asset Bulk Upload',
+          type: 'item',
+          url: '/assets-management/bulk-upload-form',
+          icon: icons.FileUploadIcon
+        },
+        {
+          id: 'assets-list',
           title: 'Asset Records',
           type: 'item',
           url: '/assets-management/assets-list',
@@ -72,18 +79,19 @@ const pages = {
           icon: icons.CheckCircleIcon
         },
         {
-          id: 'assets-list',
-          title: 'Asset Handover',
+          id: 'assets-handover',
+          title: 'Initiate Handover',
           type: 'item',
           url: '/assets-management/asset-handover',
+          permission: 'handover_initiator',
           icon: icons.AssetHandoverIcon
         },
         {
-          id: 'assets-list',
-          title: 'Asset Bulk Upload',
+          id: 'handover-review',
+          title: 'Handover Reviews',
           type: 'item',
-          url: '/assets-management/bulk-upload-form',
-          icon: icons.FileUploadIcon
+          url: '/assets-management/handover-review',
+          icon: icons.AssetHandoverIcon
         }
         // ,
         // {

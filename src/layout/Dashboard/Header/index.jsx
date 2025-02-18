@@ -59,14 +59,13 @@ export default function Header() {
           sx={{
             color: 'black',
             fontWeight: 'bold',
-            textAlign: 'center',
+            textAlign: 'left',
             textTransform: 'uppercase',
             background: 'linear-gradient(to right, #2196f3, #21cbf3)',
-            WebkitBackgroundClip: 'text',
-
+            WebkitBackgroundClip: 'text'
           }}
         >
-          URA ASSETS DISPOSAL DASHBOARD
+          ASSETS DISPOSAL DASHBOARD
         </Typography>
       </Box>
       {headerContent}
@@ -86,8 +85,8 @@ export default function Header() {
       zIndex: 1200,
       width: isHorizontal
         ? '100%'
-        : { xs: '100%', lg: drawerOpen ? `calc(100% - ${DRAWER_WIDTH}px)` : `calc(100% - ${MINI_DRAWER_WIDTH}px)` },
-    },
+        : { xs: '100%', lg: drawerOpen ? `calc(100% - ${DRAWER_WIDTH}px)` : `calc(100% - ${MINI_DRAWER_WIDTH}px)` }
+    }
   };
 
   return (
