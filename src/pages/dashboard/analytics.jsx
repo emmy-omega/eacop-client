@@ -23,6 +23,7 @@ import {
   PeopleAltOutlined,
   MonetizationOnOutlined
 } from '@mui/icons-material';
+import HandOverSummary from 'modules/reportsMgt/pages/HandOverSummary';
 import {
   PieChart,
   Pie,
@@ -52,7 +53,7 @@ const DashboardAnalytics = () => {
       title: 'View Auctions',
       description: 'Browse and manage ongoing auctions.',
       icon: <Visibility fontSize="large" />,
-      link: '/auction-management/auction-plans'
+      link: '/auction-management/past-auctions'
     },
     {
       title: 'Auction Reports',
@@ -61,10 +62,10 @@ const DashboardAnalytics = () => {
       link: '/reports/auction_report'
     },
     {
-      title: 'Asset Management',
+      title: 'Handover Management',
       description: 'Review and prepare assets for lotting.',
       icon: <History fontSize="large" />,
-      link: '/assets-management/assets-list'
+      link: '/assets-management/asset-handover'
     }
   ];
 
@@ -391,36 +392,21 @@ const DashboardAnalytics = () => {
       <Grid container spacing={3}>
         {/* --- Total Assets Summary --- */}
         <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Typography variant="h5" gutterBottom sx={{ fontWeight: 'bold' }}>
-                Total Assets Summary
-              </Typography>
-              <Box justifyContent="center" >
-                <TotalAssetsSummary />
-              </Box>
-            </CardContent>
-          </Card>
+
+
+          <Box justifyContent="center" >
+            <TotalAssetsSummary />
+          </Box>
+
         </Grid>
 
         {/* --- Handover Status --- */}
         <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" gutterBottom>
-                Handover Status
-              </Typography>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={handoverStatusData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="#82ca9d" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+
+          <Box justifyContent="center" >
+            <HandOverSummary />
+          </Box>
+
         </Grid>
 
         {/* --- Lot Registration Overview --- */}
