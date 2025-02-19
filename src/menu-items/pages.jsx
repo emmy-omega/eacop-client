@@ -59,6 +59,13 @@ const pages = {
       children: [
         {
           id: 'assets-list',
+          title: 'Search ERP Table',
+          type: 'item',
+          url: '/assets-management/search ERP',
+          icon: icons.FileUploadIcon
+        },
+        {
+          id: 'assets-list',
           title: 'Asset Bulk Upload',
           type: 'item',
           url: '/assets-management/bulk-upload-form',

@@ -338,11 +338,11 @@ const ApprovalTable = () => {
                         sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
                     >
                         {[
-                            { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
+                            // { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
                             { label: 'SUBMITTED', value: 'submitted', count: submittedCount, color: '#64B5F6' },
                             { label: 'APPROVED', value: 'approved', count: approvedCount, color: '#90A4AE' },
-                            { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#B0BEC5' },
-                            { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#EF5350' }
+                            // { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#B0BEC5' },
+                            // { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#EF5350' }
                         ].map((tab) => (
                             <Tab
                                 key={tab.value}

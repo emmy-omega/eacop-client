@@ -46,9 +46,9 @@ import axios from 'axios';
 import SearchComponent from '../components/assets-search-page/SearchComponent';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
-// Create an axios instance (adjust baseURL if needed)
+
 const axiosInstance = axios.create({
-  // baseURL: 'http://your-api-url'
+
 });
 
 // (The fetchGroupsByUsername function is defined for potential future use.)
@@ -487,11 +487,11 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
           >
             {[
-              { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
+              // { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
               { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#90A4AE' },
               { label: 'SUBMITTED', value: 'submitted', count: submittedCount, color: '#64B5F6' },
-              { label: 'APPROVED', value: 'approved', count: approvedCount, color: '#42A5F5' },
-              { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#1565C0' }
+              //{ label: 'APPROVED', value: 'approved', count: approvedCount, color: '#42A5F5' },
+              // { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#1565C0' }
             ].map((tab) => (
               <Tab
                 key={tab.value}
