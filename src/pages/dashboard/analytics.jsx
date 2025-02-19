@@ -390,7 +390,7 @@ const DashboardAnalytics = () => {
       <br />
 
       <Grid container spacing={3}>
-        {/* --- Total Assets Summary --- */}
+
         <Grid item xs={12} md={6}>
 
 
@@ -400,14 +400,14 @@ const DashboardAnalytics = () => {
 
         </Grid>
 
-        {/* --- Handover Status --- */}
-        <Grid item xs={12} md={6}>
+
+        {/* <Grid item xs={12} md={6}>
 
           <Box justifyContent="center" >
             <HandOverSummary />
           </Box>
 
-        </Grid>
+        </Grid> */}
 
         {/* --- Lot Registration Overview --- */}
         {/* <Grid item xs={12}>
@@ -500,7 +500,10 @@ const DashboardAnalytics = () => {
             </CardContent>
           </Card>
         </Grid> */}
-      </Grid></>
+      </Grid>
+
+
+    </>
   );
 };
 
