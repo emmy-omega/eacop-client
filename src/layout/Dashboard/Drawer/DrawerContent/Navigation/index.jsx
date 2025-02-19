@@ -43,11 +43,13 @@ export default function Navigation() {
         let userRoles = user?.roles || [];
 
         // Check if the user has access to this menu item
+        let permissions = item?.permission === undefined ? [] : item?.permission;
+        console.log('permissions', permissions);
         const roleExists =
-          Array.isArray(item.permission) && item.permission.some((perm) => userRoles.some((r) => r.toLowerCase() === perm.toLowerCase()));
+          Array.isArray(permissions) && permissions.every((perm) => userRoles.every((r) => r.toLowerCase() === perm.toLowerCase()));
 
-        const hasRoleAccess = !Array.isArray(item.permission) || roleExists;
-
+        const hasRoleAccess = !Array.isArray(permissions) || roleExists;
+        console.log('hasRoleAccess', hasRoleAccess);
         // If the menu item has children, recursively filter them
         if (item.children && item.children.length > 0) {
           item.children = filterMenuByPermissions(item.children, userRoles);

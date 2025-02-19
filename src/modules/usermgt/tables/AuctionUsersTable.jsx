@@ -40,13 +40,12 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-import { People } from "@mui/icons-material";
+import { People } from '@mui/icons-material';
 // React Router
 import { Link } from 'react-router-dom';
 
 // Your custom API
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
-
 
 export default function AuctionUsersTable() {
   // -------------------- States --------------------
@@ -139,9 +138,7 @@ export default function AuctionUsersTable() {
     getFilteredRowModel: getFilteredRowModel()
   });
 
-
   const handleCsvExport = () => {
-
     const csvData = [
       ['Email', 'FirstName', 'LastName', 'Roles'],
       ...users.map((user) => [user.email, user.firstName, user.lastName, user.roles])
@@ -274,7 +271,6 @@ export default function AuctionUsersTable() {
         </Stack>
 
         <br />
-
 
         <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
           <DebouncedInput

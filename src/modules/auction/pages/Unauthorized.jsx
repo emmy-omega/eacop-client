@@ -1,19 +1,6 @@
 import React from 'react';
-import {
-  Grid,
-  Card,
-  CardContent,
-  Typography,
-  Button,
-  Box
-} from '@mui/material';
-import {
-  LockOutlined,
-  ArrowBackIosNewOutlined,
-  EmailOutlined,
-  PhoneInTalkOutlined,
-  LanguageOutlined
-} from '@mui/icons-material';
+import { Grid, Card, CardContent, Typography, Button, Box } from '@mui/material';
+import { LockOutlined, ArrowBackIosNewOutlined, EmailOutlined, PhoneInTalkOutlined, LanguageOutlined } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 
 const Unauthorized = () => {
@@ -61,8 +48,7 @@ const Unauthorized = () => {
             <Typography variant="body1" color="text.primary" sx={{ mb: 3 }}>
               Oops!!! You don’t have permission to view this page.
               <br />
-              If you believe this is an error, please contact <b>URA-IT End User Support</b> or
-              check your credentials.
+              If you believe this is an error, please contact <b>URA-IT End User Support</b> or check your credentials.
             </Typography>
 
             {/* Contact Details */}
@@ -72,14 +58,12 @@ const Unauthorized = () => {
                 mb: 3
               }}
             >
-
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <EmailOutlined sx={{ color: 'primary.main', mr: 1 }} />
                 <Typography variant="body5" component="span">
                   itservices@ura.go.ug
                 </Typography>
               </Box>
-
 
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <PhoneInTalkOutlined sx={{ color: 'primary.main', mr: 1 }} />
@@ -93,25 +77,22 @@ const Unauthorized = () => {
                 </Box>
               </Box>
 
-
               <Box sx={{ display: 'flex', alignItems: 'start', mb: 1 }}>
                 <LanguageOutlined sx={{ color: 'primary.main', mr: 1, mt: '4px' }} />
                 <Box>
                   <Typography variant="body5">
                     <b>IT Systems Tool (for logging tickets)</b>
                   </Typography>
+                  <Typography variant="body5">Go to the Bridge and click on the IT portal</Typography>
                   <Typography variant="body5">
-                    Go to the Bridge and click on the IT portal
-                  </Typography>
-                  <Typography variant="body5">
-                    or visit: <a href="https://itservices.ura.go.ug/HEAT/" target="_blank" rel="noopener noreferrer">
+                    or visit:{' '}
+                    <a href="https://itservices.ura.go.ug/HEAT/" target="_blank" rel="noopener noreferrer">
                       https://itservices.ura.go.ug/HEAT/
                     </a>
                   </Typography>
                 </Box>
               </Box>
             </Box>
-
 
             <Button
               variant="contained"

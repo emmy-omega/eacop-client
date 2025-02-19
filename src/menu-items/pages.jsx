@@ -55,7 +55,7 @@ const pages = {
       title: 'Asset Management',
       type: 'collapse',
       icon: icons.AssetsIcon,
-      permission: 'admin',
+      permission: ['system_admin'],
       children: [
         {
           id: 'assets-list',
@@ -83,7 +83,7 @@ const pages = {
           title: 'Initiate Handover',
           type: 'item',
           url: '/assets-management/asset-handover',
-          permission: 'handover_initiator',
+          // permission: ['handling_officer'],
           icon: icons.AssetHandoverIcon
         },
         {
@@ -137,7 +137,7 @@ const pages = {
       title: 'User Management',
       type: 'collapse',
       icon: icons.AssignRoleIcon,
-      permission: ['system_admin', 'asset_reviewer'],
+      //permission: ['system_admin', 'handling_officer'],
       path: '/usermgt',
       children: [
         {
@@ -145,8 +145,8 @@ const pages = {
           title: 'Users',
           type: 'item',
           url: '/usermgt/users_list',
-          icon: icons.AssignRoleIcon,
-          permission: ['system_admin', 'asset_reviewer']
+          icon: icons.AssignRoleIcon
+          // permission: ['system_admin', 'handling_officer']
         }
       ]
     },
