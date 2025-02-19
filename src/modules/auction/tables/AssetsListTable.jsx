@@ -36,7 +36,7 @@ import {
   GetApp as DownloadIcon,
   PictureAsPdf as PdfIcon
 } from '@mui/icons-material';
-
+import { DescriptionOutlined } from '@mui/icons-material';
 import { utils, writeFile } from 'xlsx';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
@@ -44,6 +44,7 @@ import 'jspdf-autotable';
 import axios from 'axios';
 
 import SearchComponent from '../components/assets-search-page/SearchComponent';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 // Create an axios instance (adjust baseURL if needed)
 const axiosInstance = axios.create({
@@ -320,43 +321,67 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
   const handleDownloadPdf = () => {
     try {
       const doc = new jsPDF('p', 'pt');
-      doc.setFontSize(18);
-      doc.text('Assets List', 40, 40);
+      const marginLeft = 30;
 
+      // Load and add URA Logo
+      const imgWidth = 100;
+      const imgHeight = 40;
+      doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
+
+      // Title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('URA PDU Assets List', marginLeft + 120, 50); // Centered title
+
+      // Column Definitions
       const columns = [
         { header: 'Asset Number', dataKey: 'assetNumber' },
         { header: 'Category', dataKey: 'assetCategory' },
         { header: 'Description', dataKey: 'assetDescription' },
         { header: 'Location', dataKey: 'location' },
-        { header: 'Reserve Price', dataKey: 'reservePrice' },
+        { header: 'Reserve Price (UGX)', dataKey: 'reservePrice' },
         { header: 'Status', dataKey: 'status' }
       ];
 
+      // Table Data with formatted Reserve Price
+      const tableData = displayedAssets.map((asset) => [
+        asset.assetNumber,
+        asset.assetCategory,
+        asset.assetDescription,
+        asset.location,
+        asset.reservePrice ? Number(asset.reservePrice).toLocaleString('en-UG') : '0',
+        asset.status
+      ]);
+
       doc.autoTable({
-        startY: 60,
+        startY: 80, // Starts after the title & logo
         head: [columns.map((col) => col.header)],
-        body: displayedAssets.map((asset) => [
-          asset.assetNumber,
-          asset.assetCategory,
-          asset.assetDescription,
-          asset.location,
-          asset.reservePrice,
-          asset.status
-        ]),
+        body: tableData,
         styles: { fontSize: 10, halign: 'left', valign: 'middle' },
-        headStyles: { fillColor: [52, 58, 64], textColor: [255, 255, 255] },
-        alternateRowStyles: { fillColor: [248, 249, 250] },
+        headStyles: {
+          fillColor: [173, 216, 230], // Light Blue Header
+          textColor: [0, 0, 0], // Black text
+          fontSize: 12,
+          fontStyle: 'bold',
+        },
+        alternateRowStyles: { fillColor: [240, 248, 255] }, // Lightest Blue alternate rows
         theme: 'grid',
+        margin: { left: marginLeft, right: marginLeft },
         didDrawPage: (data) => {
+          const pageSize = doc.internal.pageSize;
+          const pageHeight = pageSize.height || pageSize.getHeight();
+
+          // Footer
           doc.setFontSize(10);
           doc.text(
-            `Page ${doc.internal.getNumberOfPages()}`,
+            `Generated on: ${new Date().toLocaleDateString()} | Page ${doc.internal.getNumberOfPages()}`,
             data.settings.margin.left,
-            doc.internal.pageSize.getHeight() - 10
+            pageHeight - 10
           );
         }
       });
 
+      // Save the PDF
       doc.save('assets.pdf');
       console.log('AssetsListTable: PDF downloaded');
       showSnackbar('PDF downloaded!', 'success');
@@ -403,32 +428,44 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
           Submit to Approver
         </Button>
 
-        <Box>
-          <IconButton
-            color="primary"
-            onClick={handleDownloadExcel}
-            disabled={loading}
-            sx={{
-              '&:hover': {
-                backgroundColor: '#e3f2fd'
-              }
-            }}
-          >
-            <DownloadIcon />
-          </IconButton>
-          <IconButton
-            color="error"
-            onClick={handleDownloadPdf}
-            disabled={loading}
-            sx={{
-              ml: 1,
-              '&:hover': {
-                backgroundColor: '#ffebee'
-              }
-            }}
-          >
-            <PdfIcon />
-          </IconButton>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Tooltip title="Download Excel" arrow>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleDownloadExcel}
+              disabled={loading}
+              startIcon={<DownloadIcon />}
+              sx={{
+                borderRadius: '50px',
+                textTransform: 'none',
+                '&:hover': {
+                  backgroundColor: '#1e88e5'
+                }
+              }}
+            >
+              Excel
+            </Button>
+          </Tooltip>
+
+          <Tooltip title="Download PDF" arrow>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleDownloadPdf}
+              disabled={loading}
+              startIcon={<PdfIcon />}
+              sx={{
+                borderRadius: '500px',
+                textTransform: 'none',
+                '&:hover': {
+                  backgroundColor: '#d32f2f'
+                }
+              }}
+            >
+              PDF
+            </Button>
+          </Tooltip>
         </Box>
       </Box>
 
@@ -517,7 +554,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
                   <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price (UGX)</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
                 </TableRow>
@@ -715,6 +752,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
 
               {/* Description */}
               <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <DescriptionOutlined sx={{ mr: 1, color: 'secondary' }} />
                 <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                   <strong>Description:</strong> {currentAsset.assetDescription}
                 </Typography>
@@ -733,7 +771,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
                 <PriceIcon sx={{ mr: 1, color: 'success.main' }} />
                 <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                   <strong>Reserve Price:</strong>{' '}
-                  {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
+                  UGX {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
                 </Typography>
               </Box>
 

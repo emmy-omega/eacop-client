@@ -25,6 +25,7 @@ import {
     DialogContent,
     DialogActions
 } from '@mui/material';
+import { DescriptionOutlined } from '@mui/icons-material';
 import {
     Assignment as AssetIcon,
     Category as CategoryIcon,
@@ -219,7 +220,7 @@ const ApprovalTable = () => {
                 { header: 'Category', dataKey: 'assetCategory' },
                 { header: 'Description', dataKey: 'assetDescription' },
                 { header: 'Location', dataKey: 'location' },
-                { header: 'Reserve Price', dataKey: 'reservePrice' },
+                { header: 'Reserve Price(UGX)', dataKey: 'reservePrice' },
                 { header: 'Status', dataKey: 'status' }
             ];
             doc.autoTable({
@@ -395,7 +396,7 @@ const ApprovalTable = () => {
                                     <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price (UGX)</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
                                 </TableRow>
@@ -551,6 +552,12 @@ const ApprovalTable = () => {
                                 </Typography>
                             </Box>
                             <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                                <DescriptionOutlined sx={{ mr: 1, color: 'secondary' }} />
+                                <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                                    <strong>Description:</strong> {currentAsset.assetDescription}
+                                </Typography>
+                            </Box>
+                            <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
                                 <LocationIcon sx={{ mr: 1, color: 'info.main' }} />
                                 <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                                     <strong>Location:</strong> {currentAsset.location}
@@ -559,7 +566,7 @@ const ApprovalTable = () => {
                             <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
                                 <PriceIcon sx={{ mr: 1, color: 'success.main' }} />
                                 <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                                    <strong>Reserve Price:</strong> {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
+                                    <strong>Reserve Price:</strong> UGX {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
                                 </Typography>
                             </Box>
                             <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>

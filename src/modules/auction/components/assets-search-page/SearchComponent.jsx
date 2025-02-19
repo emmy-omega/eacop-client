@@ -1,4 +1,4 @@
-// src/components/assets-search-page/SearchComponent.jsx
+
 import React, { useState } from 'react';
 import {
   Box,
@@ -23,7 +23,7 @@ import {
   TablePagination,
   IconButton,
   Modal,
-  Typography
+  Typography, Divider
 } from '@mui/material';
 
 import {
@@ -34,41 +34,35 @@ import {
   AttachMoney as AttachMoneyIcon,
   Inventory2 as AssetNumberIcon,
   Business as DepartmentIcon
+
+} from '@mui/icons-material';
+import {
+  CalendarTodayOutlined,
+  ConfirmationNumberOutlined,
+  CategoryOutlined,
+  LocalOfferOutlined,
+  CheckCircleOutlineOutlined
 } from '@mui/icons-material';
 
 import AuctionPlanApis from '../../../auction/apis/AuctionPlanApis';
 
 const SearchComponent = ({ onAssetsRegistered }) => {
-  // Search states
+
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-
-  // Selection & Submission states
   const [selectedAssets, setSelectedAssets] = useState([]);
   const [submissionLoading, setSubmissionLoading] = useState(false);
-
-  // Dialog states
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [warningDialogOpen, setWarningDialogOpen] = useState(false);
-
-  // Duplicate assets
   const [conflictAssets, setConflictAssets] = useState([]);
-
-  // Snackbar states
   const [successSnackbarOpen, setSuccessSnackbarOpen] = useState(false);
-
-  // Pagination
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-
-  // Asset Details Modal
   const [assetDetailsOpen, setAssetDetailsOpen] = useState(false);
   const [currentAsset, setCurrentAsset] = useState(null);
 
-  // -------------
-  //  Search Logic
-  // -------------
+
   const handleSearch = async () => {
     console.log('Search triggered with query:', query);
     setIsLoading(true);
@@ -85,9 +79,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     }
   };
 
-  // -----------------
-  // Row Selection
-  // -----------------
+
   const handleSelectAsset = (asset) => {
     const alreadySelected = selectedAssets.find((a) => a.assetNumber === asset.assetNumber);
     let newSelection;
@@ -103,9 +95,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
   const isAssetSelected = (assetNumber) =>
     selectedAssets.some((a) => a.assetNumber === assetNumber);
 
-  // -------------
-  // Modal: Details
-  // -------------
+
   const handleShowDetails = (asset) => {
     console.log('Showing details for asset:', JSON.stringify(asset, null, 2));
     setCurrentAsset(asset);
@@ -117,41 +107,37 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     setCurrentAsset(null);
   };
 
-  // -------------
-  // Submit Button
-  // -------------
+
   const handleAdd = () => {
     if (selectedAssets.length > 0) {
       setConfirmDialogOpen(true);
     }
   };
 
-  /**
-   * Called when user confirms the "Add Selected Assets" action
-   */
+
   const handleConfirmAdd = async () => {
     setConfirmDialogOpen(false);
     setSubmissionLoading(true);
     try {
-      // 1) Fetch all existing assets from the system using getAllAssetsBatch (no pagination limit).
+
       const existingAssets = await AuctionPlanApis.getAllAssetsBatch();
       console.log('Existing assets from getAllAssetsBatch:', existingAssets);
 
-      // 2) Check for duplicates
+
       const existingAssetNumbers = new Set(existingAssets.map((asset) => asset.assetNumber));
       const conflicts = selectedAssets.filter((asset) =>
         existingAssetNumbers.has(asset.assetNumber)
       );
 
       if (conflicts.length > 0) {
-        // If duplicates found, show conflict modal
+
         setConflictAssets(conflicts);
         setWarningDialogOpen(true);
         setSubmissionLoading(false);
         return;
       }
 
-      // 3) If no duplicates, proceed with submission
+
       await submitSelectedAssets(selectedAssets);
     } catch (error) {
       console.error('Error during asset submission:', error);
@@ -160,9 +146,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     }
   };
 
-  /**
-   * Submits the selected assets to the AuctionPlanApis.submitAssets endpoint
-   */
+
   const submitSelectedAssets = async (assetsToSubmit) => {
     const payloadAssets = assetsToSubmit.map((asset) => ({
       assetNumber: asset.assetNumber,
@@ -186,21 +170,19 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     await AuctionPlanApis.submitAssets(payload);
     console.log('Submission successful:', JSON.stringify(payload, null, 2));
 
-    // Show success message & clear selection
+
     setSuccessSnackbarOpen(true);
     setSelectedAssets([]);
 
-    // Optionally notify parent about newly registered assets
+
     if (onAssetsRegistered) {
       onAssetsRegistered();
     }
   };
 
-  // ------------------------
-  // Conflict (Duplicate) Handling
-  // ------------------------
+
   const handleProceedWithoutConflicts = async () => {
-    // 1) Filter out duplicates from the selection
+
     const filteredSelection = selectedAssets.filter(
       (asset) => !conflictAssets.some((conflict) => conflict.assetNumber === asset.assetNumber)
     );
@@ -227,9 +209,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     setConfirmDialogOpen(false);
   };
 
-  // -------------
-  // Pagination
-  // -------------
+
   const displayedResults = searchResults.slice(
     page * rowsPerPage,
     page * rowsPerPage + rowsPerPage
@@ -247,17 +227,13 @@ const SearchComponent = ({ onAssetsRegistered }) => {
     setPage(0);
   };
 
-  // -------------
-  // Snackbar
-  // -------------
+
   const handleCloseSnackbar = () => setSuccessSnackbarOpen(false);
 
-  // -------------
-  // Rendering
-  // -------------
+
   return (
     <Box p={2}>
-      {/* Search Bar + Actions */}
+
       <Box mb={2} display="flex" alignItems="center" gap={2}>
         <TextField
           label="Search Assets"
@@ -284,14 +260,14 @@ const SearchComponent = ({ onAssetsRegistered }) => {
         </Button>
       </Box>
 
-      {/* Loading Indicator */}
+
       {isLoading ? (
         <Box display="flex" justifyContent="center" my={2}>
           <CircularProgress />
         </Box>
       ) : (
         <>
-          {/* Search Results Table */}
+
           <TableContainer component={Paper} sx={{ mb: 2 }}>
             <Table>
               <TableHead>
@@ -329,7 +305,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
                         <TableCell>{asset.assetDescription}</TableCell>
                         <TableCell>{asset.assetCategory}</TableCell>
                         <TableCell>{asset.location}</TableCell>
-                        <TableCell>{asset.assetCost}</TableCell>
+                        <TableCell>UGX {Number(asset.assetCost).toLocaleString('en-UG')}</TableCell>
                         <TableCell>
                           <IconButton
                             color="primary"
@@ -353,7 +329,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
             </Table>
           </TableContainer>
 
-          {/* Pagination */}
+
           <TablePagination
             component="div"
             count={searchResults.length}
@@ -365,14 +341,14 @@ const SearchComponent = ({ onAssetsRegistered }) => {
         </>
       )}
 
-      {/* Loading Indicator for Submission */}
+
       {submissionLoading && (
         <Box display="flex" justifyContent="center" my={2}>
           <CircularProgress />
         </Box>
       )}
 
-      {/* ---------- CONFIRMATION DIALOG ---------- */}
+
       <Dialog open={confirmDialogOpen} onClose={handleCancelConfirm}>
         <DialogTitle
           sx={{
@@ -420,7 +396,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
         </DialogActions>
       </Dialog>
 
-      {/* ---------- WARNING / DUPLICATE DIALOG ---------- */}
+
       <Dialog open={warningDialogOpen} onClose={handleCancelWarning}>
         <DialogTitle
           sx={{
@@ -477,7 +453,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
         </DialogActions>
       </Dialog>
 
-      {/* ---------- SNACKBAR SUCCESS ---------- */}
+
       <Snackbar
         open={successSnackbarOpen}
         autoHideDuration={4000}
@@ -494,7 +470,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
         </Alert>
       </Snackbar>
 
-      {/* ---------- ASSET DETAILS MODAL ---------- */}
+
       <Modal open={assetDetailsOpen} onClose={handleCloseDetails}>
         <Box
           sx={{
@@ -527,7 +503,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
 
           {currentAsset && (
             <>
-              {/* Asset Number */}
+
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <AssetNumberIcon sx={{ mr: 1, color: 'primary.main' }} />
                 <Typography variant="body1">
@@ -535,7 +511,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
                 </Typography>
               </Box>
 
-              {/* Description / Category */}
+
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <CategoryIcon sx={{ mr: 1, color: 'warning.main' }} />
                 <Typography variant="body1">
@@ -548,7 +524,7 @@ const SearchComponent = ({ onAssetsRegistered }) => {
                 </Typography>
               </Box>
 
-              {/* Location */}
+
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <LocationIcon sx={{ mr: 1, color: 'info.main' }} />
                 <Typography variant="body1">
@@ -556,38 +532,51 @@ const SearchComponent = ({ onAssetsRegistered }) => {
                 </Typography>
               </Box>
 
-              {/* Price */}
+
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <AttachMoneyIcon sx={{ mr: 1, color: 'success.main' }} />
                 <Typography variant="body1">
                   <strong>Reserve Price:</strong>{' '}
-                  {new Intl.NumberFormat('en-US').format(currentAsset.assetCost)}
+                  UGX {new Intl.NumberFormat('en-US').format(currentAsset.assetCost)}
                 </Typography>
               </Box>
 
-              {/* Department */}
+
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <DepartmentIcon sx={{ mr: 1, color: 'secondary.main' }} />
                 <Typography variant="body1">
                   <strong>Department:</strong> {currentAsset.department || 'N/A'}
                 </Typography>
               </Box>
+              <br />
+              <Divider sx={{ my: 0 }} />
+              <Typography variant="h6">Additional Information</Typography>
+              <Divider sx={{ my: 0 }} />
 
-              {/* Additional Fields */}
+
               <Box sx={{ ml: 4 }}>
-                <Typography variant="body2" sx={{ mb: 1 }}>
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <CalendarTodayOutlined color="primary" sx={{ mr: 1 }} />
                   <strong>Acquisition Date:</strong> {currentAsset.acquisitionDate || 'N/A'}
                 </Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
+
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <ConfirmationNumberOutlined color="secondary" sx={{ mr: 1 }} />
                   <strong>Tag Number:</strong> {currentAsset.tagNumber || 'N/A'}
                 </Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
+
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <CategoryOutlined color="success" sx={{ mr: 1 }} />
                   <strong>Asset Type:</strong> {currentAsset.assetType || 'N/A'}
                 </Typography>
-                <Typography variant="body2" sx={{ mb: 1 }}>
+
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <LocalOfferOutlined color="warning" sx={{ mr: 1 }} />
                   <strong>Engravement Number:</strong> {currentAsset.engravementNumber || 'N/A'}
                 </Typography>
-                <Typography variant="body2">
+
+                <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center' }}>
+                  <CheckCircleOutlineOutlined color="error" sx={{ mr: 1 }} />
                   <strong>Asset Condition:</strong> {currentAsset.assetCondition || 'N/A'}
                 </Typography>
               </Box>
