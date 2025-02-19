@@ -7030,7 +7030,7 @@ kdbush@^4.0.1, kdbush@^4.0.2:
   resolved "https://registry.npmjs.org/kdbush/-/kdbush-4.0.2.tgz"
   integrity sha512-WbCVYJ27Sz8zi9Q7Q0xHC+05iwkm3Znipc2XTlrnJbsHMYktW4hPhXUE8Ys1engBrvffoSCqbil1JQAa7clRpA==
 
-keycloak-js@^24.0.2:
+keycloak-js@^24.0.5:
   version "24.0.5"
   resolved "https://registry.npmjs.org/keycloak-js/-/keycloak-js-24.0.5.tgz"
   integrity sha512-VQOSn3j13DPB6OuavKAq+sRjDERhIKrXgBzekoHRstifPuyULILguugX6yxRUYFSpn3OMYUXmSX++tkdCupOjA==

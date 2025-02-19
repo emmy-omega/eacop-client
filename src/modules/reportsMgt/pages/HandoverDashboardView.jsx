@@ -1,6 +1,6 @@
 // HandoverDashboardView.jsx
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import {
     Box,
     Button,
@@ -23,7 +23,9 @@ import {
     Snackbar,
     Alert,
     ToggleButton,
-    ToggleButtonGroup
+    ToggleButtonGroup,
+    Tabs,
+    Tab
 } from '@mui/material';
 
 // Icons
@@ -57,7 +59,7 @@ import {
     Cell
 } from 'recharts';
 
-// URA logo sample
+// URA logo sample (optional)
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 // Simulated API
@@ -68,7 +70,7 @@ import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
 
 /** 
- * A single function to gather the fields for each row in the "AUCTION REPORT" 
+ * A function to gather the fields for each row in the "AUCTION REPORT" 
  * table and for PDF/Excel exports.
  */
 const getAuctionReportRow = (handover, index) => {
@@ -99,7 +101,7 @@ const getAuctionReportRow = (handover, index) => {
 };
 
 /** 
- * Calculates gain = amountPaid - reservePrice
+ * Calculates gain = (amountPaid - reservePrice)
  */
 const getGainValue = (handover) => {
     const winningBid = handover.auctionLot?.bids?.find((b) => b.currentHighest === 'Y');
@@ -126,6 +128,18 @@ const HandoverDashboardView = () => {
     // Toggle between Table view and Card view
     const [viewMode, setViewMode] = useState('table'); // 'table' or 'card'
 
+    // Filter by top-level Handover status or by single lot
+    const [statusFilter, setStatusFilter] = useState('ALL'); // e.g., 'ALL', 'APPROVED', 'REJECTED', ...
+    const [lotFilter, setLotFilter] = useState(null);        // instanceId or null
+
+    // For Tabs (status filter)
+    const statusTabOptions = [
+        { label: 'ALL', value: 'ALL', color: '#1E88E5' },
+        { label: 'APPROVED', value: 'APPROVED', color: '#42A5F5' },
+        { label: 'REJECTED', value: 'REJECTED', color: '#E53935' },
+        { label: 'REVIEW', value: 'REVIEW', color: '#FB8C00' }
+    ];
+
     // ------------------- Data Fetch -------------------
     useEffect(() => {
         const fetchHandovers = async () => {
@@ -150,7 +164,7 @@ const HandoverDashboardView = () => {
 
     // ------------------- Utility Functions -------------------
 
-    // Helper to show a Snackbar
+    // Show a Snackbar
     const showSnackbar = (message, severity = 'success') => {
         setSnackbarMessage(message);
         setSnackbarSeverity(severity);
@@ -175,7 +189,7 @@ const HandoverDashboardView = () => {
 
     // 2. Total Attachments
     const totalAttachments = useMemo(() => {
-        return handovers.reduce((sum, h) => sum + (h.attachments ? h.attachments.length : 0), 0);
+        return handovers.reduce((sum, h) => sum + (h.attachments?.length || 0), 0);
     }, [handovers]);
 
     // 3. Average Reserve Price
@@ -223,7 +237,7 @@ const HandoverDashboardView = () => {
     // 6. Handover Author Distribution
     const authorCounts = useMemo(() => {
         return handovers.reduce((acc, h) => {
-            const author = h.comments[0]?.author || 'Unknown';
+            const author = h.comments?.[0]?.author || 'Unknown';
             acc[author] = (acc[author] || 0) + 1;
             return acc;
         }, {});
@@ -249,6 +263,51 @@ const HandoverDashboardView = () => {
         }));
     }, [handovers]);
 
+    // -------------- Filtering Logic --------------
+    // If user clicks a status bar, set statusFilter
+    const handleStatusBarClick = useCallback((data) => {
+        if (data?.activeLabel) {
+            // data.activeLabel is typically the 'status' from handoverStatusData
+            setLotFilter(null); // reset any lot filter
+            setStatusFilter(data.activeLabel);
+        }
+    }, []);
+
+    // If user clicks a Gains bar, filter by that instanceId
+    const handleGainsBarClick = useCallback((data) => {
+        if (data?.activeLabel) {
+            // data.activeLabel is typically the instanceId from gainChartData
+            const instanceId = data.activeLabel;
+            setLotFilter(Number(instanceId));
+            setStatusFilter('ALL'); // reset status filter
+        }
+    }, []);
+
+    // Filter the handovers based on statusFilter and lotFilter
+    const filteredHandovers = useMemo(() => {
+        let result = [...handovers];
+
+        if (lotFilter !== null) {
+            // If we have a lotFilter, we only show that single record
+            result = result.filter((h) => h.instanceId === lotFilter);
+        } else if (statusFilter !== 'ALL') {
+            // Otherwise, filter by top-level handover status
+            result = result.filter((h) => (h.status || 'Unknown') === statusFilter);
+        }
+
+        return result;
+    }, [handovers, lotFilter, statusFilter]);
+
+    // -------------- Status Tabs --------------
+    const [statusTabValue, setStatusTabValue] = useState('ALL');
+    const handleStatusTabChange = (event, newValue) => {
+        if (newValue) {
+            setStatusTabValue(newValue);
+            setStatusFilter(newValue);
+            setLotFilter(null);
+        }
+    };
+
     // Colors for charts
     const pieColors = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#8dd1e1', '#a4de6c'];
 
@@ -259,20 +318,19 @@ const HandoverDashboardView = () => {
         try {
             const doc = new jsPDF('l', 'pt', 'a4'); // landscape
             doc.setFontSize(14);
-            // doc.addImage(URALogo, 'PNG', 40, 20, 80, 40); // URA logo optional
             doc.text('Full Handover Report', 40, 80);
 
             // Prepare data
-            const rows = handovers.map((h, idx) => {
+            const rows = filteredHandovers.map((h, idx) => {
                 const r = getAuctionReportRow(h, idx);
                 return [
                     r.serialNumber,
                     r.assetType,
                     r.assetCode,
                     r.assetDescription,
-                    r.quantity,
+                    r.quantity.toLocaleString(), // comma separated
                     r.currency,
-                    r.reservePrice,
+                    r.reservePrice.toLocaleString(),
                     r.location,
                     r.lotNumber,
                     r.nameOfBuyer,
@@ -280,7 +338,7 @@ const HandoverDashboardView = () => {
                     r.buyerContact,
                     r.prn,
                     r.prnStatus,
-                    r.amountPaid,
+                    r.amountPaid.toLocaleString(),
                     r.paymentDate,
                     r.handoverApprovalDate
                 ];
@@ -318,7 +376,7 @@ const HandoverDashboardView = () => {
             });
 
             doc.save('handover_report.pdf');
-            showSnackbar('All handovers PDF downloaded!', 'success');
+            showSnackbar('Filtered PDF downloaded!', 'success');
         } catch (error) {
             console.error('Error downloading PDF:', error);
             showSnackbar('Failed to download PDF.', 'error');
@@ -328,16 +386,16 @@ const HandoverDashboardView = () => {
     // All (Excel)
     const handleDownloadAllExcel = () => {
         try {
-            const rows = handovers.map((h, idx) => {
+            const rows = filteredHandovers.map((h, idx) => {
                 const r = getAuctionReportRow(h, idx);
                 return {
                     'Serial Number': r.serialNumber,
                     'Asset Type': r.assetType,
                     'Asset Code': r.assetCode,
                     'Asset Description': r.assetDescription,
-                    Quantity: r.quantity,
+                    Quantity: r.quantity.toLocaleString(),
                     Currency: r.currency,
-                    'Reserve Price': r.reservePrice,
+                    'Reserve Price': r.reservePrice.toLocaleString(),
                     Location: r.location,
                     'LOT Number': r.lotNumber,
                     'Name of Buyer': r.nameOfBuyer,
@@ -345,7 +403,7 @@ const HandoverDashboardView = () => {
                     "Buyer's Contact": r.buyerContact,
                     PRN: r.prn,
                     'PRN Status': r.prnStatus,
-                    'Amount Paid': r.amountPaid,
+                    'Amount Paid': r.amountPaid.toLocaleString(),
                     'Payment Date': r.paymentDate,
                     'Handover Approval Date': r.handoverApprovalDate
                 };
@@ -355,7 +413,7 @@ const HandoverDashboardView = () => {
             const workbook = utils.book_new();
             utils.book_append_sheet(workbook, worksheet, 'HandoverReport');
             writeFile(workbook, 'handover_report.xlsx');
-            showSnackbar('All handovers Excel downloaded!', 'success');
+            showSnackbar('Filtered Excel downloaded!', 'success');
         } catch (error) {
             console.error('Error downloading Excel:', error);
             showSnackbar('Failed to download Excel.', 'error');
@@ -373,12 +431,12 @@ const HandoverDashboardView = () => {
             const singleRow = [
                 ['Serial Number', rowData.serialNumber, 'Asset Type', rowData.assetType],
                 ['Asset Code', rowData.assetCode, 'Asset Description', rowData.assetDescription],
-                ['Quantity', rowData.quantity, 'Currency', rowData.currency],
-                ['Reserve Price', rowData.reservePrice, 'Location', rowData.location],
+                ['Quantity', rowData.quantity.toLocaleString(), 'Currency', rowData.currency],
+                ['Reserve Price', rowData.reservePrice.toLocaleString(), 'Location', rowData.location],
                 ['LOT Number', rowData.lotNumber, 'Name of Buyer', rowData.nameOfBuyer],
                 ["Buyer's Address", rowData.buyerAddress, "Buyer's Contact", rowData.buyerContact],
                 ['PRN', rowData.prn, 'PRN Status', rowData.prnStatus],
-                ['Amount Paid', rowData.amountPaid, 'Payment date', rowData.paymentDate],
+                ['Amount Paid', rowData.amountPaid.toLocaleString(), 'Payment date', rowData.paymentDate],
                 ['Handover Approval Date', rowData.handoverApprovalDate, '', '']
             ];
 
@@ -403,25 +461,25 @@ const HandoverDashboardView = () => {
     // Single (Excel)
     const handleDownloadSingleExcel = (handover) => {
         try {
-            const rowData = getAuctionReportRow(handover, 0);
+            const r = getAuctionReportRow(handover, 0);
             const row = {
-                'Serial Number': rowData.serialNumber,
-                'Asset Type': rowData.assetType,
-                'Asset Code': rowData.assetCode,
-                'Asset Description': rowData.assetDescription,
-                Quantity: rowData.quantity,
-                Currency: rowData.currency,
-                'Reserve Price': rowData.reservePrice,
-                Location: rowData.location,
-                'LOT Number': rowData.lotNumber,
-                'Name of Buyer': rowData.nameOfBuyer,
-                "Buyer's Address": rowData.buyerAddress,
-                "Buyer's Contact": rowData.buyerContact,
-                PRN: rowData.prn,
-                'PRN Status': rowData.prnStatus,
-                'Amount Paid': rowData.amountPaid,
-                'Payment Date': rowData.paymentDate,
-                'Handover Approval Date': rowData.handoverApprovalDate
+                'Serial Number': r.serialNumber,
+                'Asset Type': r.assetType,
+                'Asset Code': r.assetCode,
+                'Asset Description': r.assetDescription,
+                Quantity: r.quantity.toLocaleString(),
+                Currency: r.currency,
+                'Reserve Price': r.reservePrice.toLocaleString(),
+                Location: r.location,
+                'LOT Number': r.lotNumber,
+                'Name of Buyer': r.nameOfBuyer,
+                "Buyer's Address": r.buyerAddress,
+                "Buyer's Contact": r.buyerContact,
+                PRN: r.prn,
+                'PRN Status': r.prnStatus,
+                'Amount Paid': r.amountPaid.toLocaleString(),
+                'Payment Date': r.paymentDate,
+                'Handover Approval Date': r.handoverApprovalDate
             };
 
             const worksheet = utils.json_to_sheet([row]);
@@ -435,15 +493,30 @@ const HandoverDashboardView = () => {
         }
     };
 
-    // ------------------ View Mode: Table or Cards ------------------
-    const handleViewModeChange = (event, newMode) => {
-        if (newMode) setViewMode(newMode);
+    // ------------------ Chart Click Handlers ------------------
+    // For Handover Status distribution bar
+    const handleHandoverStatusBarClick = (chartData, index) => {
+        if (chartData && chartData.activeLabel) {
+            setStatusFilter(chartData.activeLabel);
+            setStatusTabValue(chartData.activeLabel);
+            setLotFilter(null);
+        }
+    };
+
+    // For Gains bar
+    const handleGainsBarClickFn = (chartData, index) => {
+        if (chartData && chartData.activeLabel) {
+            const instanceId = Number(chartData.activeLabel);
+            setLotFilter(instanceId);
+            setStatusFilter('ALL');
+            setStatusTabValue('ALL');
+        }
     };
 
     // Card View: each handover is displayed as a Card
     const renderCardView = () => (
         <Grid container spacing={2}>
-            {handovers.map((handover, idx) => {
+            {filteredHandovers.map((handover, idx) => {
                 const row = getAuctionReportRow(handover, idx);
                 return (
                     <Grid item xs={12} sm={6} md={4} key={handover.instanceId}>
@@ -456,7 +529,7 @@ const HandoverDashboardView = () => {
                             }}
                         >
                             <CardContent>
-                                <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1 }}>
+                                <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1, textDecoration: 'underline' }}>
                                     Handover #{row.serialNumber}
                                 </Typography>
                                 <Typography variant="body2">
@@ -469,7 +542,7 @@ const HandoverDashboardView = () => {
                                     <strong>Buyer:</strong> {row.nameOfBuyer}
                                 </Typography>
                                 <Typography variant="body2" sx={{ mb: 1 }}>
-                                    <strong>Status:</strong> {handover.comments[0]?.status || '-'}
+                                    <strong>Status:</strong> {handover.comments?.[0]?.status || '-'}
                                 </Typography>
 
                                 {/* If images exist, show a simple horizontal scroll container */}
@@ -515,35 +588,55 @@ const HandoverDashboardView = () => {
     // Table View
     const renderTableView = () => (
         <Card sx={{ p: 2, mb: 2 }}>
-            <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>
+            <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2, textDecoration: 'underline' }}>
                 AUCTION REPORT
             </Typography>
             <TableContainer>
                 <Table>
-                    <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
+                    <TableHead
+                        sx={{
+                            background: 'linear-gradient(135deg, #E3F2FD 0%, #BBDEFB 100%)'
+                        }}
+                    >
                         <TableRow>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Serial Number</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Asset Type</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Asset Code</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Asset Description</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Quantity</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Currency</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>LOT Number</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Name of Buyer</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Buyer Address</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Buyer Contact</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>PRN</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>PRN Status</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Amount Paid</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Payment date</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Handover Approval Date</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold' }}>Details</TableCell>
+                            {[
+                                'Serial Number',
+                                'Asset Type',
+                                'Asset Code',
+                                'Asset Description',
+                                'Quantity',
+                                'Currency',
+                                'Reserve Price',
+                                'Location',
+                                'LOT Number',
+                                'Name of Buyer',
+                                'Buyer Address',
+                                'Buyer Contact',
+                                'PRN',
+                                'PRN Status',
+                                'Amount Paid',
+                                'Payment date',
+                                'Handover Approval Date',
+                                'Details'
+                            ].map((header) => (
+                                <TableCell
+                                    key={header}
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        borderBottom: '2px solid #1976d2',
+                                        textDecoration: 'underline',
+                                        textUnderlineOffset: '3px',
+                                        textDecorationThickness: '2px',
+                                        textDecorationColor: '#1976d2'
+                                    }}
+                                >
+                                    {header}
+                                </TableCell>
+                            ))}
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {handovers.map((handover, index) => {
+                        {filteredHandovers.map((handover, index) => {
                             const row = getAuctionReportRow(handover, index);
                             return (
                                 <TableRow key={handover.instanceId} sx={{ '&:hover': { backgroundColor: '#fafafa' } }}>
@@ -551,9 +644,9 @@ const HandoverDashboardView = () => {
                                     <TableCell>{row.assetType}</TableCell>
                                     <TableCell>{row.assetCode}</TableCell>
                                     <TableCell>{row.assetDescription}</TableCell>
-                                    <TableCell>{row.quantity}</TableCell>
+                                    <TableCell>{row.quantity.toLocaleString()}</TableCell>
                                     <TableCell>{row.currency}</TableCell>
-                                    <TableCell>{row.reservePrice}</TableCell>
+                                    <TableCell>{row.reservePrice.toLocaleString()}</TableCell>
                                     <TableCell>{row.location}</TableCell>
                                     <TableCell>{row.lotNumber}</TableCell>
                                     <TableCell>{row.nameOfBuyer}</TableCell>
@@ -561,7 +654,7 @@ const HandoverDashboardView = () => {
                                     <TableCell>{row.buyerContact}</TableCell>
                                     <TableCell>{row.prn}</TableCell>
                                     <TableCell>{row.prnStatus}</TableCell>
-                                    <TableCell>{row.amountPaid}</TableCell>
+                                    <TableCell>{row.amountPaid.toLocaleString()}</TableCell>
                                     <TableCell>{row.paymentDate}</TableCell>
                                     <TableCell>{row.handoverApprovalDate}</TableCell>
                                     <TableCell>
@@ -613,6 +706,47 @@ const HandoverDashboardView = () => {
                         A comprehensive overview of asset handover reports.
                     </Typography>
                 </Box>
+            </Paper>
+
+            {/* Status Tabs Filter */}
+            <Paper
+                elevation={1}
+                sx={{
+                    mb: 2,
+                    p: 1,
+                    borderRadius: 2,
+                    display: 'inline-block'
+                }}
+            >
+                <Tabs
+                    value={statusFilter}
+                    onChange={handleStatusTabChange}
+                    variant="scrollable"
+                    scrollButtons="auto"
+                    sx={{ minHeight: 40 }}
+                >
+                    {statusTabOptions.map((tab) => (
+                        <Tab
+                            key={tab.value}
+                            label={
+                                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                    <Typography sx={{ mr: 1, fontWeight: 'bold' }}>{tab.label}</Typography>
+                                    {/* A small color chip or box to represent color */}
+                                    <Box sx={{ width: 12, height: 12, backgroundColor: tab.color, borderRadius: '50%' }} />
+                                </Box>
+                            }
+                            value={tab.value}
+                            sx={{
+                                textTransform: 'none',
+                                minHeight: 40,
+                                '&.Mui-selected': {
+                                    color: tab.color,
+                                    fontWeight: 'bold'
+                                }
+                            }}
+                        />
+                    ))}
+                </Tabs>
             </Paper>
 
             {/* Summary Cards */}
@@ -701,11 +835,7 @@ const HandoverDashboardView = () => {
                         />
                         <CardContent>
                             <Typography variant="h4" color="primary">
-                                {new Intl.NumberFormat('en-UG', {
-                                    style: 'currency',
-                                    currency: 'UGX',
-                                    minimumFractionDigits: 0
-                                }).format(averageReservePrice)}
+                                {new Intl.NumberFormat('en-UG').format(Math.round(averageReservePrice))}
                             </Typography>
                         </CardContent>
                     </Card>
@@ -745,7 +875,16 @@ const HandoverDashboardView = () => {
                         <CardContent>
                             <ResponsiveContainer width="100%" height={200}>
                                 <PieChart>
-                                    <Pie data={auctionLotStatusData} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={60} label>
+                                    <Pie
+                                        data={auctionLotStatusData}
+                                        dataKey="count"
+                                        nameKey="status"
+                                        cx="50%"
+                                        cy="50%"
+                                        outerRadius={60}
+                                        label
+                                        cursor="pointer"
+                                    >
                                         {auctionLotStatusData.map((entry, index) => (
                                             <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
                                         ))}
@@ -775,7 +914,11 @@ const HandoverDashboardView = () => {
                         />
                         <CardContent>
                             <ResponsiveContainer width="100%" height={250}>
-                                <BarChart data={gainChartData}>
+                                <BarChart
+                                    data={gainChartData}
+                                    cursor="pointer"
+                                    onClick={handleGainsBarClickFn} // handle click
+                                >
                                     <XAxis dataKey="instanceId" stroke="#8884d8" />
                                     <YAxis />
                                     <ReTooltip />
@@ -801,7 +944,11 @@ const HandoverDashboardView = () => {
                         />
                         <CardContent>
                             <ResponsiveContainer width="100%" height={250}>
-                                <BarChart data={handoverStatusData}>
+                                <BarChart
+                                    data={handoverStatusData}
+                                    cursor="pointer"
+                                    onClick={handleHandoverStatusBarClick} // handle click
+                                >
                                     <XAxis dataKey="status" stroke="#8884d8" />
                                     <YAxis />
                                     <ReTooltip />
@@ -836,7 +983,15 @@ const HandoverDashboardView = () => {
                 <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
                         <PieChart>
-                            <Pie data={authorData} dataKey="count" nameKey="author" cx="50%" cy="50%" outerRadius={60} label>
+                            <Pie
+                                data={authorData}
+                                dataKey="count"
+                                nameKey="author"
+                                cx="50%"
+                                cy="50%"
+                                outerRadius={60}
+                                label
+                            >
                                 {authorData.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
                                 ))}
@@ -847,12 +1002,12 @@ const HandoverDashboardView = () => {
                 </CardContent>
             </Card>
 
-            {/* View Mode Toggle */}
+            {/* View Mode Toggle & Download Buttons */}
             <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <ToggleButtonGroup
                     value={viewMode}
                     exclusive
-                    onChange={handleViewModeChange}
+                    onChange={(event, newMode) => newMode && setViewMode(newMode)}
                     aria-label="view mode"
                     size="small"
                 >
@@ -864,13 +1019,13 @@ const HandoverDashboardView = () => {
                     </ToggleButton>
                 </ToggleButtonGroup>
 
-                {/* Download All Buttons */}
+                {/* Download All (Filtered) Buttons */}
                 <Box sx={{ display: 'flex', gap: 2 }}>
                     <Button variant="outlined" onClick={handleDownloadAllPDF} startIcon={<PictureAsPdfIcon />}>
-                        Download All (PDF)
+                        Download (PDF)
                     </Button>
                     <Button variant="outlined" onClick={handleDownloadAllExcel} startIcon={<GridOnIcon />}>
-                        Download All (Excel)
+                        Download (Excel)
                     </Button>
                 </Box>
             </Box>
@@ -939,11 +1094,7 @@ const HandoverDashboardView = () => {
                                 <AttachMoneyOutlinedIcon sx={{ color: '#42a5f5', mr: 1 }} />
                                 <Typography variant="body1">
                                     <strong>Gain (Paid - Reserve):</strong>{' '}
-                                    {new Intl.NumberFormat('en-UG', {
-                                        style: 'currency',
-                                        currency: 'UGX',
-                                        minimumFractionDigits: 0
-                                    }).format(getGainValue(currentHandover))}
+                                    {new Intl.NumberFormat('en-UG').format(getGainValue(currentHandover))}
                                 </Typography>
                             </Box>
                         </>
