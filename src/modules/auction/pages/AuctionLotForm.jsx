@@ -82,7 +82,7 @@ const AuctionLotForm = () => {
     fetchPlan();
   }, []);
 
-  useEffect(() => {}, [state]);
+  useEffect(() => { }, [state]);
 
   const handleShowSnackbar = (message, severity = 'info') => {
     setSnackbarMessage(message);

@@ -5,7 +5,6 @@ import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import { AssetsProvider } from 'modules/auction/data/AssetsData';
 import ProtectedRoute from '../modules/auction/components/ProtectedRoute';
-
 //Auctions
 const AuctionPlanTable = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanTable')));
 const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/AuctionLotForm')));
@@ -15,6 +14,8 @@ const PublishedAuctionPage = Loadable(lazy(() => import('modules/auction/pages/P
 const AuctionDashboard = Loadable(lazy(() => import('modules/auction/pages/AuctionDashboard')));
 //Assets
 const AssetsHandover = Loadable(lazy(() => import('modules/auction/pages/AssetsHandover')));
+const HandoverReview = Loadable(lazy(() => import('modules/auction/pages/HandoverReview')));
+const HandoverDetails = Loadable(lazy(() => import('modules/auction/pages/HandoverDetails')));
 const AuctionedLotDetails = Loadable(lazy(() => import('modules/auction/pages/AuctionedLotDetails')));
 const AssetsBulkUploadForm = Loadable(lazy(() => import('modules/auction/forms/AssetsBulkUploadForm')));
 const AssetSearchPage = Loadable(lazy(() => import('modules/auction/pages/AssetSearchPage')));
@@ -88,6 +89,14 @@ const AuctionRoutes = {
           )
         },
         {
+          path: 'handover-review',
+          element: <ProtectedRoute requiredPermissions={['handover_initiator', 'handover_supervisor']} element={<HandoverReview />} />
+        },
+        {
+          path: 'handover-details/:handoverID/:lotID',
+          element: <ProtectedRoute requiredPermissions={['handover_initiator', 'handover_supervisor']} element={<HandoverDetails />} />
+        },
+        {
           path: 'search-erp',
           element: <ProtectedRoute element={<AssetSearchPage />} requiredPermissions={['asset_reviewer']} />
         },
@@ -97,6 +106,16 @@ const AuctionRoutes = {
         },
         {
           path: 'asset-handover',
+          element: <ProtectedRoute element={<AssetsHandover />} requiredPermissions={['handover_initiator']} />
+        },
+        {
+          path: 'lot-details/:lotID',
+          element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handover_initiator', 'handover_supervisor']} />
+          // element: <ProtectedRoute element={<AssetsHandover />} requiredPermissions={['asset-approver', 'supervisor']} />
+        },
+        {
+          path: 'lot-details/:lotID',
+          // element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handover_initiator', 'handover_supervisor']} />
           element: <ProtectedRoute element={<AssetsHandover />} requiredPermissions={['asset-approver', 'supervisor']} />
         },
         {

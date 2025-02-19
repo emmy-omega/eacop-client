@@ -257,64 +257,96 @@ const publishToPortal = async () => {
   }
 };
 
-//   try {
-//     const response = await axiosInstance.get('/v1.0/assets?page-number=1&page-size=200');
+const getFullyPaidLots = async (data) => {
+  try {
+    const response = await axiosInstance.get('v1.0/auction/lots/fully-paid', {
+      params: data
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error getting plan:', error);
+    throw error;
+  }
+};
 
+const retrieveHandovers = async (data) => {
+  try {
+    const response = await axiosInstance.get('v1.0/auction/handovers', {
+      params: data
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error getting plan:', error);
+    throw error;
+  }
+};
 
-//     if (Array.isArray(response.data.data)) {
-//       return response.data.data;
-//     } else {
-//       throw new Error('Unexpected API response format.');
-//     }
-//   } catch (error) {
-//     console.error('Error fetching assets:', error);
-//     throw error;
-//   }
-// };
-// const getAllAssetsBatch = async () => {
-//   let allData = [];
-//   let pageNumber = 1;
-//   const pageSize = 200;
+const initiateHandover = async (formData) => {
+  try {
+    const response = await axiosInstance.post('/v1.0/auction/handovers/submit', formData);
+    return response.data;
+  } catch (error) {
+    console.error('Error submitting the form:', error);
+    throw error;
+  }
+};
 
-//   while (true) {
-//     try {
-//       const response = await axiosInstance.get(
-//         `/v1.0/assets?page-number=${pageNumber}&page-size=${pageSize}`
-//       );
+const approveHandover = async (formData) => {
+  try {
+    const response = await axiosInstance.put('/v1.0/auction/handovers/approve', formData);
+    return response.data;
+  } catch (error) {
+    console.error('Error submitting the form:', error);
+    throw error;
+  }
+};
 
-//       if (
-//         !response?.data?.data ||
-//         !Array.isArray(response.data.data) ||
-//         response.data.data.length === 0
-//       ) {
+const rejectHandover = async (formData) => {
+  try {
+    const response = await axiosInstance.put('/v1.0/auction/handovers/reject', formData);
+    return response.data;
+  } catch (error) {
+    console.error('Error submitting the form:', error);
+    throw error;
+  }
+};
 
-//         break;
-//       }
+const getAuctionLot = async (instance_id) => {
+  try {
+    const response = await axiosInstance.get(`/v1.0/auction/lots/${instance_id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error getting plan:', error);
+    throw error;
+  }
+};
 
+const getHandoverById = async (id) => {
+  try {
+    const response = await axiosInstance.get(`/v1.0/auction/handovers/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error getting plan:', error);
+    throw error;
+  }
+};
 
-//       allData = [...allData, ...response.data.data];
+const finalizeHandover = async (formData) => {
+  try {
+    const response = await axiosInstance.put('/v1.0/auction/handovers/finalize', formData);
+    return response.data;
+  } catch (error) {
+    console.error('Error when uploading the documents:', error);
+    throw error;
+  }
+};
 
-
-//       pageNumber++;
-//     } catch (error) {
-//       if (error.response && error.response.status === 404) {
-
-//         break;
-//       } else {
-
-//         console.error('Error fetching assets:', error);
-//         throw error;
-//       }
-//     }
-//   }
-
-//   return allData;
-// };
 const getAllAssetsBatch = async () => {
   let allData = [];
   let pageNumber = 1;
   const pageSize = 200;
 
+  // eslint-disable-next-line no-constant-condition
   while (true) {
     try {
       const response = await axiosInstance.get(
@@ -368,7 +400,6 @@ const getHandoverDetails = async () => {
   }
 }
 
-
 const AuctionPlanApis = {
   createAuctionPlan,
   getAllAuctionPlans,
@@ -391,6 +422,16 @@ const AuctionPlanApis = {
   getApprovedAssets,
   getSubmittedAssets,
   publishToPortal,
-  fetchAllLots, getHandoverDetails
+  fetchAllLots,
+  getFullyPaidLots,
+  retrieveHandovers,
+  initiateHandover,
+  approveHandover,
+  rejectHandover,
+  getAuctionLot,
+  getHandoverById,
+  finalizeHandover,
+  fetchAllLots,
+  getHandoverDetails
 };
 export default AuctionPlanApis;
