@@ -15,11 +15,11 @@ const UserMgtRoutes = {
       children: [
         {
           path: 'users_list',
-          element: <ProtectedRoute element={<AuctionUsersTable />} requiredPermissions={['system_admin']} />
+          element: <ProtectedRoute element={<AuctionUsersTable />} />
         },
         {
           path: 'manage-user',
-          element: <ProtectedRoute element={<UserManagementForm />} requiredPermissions={['system_admin']} />
+          element: <ProtectedRoute element={<UserManagementForm />} />
         }
       ]
     }
