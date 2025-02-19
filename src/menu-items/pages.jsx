@@ -170,28 +170,29 @@ const pages = {
           type: 'item',
           url: '/reports/disposal_report',
           icon: icons.DisposalReportIcon
-        },
-        {
-          id: 'disposal_report',
-          title: 'Assets Report',
-          type: 'item',
-          url: '/reports/assets_reports',
-          icon: icons.DisposalReportIcon
-        },
-        {
-          id: 'disposal_report',
-          title: 'Handover Report',
-          type: 'item',
-          url: '/reports/handover_reports',
-          icon: icons.DisposalReportIcon
         }
+        // ,
+        // {
+        //   id: 'disposal_report',
+        //   title: 'Assets Report',
+        //   type: 'item',
+        //   url: '/reports/assets_reports',
+        //   icon: icons.DisposalReportIcon
+        // },
+        // {
+        //   id: 'disposal_report',
+        //   title: 'Handover Report',
+        //   type: 'item',
+        //   url: '/reports/handover_reports',
+        //   icon: icons.DisposalReportIcon
+        // },
         // {
         //   id: 'all_reports',
         //   title: 'All Reports',
         //   type: 'item',
         //   url: '/reports/all_reports',
         //   icon: icons.AuctionReportIcon
-        // },
+        // }
       ]
     }
   ]
