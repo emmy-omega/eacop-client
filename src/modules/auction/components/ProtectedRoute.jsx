@@ -6,8 +6,9 @@ const ProtectedRoute = ({ element, requiredPermissions }) => {
   const { state } = useAuth();
   const user = state.user;
   const roles = user?.roles || [];
+  const normalizedRoles = roles.map((role) => role.toLowerCase());
   let reqdPermissions = requiredPermissions === undefined ? [] : requiredPermissions;
-  const hasPermission = reqdPermissions.every((perm) => roles.includes(perm));
+  const hasPermission = reqdPermissions.length === 0 || reqdPermissions.some((perm) => normalizedRoles.includes(perm.toLowerCase()));
   return hasPermission ? element : <Navigate to="/auth/unauthorized" />;
 };
 

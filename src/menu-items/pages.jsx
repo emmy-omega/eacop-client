@@ -55,7 +55,6 @@ const pages = {
       title: 'Asset Management',
       type: 'collapse',
       icon: icons.AssetsIcon,
-      permission: ['system_admin'],
       children: [
         {
           id: 'erp-list',
@@ -69,28 +68,31 @@ const pages = {
           title: 'Asset Bulk Upload',
           type: 'item',
           url: '/assets-management/bulk-upload-form',
-          icon: icons.FileUploadIcon
+          icon: icons.FileUploadIcon,
+          permission: ['system_admin', 'handling_officer']
         },
         {
           id: 'asset-records',
           title: 'Asset Records',
           type: 'item',
           url: '/assets-management/assets-list',
-          icon: icons.AssetsIcon
+          icon: icons.AssetsIcon,
+          permission: ['system_admin', 'handling_officer']
         },
         {
           id: 'assets-approvals',
           title: 'Asset Approvals',
           type: 'item',
           url: '/assets-management/asset-aprovals',
-          icon: icons.CheckCircleIcon
+          icon: icons.CheckCircleIcon,
+          permission: ['system_admin', 'auction_manager']
         },
         {
           id: 'assets-handover',
           title: 'Initiate Handover',
           type: 'item',
           url: '/assets-management/asset-handover',
-          // permission: ['handling_officer'],
+          permission: ['system_admin', 'handling_officer'],
           icon: icons.AssetHandoverIcon
         },
         {
@@ -122,7 +124,7 @@ const pages = {
           type: 'item',
           url: '/auction-management/running-auction-plan',
           icon: icons.AuctionIcon
-        },
+        }
         // {
         //   id: 'past-auctions',
         //   title: 'Past Auctions',
@@ -144,7 +146,7 @@ const pages = {
       title: 'User Management',
       type: 'collapse',
       icon: icons.AssignRoleIcon,
-      //permission: ['system_admin', 'handling_officer'],
+      permission: ['system_admin'],
       path: '/usermgt',
       children: [
         {
@@ -152,8 +154,8 @@ const pages = {
           title: 'Users',
           type: 'item',
           url: '/usermgt/users_list',
-          icon: icons.AssignRoleIcon
-          // permission: ['system_admin', 'handling_officer']
+          icon: icons.AssignRoleIcon,
+          permission: ['system_admin']
         }
       ]
     },

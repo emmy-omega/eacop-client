@@ -39,26 +39,28 @@ export default function Navigation() {
   // Function to filter menu items based on user's roles
   const filterMenuByPermissions = (menuItems) => {
     return menuItems
-      .filter((item) => {
-        let userRoles = user?.roles || [];
+      .map((item) => {
+        let userRoles = user?.roles || []; // Ensure userRoles is always an array
+        const normalizedRoles = userRoles.map((role) => role.toLowerCase());
+
+        let permissions = item?.permission || []; // Ensure permissions is always an array
 
         // Check if the user has access to this menu item
-        let permissions = item?.permission === undefined ? [] : item?.permission;
-        // console.log('permissions', permissions);
         const roleExists =
-          Array.isArray(permissions) && permissions.every((perm) => userRoles.every((r) => r.toLowerCase() === perm.toLowerCase()));
+          permissions.length === 0 || // If no permissions are defined, allow access
+          permissions.some((permission) => normalizedRoles.includes(permission.toLowerCase()));
 
-        const hasRoleAccess = !Array.isArray(permissions) || roleExists;
-        // console.log('hasRoleAccess', hasRoleAccess);
         // If the menu item has children, recursively filter them
-        if (item.children && item.children.length > 0) {
-          item.children = filterMenuByPermissions(item.children, userRoles);
+        const filteredChildren = item.children ? filterMenuByPermissions(item.children) : [];
+
+        // Return the item only if the user has access or if it has visible children
+        if (roleExists || filteredChildren.length > 0) {
+          return { ...item, children: filteredChildren };
         }
 
-        // Include the item if it passes the role check or has visible children
-        return hasRoleAccess || (item.children && item.children.length > 0);
+        return null; // Exclude items the user doesn't have access to
       })
-      .map((item) => ({ ...item })); // Create a new object to avoid mutating the original
+      .filter(Boolean); // Remove `null` values (items without permission)
   };
 
   useLayoutEffect(() => {
