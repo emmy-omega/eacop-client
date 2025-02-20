@@ -107,8 +107,19 @@ function UserManagementForm() {
             }
           });
           navigate(`/usermgt/users_list`);
+        } else if (response.header.response_code === 500) {
+          openSnackbar({
+            open: true,
+            message: 'Only one Auction Manager can be set up at a time.',
+            variant: 'alert',
+            alert: {
+              severity: 'warning',
+              color: 'severity',
+              sx: { padding: '30px' }
+            }
+          });
         } else {
-          throw new Error('Error occurred updating user groups');
+          throw new Error('Only one Auction Manager can be set up at a time.');
         }
       } catch (error) {
         let message = '';
@@ -120,7 +131,7 @@ function UserManagementForm() {
         } else if (typeof error === 'string') {
           message = error;
         } else {
-          message = 'An error occurred';
+          message = 'Only one Auction Manager can be set up at a time.';
         }
         openSnackbar({
           open: true,
