@@ -8,7 +8,7 @@ const PlanDetails = ({
   serialNbr,
   financialYear,
   startDate,
-  description,
+  description, reference,
   viewDate,
   bidDate,
   closeDate,
@@ -72,7 +72,7 @@ const PlanDetails = ({
                 Disposal Reference Number:
               </Typography>
               <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-                URA/DISP/CS/{year}/{serialNbr}
+                {reference}
               </Typography>
 
 

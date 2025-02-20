@@ -36,12 +36,9 @@ import AssetSelector from '../components/auction-lot-form/AssetSelector';
 const requiredMsg = 'This field is required';
 
 const validationSchema = Yup.object({
-  description: Yup.string().required(requiredMsg),
-  startingBid: Yup.number().min(1, 'Must be > 0').required(requiredMsg),
-  bidIncrementInterval: Yup.number()
-    .typeError('Must be a number')
-    .min(1, 'Must be >= 1')
-    .required(requiredMsg)
+  description: Yup.string().required(requiredMsg)
+
+
 });
 
 class LotUpload {
@@ -199,7 +196,7 @@ const AuctionLotForm = () => {
             assetType: asset.assetCategory,
             costValue: parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0
           })),
-          bidIncrementInterval: parseFloat(values.bidIncrementInterval),
+          bidIncrementInterval: 0,
           lotNumber: lotNumber,
           images: convertedImages
         }
@@ -273,7 +270,7 @@ const AuctionLotForm = () => {
                 Disposal Reference Number:
               </Typography>
               <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-                URA/DISP/CS/{runningPlan?.year || 'YYYY'}/{runningPlan?.serialNbr || 'XXXX'}
+                {runningPlan?.reference || 'URA/DISP/AUC'}
               </Typography>
 
               <Box
@@ -321,8 +318,8 @@ const AuctionLotForm = () => {
           auctionPlanName: state?.auctionPlanName || '',
           auctionLotName: state?.nextLot ? `Lot ${state.nextLot}` : '',
           description: state?.nextLot ? `Lot ${state.nextLot}` : '',
-          startingBid: 0,
-          bidIncrementInterval: 1,
+
+          bidIncrementInterval: 0,
           images: []
         }}
         validationSchema={validationSchema}
@@ -377,7 +374,7 @@ const AuctionLotForm = () => {
             </Paper>
 
             <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+              {/* <Grid item xs={12} md={6}>
                 <Tooltip title="Minimum increment by which subsequent bids can increase.">
                   <TextField
                     fullWidth
@@ -398,7 +395,7 @@ const AuctionLotForm = () => {
                     }}
                   />
                 </Tooltip>
-              </Grid>
+              </Grid> */}
 
               <Grid item xs={12} md={6}>
                 <Tooltip title="Provide a brief description of the auction lot.">

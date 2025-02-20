@@ -65,6 +65,7 @@ const CurrentAuctionPage = () => {
       bidDate: plan.bidDate,
       closeDate: plan.closeDate,
       description: plan.description,
+      reference: plan.reference,
       financialYear: plan.financialYear,
       startDate: plan.startDate,
       viewDate: plan.viewDate,
@@ -199,6 +200,7 @@ const CurrentAuctionPage = () => {
             viewDate={plan.viewDate}
             bidDate={plan.bidDate}
             closeDate={plan.closeDate}
+            reference={plan.reference}
             year={plan.year}
             serialNbr={plan.serialNbr}
             description={plan.description}
