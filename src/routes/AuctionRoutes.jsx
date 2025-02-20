@@ -38,7 +38,7 @@ const AuctionRoutes = {
         },
         {
           path: 'auction-plan-form',
-          element: <ProtectedRoute element={<AuctionPlanForm />} requiredPermissions={['auction_manager']} />
+          element: <ProtectedRoute element={<AuctionPlanForm />} requiredPermissions={['handling_officer']} />
         },
         {
           path: 'auction-lot-form',
@@ -98,7 +98,7 @@ const AuctionRoutes = {
         },
         {
           path: 'search-erp',
-          element: <ProtectedRoute element={<AssetSearchPage />} requiredPermissions={['handling_officer']} />
+          element: <ProtectedRoute element={<AssetSearchPage />} requiredPermissions={['handling_officer', 'auction_manager']} />
         },
         {
           path: 'bulk-upload-form',

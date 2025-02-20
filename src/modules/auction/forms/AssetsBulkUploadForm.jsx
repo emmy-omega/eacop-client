@@ -159,11 +159,11 @@ const AssetsBulkUploadForm = () => {
             <li>
               <Typography variant="body2">
                 Please contact an <strong>Assets Manager</strong> to provide the
-                correct file format, or
+                correct file format.
               </Typography>
             </li>
 
-            <li>
+            {/* <li>
               <Link
                 component="button"
                 variant="body2"
@@ -172,7 +172,7 @@ const AssetsBulkUploadForm = () => {
               >
                 Download the Excel Template Here
               </Link>{''} from our resources
-            </li>
+            </li> */}
           </ul>
           <Typography variant="body2" color="textSecondary">
             If the format does not match exactly, the upload will not pass our

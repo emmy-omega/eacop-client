@@ -61,7 +61,7 @@ const pages = {
           id: 'assets-list',
           title: 'Search ERP Table',
           type: 'item',
-          url: '/assets-management/search ERP',
+          url: '/assets-management/search-erp',
           icon: icons.FileUploadIcon
         },
         {
@@ -123,13 +123,13 @@ const pages = {
           url: '/auction-management/running-auction-plan',
           icon: icons.AuctionIcon
         },
-        {
-          id: 'past-auctions',
-          title: 'Past Auctions',
-          type: 'item',
-          url: '/auction-management/past-auctions',
-          icon: icons.PastAuctionsIcon
-        }
+        // {
+        //   id: 'past-auctions',
+        //   title: 'Past Auctions',
+        //   type: 'item',
+        //   url: '/auction-management/past-auctions',
+        //   icon: icons.PastAuctionsIcon
+        // }
         // {
         //   id: 'auction-dashboard',
         //   title: 'Auction Dashboard',

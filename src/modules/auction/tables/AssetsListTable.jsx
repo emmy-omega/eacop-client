@@ -251,7 +251,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
 
       const payload = { data: highlightedAssets };
       await AuctionPlanApis.submitForApproval(payload);
-      showSnackbar('Assets submitted successfully!', 'success');
+      showSnackbar('Assets submitted successfully to Auction Manager!', 'success');
 
       // Refresh assets so that newly added items show on top
       await fetchAllAssets();
@@ -410,7 +410,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
           mb: 2
         }}
       >
-        <SearchComponent onSearch={handleSearch} onAssetsRegistered={handleAssetsRegistered} />
+        {/* <SearchComponent onSearch={handleSearch} onAssetsRegistered={handleAssetsRegistered} /> */}
 
         <Button
           variant="contained"
@@ -425,7 +425,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             }
           }}
         >
-          Submit to Approver
+          Submit to Auction Manager for Approval
         </Button>
 
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -665,7 +665,8 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         </DialogTitle>
         <DialogContent>
           <Typography variant="body1" sx={{ mb: 2 }}>
-            You are about to submit <strong>{highlightedAssets.length}</strong> asset(s) for approval. Are you sure?
+            You are about to submit <strong>{highlightedAssets.length}</strong> asset(s) to the Auction Manager for approval.
+            Once approved by auction manager, the asset(s) will be available for selection in the Lotting process. Are you sure?
           </Typography>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center' }}>
