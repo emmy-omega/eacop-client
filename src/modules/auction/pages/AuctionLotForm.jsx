@@ -129,7 +129,7 @@ const AuctionLotForm = () => {
   };
 
   // Maximum image size of 1MB
-  const MAX_IMAGE_SIZE = 1048576; // bytes
+  const MAX_IMAGE_SIZE = 20048576; // bytes
 
   const handleImageChange = (e, setFieldValue, currentImages) => {
     const files = Array.from(e.target.files || []);

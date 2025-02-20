@@ -35,8 +35,8 @@ function AuctionPlanForm() {
     viewDate: yup.date().nullable().required('View date is required'),
     bidDate: yup.date().nullable().required('Bid date is required'),
     closeDate: yup.date().nullable().required('Close date is required'),
-    department: yup.string().required('Department is required'),
-    tenderFees: yup.number().typeError('Please enter a valid number').required('Tender fee is required').positive('Amount must be positive')
+    departmentCode: yup.string().required('Department is required')
+
   });
 
   const createAuctionPlanFormData = {
@@ -48,8 +48,7 @@ function AuctionPlanForm() {
     closeDate: '',
     status: 'OPEN',
     year: '',
-    department: '',
-    tenderFees: ''
+    departmentCode: ''
   };
 
   function formatDateToLocal(date) {
@@ -79,8 +78,8 @@ function AuctionPlanForm() {
             viewDate: formatDateToLocal(data.viewDate),
             bidDate: formatDateToLocal(data.bidDate),
             closeDate: formatDateToLocal(data.closeDate),
-            department: data.department,
-            tenderFees: data.tenderFees
+            departmentCode: data.departmentCode
+
           }
         };
         const jsonString = JSON.stringify(formattedData, null, 2);
@@ -144,41 +143,26 @@ function AuctionPlanForm() {
                 </InputLabel>
                 <Select
                   labelId="department-label"
-                  name="department"
+                  name="departmentCode"
                   label="Department"
-                  value={formik.values.department}
+                  value={formik.values.departmentCode}
                   onChange={formik.handleChange}
-                  error={formik.touched.department && Boolean(formik.errors.department)}
+                  error={formik.touched.departmentCode && Boolean(formik.errors.departmentCode)}
                 >
-                  <MenuItem value="IT">IT</MenuItem>
-                  <MenuItem value="CCS">CCS</MenuItem>
-                  <MenuItem value="CGO">CGO</MenuItem>
-                  <MenuItem value="DT">DT</MenuItem>
-                  <MenuItem value="EOO">EOO</MenuItem>
-                  <MenuItem value="CD">CD</MenuItem>
+                  <MenuItem value="ITI">Information Technology</MenuItem>
+                  <MenuItem value="CCS">Corporate Services</MenuItem>
+                  <MenuItem value="CGO">Commissioner General</MenuItem>
+                  <MenuItem value="DT">Domestic Taxes</MenuItem>
+                  <MenuItem value="EOO">Executive Office</MenuItem>
+                  <MenuItem value="CD">Customs Department</MenuItem>
+                  <MenuItem value="DT">Tax Academy</MenuItem>
+                  <MenuItem value="EOO">Strategy & Risk Management</MenuItem>
+                  <MenuItem value="CD">Internal Audit</MenuItem>
                 </Select>
                 {formik.touched.department && formik.errors.department && <FormHelperText error>{formik.errors.department}</FormHelperText>}
               </FormControl>
 
-              <Stack spacing={1}>
-                <InputLabel htmlFor="tenderFees">
-                  <AttachMoneyIcon fontSize="small" sx={{ mr: 1, verticalAlign: 'middle' }} />
-                  Tender Fee
-                </InputLabel>
-                <Tooltip title="This is the participation fee for this auction">
-                  <TextField
-                    fullWidth
-                    placeholder="Enter tender fee"
-                    name="tenderFees"
-                    value={formik.values.tenderFees}
-                    onChange={formik.handleChange}
-                    onBlur={formik.handleBlur}
-                    error={formik.touched.tenderFees && Boolean(formik.errors.tenderFees)}
-                    helperText={formik.touched.tenderFees && formik.errors.tenderFees}
-                    inputProps={{ inputMode: 'numeric', pattern: '[0-9]*' }}
-                  />
-                </Tooltip>
-              </Stack>
+
 
               <Stack spacing={1}>
                 <InputLabel htmlFor="financialYear">Financial Year</InputLabel>
