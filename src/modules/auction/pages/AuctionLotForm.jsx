@@ -129,7 +129,7 @@ const AuctionLotForm = () => {
   };
 
   // Maximum image size of 1MB
-  const MAX_IMAGE_SIZE = 1048576; // bytes
+  const MAX_IMAGE_SIZE = 20048576; // bytes
 
   const handleImageChange = (e, setFieldValue, currentImages) => {
     const files = Array.from(e.target.files || []);
@@ -202,7 +202,7 @@ const AuctionLotForm = () => {
         }
       };
 
-
+      // Debug: Log the payload as a JSON string
       console.log('Payload:\n', JSON.stringify(payload, null, 2));
 
       const response = await AuctionPlanApis.createAuctionLot(payload, auctionId);

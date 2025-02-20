@@ -34,7 +34,8 @@ const AuctionRoutes = {
       children: [
         {
           path: 'running-auction-plan',
-          element: <ProtectedRoute element={<CurrentAuctionPage />} />
+          element: <ProtectedRoute element={<CurrentAuctionPage />} requiredPermissions={['handling_officer']} />
+
         },
         {
           path: 'auction-plan-form',

@@ -8,11 +8,11 @@ const PlanDetails = ({
   serialNbr,
   financialYear,
   startDate,
-  description, reference,
+  description,
   viewDate,
   bidDate,
   closeDate,
-  status,
+  status, reference,
 }) => {
   const [timeLeft, setTimeLeft] = useState(null);
 
