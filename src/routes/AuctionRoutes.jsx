@@ -34,11 +34,12 @@ const AuctionRoutes = {
       children: [
         {
           path: 'running-auction-plan',
-          element: <ProtectedRoute element={<CurrentAuctionPage />} />
+          element: <ProtectedRoute element={<CurrentAuctionPage />} requiredPermissions={['handling_officer']} />
+
         },
         {
           path: 'auction-plan-form',
-          element: <ProtectedRoute element={<AuctionPlanForm />} requiredPermissions={['auction_manager']} />
+          element: <ProtectedRoute element={<AuctionPlanForm />} requiredPermissions={['handling_officer']} />
         },
         {
           path: 'auction-lot-form',
@@ -90,15 +91,15 @@ const AuctionRoutes = {
         },
         {
           path: 'handover-review',
-          element: <ProtectedRoute requiredPermissions={['handling_officer', 'auction_manager']} element={<HandoverReview />} />
+          element: <ProtectedRoute element={<HandoverReview />} />
         },
         {
           path: 'handover-details/:handoverID/:lotID',
-          element: <ProtectedRoute requiredPermissions={['handling_officer', 'auction_manager']} element={<HandoverDetails />} />
+          element: <ProtectedRoute element={<HandoverDetails />} />
         },
         {
           path: 'search-erp',
-          element: <ProtectedRoute element={<AssetSearchPage />} requiredPermissions={['handling_officer']} />
+          element: <ProtectedRoute element={<AssetSearchPage />} requiredPermissions={['handling_officer', 'auction_manager']} />
         },
         {
           path: 'bulk-upload-form',
@@ -110,18 +111,18 @@ const AuctionRoutes = {
         },
         {
           path: 'lot-details/:lotID',
-          element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handling_officer', 'auction_manager']} />
+          element: <ProtectedRoute element={<AuctionedLotDetails />} />
           // element: <ProtectedRoute element={<AssetsHandover />} requiredPermissions={['asset-approver', 'supervisor']} />
         },
-        {
-          path: 'lot-details/:lotID',
-          // element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handover_initiator', 'handover_supervisor']} />
-          element: <ProtectedRoute element={<AssetsHandover />} requiredPermissions={['handling_officer', 'auction_manager']} />
-        },
-        {
-          path: 'lot-details/:lotID',
-          element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handling_officer', 'auction_manager']} />
-        },
+        // {
+        //   path: 'lot-details/:lotID',
+        //   // element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handover_initiator', 'handover_supervisor']} />
+        //   element: <ProtectedRoute element={<AssetsHandover />} requiredPermissions={['handling_officer', 'auction_manager']} />
+        // },
+        // {
+        //   path: 'lot-details/:lotID',
+        //   element: <ProtectedRoute element={<AuctionedLotDetails />} requiredPermissions={['handling_officer', 'auction_manager']} />
+        // },
         {
           path: 'asset-dashboard',
           element: <ProtectedRoute element={<AssetDashboard />} requiredPermissions={['handling_officer', 'auction_manager']} />

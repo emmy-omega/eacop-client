@@ -39,6 +39,12 @@ const HandoverDetails = () => {
     const fetchHandover = async () => {
       const result = await AuctionPlanApis.getHandoverById(handoverID);
       setHandover(result.data);
+      const res = result.data;
+      console.log('handover....', res);
+      if (res.status === 'APPROVED' || res.status === 'REJECTED') {
+        const handoverComments = res.comments.findLast((comment) => comment.status === res.status).remarks;
+        setHandoverInfo((prev) => ({ ...prev, remarks: handoverComments }));
+      }
     };
     fetchHandover();
   }, [handoverID]);
@@ -50,10 +56,13 @@ const HandoverDetails = () => {
         ? AuctionPlanApis.approveHandover({ data: handoverInfo })
         : AuctionPlanApis.rejectHandover({ data: handoverInfo }));
 
+      console.log('Handover details response', response?.header);
+
       if (response?.header?.response_code === 200) {
         openSnackbar({
-          message: `Handover ${isApproval ? 'approved' : 'rejected'} successfully`,
+          message: `Handover ${isApproval ? 'approved' : 'rejected'} successfully, certificate has been sent to the client`,
           variant: 'alert',
+          open: true,
           alert: { severity: 'success', color: 'success' }
         });
         navigate('/assets-management/handover-review');
@@ -62,6 +71,7 @@ const HandoverDetails = () => {
       openSnackbar({
         message: error?.response?.header?.response_message || 'An error occurred',
         variant: 'alert',
+        open: true,
         alert: { color: 'error' }
       });
     }
@@ -77,7 +87,7 @@ const HandoverDetails = () => {
       </Typography>
 
       <Paper sx={{ padding: 4 }}>
-        {user.roles.includes('handover_initiator') && handover?.status === 'APPROVED' && (
+        {user.roles.includes('handling_officer') && handover?.status === 'APPROVED' && handover.attachments.length <= 3 && (
           <>
             <DocumentUploadSection
               documentManagement={documentManagement}
@@ -102,7 +112,7 @@ const HandoverDetails = () => {
         <ImageGallery images={galleryImages} descriptions={imageDescriptions} />
         <BidderDetailsCard taxpayerInfo={taxpayerInfo} auctionLot={auctionLot} />
 
-        {user.roles.includes('handover_supervisor') && (
+        {user.roles.includes('auction_manager') && (
           <PaymentSummaryTable
             items={auctionLot.items || []}
             reservePrice={auctionLot.reservePrice}
@@ -110,7 +120,7 @@ const HandoverDetails = () => {
           />
         )}
 
-        {handover?.status !== 'APPROVED' && user.roles.includes('handover_supervisor') && (
+        {
           <Box>
             <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2, color: 'primary.main' }}>
               Review Section
@@ -120,21 +130,22 @@ const HandoverDetails = () => {
               multiline
               rows={4}
               fullWidth
+              disabled={handover?.status === 'REJECTED' || handover?.status === 'APPROVED' || user.roles.includes('handling_officer')}
               value={handoverInfo.remarks}
               onChange={(e) => setHandoverInfo((prev) => ({ ...prev, remarks: e.target.value }))}
               sx={{ mb: 3 }}
             />
           </Box>
-        )}
+        }
 
-        {handover?.status !== 'APPROVED' && user.roles.includes('handover_supervisor') && (
+        {handover?.status === 'REVIEW' && user.roles.includes('auction_manager') && (
           <Box sx={{ display: 'flex', gap: 2, mt: 4 }}>
             <Button onClick={() => handleHandoverAction(true)} variant="contained" color="success">
               Approve Handover
             </Button>
-            <Button onClick={() => handleHandoverAction(false)} variant="contained" color="error">
+            {/* <Button onClick={() => handleHandoverAction(false)} variant="contained" color="error">
               Reject Handover
-            </Button>
+            </Button> */}
           </Box>
         )}
       </Paper>

@@ -114,7 +114,7 @@ const useDocumentManagement = () => {
         let response = await AuctionPlanApis.finalizeHandover(payload);
         if (response?.header?.response_code === 200) {
           openSnackbar({
-            message: 'Documents Uploaded Successfully',
+            message: 'Documents uploaded successfully, handover process closed',
             variant: 'alert',
             open: true,
             alert: {

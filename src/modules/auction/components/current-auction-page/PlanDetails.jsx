@@ -12,7 +12,7 @@ const PlanDetails = ({
   viewDate,
   bidDate,
   closeDate,
-  status,
+  status, reference,
 }) => {
   const [timeLeft, setTimeLeft] = useState(null);
 
@@ -72,7 +72,7 @@ const PlanDetails = ({
                 Disposal Reference Number:
               </Typography>
               <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-                URA/DISP/CS/{year}/{serialNbr}
+                {reference}
               </Typography>
 
 

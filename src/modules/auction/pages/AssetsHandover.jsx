@@ -114,7 +114,6 @@ const AssetsHandover = () => {
               <TableRow>
                 <TableCell>Lot Number</TableCell>
                 <TableCell>Description</TableCell>
-                <TableCell>Status</TableCell>
                 <TableCell>Bidder TIN</TableCell>
                 <TableCell>Year</TableCell>
                 <TableCell>Actions</TableCell>
@@ -127,7 +126,6 @@ const AssetsHandover = () => {
                   <TableRow key={lot.instanceId}>
                     <TableCell>{lot.lotNumber}</TableCell>
                     <TableCell>{lot.description}</TableCell>
-                    <TableCell>{lot.status}</TableCell>
                     <TableCell>{winningBid?.tin || 'N/A'}</TableCell>
                     <TableCell>{winningBid?.year || 'N/A'}</TableCell>
                     <TableCell>

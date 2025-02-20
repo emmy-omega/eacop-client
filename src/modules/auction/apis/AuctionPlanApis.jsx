@@ -431,7 +431,6 @@ const AuctionPlanApis = {
   getAuctionLot,
   getHandoverById,
   finalizeHandover,
-  fetchAllLots,
   getHandoverDetails
 };
 export default AuctionPlanApis;

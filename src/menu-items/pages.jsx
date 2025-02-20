@@ -58,6 +58,13 @@ const pages = {
       permission: ['system_admin'],
       children: [
         {
+          id: 'erp-list',
+          title: 'Search ERP Table',
+          type: 'item',
+          url: '/assets-management/search-erp',
+          icon: icons.FileUploadIcon
+        },
+        {
           id: 'assets-list',
           title: 'Asset Bulk Upload',
           type: 'item',
@@ -65,7 +72,7 @@ const pages = {
           icon: icons.FileUploadIcon
         },
         {
-          id: 'assets-list',
+          id: 'asset-records',
           title: 'Asset Records',
           type: 'item',
           url: '/assets-management/assets-list',
@@ -116,13 +123,13 @@ const pages = {
           url: '/auction-management/running-auction-plan',
           icon: icons.AuctionIcon
         },
-        {
-          id: 'past-auctions',
-          title: 'Past Auctions',
-          type: 'item',
-          url: '/auction-management/past-auctions',
-          icon: icons.PastAuctionsIcon
-        }
+        // {
+        //   id: 'past-auctions',
+        //   title: 'Past Auctions',
+        //   type: 'item',
+        //   url: '/auction-management/past-auctions',
+        //   icon: icons.PastAuctionsIcon
+        // }
         // {
         //   id: 'auction-dashboard',
         //   title: 'Auction Dashboard',

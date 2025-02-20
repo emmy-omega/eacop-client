@@ -1,189 +1,600 @@
+
 import React, { useState } from 'react';
-import SearchComponent from '../components/assets-search-page/SearchComponent';
-import SearchResultsComponent from '../components/assets-search-page/SearchResultsComponent';
+import {
+  Box,
+  TextField,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Checkbox,
+  CircularProgress,
+  Snackbar,
+  Alert,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  TablePagination,
+  IconButton,
+  Modal,
+  Typography, Divider
+} from '@mui/material';
+
+import {
+  Search as SearchIcon,
+  Visibility as VisibilityIcon,
+  LocationOn as LocationIcon,
+  Category as CategoryIcon,
+  AttachMoney as AttachMoneyIcon,
+  Inventory2 as AssetNumberIcon,
+  Business as DepartmentIcon
+
+} from '@mui/icons-material';
+import {
+  CalendarTodayOutlined,
+  ConfirmationNumberOutlined,
+  CategoryOutlined,
+  LocalOfferOutlined,
+  CheckCircleOutlineOutlined
+} from '@mui/icons-material';
+
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-import ResultDetailsComponent from '../components/assets-search-page/ResultDetailsComponent';
-import SavedResultsComponent from '../components/assets-search-page/SavedResultsComponent';
-import { useNavigate } from 'react-router-dom';
-import { openSnackbar } from '../../../api/snackbar';
-import Button from '@mui/material/Button';
-import { ArrowBackIosNewOutlined } from '@mui/icons-material';
-import Grid from '@mui/material/Grid';
 
-const AssetSearchPage = () => {
-  const [results, setResults] = useState([]);
-  const [selectedResult, setSelectedResult] = useState(null);
+const AssetSearchPage = ({ onAssetsRegistered }) => {
+
+  const [query, setQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [savedResults, setSavedResults] = useState([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedAssets, setSelectedAssets] = useState([]);
+  const [submissionLoading, setSubmissionLoading] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [warningDialogOpen, setWarningDialogOpen] = useState(false);
+  const [conflictAssets, setConflictAssets] = useState([]);
+  const [successSnackbarOpen, setSuccessSnackbarOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [assetDetailsOpen, setAssetDetailsOpen] = useState(false);
+  const [currentAsset, setCurrentAsset] = useState(null);
 
-  const navigate = useNavigate();
-  const fetchResults = async (query) => {
+
+  const handleSearch = async () => {
+    console.log('Search triggered with query:', query);
     setIsLoading(true);
-    setError(null);
-
     try {
-      let response = await AuctionPlanApis.searchERPAsset(encodeURIComponent(query));
-      if (response.header.response_code === 200 || response.header.response_code === 202) {
-        if (response.data.length == 0) {
-          setResults([
-            {
-              id: '1',
-              assetNumber: 'URA-3050104',
-              assetDescription: 'Honda Motor Cycle',
-              tagNumber: 'UG 0211',
-              assetCategory: 'MOTOR VEHCL',
-              department: 'Corporate Services',
-              location: 'NAKAWA HEADQUARTERS'
-            },
-            {
-              id: '2',
-              assetNumber: 'URA-3050070',
-              assetDescription: 'Honda Motor Cycle',
-              tagNumber: 'URA-3050070',
-              assetCategory: 'MOTOR VEHCL',
-              department: 'Corporate Services',
-              location: 'NIP BUILDING'
-            }
-          ]);
-        } else {
-          setResults(response.data || []);
-        }
-      } else {
-        throw new Error('Error occurred searching ERP');
-      }
-    } catch (err) {
-      setError(err.message);
+      const controller = new AbortController();
+      const results = await AuctionPlanApis.searchERPAsset(query, controller.signal);
+      console.log('Search API response:', JSON.stringify(results, null, 2));
+      setSearchResults(results);
+      setPage(0);
+    } catch (error) {
+      console.error('Error during search:', error);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleSelectResult = (result) => {
-    setSelectedResult(result);
-  };
 
-  const handleSaveResult = (result) => {
-
-    if (!savedResults.some((saved) => saved.assetNumber === result.assetNumber)) {
-      setSavedResults([...savedResults, result]);
+  const handleSelectAsset = (asset) => {
+    const alreadySelected = selectedAssets.find((a) => a.assetNumber === asset.assetNumber);
+    let newSelection;
+    if (alreadySelected) {
+      newSelection = selectedAssets.filter((a) => a.assetNumber !== asset.assetNumber);
     } else {
-      alert('This result is already saved.');
+      newSelection = [...selectedAssets, asset];
+    }
+    setSelectedAssets(newSelection);
+    console.log('Assets selected:', JSON.stringify(newSelection, null, 2));
+  };
+
+  const isAssetSelected = (assetNumber) =>
+    selectedAssets.some((a) => a.assetNumber === assetNumber);
+
+
+  const handleShowDetails = (asset) => {
+    console.log('Showing details for asset:', JSON.stringify(asset, null, 2));
+    setCurrentAsset(asset);
+    setAssetDetailsOpen(true);
+  };
+
+  const handleCloseDetails = () => {
+    setAssetDetailsOpen(false);
+    setCurrentAsset(null);
+  };
+
+
+  const handleAdd = () => {
+    if (selectedAssets.length > 0) {
+      setConfirmDialogOpen(true);
     }
   };
 
-  const handleRemoveResult = (result) => {
-    setSavedResults(savedResults.filter((saved) => saved.assetNumber !== result.assetNumber));
-  };
 
-  const handleBack = () => {
-    setSelectedResult(null);
-  };
-
-  const handleUpdateResult = (result, updates) => {
-    setSavedResults((prevResults) =>
-      prevResults.map((saved) => (saved.assetNumber === result.assetNumber ? { ...saved, ...updates } : saved))
-    );
-  };
-
-  const handleSaveToAuction = async () => {
-    setIsSubmitting(true);
-
-
-    const allReservePricesValid = savedResults.every((asset) => asset.reservePrice > 0);
-    if (!allReservePricesValid) {
-      openSnackbar({
-        open: true,
-        message: 'Invalid reserve price',
-        variant: 'alert',
-        alert: { color: 'error' }
-      });
-      return;
-    }
+  const handleConfirmAdd = async () => {
+    setConfirmDialogOpen(false);
+    setSubmissionLoading(true);
     try {
-      const formattedData = { data: savedResults };
 
-      let response = await AuctionPlanApis.submitAssets(formattedData);
-      if (response.header.response_code === 200) {
-        openSnackbar({
-          open: true,
-          message: 'Assets saved Successfully',
-          variant: 'alert',
-          alert: {
-            severity: 'success',
-            color: 'success',
-            sx: { padding: '30px' }
-          }
-        });
-        navigate(`/assets-management/assets-list`);
-      } else {
-        throw new Error('Error occurred creating Auction Plan');
+      const existingAssets = await AuctionPlanApis.getAllAssetsBatch();
+      console.log('Existing assets from getAllAssetsBatch:', existingAssets);
+
+
+      const existingAssetNumbers = new Set(existingAssets.map((asset) => asset.assetNumber));
+      const conflicts = selectedAssets.filter((asset) =>
+        existingAssetNumbers.has(asset.assetNumber)
+      );
+
+      if (conflicts.length > 0) {
+
+        setConflictAssets(conflicts);
+        setWarningDialogOpen(true);
+        setSubmissionLoading(false);
+        return;
       }
+
+
+      await submitSelectedAssets(selectedAssets);
     } catch (error) {
-      let message = '';
-
-      if (error?.response?.data?.message) {
-        message = error.response.data.message;
-      } else if (error?.response?.data) {
-        message = JSON.stringify(error.response.data);
-      } else if (typeof error === 'string') {
-        message = error;
-      } else {
-        message = 'An error occurred';
-      }
-      openSnackbar({
-        open: true,
-        message: message,
-        variant: 'alert',
-        alert: { color: 'error' }
-      });
-
-      console.error('API Error:', error);
+      console.error('Error during asset submission:', error);
+    } finally {
+      setSubmissionLoading(false);
     }
   };
 
-  const goToAssetList = () => {
-    navigate('/assets-management/assets-list');
+
+  const submitSelectedAssets = async (assetsToSubmit) => {
+    const payloadAssets = assetsToSubmit.map((asset) => ({
+      assetNumber: asset.assetNumber,
+      assetDescription: asset.assetDescription,
+      tagNumber: asset.tagNumber || '',
+      assetCategory: asset.assetCategory,
+      assetType: asset.assetType || '',
+      serialNumber: asset.serialNumber || '',
+      assetCost: asset.assetCost,
+      reservePrice: Number(asset.assetCost) || 0,
+      engravementNumber: asset.engravementNumber || '',
+      acquisitionDate: asset.acquisitionDate || '',
+      assetCondition: asset.assetCondition || '',
+      department: asset.department || '',
+      location: asset.location
+    }));
+
+    const payload = { data: payloadAssets };
+    console.log('Submitting payload:', JSON.stringify(payload, null, 2));
+
+    await AuctionPlanApis.submitAssets(payload);
+    console.log('Submission successful:', JSON.stringify(payload, null, 2));
+
+
+    setSuccessSnackbarOpen(true);
+    setSelectedAssets([]);
+
+
+    if (onAssetsRegistered) {
+      onAssetsRegistered();
+    }
   };
+
+
+  const handleProceedWithoutConflicts = async () => {
+
+    const filteredSelection = selectedAssets.filter(
+      (asset) => !conflictAssets.some((conflict) => conflict.assetNumber === asset.assetNumber)
+    );
+    console.log('Proceeding with assets (no conflicts):', JSON.stringify(filteredSelection, null, 2));
+
+    setSelectedAssets(filteredSelection);
+    setWarningDialogOpen(false);
+    setSubmissionLoading(true);
+
+    try {
+      await submitSelectedAssets(filteredSelection);
+    } catch (error) {
+      console.error('Error during submission after conflict removal:', error);
+    } finally {
+      setSubmissionLoading(false);
+    }
+  };
+
+  const handleCancelWarning = () => {
+    setWarningDialogOpen(false);
+  };
+
+  const handleCancelConfirm = () => {
+    setConfirmDialogOpen(false);
+  };
+
+
+  const displayedResults = searchResults.slice(
+    page * rowsPerPage,
+    page * rowsPerPage + rowsPerPage
+  );
+
+  const handleChangePage = (event, newPage) => {
+    console.log('Changing to page:', newPage);
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    const newRows = parseInt(event.target.value, 10);
+    console.log('Changing rows per page to:', newRows);
+    setRowsPerPage(newRows);
+    setPage(0);
+  };
+
+
+  const handleCloseSnackbar = () => setSuccessSnackbarOpen(false);
+
 
   return (
-    <div>
-      <Button onClick={goToAssetList} variant="outlined" startIcon={<ArrowBackIosNewOutlined />} sx={{ mb: 1 }}>
-        Back
-      </Button>
-      <Grid container>
-        <Grid xs={8}>
-          <SearchComponent onSearch={fetchResults} />
-        </Grid>
-      </Grid>
+    <Box p={2}>
 
-      {isLoading && <p>Loading...</p>}
-      {error && <p style={{ color: 'red' }}>Error: {error}</p>}
+      <Box mb={2} display="flex" alignItems="center" gap={2}>
+        <TextField
+          label="Search Assets"
+          variant="outlined"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyPress={(e) => {
+            if (e.key === 'Enter') handleSearch();
+          }}
+          fullWidth
+        />
+        <Button variant="contained" color="primary" onClick={handleSearch} disabled={isLoading}>
+          <SearchIcon sx={{ mr: 0.5 }} />
+          Search
+        </Button>
+
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={handleAdd}
+          disabled={selectedAssets.length === 0 || submissionLoading}
+        >
+          Add Selected Assets
+        </Button>
+      </Box>
 
 
-
-      {!selectedResult ? (
-        <div className="results-container">
-
-          <div className="results-column">
-            <SearchResultsComponent results={results} onSelect={handleSelectResult} onSave={handleSaveResult} />
-          </div>
-
-
-          <div className="results-column">
-            <SavedResultsComponent
-              savedResults={savedResults}
-              onRemove={handleRemoveResult}
-              onUpdate={handleUpdateResult}
-              onSaveToAuction={handleSaveToAuction}
-            />
-          </div>
-        </div>
+      {isLoading ? (
+        <Box display="flex" justifyContent="center" my={2}>
+          <CircularProgress />
+        </Box>
       ) : (
-        <ResultDetailsComponent result={selectedResult} onBack={handleBack} />
+        <>
+
+          <TableContainer component={Paper} sx={{ mb: 2 }}>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Select</TableCell>
+                  <TableCell>Asset Number</TableCell>
+                  <TableCell>Asset Description</TableCell>
+                  <TableCell>Category</TableCell>
+                  <TableCell>Location</TableCell>
+                  <TableCell>Reserve Price</TableCell>
+                  <TableCell>Details</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {displayedResults.length > 0 ? (
+                  displayedResults.map((asset) => {
+                    const selected = isAssetSelected(asset.assetNumber);
+                    return (
+                      <TableRow
+                        key={asset.assetNumber}
+                        hover
+                        sx={
+                          selected
+                            ? { backgroundColor: 'rgba(0, 255, 0, 0.2)' }
+                            : {}
+                        }
+                      >
+                        <TableCell>
+                          <Checkbox
+                            checked={selected}
+                            onChange={() => handleSelectAsset(asset)}
+                          />
+                        </TableCell>
+                        <TableCell>{asset.assetNumber}</TableCell>
+                        <TableCell>{asset.assetDescription}</TableCell>
+                        <TableCell>{asset.assetCategory}</TableCell>
+                        <TableCell>{asset.location}</TableCell>
+                        <TableCell>UGX {Number(asset.assetCost).toLocaleString('en-UG')}</TableCell>
+                        <TableCell>
+                          <IconButton
+                            color="primary"
+                            onClick={() => handleShowDetails(asset)}
+                            title="View Details"
+                          >
+                            <VisibilityIcon />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={7} align="center">
+                      No results found.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+
+
+          <TablePagination
+            component="div"
+            count={searchResults.length}
+            page={page}
+            rowsPerPage={rowsPerPage}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+          />
+        </>
       )}
-    </div>
+
+
+      {submissionLoading && (
+        <Box display="flex" justifyContent="center" my={2}>
+          <CircularProgress />
+        </Box>
+      )}
+
+
+      <Dialog open={confirmDialogOpen} onClose={handleCancelConfirm}>
+        <DialogTitle
+          sx={{
+            fontWeight: 'bold',
+            textDecoration: 'underline',
+            textDecorationColor: '#1976d2',
+            textDecorationThickness: '3px',
+            fontSize: '1.25rem'
+          }}
+        >
+          Confirm Draft Assets
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            You are about to add <b>{selectedAssets.length} asset(s)</b> to the Assets table.
+            Do you wish to continue?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={handleCancelConfirm}
+            color="inherit"
+            variant="outlined"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 'bold',
+              backgroundColor: '#f1f1f1',
+              '&:hover': { backgroundColor: '#e0e0e0' }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmAdd}
+            color="primary"
+            variant="contained"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 'bold'
+            }}
+            autoFocus
+          >
+            Continue
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+
+      <Dialog open={warningDialogOpen} onClose={handleCancelWarning}>
+        <DialogTitle
+          sx={{
+            fontWeight: 'bold',
+            textDecoration: 'underline',
+            textDecorationColor: '#ff7043',
+            textDecorationThickness: '3px',
+            fontSize: '1.25rem'
+          }}
+        >
+          Conflicting Assets Detected
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            The following asset(s) already exist in the system:
+          </DialogContentText>
+          <Box component="ul" sx={{ pl: 2, color: 'red', mb: 2 }}>
+            {conflictAssets.map((asset) => (
+              <li key={asset.assetNumber} style={{ marginBottom: '4px' }}>
+                {asset.assetNumber} - {asset.assetDescription}
+              </li>
+            ))}
+          </Box>
+          <DialogContentText>
+            Please deselect these conflicting asset(s) from your selection to proceed with the remaining.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={handleCancelWarning}
+            color="inherit"
+            variant="outlined"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 'bold',
+              backgroundColor: '#f1f1f1',
+              '&:hover': { backgroundColor: '#e0e0e0' }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleProceedWithoutConflicts}
+            color="warning"
+            variant="contained"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 'bold'
+            }}
+            autoFocus
+          >
+            Deselect &amp; Proceed
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+
+      <Snackbar
+        open={successSnackbarOpen}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity="success"
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          Assets drafted successfully!
+        </Alert>
+      </Snackbar>
+
+
+      <Modal open={assetDetailsOpen} onClose={handleCloseDetails}>
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            bgcolor: 'background.paper',
+            p: 3,
+            borderRadius: 2,
+            boxShadow: 24,
+            width: { xs: '80%', sm: 400 },
+            maxHeight: '80vh',
+            overflowY: 'auto'
+          }}
+        >
+          <Typography
+            variant="h5"
+            sx={{
+              mb: 2,
+              fontWeight: 'bold',
+              textAlign: 'center',
+              textDecoration: 'underline',
+              textDecorationColor: '#1976d2',
+              textDecorationThickness: '2px'
+            }}
+          >
+            Asset Details
+          </Typography>
+
+          {currentAsset && (
+            <>
+
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <AssetNumberIcon sx={{ mr: 1, color: 'primary.main' }} />
+                <Typography variant="body1">
+                  <strong>Asset Number:</strong> {currentAsset.assetNumber}
+                </Typography>
+              </Box>
+
+
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <CategoryIcon sx={{ mr: 1, color: 'warning.main' }} />
+                <Typography variant="body1">
+                  <strong>Category:</strong> {currentAsset.assetCategory}
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, pl: '34px' }}>
+                <Typography variant="body1">
+                  <strong>Description:</strong> {currentAsset.assetDescription}
+                </Typography>
+              </Box>
+
+
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <LocationIcon sx={{ mr: 1, color: 'info.main' }} />
+                <Typography variant="body1">
+                  <strong>Location:</strong> {currentAsset.location}
+                </Typography>
+              </Box>
+
+
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <AttachMoneyIcon sx={{ mr: 1, color: 'success.main' }} />
+                <Typography variant="body1">
+                  <strong>Reserve Price:</strong>{' '}
+                  UGX {new Intl.NumberFormat('en-US').format(currentAsset.assetCost)}
+                </Typography>
+              </Box>
+
+
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <DepartmentIcon sx={{ mr: 1, color: 'secondary.main' }} />
+                <Typography variant="body1">
+                  <strong>Department:</strong> {currentAsset.department || 'N/A'}
+                </Typography>
+              </Box>
+              <br />
+              <Divider sx={{ my: 0 }} />
+              <Typography variant="h6">Additional Information</Typography>
+              <Divider sx={{ my: 0 }} />
+
+
+              <Box sx={{ ml: 4 }}>
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <CalendarTodayOutlined color="primary" sx={{ mr: 1 }} />
+                  <strong>Acquisition Date:</strong> {currentAsset.acquisitionDate || 'N/A'}
+                </Typography>
+
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <ConfirmationNumberOutlined color="secondary" sx={{ mr: 1 }} />
+                  <strong>Tag Number:</strong> {currentAsset.tagNumber || 'N/A'}
+                </Typography>
+
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <CategoryOutlined color="success" sx={{ mr: 1 }} />
+                  <strong>Asset Type:</strong> {currentAsset.assetType || 'N/A'}
+                </Typography>
+
+                <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
+                  <LocalOfferOutlined color="warning" sx={{ mr: 1 }} />
+                  <strong>Engravement Number:</strong> {currentAsset.engravementNumber || 'N/A'}
+                </Typography>
+
+                <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center' }}>
+                  <CheckCircleOutlineOutlined color="error" sx={{ mr: 1 }} />
+                  <strong>Asset Condition:</strong> {currentAsset.assetCondition || 'N/A'}
+                </Typography>
+              </Box>
+            </>
+          )}
+
+          <Box mt={3} textAlign="right">
+            <Button
+              variant="outlined"
+              onClick={handleCloseDetails}
+              sx={{ textTransform: 'none', fontWeight: 'bold' }}
+            >
+              Close
+            </Button>
+          </Box>
+        </Box>
+      </Modal>
+    </Box>
   );
 };
 

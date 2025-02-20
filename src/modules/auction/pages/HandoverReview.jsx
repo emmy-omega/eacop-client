@@ -102,7 +102,7 @@ const HandoverReview = () => {
 
   const getActionButton = useCallback(
     (handover) => {
-      if (handover.status === 'REVIEW' && user.roles.includes('handover_supervisor')) {
+      if (handover.status === 'REVIEW' && user.roles.includes('auction_manager')) {
         return (
           <Button onClick={() => handleViewHandoverDetails(handover)} variant="contained" color="primary">
             Review
@@ -110,10 +110,10 @@ const HandoverReview = () => {
         );
       }
 
-      if (handover.status === 'APPROVED' && handover.attachments.length === 0 && user.roles.includes('handover_initiator')) {
+      if (handover.status === 'APPROVED' && handover.attachments.length <= 1 && user.roles.includes('handling_officer')) {
         return (
           <Button onClick={() => handleViewHandoverDetails(handover)} variant="contained" color="primary">
-            Upload certificate
+            Upload signed certificate
           </Button>
         );
       }
@@ -155,8 +155,8 @@ const HandoverReview = () => {
                 <TableRow key={handover.instanceId}>
                   <TableCell>{handover.instanceId}</TableCell>
                   <TableCell>{handover.auctionLot.lotNumber}</TableCell>
-                  <TableCell>{handover.comments[0].remarks}</TableCell>
-                  <TableCell>{handover.comments[0].status}</TableCell>
+                  <TableCell>{handover.comments.findLast((comment) => comment.status === handover.status).remarks}</TableCell>
+                  <TableCell>{handover.status}</TableCell>
                   <TableCell>{handover.comments[0]?.author}</TableCell>
                   <TableCell>{getActionButton(handover)}</TableCell>
                 </TableRow>

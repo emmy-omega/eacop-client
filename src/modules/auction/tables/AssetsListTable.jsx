@@ -46,9 +46,9 @@ import axios from 'axios';
 import SearchComponent from '../components/assets-search-page/SearchComponent';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
-// Create an axios instance (adjust baseURL if needed)
+
 const axiosInstance = axios.create({
-  // baseURL: 'http://your-api-url'
+
 });
 
 // (The fetchGroupsByUsername function is defined for potential future use.)
@@ -251,7 +251,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
 
       const payload = { data: highlightedAssets };
       await AuctionPlanApis.submitForApproval(payload);
-      showSnackbar('Assets submitted successfully!', 'success');
+      showSnackbar('Assets submitted successfully to Auction Manager!', 'success');
 
       // Refresh assets so that newly added items show on top
       await fetchAllAssets();
@@ -410,7 +410,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
           mb: 2
         }}
       >
-        <SearchComponent onSearch={handleSearch} onAssetsRegistered={handleAssetsRegistered} />
+        {/* <SearchComponent onSearch={handleSearch} onAssetsRegistered={handleAssetsRegistered} /> */}
 
         <Button
           variant="contained"
@@ -425,7 +425,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             }
           }}
         >
-          Submit to Approver
+          Submit to Auction Manager for Approval
         </Button>
 
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -487,11 +487,11 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
           >
             {[
-              { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
+              // { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
               { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#90A4AE' },
               { label: 'SUBMITTED', value: 'submitted', count: submittedCount, color: '#64B5F6' },
-              { label: 'APPROVED', value: 'approved', count: approvedCount, color: '#42A5F5' },
-              { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#1565C0' }
+              //{ label: 'APPROVED', value: 'approved', count: approvedCount, color: '#42A5F5' },
+              // { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#1565C0' }
             ].map((tab) => (
               <Tab
                 key={tab.value}
@@ -665,7 +665,8 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         </DialogTitle>
         <DialogContent>
           <Typography variant="body1" sx={{ mb: 2 }}>
-            You are about to submit <strong>{highlightedAssets.length}</strong> asset(s) for approval. Are you sure?
+            You are about to submit <strong>{highlightedAssets.length}</strong> asset(s) to the Auction Manager for approval.
+            Once approved by auction manager, the asset(s) will be available for selection in the Lotting process. Are you sure?
           </Typography>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center' }}>

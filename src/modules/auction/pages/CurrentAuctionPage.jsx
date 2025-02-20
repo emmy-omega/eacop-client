@@ -1,28 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import AuctionPlanApis from '../apis/AuctionPlanApis';
-import { Typography, Paper, Grid } from '@mui/material';
-import PlanDetails from '../components/current-auction-page/PlanDetails';
-import LotDisplay from '../components/current-auction-page/LotDisplay';
-import Button from '@mui/material/Button';
+import React, { useState, useEffect, useRef } from 'react';
+import { Typography, Paper, Grid, Box, Button } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { ArrowBackIosNewOutlined } from '@mui/icons-material';
-import { Box } from '@mui/system';
+import { ArrowBackIosNewOutlined, Gavel as AuctionIcon } from '@mui/icons-material';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
+import AuctionPlanApis from '../apis/AuctionPlanApis';
+import PlanDetails from '../components/current-auction-page/PlanDetails';
+import LotDisplay from '../components/current-auction-page/LotDisplay';
 import useAuth from '../../../hooks/useAuth';
-import { Gavel as AuctionIcon } from '@mui/icons-material';
 
 const CurrentAuctionPage = () => {
   const [plan, setPlan] = useState(null);
   const [isFetching, setIsFetching] = useState(false);
   const [canCreateLot, setCanCreateLot] = useState(false);
   const [lots, setLots] = useState([]);
-  const navigate = useNavigate();
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
   const { state } = useAuth();
   const user = state.user;
 
-  // Fetch auction plans
+  // Fetch auction plan and lots
   useEffect(() => {
     let isMounted = true;
 
@@ -30,13 +27,13 @@ const CurrentAuctionPage = () => {
       setIsFetching(true);
       setError(null);
       try {
-        await AuctionPlanApis.getRunningPlan().then((result) => {
+        const result = await AuctionPlanApis.getRunningPlan();
+        if (isMounted) {
           setPlan(result.data);
           if (result.data.lots) {
             setLots(result.data.lots);
           }
-          // Log auction plan data
-        });
+        }
       } catch (err) {
         if (isMounted) setError(err.message);
       } finally {
@@ -44,33 +41,36 @@ const CurrentAuctionPage = () => {
       }
     };
 
-    const checkCanCreateLot = () => {
-      let userRoles = user?.roles || [];
-      const roleExists = userRoles.map((r) => r.toLowerCase()).includes('handling-officer'.toLowerCase());
-      setCanCreateLot(roleExists);
-    };
-
     fetchRunningPlan();
-    checkCanCreateLot();
+
+    // Check if the user has the 'handling_officer' role (case-insensitive)
+    if (user && user.roles) {
+      const roleExists = user.roles
+        .map((r) => r.toLowerCase())
+        .includes('handling_officer');
+      setCanCreateLot(roleExists);
+    }
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user]);
 
   const handleNavigateToCreateLot = () => {
-    const state = {
+    const stateData = {
       instanceId: plan.instanceId,
       auctionPlanName: plan.year + '/' + plan.serialNbr,
       bidDate: plan.bidDate,
       closeDate: plan.closeDate,
       description: plan.description,
+      reference: plan.reference,
+      year: plan.year,
       financialYear: plan.financialYear,
       startDate: plan.startDate,
       viewDate: plan.viewDate,
       nextLot: lots.length + 1
     };
-    navigate('/auction-management/auction-lot-form', { state });
+    navigate('/auction-management/auction-lot-form', { state: stateData });
   };
 
   const handleCreatePlan = () => {
@@ -88,35 +88,28 @@ const CurrentAuctionPage = () => {
           elevation={2}
           sx={{
             p: { xs: 3, md: 2 },
-
             mb: 1,
             borderRadius: '4px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-
             background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
             transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-
             '&:hover': {
               transform: 'scale(1.02)',
               boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
             }
           }}
         >
-
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 600 }}>
-              <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> {/* Auction Icon */}
-              Auction Management
+              <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> Auction Management
             </Typography>
             <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
               Manage your auctions below. Create Auctions, Lots and preview them here.
             </Typography>
           </Box>
-
-
           <Box
             sx={{
               width: '40%',
@@ -149,17 +142,14 @@ const CurrentAuctionPage = () => {
         elevation={2}
         sx={{
           p: { xs: 3, md: 2 },
-
           mb: 1,
           borderRadius: '4px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-
           background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
           transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-          // Slight hover effect for a dynamic feel
           '&:hover': {
             transform: 'scale(1.02)',
             boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
@@ -169,15 +159,13 @@ const CurrentAuctionPage = () => {
         {/* Left Side Content */}
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 600 }}>
-            <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> {/* Auction Icon */}
-            Auction Management
+            <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> Auction Management
           </Typography>
           <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
             Manage your auctions below. Create Auctions, Lots and preview them here.
           </Typography>
         </Box>
-
-        {/* Right Side Image or Icon */}
+        {/* Right Side Image */}
         <Box
           sx={{
             width: '40%',
@@ -200,6 +188,7 @@ const CurrentAuctionPage = () => {
             bidDate={plan.bidDate}
             closeDate={plan.closeDate}
             year={plan.year}
+            reference={plan.reference}
             serialNbr={plan.serialNbr}
             description={plan.description}
             status={plan.status}
@@ -226,13 +215,7 @@ const CurrentAuctionPage = () => {
             }
           }}
         >
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              my: 1
-            }}
-          >
+          <Box sx={{ display: 'flex', alignItems: 'center', my: 1 }}>
             <Typography
               variant="h4"
               component="div"
@@ -249,9 +232,14 @@ const CurrentAuctionPage = () => {
               <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} />
               Auction Lots
             </Typography>
-
             {canCreateLot && (
-              <Button onClick={handleNavigateToCreateLot} size="large" type="submit" variant="contained" color="primary" sx={{ mx: 3 }}>
+              <Button
+                onClick={handleNavigateToCreateLot}
+                size="large"
+                variant="contained"
+                color="primary"
+                sx={{ mx: 3 }}
+              >
                 Create new lot
               </Button>
             )}

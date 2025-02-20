@@ -23,7 +23,7 @@ import {
     Dialog,
     DialogTitle,
     DialogContent,
-    DialogActions
+    DialogActions, Tooltip
 } from '@mui/material';
 import { DescriptionOutlined } from '@mui/icons-material';
 import {
@@ -34,6 +34,7 @@ import {
     BarChart as StatusIcon,
     Visibility
 } from '@mui/icons-material';
+import { AddCircleOutline as AddIcon, RemoveCircleOutline as RemoveIcon } from '@mui/icons-material';
 import {
     GetApp as DownloadIcon,
     PictureAsPdf as PdfIcon,
@@ -169,7 +170,7 @@ const ApprovalTable = () => {
             );
             setRows(updated);
             setSelectedRows([]);
-            setLottingModalMessage(`${selectedRows.length} asset(s) have been approved.`);
+            setLottingModalMessage(`${selectedRows.length} asset(s) have been approved.Asset(s) is now available for lotting in any Lot`);
             setLottingModalOpen(true);
         } catch (err) {
             console.error('Error approving assets for lotting:', err);
@@ -338,11 +339,11 @@ const ApprovalTable = () => {
                         sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
                     >
                         {[
-                            { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
+                            // { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
                             { label: 'SUBMITTED', value: 'submitted', count: submittedCount, color: '#64B5F6' },
                             { label: 'APPROVED', value: 'approved', count: approvedCount, color: '#90A4AE' },
-                            { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#B0BEC5' },
-                            { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#EF5350' }
+                            // { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#B0BEC5' },
+                            // { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#EF5350' }
                         ].map((tab) => (
                             <Tab
                                 key={tab.value}
@@ -438,22 +439,34 @@ const ApprovalTable = () => {
                                                         <Visibility />
                                                     </IconButton>
                                                     {asset.status === 'SUBMITTED' && (
-                                                        <>
-                                                            <IconButton
-                                                                color="success"
-                                                                onClick={() => handleApprove(asset)}
-                                                                disabled={selected}
-                                                                sx={{ mr: 1 }}
-                                                            >
-                                                                <ApproveIcon />
-                                                            </IconButton>
-                                                            <IconButton
-                                                                color="error"
-                                                                onClick={() => handleReject(asset)}
-                                                            >
-                                                                <RejectIcon />
-                                                            </IconButton>
-                                                        </>
+                                                        <Box sx={{ display: 'flex', gap: 1 }}>
+                                                            {/* Approve Button */}
+                                                            <Tooltip title="Add Asset" arrow>
+                                                                <Button
+                                                                    variant="contained"
+                                                                    color="success"
+                                                                    onClick={() => handleApprove(asset)}
+                                                                    disabled={selected}
+                                                                    startIcon={<AddIcon />}
+                                                                    sx={{ textTransform: 'none', borderRadius: '50px' }}
+                                                                >
+                                                                    Add
+                                                                </Button>
+                                                            </Tooltip>
+
+                                                            {/* Reject Button */}
+                                                            <Tooltip title="Remove Asset" arrow>
+                                                                <Button
+                                                                    variant="contained"
+                                                                    color="error"
+                                                                    onClick={() => handleReject(asset)}
+                                                                    startIcon={<RemoveIcon />}
+                                                                    sx={{ textTransform: 'none', borderRadius: '50px' }}
+                                                                >
+                                                                    Remove
+                                                                </Button>
+                                                            </Tooltip>
+                                                        </Box>
                                                     )}
                                                 </TableCell>
                                             </TableRow>
