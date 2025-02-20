@@ -43,8 +43,9 @@ const AuctionedLotDetails = () => {
 
       if (response?.header?.response_code === 200) {
         openSnackbar({
-          message: 'Handover Initiated Successfully',
+          message: 'Handover initiated Successfully and sent to the supervisor for Review',
           variant: 'alert',
+          open: true,
           alert: { severity: 'success', color: 'success' }
         });
         navigate('/assets-management/handover-review');
@@ -53,6 +54,7 @@ const AuctionedLotDetails = () => {
       const message = error?.response?.header?.response_message || 'An error occurred';
       openSnackbar({
         message,
+        open: true,
         variant: 'alert',
         alert: { color: 'error' }
       });

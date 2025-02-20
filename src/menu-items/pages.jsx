@@ -58,7 +58,7 @@ const pages = {
       permission: ['system_admin'],
       children: [
         {
-          id: 'assets-list',
+          id: 'erp-list',
           title: 'Search ERP Table',
           type: 'item',
           url: '/assets-management/search-erp',
@@ -72,7 +72,7 @@ const pages = {
           icon: icons.FileUploadIcon
         },
         {
-          id: 'assets-list',
+          id: 'asset-records',
           title: 'Asset Records',
           type: 'item',
           url: '/assets-management/assets-list',
