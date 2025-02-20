@@ -202,7 +202,7 @@ const AuctionLotForm = () => {
         }
       };
 
-      // Debug: Log the payload as a JSON string
+
       console.log('Payload:\n', JSON.stringify(payload, null, 2));
 
       const response = await AuctionPlanApis.createAuctionLot(payload, auctionId);
