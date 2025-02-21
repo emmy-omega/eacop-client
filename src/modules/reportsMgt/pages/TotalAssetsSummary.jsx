@@ -92,7 +92,7 @@ const TotalAssetsSummary = () => {
                 paddingBottom: 2,
             }}
         >
-            {/* <CardHeader
+            <CardHeader
                 title={
                     <Box>
                         <Box display="flex" alignItems="center">
@@ -127,7 +127,7 @@ const TotalAssetsSummary = () => {
                     />
                 }
                 sx={{ pb: 0 }}
-            /> */}
+            />
 
             <CardContent sx={{ pt: 0 }}>
                 <Grid container spacing={2}>
