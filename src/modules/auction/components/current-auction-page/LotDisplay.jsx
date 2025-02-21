@@ -151,11 +151,11 @@ const LotDisplay = ({ lotData }) => {
                       <Typography variant="h6" sx={{ fontWeight: 600 }}>
                         Lot #{lot.lotNumber}
                       </Typography>
-                      <Chip
+                      {/* <Chip
                         label={lot.status}
                         color={lot.status === "AVAILABLE" ? "success" : "error"}
                         size="small"
-                      />
+                      /> */}
                     </Box>
 
                     <Divider sx={{ my: 1 }} />
@@ -217,7 +217,7 @@ const LotDisplay = ({ lotData }) => {
             <TableHead>
               <TableRow>
                 <TableCell>Lot Number</TableCell>
-                <TableCell>Status</TableCell>
+                {/* <TableCell>Status</TableCell> */}
                 <TableCell>Lot Reserve Price</TableCell>
 
                 <TableCell>Action</TableCell>
@@ -227,13 +227,13 @@ const LotDisplay = ({ lotData }) => {
               {lotData.map((lot) => (
                 <TableRow key={lot.instanceId}>
                   <TableCell>Lot {lot.lotNumber}</TableCell>
-                  <TableCell>
+                  {/* <TableCell>
                     <Chip
                       label={lot.status}
                       color={lot.status === "AVAILABLE" ? "success" : "error"}
                       size="small"
                     />
-                  </TableCell>
+                  </TableCell> */}
                   <TableCell>
                     {formatCurrency(lot.reservePrice, lot.currency)}
                   </TableCell>
@@ -305,13 +305,13 @@ const LotDisplay = ({ lotData }) => {
             {selectedLot?.description}
           </Typography>
           <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
-            <Chip
+            {/* <Chip
               label={selectedLot?.status}
               color={
                 selectedLot?.status === "AVAILABLE" ? "success" : "error"
               }
               sx={{ fontSize: 14 }}
-            />
+            /> */}
           </Box>
 
           {/* Total Lot Cost Value */}

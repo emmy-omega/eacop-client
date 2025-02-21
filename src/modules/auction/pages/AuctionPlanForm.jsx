@@ -25,32 +25,60 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import BusinessIcon from '@mui/icons-material/Business';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 
+// Create a zeroed "today" date object to compare in Yup
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+// Department list: label is for display, code is what we send in the request
+const departments = [
+  { label: 'Information Technology & Innovation', code: 'ITI' },
+  { label: 'Customs', code: 'CCD' },
+  { label: 'Corporate Services', code: 'CCS' },
+  { label: 'Tax Academy', code: 'TA' },
+  { label: 'Domestic Taxes', code: 'DT' },
+  { label: 'Strategic & Risk Management', code: 'SRM' },
+  { label: 'Internal Audit', code: 'IA' },
+  { label: 'Tax Investigations', code: 'TI' },
+  { label: 'Legal Services & Board Affairs', code: 'LSBA' },
+  { label: 'Executive Office Operations', code: 'EOO' }
+];
+
+// Yup validation schema
+const validationSchema = yup.object({
+  description: yup.string().required('Description is required'),
+  financialYear: yup.string().required('Financial year is required'),
+  startDate: yup
+    .date()
+    .nullable()
+    .required('Start date is required')
+    .min(today, 'Start date cannot be in the past'),
+  viewDate: yup
+    .date()
+    .nullable()
+    .required('Inspection date is required')
+    .min(yup.ref('startDate'), 'Inspection date must be same or after start date'),
+  bidDate: yup
+    .date()
+    .nullable()
+    .required('Auction date is required')
+    .min(yup.ref('viewDate'), 'Auction date must be same or after inspection date'),
+  closeDate: yup
+    .date()
+    .nullable()
+    .required('Close date is required')
+    .min(yup.ref('bidDate'), 'Close date must be same or after auction date'),
+  departmentCode: yup.string().required('Department is required'),
+  tenderFees: yup
+    .number()
+    .typeError('Please enter a valid number')
+    .required('Tender fee is required')
+    .positive('Amount must be positive')
+});
+
 function AuctionPlanForm() {
   const navigate = useNavigate();
 
-  const validationSchema = yup.object({
-    description: yup.string().required('Description is required'),
-    financialYear: yup.string().required('Financial year is required'),
-    startDate: yup.date().nullable().required('Start date is required'),
-    viewDate: yup.date().nullable().required('View date is required'),
-    bidDate: yup.date().nullable().required('Bid date is required'),
-    closeDate: yup.date().nullable().required('Close date is required'),
-    departmentCode: yup.string().required('Department is required')
-
-  });
-
-  const createAuctionPlanFormData = {
-    description: '',
-    financialYear: '',
-    startDate: '',
-    viewDate: '',
-    bidDate: '',
-    closeDate: '',
-    status: 'OPEN',
-    year: '',
-    departmentCode: ''
-  };
-
+  // Helper to format date to local string
   function formatDateToLocal(date) {
     const d = new Date(date);
     const year = d.getFullYear();
@@ -63,7 +91,17 @@ function AuctionPlanForm() {
   }
 
   const formik = useFormik({
-    initialValues: createAuctionPlanFormData,
+    initialValues: {
+      description: '',
+      financialYear: '',
+      startDate: '',
+      viewDate: '',
+      bidDate: '',
+      closeDate: '',
+      status: 'OPEN',
+      departmentCode: '',
+      tenderFees: ''
+    },
     validationSchema,
     enableReinitialize: true,
     onSubmit: async (data, { setSubmitting }) => {
@@ -78,13 +116,15 @@ function AuctionPlanForm() {
             viewDate: formatDateToLocal(data.viewDate),
             bidDate: formatDateToLocal(data.bidDate),
             closeDate: formatDateToLocal(data.closeDate),
-            departmentCode: data.departmentCode
-
+            // Use departmentCode in the request
+            departmentCode: data.departmentCode,
+            tenderFees: data.tenderFees
           }
         };
-        const jsonString = JSON.stringify(formattedData, null, 2);
-        console.log(jsonString);
+
+        console.log('Submitting Auction Plan:', JSON.stringify(formattedData, null, 2));
         let response = await AuctionPlanApis.createAuctionPlan(formattedData);
+
         if (response?.header?.response_code === 200) {
           openSnackbar({
             open: true,
@@ -102,7 +142,6 @@ function AuctionPlanForm() {
         }
       } catch (error) {
         let message = '';
-
         if (error?.response?.data?.message) {
           message = error.response.data.message;
         } else if (error?.response?.data) {
@@ -118,7 +157,6 @@ function AuctionPlanForm() {
           variant: 'alert',
           alert: { color: 'error' }
         });
-
         console.error('API Error:', error);
       } finally {
         setSubmitting(false);
@@ -134,8 +172,10 @@ function AuctionPlanForm() {
 
       <form onSubmit={formik.handleSubmit}>
         <Grid container spacing={2}>
+          {/* Left column */}
           <Grid item xs={12} md={4}>
             <Stack spacing={2}>
+              {/* Department */}
               <FormControl fullWidth>
                 <InputLabel id="department-label">
                   <BusinessIcon fontSize="small" sx={{ mr: 1, verticalAlign: 'middle' }} />
@@ -149,21 +189,39 @@ function AuctionPlanForm() {
                   onChange={formik.handleChange}
                   error={formik.touched.departmentCode && Boolean(formik.errors.departmentCode)}
                 >
-                  <MenuItem value="ITI">Information Technology</MenuItem>
-                  <MenuItem value="CCS">Corporate Services</MenuItem>
-                  <MenuItem value="CGO">Commissioner General</MenuItem>
-                  <MenuItem value="DT">Domestic Taxes</MenuItem>
-                  <MenuItem value="EOO">Executive Office</MenuItem>
-                  <MenuItem value="CD">Customs Department</MenuItem>
-                  <MenuItem value="DT">Tax Academy</MenuItem>
-                  <MenuItem value="EOO">Strategy & Risk Management</MenuItem>
-                  <MenuItem value="CD">Internal Audit</MenuItem>
+                  {departments.map((dept) => (
+                    <MenuItem key={dept.code} value={dept.code}>
+                      {dept.label}
+                    </MenuItem>
+                  ))}
                 </Select>
-                {formik.touched.department && formik.errors.department && <FormHelperText error>{formik.errors.department}</FormHelperText>}
+                {formik.touched.departmentCode && formik.errors.departmentCode && (
+                  <FormHelperText error>{formik.errors.departmentCode}</FormHelperText>
+                )}
               </FormControl>
 
+              {/* Tender Fees */}
+              <Stack spacing={1}>
+                <InputLabel htmlFor="tenderFees">
+                  <AttachMoneyIcon fontSize="small" sx={{ mr: 1, verticalAlign: 'middle' }} />
+                  Tender Fee
+                </InputLabel>
+                <Tooltip title="This is the participation fee for this auction">
+                  <TextField
+                    fullWidth
+                    placeholder="Enter tender fee"
+                    name="tenderFees"
+                    value={formik.values.tenderFees}
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                    error={formik.touched.tenderFees && Boolean(formik.errors.tenderFees)}
+                    helperText={formik.touched.tenderFees && formik.errors.tenderFees}
+                    inputProps={{ inputMode: 'numeric', pattern: '[0-9]*' }}
+                  />
+                </Tooltip>
+              </Stack>
 
-
+              {/* Financial Year */}
               <Stack spacing={1}>
                 <InputLabel htmlFor="financialYear">Financial Year</InputLabel>
                 <TextField
@@ -180,8 +238,10 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
 
+          {/* Right column */}
           <Grid item xs={12} md={8}>
             <Stack spacing={2} sx={{ height: '100%' }}>
+              {/* Description */}
               <InputLabel htmlFor="description">Auction Description</InputLabel>
               <TextField
                 fullWidth
@@ -201,8 +261,10 @@ function AuctionPlanForm() {
             </Stack>
           </Grid>
 
+          {/* Dates Row */}
           <Grid item xs={12}>
             <Grid container spacing={2}>
+              {/* Start Date */}
               <Grid item xs={12} sm={6} md={3}>
                 <Stack spacing={1}>
                   <InputLabel htmlFor="startDate">
@@ -213,6 +275,7 @@ function AuctionPlanForm() {
                     <DatePicker
                       label="Select"
                       inputFormat="dd/MM/yyyy"
+                      minDate={today}
                       value={formik.values.startDate ? new Date(formik.values.startDate) : null}
                       onChange={(date) => {
                         formik.setFieldValue('startDate', date);
@@ -230,6 +293,8 @@ function AuctionPlanForm() {
                   </LocalizationProvider>
                 </Stack>
               </Grid>
+
+              {/* Inspection Date (viewDate) */}
               <Grid item xs={12} sm={6} md={3}>
                 <Stack spacing={1}>
                   <InputLabel htmlFor="viewDate">
@@ -240,8 +305,13 @@ function AuctionPlanForm() {
                     <DatePicker
                       label="Select"
                       inputFormat="dd/MM/yyyy"
+                      // minDate depends on startDate if it's valid, otherwise default to 'today'
+                      minDate={
+                        formik.values.startDate
+                          ? new Date(formik.values.startDate)
+                          : today
+                      }
                       value={formik.values.viewDate ? new Date(formik.values.viewDate) : null}
-                      name="viewDate"
                       onChange={(date) => formik.setFieldValue('viewDate', date)}
                       renderInput={(params) => (
                         <TextField
@@ -255,6 +325,8 @@ function AuctionPlanForm() {
                   </LocalizationProvider>
                 </Stack>
               </Grid>
+
+              {/* Auction Date (bidDate) */}
               <Grid item xs={12} sm={6} md={3}>
                 <Stack spacing={1}>
                   <InputLabel htmlFor="bidDate">
@@ -265,8 +337,13 @@ function AuctionPlanForm() {
                     <DatePicker
                       label="Select"
                       inputFormat="dd/MM/yyyy"
+                      // minDate depends on viewDate if it's valid, otherwise default to 'today'
+                      minDate={
+                        formik.values.viewDate
+                          ? new Date(formik.values.viewDate)
+                          : today
+                      }
                       value={formik.values.bidDate ? new Date(formik.values.bidDate) : null}
-                      name="bidDate"
                       onChange={(date) => formik.setFieldValue('bidDate', date)}
                       renderInput={(params) => (
                         <TextField
@@ -280,6 +357,8 @@ function AuctionPlanForm() {
                   </LocalizationProvider>
                 </Stack>
               </Grid>
+
+              {/* Close Date */}
               <Grid item xs={12} sm={6} md={3}>
                 <Stack spacing={1}>
                   <InputLabel htmlFor="closeDate">
@@ -290,8 +369,13 @@ function AuctionPlanForm() {
                     <DatePicker
                       label="Select"
                       inputFormat="dd/MM/yyyy"
+                      // minDate depends on bidDate if it's valid, otherwise default to 'today'
+                      minDate={
+                        formik.values.bidDate
+                          ? new Date(formik.values.bidDate)
+                          : today
+                      }
                       value={formik.values.closeDate ? new Date(formik.values.closeDate) : null}
-                      name="closeDate"
                       onChange={(date) => formik.setFieldValue('closeDate', date)}
                       renderInput={(params) => (
                         <TextField
@@ -308,6 +392,7 @@ function AuctionPlanForm() {
             </Grid>
           </Grid>
 
+          {/* Submit Button */}
           <Grid item xs={12}>
             <Button variant="contained" type="submit" disabled={formik.isSubmitting} fullWidth sx={{ mt: 2 }}>
               {formik.isSubmitting ? 'Submitting...' : 'Create'}
