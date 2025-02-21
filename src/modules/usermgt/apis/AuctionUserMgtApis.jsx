@@ -1,8 +1,8 @@
 import axiosInstance from 'utils/axios';
 
-const fetchAllUsers = async (data, signal) => {
+const fetchAllUsers = async (signal) => {
   try {
-    const response = await axiosInstance.get('/v1.0/users', data, { signal: signal });
+    const response = await axiosInstance.get('/v1.0/users', { signal: signal });
     return response.data;
   } catch (error) {
     console.error('Error fetching user list:', error);

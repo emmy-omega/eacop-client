@@ -40,19 +40,22 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-import { People } from '@mui/icons-material';
 // React Router
 import { Link } from 'react-router-dom';
 
 // Your custom API
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
+import { UserAddOutlined } from '@ant-design/icons';
+import CreateNewUserModal from '../modals/CreateNewUserModal';
 
 export default function AuctionUsersTable() {
   // -------------------- States --------------------
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
-
+  const [modalOpen, setModalOpen] = useState(false);
+  const handleModalOpen = () => setModalOpen(true);
+  const handleModalClose = () => setModalOpen(false);
   // Store fetched users
   const [users, setUsers] = useState([]);
 
@@ -278,10 +281,16 @@ export default function AuctionUsersTable() {
             onFilterChange={(value) => setGlobalFilter(String(value))}
             placeholder={`Search ${users.length} Users...`}
           />
-          <Button variant="contained" color="primary" onClick={handleCsvExport}>
-            Download
-            <Download sx={{ ml: 1 }} />
-          </Button>
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+            <Button variant="contained" color="success" size="small" startIcon={<UserAddOutlined />} onClick={handleModalOpen}>
+              Create New User
+            </Button>
+            <Button variant="contained" color="primary" onClick={handleCsvExport}>
+              Download
+              <Download sx={{ ml: 1 }} />
+            </Button>
+          </Box>
         </Stack>
 
         <Stack spacing={2}>
@@ -334,7 +343,8 @@ export default function AuctionUsersTable() {
       </MainCard>
 
       {/* -------------------- Manage Roles Modal -------------------- */}
-      <Dialog open={openRoleModal} onClose={handleCloseRoleModal} maxWidth="sm" fullWidth>
+      <CreateNewUserModal open={modalOpen} handleClose={handleModalClose} />
+      {/* <Dialog open={openRoleModal} onClose={handleCloseRoleModal} maxWidth="sm" fullWidth>
         <DialogTitle>Manage Roles for {selectedUser?.username}</DialogTitle>
         <DialogContent dividers>
           {allRoles?.length === 0 && <p style={{ fontStyle: 'italic' }}>No available roles found.</p>}
@@ -356,7 +366,7 @@ export default function AuctionUsersTable() {
             Save
           </Button>
         </DialogActions>
-      </Dialog>
+      </Dialog> */}
 
       {/* -------------------- Snackbar for Alerts -------------------- */}
       <Snackbar open={snackOpen} autoHideDuration={3000} onClose={handleCloseSnack} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
