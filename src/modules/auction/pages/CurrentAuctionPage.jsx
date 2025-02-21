@@ -143,7 +143,7 @@ const CurrentAuctionPage = () => {
           onClick={handleCreatePlan}
           style={{ marginBottom: '20px' }}
         >
-          Create plan
+          Create Auction plan
         </Button>
       </>
     );

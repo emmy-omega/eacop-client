@@ -122,7 +122,7 @@ const pages = {
       children: [
         {
           id: 'running-auction',
-          title: 'Running Auction Plan',
+          title: 'Auction Plan',
           type: 'item',
           url: '/auction-management/running-auction-plan',
           icon: icons.CreateAuctionPlanIcon
