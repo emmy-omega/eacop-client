@@ -11,17 +11,15 @@ import {
   Grid,
   FormControlLabel,
   Checkbox,
-  Typography,
-  TextField,
-  Autocomplete
+  Typography
 } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
 import { UserAdSearchResults } from './UserAdSearchResults';
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import { useNavigate } from 'react-router';
+import CreateNewUserSearchBar from '../widgets/CreateNewUserSearchBar';
 
-const newuserValidationSchema = Yup.object().shape({
-  username: Yup.string().required('Username is required'),
+const validationSchema = Yup.object().shape({
   groups: Yup.array().min(1, 'Select at least one group')
 });
 
@@ -29,17 +27,19 @@ function CreateNewUserModal({ open, handleClose }) {
   const [searchResult, setSearchResult] = useState();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [groups, setUserGroups] = useState([]);
-  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [userGroups, setGroups] = useState([]);
+  const [touchedSearch, setTouchedSearch] = useState(false);
+  const [adSearchIsLoading, setAdSearchIsLoading] = useState(false);
   const navigate = useNavigate();
+
   const formik = useFormik({
     initialValues: {
-      username: searchResult?.username || '',
+      username: searchResult?.[0].username || [],
       groups: userGroups.map((group) => group.id) || []
     },
-    validationSchema: newuserValidationSchema,
+    validationSchema,
     enableReinitialize: true,
     onSubmit: async (data, { setSubmitting }) => {
       setSubmitting(true);
@@ -111,7 +111,7 @@ function CreateNewUserModal({ open, handleClose }) {
     const getUserGroupByuserName = async () => {
       setLoading(true);
       try {
-        await AuctionUserMgtApis.fetchGroupsByUsername(searchResult?.username).then((result) => {
+        await AuctionUserMgtApis.fetchGroupsByUsername(searchResult?.[0].username).then((result) => {
           setGroups(result.data);
         });
       } catch (error) {
@@ -121,7 +121,7 @@ function CreateNewUserModal({ open, handleClose }) {
       }
     };
     getUserGroupByuserName();
-  }, [searchResult?.username]);
+  }, [searchResult?.[0].username]);
 
   useEffect(() => {
     const fetchUserGroupData = async () => {
@@ -140,19 +140,6 @@ function CreateNewUserModal({ open, handleClose }) {
     fetchUserGroupData();
   }, []);
 
-  useEffect(() => {
-    let controller = new AbortController();
-    AuctionUserMgtApis.fetchAllUsers(controller.signal)
-      .then((result) => {
-        setUsers(result.data || []);
-      })
-      .catch((error) => console.error('Failed to fetch users:', error));
-
-    return () => {
-      controller.abort();
-    };
-  }, []);
-
   return (
     <Dialog
       open={open}
@@ -166,37 +153,21 @@ function CreateNewUserModal({ open, handleClose }) {
       <DialogContent>
         <Stack spacing={3}>
           <Grid container alignItems="center" spacing={2}>
-            {/* Label on the left */}
-            <Grid item>
-              <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                Select User Here: <span style={{ color: 'red' }}>*</span>
-              </Typography>
-            </Grid>
-
-            {/* Autocomplete component */}
-            <Grid item xs>
-              <Autocomplete
-                options={users}
-                getOptionLabel={(option) => (option ? `${option.firstName}` : '')}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Select User"
-                    error={formik.touched.username && Boolean(formik.errors.username)}
-                    helperText={formik.touched.username && formik.errors.username}
-                  />
-                )}
-                onChange={(event, newValue) => {
-                  setSearchResult(newValue);
-                  formik.setFieldValue('username', newValue ? newValue.username : '');
-                }}
-                fullWidth
-              />
-            </Grid>
+            <CreateNewUserSearchBar
+              setSearchResult={(result) => {
+                setSearchResult(result);
+                formik.setFieldValue('username', searchResult?.[0].username);
+              }}
+              touchedSearch={touchedSearch}
+              setTouchedSearch={setTouchedSearch}
+              searchResult={searchResult}
+              adSearchIsLoading={adSearchIsLoading}
+              setAdSearchIsLoading={setAdSearchIsLoading}
+              searchType={"User's"}
+            />
+            {/* Search Results */}
+            {searchResult && <UserAdSearchResults searchResult={searchResult} searchType={"User's"} />}
           </Grid>
-
-          {/* Search Results */}
-          {searchResult && <UserAdSearchResults searchResult={searchResult} searchType="User's" />}
 
           {/* User Groups */}
           <Grid container>
