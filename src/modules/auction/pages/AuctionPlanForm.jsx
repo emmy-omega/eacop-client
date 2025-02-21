@@ -31,16 +31,16 @@ today.setHours(0, 0, 0, 0);
 
 // Department list: label is for display, code is what we send in the request
 const departments = [
-  { label: 'Information Technology & Innovation', code: 'ITI' },
-  { label: 'Customs', code: 'CCD' },
-  { label: 'Corporate Services', code: 'CCS' },
+  { label: 'Information Technology & Innovation', code: 'ITID' },
+  { label: 'Customs', code: 'CUS' },
+  { label: 'Corporate Services', code: 'CSD' },
   { label: 'Tax Academy', code: 'TA' },
   { label: 'Domestic Taxes', code: 'DT' },
   { label: 'Strategic & Risk Management', code: 'SRM' },
   { label: 'Internal Audit', code: 'IA' },
-  { label: 'Tax Investigations', code: 'TI' },
+  { label: 'Tax Investigations', code: 'TID' },
   { label: 'Legal Services & Board Affairs', code: 'LSBA' },
-  { label: 'Executive Office Operations', code: 'EOO' }
+  { label: 'Commissioner Generals Office', code: 'CGO' }
 ];
 
 // Yup validation schema
@@ -242,12 +242,12 @@ function AuctionPlanForm() {
           <Grid item xs={12} md={8}>
             <Stack spacing={2} sx={{ height: '100%' }}>
               {/* Description */}
-              <InputLabel htmlFor="description">Auction Description</InputLabel>
+              <InputLabel htmlFor="description">Subject of Disposal</InputLabel>
               <TextField
                 fullWidth
                 id="description"
                 name="description"
-                placeholder="Enter Auction Description"
+                placeholder="Enter subject of disposal or Description of the auction"
                 type="text"
                 multiline
                 rows={4}

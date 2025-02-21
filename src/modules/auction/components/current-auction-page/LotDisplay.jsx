@@ -217,7 +217,7 @@ const LotDisplay = ({ lotData }) => {
             <TableHead>
               <TableRow>
                 <TableCell>Lot Number</TableCell>
-                {/* <TableCell>Status</TableCell> */}
+                <TableCell>Lot Description</TableCell>
                 <TableCell>Lot Reserve Price</TableCell>
 
                 <TableCell>Action</TableCell>
@@ -227,13 +227,7 @@ const LotDisplay = ({ lotData }) => {
               {lotData.map((lot) => (
                 <TableRow key={lot.instanceId}>
                   <TableCell>Lot {lot.lotNumber}</TableCell>
-                  {/* <TableCell>
-                    <Chip
-                      label={lot.status}
-                      color={lot.status === "AVAILABLE" ? "success" : "error"}
-                      size="small"
-                    />
-                  </TableCell> */}
+                  <TableCell>Lot {lot.description}</TableCell>
                   <TableCell>
                     {formatCurrency(lot.reservePrice, lot.currency)}
                   </TableCell>
