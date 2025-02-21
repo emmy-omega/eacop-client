@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Typography, Paper, Grid, Box, Button } from '@mui/material';
+import { Typography, Paper, CircularProgress, Grid, Box, Button } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { ArrowBackIosNewOutlined, Gavel as AuctionIcon } from '@mui/icons-material';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
@@ -78,7 +78,20 @@ const CurrentAuctionPage = () => {
   };
 
   if (isFetching) {
-    return <div>Loading...</div>;
+    return (
+      <Box
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="center"
+        minHeight="100vh"
+      >
+        <CircularProgress size={60} />
+        <Typography variant="h6" sx={{ mt: 2 }}>
+          Loading, please wait...
+        </Typography>
+      </Box>
+    );
   }
 
   if (!plan) {

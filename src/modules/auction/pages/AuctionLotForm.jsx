@@ -14,7 +14,8 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  DialogActions
+  DialogActions,
+  CircularProgress
 } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Formik, Form } from 'formik';
@@ -27,20 +28,42 @@ import CollectionsIcon from '@mui/icons-material/Collections';
 import DescriptionIcon from '@mui/icons-material/Description';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import InfoIcon from '@mui/icons-material/Info';
 
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-
 import MainCard from 'components/MainCard';
 import AssetSelector from '../components/auction-lot-form/AssetSelector';
 
+// Basic required message
 const requiredMsg = 'This field is required';
 
+/**
+ * Validation schema:
+ * 1) description: required
+ * 2) assets: must have at least 1 item
+ *    and total > 0 (reserve price cannot be zero).
+ * 3) images: must have at least 1 item
+ */
 const validationSchema = Yup.object({
-  description: Yup.string().required(requiredMsg)
-
-
+  description: Yup.string().required(requiredMsg),
+  assets: Yup.array()
+    .min(1, 'You must select at least one asset.')
+    .test(
+      'nonZero-reserve',
+      'Reserve price cannot be zero. Please add valid asset values.',
+      (assets) => {
+        if (!assets || assets.length === 0) return false;
+        const total = assets.reduce((acc, asset) => {
+          return acc + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0);
+        }, 0);
+        return total > 0; // Must be greater than 0
+      }
+    ),
+  images: Yup.array().min(1, 'You must upload at least one image.')
 });
 
+/** Utility class for file -> base64 conversion */
 class LotUpload {
   #file;
   constructor(file) {
@@ -80,11 +103,16 @@ const AuctionLotForm = () => {
   const [runningPlan, setRunningPlan] = useState(null);
   const [isAssetSelectorOpen, setIsAssetSelectorOpen] = useState(false);
   const [openImageErrorDialog, setOpenImageErrorDialog] = useState(false);
+
+  // Success dialog state
+  const [openSuccessDialog, setOpenSuccessDialog] = useState(false);
+
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state;
   const formRef = useRef(null);
 
+  // Next lot reference
   const nextLotRef = useRef(state?.nextLot || 30);
 
   useEffect(() => {
@@ -99,8 +127,6 @@ const AuctionLotForm = () => {
     fetchPlan();
   }, []);
 
-  useEffect(() => { }, [state]);
-
   const handleShowSnackbar = (message, severity = 'info') => {
     setSnackbarMessage(message);
     setSnackbarSeverity(severity);
@@ -108,6 +134,7 @@ const AuctionLotForm = () => {
   };
   const handleCloseSnackbar = () => setOpenSnackbar(false);
 
+  // Focus the first field with an error
   const focusFirstErrorField = (errors = {}) => {
     if (!formRef.current) return;
     const errorFields = Object.keys(errors);
@@ -120,24 +147,24 @@ const AuctionLotForm = () => {
     }
   };
 
-  const calculateReservePrice = (assets) => {
-    return assets.reduce(
-      (total, asset) =>
-        total + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0),
+  // Sum up cost/reserve from the selected assets
+  const calculateReservePrice = (assets) =>
+    assets.reduce(
+      (total, asset) => total + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0),
       0
     );
-  };
 
+  // Reserve price computed from selected assets
+  const reservePrice = calculateReservePrice(selectedAssets);
 
-  const MAX_IMAGE_SIZE = 10240 * 10240;
+  // 20 MB limit (adjust as needed)
+  const MAX_IMAGE_SIZE = 20 * 1024 * 1024;
 
   const handleImageChange = (e, setFieldValue, currentImages) => {
     const files = Array.from(e.target.files || []);
-    // Only allow images and check size
-    const validImages = files.filter(
-      (f) => f.type.startsWith('image/') && f.size <= MAX_IMAGE_SIZE
-    );
+    const validImages = files.filter((f) => f.type.startsWith('image/') && f.size <= MAX_IMAGE_SIZE);
     const oversizedImages = files.filter((f) => f.size > MAX_IMAGE_SIZE);
+
     if (oversizedImages.length > 0) {
       setOpenImageErrorDialog(true);
     }
@@ -153,6 +180,7 @@ const AuctionLotForm = () => {
   const handleRemoveImage = (index, setFieldValue, values) => {
     const updatedPreviews = imagePreviews.filter((_, i) => i !== index);
     setImagePreviews(updatedPreviews);
+
     const updatedImages = values.images.filter((_, i) => i !== index);
     setFieldValue('images', updatedImages);
   };
@@ -165,6 +193,7 @@ const AuctionLotForm = () => {
       const lotNumber = nextLotRef.current;
       nextLotRef.current += 1;
 
+      // Convert images to base64
       const convertedImages = [];
       for (let file of values.images) {
         const attachment = new LotUpload(file);
@@ -177,7 +206,6 @@ const AuctionLotForm = () => {
       }
 
       const auctionId = runningPlan?.instanceId;
-      console.log('handleSubmit -> using auctionId:', auctionId);
       if (!auctionId) {
         throw new Error('No valid auction id found. Check running plan.');
       }
@@ -187,8 +215,8 @@ const AuctionLotForm = () => {
           status: 'AVAILABLE',
           description: values.description,
           currency: 'UGX',
-          reservePrice: calculateReservePrice(selectedAssets),
-          items: selectedAssets.map((asset) => ({
+          reservePrice: calculateReservePrice(values.assets),
+          items: values.assets.map((asset) => ({
             description: asset.assetDescription,
             quantity: asset.quantity || 1,
             location: asset.location,
@@ -202,20 +230,14 @@ const AuctionLotForm = () => {
         }
       };
 
-      // Debug: Log the payload as a JSON string
       console.log('Payload:\n', JSON.stringify(payload, null, 2));
-
       const response = await AuctionPlanApis.createAuctionLot(payload, auctionId);
 
-      if (
-        response?.header?.response_code === 200 ||
-        response?.header?.response_code === 202
-      ) {
-        handleShowSnackbar('Lot created successfully!', 'success');
+      if (response?.header?.response_code === 200 || response?.header?.response_code === 202) {
         resetForm();
-        setSelectedAssets([]);
         setImagePreviews([]);
-        navigate('/auction-management/running-auction-plan');
+        handleShowSnackbar('Lot created successfully!', 'success');
+        setOpenSuccessDialog(true);
       } else {
         throw new Error('Unexpected response status. Not 200/202.');
       }
@@ -238,79 +260,115 @@ const AuctionLotForm = () => {
     navigate('/auction-management/running-auction-plan');
   };
 
+  // After success, show spinner and navigate
+  const handleSuccessDialogOk = () => {
+    setOpenSuccessDialog(false);
+    setIsRouting(true);
+    setTimeout(() => {
+      setIsRouting(false);
+      navigate('/auction-management/running-auction-plan');
+    }, 1000);
+  };
+
+  const [isRouting, setIsRouting] = useState(false);
+
   return (
     <MainCard sx={{ p: 3 }}>
-      <Stack direction="row" alignItems="center" spacing={2} mb={2}>
-        <Button
-          variant="outlined"
-          onClick={handleNavigateBack}
-          type="button"
-          startIcon={<ArrowBackIosNewOutlined />}
-        >
-          Back
-        </Button>
-        <Typography variant="h4">Create Auction Lot</Typography>
-      </Stack>
-
-      {/* Display Current Auction Plan Information in a Paper */}
-      {runningPlan && (
-        <Paper
+      {isRouting && (
+        <Box
           sx={{
-            p: 2,
-            borderRadius: 2,
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            bgcolor: 'rgba(255, 255, 255, 0.7)',
+            zIndex: 9999,
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            mb: 2,
+            justifyContent: 'center'
           }}
         >
-          <Box sx={{ flex: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
-              <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                Disposal Reference Number:
-              </Typography>
-              <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-                {runningPlan?.reference || 'URA/DISP/AUC'}
-              </Typography>
-
-              <Box
-                sx={{
-                  display: 'inline-block',
-                  backgroundColor: runningPlan?.status === 'OPEN' ? 'success.light' : 'error.light',
-                  color: runningPlan?.status === 'OPEN' ? 'success.dark' : 'error.dark',
-                  fontWeight: 'bold',
-                  px: 2,
-                  py: 0,
-                  borderRadius: 3,
-                  ml: 2,
-                }}
-              >
-                {runningPlan?.status}
-              </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                Subject of Disposal:
-              </Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                {runningPlan?.subject || 'The auction has started.'}
-              </Typography>
-            </Box>
-          </Box>
-
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-              Financial Year:
-            </Typography>
-            <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-              {runningPlan?.financialYear || 'YYYY'}
-            </Typography>
-          </Box>
-        </Paper>
+          <CircularProgress size={60} />
+        </Box>
       )}
 
-      {/* Formik Form */}
+      {/* Gradient Paper: Disposal Reference, Auction Lot Number, Reserve Price, and Back button */}
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 3, md: 2 },
+          mb: 3,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
+        }}
+      >
+        <Box sx={{ flex: 1 }}>
+          <Stack direction="row" alignItems="center" spacing={2} mb={1}>
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={handleNavigateBack}
+              startIcon={<ArrowBackIosNewOutlined />}
+              sx={{ fontWeight: 'bold' }}
+            >
+              Back
+            </Button>
+            <Typography variant="h5" sx={{ fontWeight: 600 }}>
+              Create Auction Lot
+            </Typography>
+          </Stack>
+
+          <Stack direction="row" spacing={4} sx={{ mt: 1 }}>
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <InfoIcon sx={{ color: '#006064' }} />
+              <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                Disposal Ref:
+              </Typography>
+              <Typography variant="body1">{runningPlan?.reference || 'URA/DISP/AUC'}</Typography>
+            </Stack>
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <GavelIcon sx={{ color: '#004d40' }} />
+              <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                Auction Lot Number:
+              </Typography>
+              <Typography variant="body1">
+                {state?.nextLot ? `Lot ${state.nextLot}` : 'N/A'}
+              </Typography>
+            </Stack>
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <AttachMoneyIcon sx={{ color: '#004d40' }} />
+              <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                Reserve Price:
+              </Typography>
+              <Typography variant="body1">
+                {reservePrice > 0 ? reservePrice.toLocaleString() : '0'}
+              </Typography>
+            </Stack>
+          </Stack>
+        </Box>
+
+        <Box
+          sx={{
+            width: '20%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
+          {/* Optionally, add a logo or image here */}
+        </Box>
+      </Paper>
+
       <Formik
         innerRef={formRef}
         initialValues={{
@@ -318,8 +376,8 @@ const AuctionLotForm = () => {
           auctionPlanName: state?.auctionPlanName || '',
           auctionLotName: state?.nextLot ? `Lot ${state.nextLot}` : '',
           description: state?.nextLot ? `Lot ${state.nextLot}` : '',
-
           bidIncrementInterval: 0,
+          assets: [],
           images: []
         }}
         validationSchema={validationSchema}
@@ -334,69 +392,7 @@ const AuctionLotForm = () => {
       >
         {({ values, errors, touched, handleChange, setFieldValue, isSubmitting }) => (
           <Form noValidate>
-            {/* Read-only display of Auction Plan, Auction Lot Name, and Reserve Price */}
-            <Paper
-              sx={{
-                p: 2,
-                borderRadius: 2,
-                mb: 2,
-                display: 'flex',
-                justifyContent: 'space-around',
-                alignItems: 'center',
-              }}
-            >
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                  Auction Plan
-                </Typography>
-                <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-                  {values.auctionPlanName || 'N/A'}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                  Auction Lot Name
-                </Typography>
-                <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-                  {values.auctionLotName || 'N/A'}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                  Reserve Price (Auto)
-                </Typography>
-                <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-                  {typeof values.startingBid === 'number'
-                    ? values.startingBid.toLocaleString()
-                    : values.startingBid}
-                </Typography>
-              </Box>
-            </Paper>
-
             <Grid container spacing={3}>
-              {/* <Grid item xs={12} md={6}>
-                <Tooltip title="Minimum increment by which subsequent bids can increase.">
-                  <TextField
-                    fullWidth
-                    label="Bid Increment Interval"
-                    name="bidIncrementInterval"
-                    placeholder="e.g. 1000"
-                    value={values.bidIncrementInterval}
-                    onChange={(e) => {
-                      const numericVal = e.target.value.replace(/\D/g, '');
-                      setFieldValue('bidIncrementInterval', numericVal);
-                    }}
-                    error={touched.bidIncrementInterval && Boolean(errors.bidIncrementInterval)}
-                    helperText={touched.bidIncrementInterval && errors.bidIncrementInterval}
-                    InputProps={{
-                      startAdornment: (
-                        <GavelIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                      )
-                    }}
-                  />
-                </Tooltip>
-              </Grid> */}
-
               <Grid item xs={12} md={6}>
                 <Tooltip title="Provide a brief description of the auction lot.">
                   <TextField
@@ -411,21 +407,24 @@ const AuctionLotForm = () => {
                     multiline
                     rows={2}
                     InputProps={{
-                      startAdornment: (
-                        <DescriptionIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                      )
+                      startAdornment: <DescriptionIcon sx={{ mr: 1, color: 'text.secondary' }} />
                     }}
                   />
                 </Tooltip>
               </Grid>
 
+              {/* Selected Assets */}
               <Grid item xs={12}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                <Typography
+                  variant="subtitle2"
+                  sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
+                >
+                  <GavelIcon color="primary" />
                   Selected Assets
                 </Typography>
-                {selectedAssets.length > 0 ? (
+                {values.assets.length > 0 ? (
                   <Box component="ul" sx={{ listStyleType: 'none', m: 0, p: 0 }}>
-                    {selectedAssets.map((asset, idx) => (
+                    {values.assets.map((asset, idx) => (
                       <Box component="li" key={idx}>
                         {`${asset.assetNumber} - ${asset.assetDescription}`}
                         <strong> (Reserve: {asset.reservePrice ?? 0})</strong>
@@ -437,22 +436,33 @@ const AuctionLotForm = () => {
                     No assets selected.
                   </Typography>
                 )}
+
+                {touched.assets && errors.assets && (
+                  <Box sx={{ color: 'error.main', display: 'flex', alignItems: 'center', mt: 1 }}>
+                    <ErrorOutlineIcon fontSize="small" sx={{ mr: 0.5 }} />
+                    {errors.assets}
+                  </Box>
+                )}
+
                 <Box sx={{ mt: 1 }}>
-                  <Button
-                    variant="contained"
-                    color="secondary"
-                    onClick={() => setIsAssetSelectorOpen(true)}
-                  >
-                    Add Assets
-                  </Button>
+                  <Tooltip title="Select assets you wish to include in this auction lot.">
+                    <Button variant="contained" color="secondary" onClick={() => setIsAssetSelectorOpen(true)}>
+                      Add Assets
+                    </Button>
+                  </Tooltip>
                 </Box>
               </Grid>
 
+              {/* Images */}
               <Grid item xs={12}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  Images <CollectionsIcon sx={{ ml: 1, mb: '-3px', color: 'text.secondary' }} />
+                <Typography
+                  variant="subtitle2"
+                  sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
+                >
+                  <CollectionsIcon color="primary" />
+                  Images
                 </Typography>
-                <Tooltip title="Select one or more images to showcase your auction lot.">
+                <Tooltip title="Select one or more images to showcase your auction lot (max 20MB each).">
                   <Box>
                     <Button
                       variant="outlined"
@@ -523,7 +533,11 @@ const AuctionLotForm = () => {
                   color="primary"
                   fullWidth
                   disabled={isSubmitting || uploading}
-                  sx={{ mt: 2, fontWeight: 'bold', '&:hover': { backgroundColor: '#1976d2' } }}
+                  sx={{
+                    mt: 2,
+                    fontWeight: 'bold',
+                    '&:hover': { backgroundColor: '#1976d2' }
+                  }}
                 >
                   {isSubmitting || uploading ? 'Submitting...' : 'Create Lot'}
                 </Button>
@@ -535,13 +549,12 @@ const AuctionLotForm = () => {
                 selectedAssets={selectedAssets}
                 onSelectionChange={(assets) => {
                   setSelectedAssets(assets);
-                  const newReservePrice = calculateReservePrice(assets);
-                  setFieldValue('startingBid', newReservePrice);
+                  setFieldValue('assets', assets);
                 }}
                 onSubmit={(assets) => {
                   setSelectedAssets(assets);
-                  const newReservePrice = calculateReservePrice(assets);
-                  setFieldValue('startingBid', newReservePrice);
+                  setFieldValue('assets', assets);
+                  setFieldValue('startingBid', calculateReservePrice(assets));
                   setIsAssetSelectorOpen(false);
                 }}
                 onClose={() => setIsAssetSelectorOpen(false)}
@@ -551,7 +564,6 @@ const AuctionLotForm = () => {
         )}
       </Formik>
 
-      {/* Snackbar for notifications */}
       <Snackbar
         open={openSnackbar}
         onClose={handleCloseSnackbar}
@@ -563,19 +575,31 @@ const AuctionLotForm = () => {
         </Alert>
       </Snackbar>
 
-      {/* Dialog for Image Size Error */}
-      <Dialog
-        open={openImageErrorDialog}
-        onClose={() => setOpenImageErrorDialog(false)}
-      >
+      <Dialog open={openImageErrorDialog} onClose={() => setOpenImageErrorDialog(false)}>
         <DialogTitle>Image Size Error</DialogTitle>
         <DialogContent>
-          <Typography>
-            One or more selected images exceed 1MB. Please choose another image(s).
-          </Typography>
+          <Typography>One or more selected images exceed 20 MB. Please choose another image(s).</Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpenImageErrorDialog(false)} color="primary">
+            OK
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={openSuccessDialog} onClose={() => { }}>
+        <DialogTitle>Success!</DialogTitle>
+        <DialogContent>
+          <Box display="flex" flexDirection="column" alignItems="center" justifyContent="center" textAlign="center">
+            <CheckCircleOutlineIcon sx={{ fontSize: 80, color: 'success.main', mb: 2 }} />
+            <Typography variant="h6">Auction Lot Created Successfully</Typography>
+            <Typography variant="body2" sx={{ mt: 1 }}>
+              Your auction lot has been created.
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="contained" onClick={handleSuccessDialogOk}>
             OK
           </Button>
         </DialogActions>

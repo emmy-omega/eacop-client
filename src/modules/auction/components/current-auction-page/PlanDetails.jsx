@@ -12,10 +12,27 @@ const PlanDetails = ({
   viewDate,
   bidDate,
   closeDate,
-  status, reference,
+  status,
+  reference,
 }) => {
   const [timeLeft, setTimeLeft] = useState(null);
 
+  // Log the plan details as JSON
+  useEffect(() => {
+    const planDetails = {
+      year,
+      serialNbr,
+      financialYear,
+      startDate,
+      description,
+      viewDate,
+      bidDate,
+      closeDate,
+      status,
+      reference,
+    };
+    console.log("Plan Details:", JSON.stringify(planDetails, null, 2));
+  }, [year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, reference]);
 
   const renderer = ({ days, hours, minutes, seconds }) => {
     return (
@@ -26,7 +43,6 @@ const PlanDetails = ({
   };
 
   useEffect(() => {
-
     const countdownEndDate = new Date(closeDate).getTime();
     const currentDate = new Date().getTime();
     const timeRemaining = countdownEndDate - currentDate;
@@ -34,7 +50,9 @@ const PlanDetails = ({
   }, [closeDate]);
 
   return (
-    <Grid container spacing={2}
+    <Grid
+      container
+      spacing={2}
       sx={{
         p: { xs: 2, md: 0 },
         backgroundColor: '#f5f5f5',
@@ -51,8 +69,6 @@ const PlanDetails = ({
         },
       }}
     >
-
-
       <Grid item xs={12}>
         <Paper
           sx={{
@@ -64,9 +80,7 @@ const PlanDetails = ({
             mb: 2,
           }}
         >
-
           <Box sx={{ flex: 1 }}>
-
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                 Disposal Reference Number:
@@ -74,8 +88,6 @@ const PlanDetails = ({
               <Typography variant="h5" sx={{ color: 'text.secondary' }}>
                 {reference}
               </Typography>
-
-
               <Box
                 sx={{
                   display: 'inline-block',
@@ -91,8 +103,6 @@ const PlanDetails = ({
                 {status}
               </Box>
             </Box>
-
-
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                 Subject of Disposal:
@@ -102,8 +112,6 @@ const PlanDetails = ({
               </Typography>
             </Box>
           </Box>
-
-
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
               Financial Year:
@@ -137,7 +145,6 @@ const PlanDetails = ({
           )}
         </Paper>
       </Grid>
-
 
       <Grid item xs={12} md={3}>
         <Tooltip title="The earliest date from which the auction is considered active" arrow>
