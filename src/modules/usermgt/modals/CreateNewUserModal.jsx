@@ -36,7 +36,7 @@ function CreateNewUserModal({ open, handleClose }) {
 
   const formik = useFormik({
     initialValues: {
-      username: searchResult?.[0].username || [],
+      username: searchResult?.[0]?.username || [],
       groups: userGroups.map((group) => group.id) || []
     },
     validationSchema,
@@ -111,7 +111,7 @@ function CreateNewUserModal({ open, handleClose }) {
     const getUserGroupByuserName = async () => {
       setLoading(true);
       try {
-        await AuctionUserMgtApis.fetchGroupsByUsername(searchResult?.[0].username).then((result) => {
+        await AuctionUserMgtApis.fetchGroupsByUsername(searchResult?.[0]?.username).then((result) => {
           setGroups(result.data);
         });
       } catch (error) {
@@ -121,7 +121,7 @@ function CreateNewUserModal({ open, handleClose }) {
       }
     };
     getUserGroupByuserName();
-  }, [searchResult?.[0].username]);
+  }, [searchResult?.[0]?.username]);
 
   useEffect(() => {
     const fetchUserGroupData = async () => {
