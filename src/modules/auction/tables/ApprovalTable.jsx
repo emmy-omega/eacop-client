@@ -23,7 +23,9 @@ import {
     Dialog,
     DialogTitle,
     DialogContent,
-    DialogActions, Tooltip
+    DialogActions,
+    Tooltip,
+    Checkbox
 } from '@mui/material';
 import { DescriptionOutlined } from '@mui/icons-material';
 import {
@@ -34,23 +36,25 @@ import {
     BarChart as StatusIcon,
     Visibility
 } from '@mui/icons-material';
-import { AddCircleOutline as AddIcon, RemoveCircleOutline as RemoveIcon } from '@mui/icons-material';
+import SearchIcon from '@mui/icons-material/Search';
+import InputAdornment from '@mui/material/InputAdornment';
+import {
+    AddCircleOutline as AddIcon,
+    RemoveCircleOutline as RemoveIcon
+} from '@mui/icons-material';
 import {
     GetApp as DownloadIcon,
-    PictureAsPdf as PdfIcon,
-    CheckCircleOutline as ApproveIcon,
-    Cancel as RejectIcon
+    PictureAsPdf as PdfIcon
 } from '@mui/icons-material';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import { utils, writeFile } from 'xlsx';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 const statusColors = {
-    DRAFTED: 'default',
     SUBMITTED: 'info',
-    APPROVED: 'success',
-    REJECTED: 'error'
+    APPROVED: 'success'
 };
 
 const ApprovalTable = () => {
@@ -68,6 +72,7 @@ const ApprovalTable = () => {
     const [snackbarSeverity, setSnackbarSeverity] = useState('info');
     const [lottingModalOpen, setLottingModalOpen] = useState(false);
     const [lottingModalMessage, setLottingModalMessage] = useState('');
+    const [confirmationModalOpen, setConfirmationModalOpen] = useState(false);
 
     // Fetch all assets using the getAllAssetsBatch API
     const fetchAllAssets = useCallback(async () => {
@@ -93,20 +98,13 @@ const ApprovalTable = () => {
     useEffect(() => {
         let filtered = [...rows];
         switch (tabValue) {
-            case 'drafted':
-                filtered = filtered.filter((asset) => asset.status === 'DRAFTED');
-                break;
             case 'submitted':
                 filtered = filtered.filter((asset) => asset.status === 'SUBMITTED');
                 break;
             case 'approved':
                 filtered = filtered.filter((asset) => asset.status === 'APPROVED');
                 break;
-            case 'rejected':
-                filtered = filtered.filter((asset) => asset.status === 'REJECTED');
-                break;
             default:
-                // "all" returns no additional filter
                 break;
         }
         if (searchTerm) {
@@ -122,12 +120,8 @@ const ApprovalTable = () => {
         setDisplayedAssets(filtered);
     }, [rows, tabValue, searchTerm]);
 
-    // Compute counts for tabs
-    const draftedCount = rows.filter((r) => r.status === 'DRAFTED').length;
     const submittedCount = rows.filter((r) => r.status === 'SUBMITTED').length;
     const approvedCount = rows.filter((r) => r.status === 'APPROVED').length;
-    const rejectedCount = rows.filter((r) => r.status === 'REJECTED').length;
-    const allCount = rows.length;
 
     const handleTabChange = (event, newValue) => {
         setTabValue(newValue);
@@ -138,22 +132,21 @@ const ApprovalTable = () => {
         setSearchTerm(e.target.value);
     };
 
-    // Approval actions: Approve (add to selection) and Reject (remove from selection)
+    // Determine if a row is selected
     const isRowSelected = (asset) =>
         selectedRows.some((row) => row.assetNumber === asset.assetNumber);
 
-    const handleApprove = (asset) => {
-        if (!isRowSelected(asset)) {
+    // Toggle selection using the checkbox (works as "Add" or "Remove")
+    const handleToggleSelection = (asset) => {
+        if (isRowSelected(asset)) {
+            setSelectedRows((prev) =>
+                prev.filter((row) => row.assetNumber !== asset.assetNumber)
+            );
+            showSnackbar(`Asset ${asset.assetNumber} removed from selection.`, 'error');
+        } else {
             setSelectedRows((prev) => [...prev, asset]);
             showSnackbar(`Asset ${asset.assetNumber} marked for approval.`, 'success');
         }
-    };
-
-    const handleReject = (asset) => {
-        setSelectedRows((prev) =>
-            prev.filter((row) => row.assetNumber !== asset.assetNumber)
-        );
-        showSnackbar(`Asset ${asset.assetNumber} removed from selection.`, 'error');
     };
 
     // Submit selected assets for lotting approval
@@ -162,7 +155,7 @@ const ApprovalTable = () => {
         try {
             const payload = { data: selectedRows };
             await AuctionPlanApis.approveAssetForLotting(payload);
-            // Update the local state: mark selected assets as APPROVED
+            // Update local state: mark selected assets as APPROVED
             const updated = rows.map((a) =>
                 selectedRows.some((sel) => sel.assetNumber === a.assetNumber)
                     ? { ...a, status: 'APPROVED' }
@@ -170,12 +163,35 @@ const ApprovalTable = () => {
             );
             setRows(updated);
             setSelectedRows([]);
-            setLottingModalMessage(`${selectedRows.length} asset(s) have been approved.Asset(s) is now available for lotting in any Lot`);
+            setLottingModalMessage(
+                `${selectedRows.length} asset(s) have been approved. Asset(s) are now available for lotting.`
+            );
             setLottingModalOpen(true);
         } catch (err) {
             console.error('Error approving assets for lotting:', err);
             showSnackbar('Failed to approve assets.', 'error');
         }
+    };
+
+    // Confirmation modal handlers for "Submit for Lotting"
+    const handleOpenConfirmationModal = () => {
+        if (!selectedRows.length) return;
+        setConfirmationModalOpen(true);
+    };
+
+    const handleConfirmSubmission = async () => {
+        setConfirmationModalOpen(false);
+        // Simulate an animation delay (you may use Framer Motion for more advanced effects)
+        setLoading(true);
+        await handleSubmitForLotting();
+        setTimeout(() => {
+            showSnackbar('Assets approved successfully!', 'success');
+            setLoading(false);
+        }, 1000);
+    };
+
+    const handleCancelSubmission = () => {
+        setConfirmationModalOpen(false);
     };
 
     // Asset preview modal handlers
@@ -189,7 +205,7 @@ const ApprovalTable = () => {
         setCurrentAsset(null);
     };
 
-    // Download functions
+    // Download Excel function with similar styling
     const handleDownloadExcel = () => {
         try {
             const worksheetData = displayedAssets.map((asset) => ({
@@ -203,7 +219,7 @@ const ApprovalTable = () => {
             const worksheet = utils.json_to_sheet(worksheetData);
             const workbook = utils.book_new();
             utils.book_append_sheet(workbook, worksheet, 'ApprovalTable');
-            writeFile(workbook, 'approval-table.xlsx');
+            writeFile(workbook, 'Pdu_auction_assets.xlsx');
             showSnackbar('Excel downloaded!', 'success');
         } catch (error) {
             console.error('Error exporting to Excel:', error);
@@ -211,43 +227,71 @@ const ApprovalTable = () => {
         }
     };
 
+    // Download PDF function with URA Logo added
     const handleDownloadPdf = () => {
         try {
             const doc = new jsPDF('p', 'pt');
+            const marginLeft = 30;
+            const imgWidth = 100;
+            const imgHeight = 40;
+            // Add URA Logo
+            doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
+            // Title
+            doc.setFont('helvetica', 'bold');
             doc.setFontSize(18);
-            doc.text('Approval Table', 40, 40);
+            doc.text('URA PDU Assets List', marginLeft + 120, 50);
+            // Define columns
             const columns = [
                 { header: 'Asset Number', dataKey: 'assetNumber' },
                 { header: 'Category', dataKey: 'assetCategory' },
                 { header: 'Description', dataKey: 'assetDescription' },
                 { header: 'Location', dataKey: 'location' },
-                { header: 'Reserve Price(UGX)', dataKey: 'reservePrice' },
+                { header: 'Reserve Price (UGX)', dataKey: 'reservePrice' },
                 { header: 'Status', dataKey: 'status' }
             ];
+            // Prepare table data with formatted reserve price
+            const tableData = displayedAssets.map((asset) => [
+                asset.assetNumber,
+                asset.assetCategory,
+                asset.assetDescription,
+                asset.location,
+                asset.reservePrice ? Number(asset.reservePrice).toLocaleString('en-UG') : '0',
+                asset.status
+            ]);
             doc.autoTable({
-                startY: 60,
+                startY: 80,
                 head: [columns.map((col) => col.header)],
-                body: displayedAssets.map((asset) => [
-                    asset.assetNumber,
-                    asset.assetCategory,
-                    asset.assetDescription,
-                    asset.location,
-                    asset.reservePrice,
-                    asset.status
-                ]),
+                body: tableData,
                 styles: { fontSize: 10, halign: 'left', valign: 'middle' },
-                headStyles: { fillColor: [52, 58, 64], textColor: [255, 255, 255] },
-                alternateRowStyles: { fillColor: [248, 249, 250] },
+                headStyles: {
+                    fillColor: [173, 216, 230],
+                    textColor: [0, 0, 0],
+                    fontSize: 12,
+                    fontStyle: 'bold'
+                },
+                alternateRowStyles: { fillColor: [240, 248, 255] },
                 theme: 'grid',
+                margin: { left: marginLeft, right: marginLeft },
                 didDrawPage: (data) => {
+                    const pageSize = doc.internal.pageSize;
+                    const pageHeight = pageSize.height || pageSize.getHeight();
                     doc.setFontSize(10);
-                    doc.text(`Page ${doc.internal.getNumberOfPages()}`, data.settings.margin.left, doc.internal.pageSize.getHeight() - 10);
+                    doc.text(
+                        `Generated on: ${new Date().toLocaleDateString()} | Page ${doc.internal.getNumberOfPages()}`,
+                        data.settings.margin.left,
+                        pageHeight - 10
+                    );
                 }
             });
-            doc.save('approval-table.pdf');
+            const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+            doc.setFontSize(12);
+            doc.text("Reviewed by: ___________________________", marginLeft, finalY + 30);
+            doc.text("Approved by: ___________________________", marginLeft, finalY + 50);
+            doc.text("Date: ___________________________", marginLeft, finalY + 70);
+            doc.save('URA_PDU_assets.pdf');
             showSnackbar('PDF downloaded!', 'success');
         } catch (error) {
-            console.error('Error exporting to PDF:', error);
+            console.error('Error downloading PDF:', error);
             showSnackbar('Failed to download PDF.', 'error');
         }
     };
@@ -277,58 +321,93 @@ const ApprovalTable = () => {
                     size="small"
                     value={searchTerm}
                     onChange={handleSearch}
+                    placeholder="Type to filter assets"
+                    helperText="Filter by asset number, category, location, or description"
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon color="action" />
+                            </InputAdornment>
+                        )
+                    }}
                     sx={{
                         width: 400,
                         '& .MuiOutlinedInput-root': {
-                            '&:hover fieldset': { borderColor: 'primary.main' }
+                            borderRadius: '8px',
+                            transition: 'all 0.3s ease-in-out',
+                            '& fieldset': {
+                                borderColor: 'grey.400'
+                            },
+                            '&:hover fieldset': {
+                                borderColor: 'primary.main'
+                            },
+                            '&.Mui-focused fieldset': {
+                                borderColor: 'primary.main',
+                                boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                            }
+                        },
+                        '& .MuiInputLabel-root': {
+                            color: 'grey.600'
+                        },
+                        '& .MuiFormHelperText-root': {
+                            color: 'grey.500'
                         }
                     }}
-                    placeholder="Type to filter assets"
-                    helperText="Filter by asset number, category, location, or description"
                 />
+                <Button
+                    variant="contained"
+                    color="success"
+                    sx={{
+                        textTransform: 'none',
+                        fontWeight: 'bold',
+                        '&:hover': { backgroundColor: '#45a049' }
+                    }}
+                    disabled={selectedRows.length === 0 || loading}
+                    onClick={handleOpenConfirmationModal}
+                >
+                    Submit for Lotting
+                </Button>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Tooltip title="Download Excel" arrow>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            onClick={handleDownloadExcel}
+                            disabled={loading}
+                            startIcon={<DownloadIcon />}
+                            sx={{
+                                borderRadius: '50px',
+                                textTransform: 'none',
+                                '&:hover': { backgroundColor: '#1e88e5' }
+                            }}
+                        >
+                            Excel
+                        </Button>
+                    </Tooltip>
+                    <Tooltip title="Download PDF" arrow>
+                        <Button
+                            variant="contained"
+                            color="error"
+                            onClick={handleDownloadPdf}
+                            disabled={loading}
+                            startIcon={<PdfIcon />}
+                            sx={{
+                                borderRadius: '500px',
+                                textTransform: 'none',
+                                '&:hover': { backgroundColor: '#d32f2f' }
+                            }}
+                        >
+                            PDF
+                        </Button>
+                    </Tooltip>
 
-                <Box>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        sx={{
-                            mr: 2,
-                            fontWeight: 'bold',
-                            textTransform: 'none',
-                            '&:hover': { backgroundColor: '#1976d2' }
-                        }}
-                        disabled={selectedRows.length === 0 || loading}
-                        onClick={handleSubmitForLotting}
-                    >
-                        Submit for Lotting
-                    </Button>
-                    <IconButton
-                        color="primary"
-                        onClick={handleDownloadExcel}
-                        disabled={loading}
-                        sx={{ '&:hover': { backgroundColor: '#e3f2fd' } }}
-                    >
-                        <DownloadIcon />
-                    </IconButton>
-                    <IconButton
-                        color="secondary"
-                        onClick={handleDownloadPdf}
-                        disabled={loading}
-                        sx={{ ml: 1, '&:hover': { backgroundColor: '#ffebee' } }}
-                    >
-                        <PdfIcon />
-                    </IconButton>
                 </Box>
             </Box>
 
             {/* Tabs */}
             <Paper
                 elevation={1}
-                sx={{
-                    p: { xs: 1, md: 2 },
-                    borderRadius: 1,
-                    mb: 0
-                }}
+                sx={{ p: { xs: 1, md: 2 }, borderRadius: 1, mb: 0 }}
             >
                 <Stack spacing={2} sx={{ mb: 1, p: 0, borderRadius: 2, backgroundColor: '#f4f6f8' }}>
                     <Tabs
@@ -339,11 +418,8 @@ const ApprovalTable = () => {
                         sx={{ mb: 1, borderBottom: '2px solid #E0E0E0' }}
                     >
                         {[
-                            // { label: 'ALL', value: 'all', count: allCount, color: '#1E88E5' },
-                            { label: 'SUBMITTED', value: 'submitted', count: submittedCount, color: '#64B5F6' },
-                            { label: 'APPROVED', value: 'approved', count: approvedCount, color: '#90A4AE' },
-                            // { label: 'DRAFTED', value: 'drafted', count: draftedCount, color: '#B0BEC5' },
-                            // { label: 'REJECTED', value: 'rejected', count: rejectedCount, color: '#EF5350' }
+                            { label: 'SUBMITTED', value: 'submitted', count: submittedCount, color: '#34B5F6' },
+                            { label: 'APPROVED', value: 'approved', count: approvedCount, color: '#588c48' }
                         ].map((tab) => (
                             <Tab
                                 key={tab.value}
@@ -393,6 +469,8 @@ const ApprovalTable = () => {
                         <Table>
                             <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
                                 <TableRow>
+                                    {/* New Select Checkbox Column */}
+                                    <TableCell sx={{ fontWeight: 'bold' }}>Select</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
@@ -405,7 +483,7 @@ const ApprovalTable = () => {
                             <TableBody>
                                 {displayedAssets.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={7} align="center">
+                                        <TableCell colSpan={8} align="center">
                                             No assets found for this tab/search.
                                         </TableCell>
                                     </TableRow>
@@ -416,10 +494,19 @@ const ApprovalTable = () => {
                                             <TableRow
                                                 key={asset.assetNumber}
                                                 sx={{
-                                                    backgroundColor: selected ? 'rgba(0, 128, 0, 0.05)' : 'inherit',
+                                                    backgroundColor: selected ? 'rgb(161, 223, 242)' : 'inherit',
                                                     '&:hover': { backgroundColor: '#fafafa' }
                                                 }}
                                             >
+                                                {/* Checkbox Column */}
+                                                <TableCell>
+                                                    {asset.status === 'SUBMITTED' && (
+                                                        <Checkbox
+                                                            checked={selected}
+                                                            onChange={() => handleToggleSelection(asset)}
+                                                        />
+                                                    )}
+                                                </TableCell>
                                                 <TableCell>{asset.assetNumber}</TableCell>
                                                 <TableCell>{asset.assetCategory}</TableCell>
                                                 <TableCell>{asset.assetDescription}</TableCell>
@@ -431,43 +518,15 @@ const ApprovalTable = () => {
                                                     <Chip label={asset.status} color={statusColors[asset.status] || 'default'} variant="outlined" />
                                                 </TableCell>
                                                 <TableCell>
-                                                    <IconButton
-                                                        color="primary"
-                                                        onClick={() => handleViewDetails(asset)}
-                                                        sx={{ mr: 1 }}
-                                                    >
-                                                        <Visibility />
-                                                    </IconButton>
-                                                    {asset.status === 'SUBMITTED' && (
-                                                        <Box sx={{ display: 'flex', gap: 1 }}>
-                                                            {/* Approve Button */}
-                                                            <Tooltip title="Add Asset" arrow>
-                                                                <Button
-                                                                    variant="contained"
-                                                                    color="success"
-                                                                    onClick={() => handleApprove(asset)}
-                                                                    disabled={selected}
-                                                                    startIcon={<AddIcon />}
-                                                                    sx={{ textTransform: 'none', borderRadius: '50px' }}
-                                                                >
-                                                                    Add
-                                                                </Button>
-                                                            </Tooltip>
-
-                                                            {/* Reject Button */}
-                                                            <Tooltip title="Remove Asset" arrow>
-                                                                <Button
-                                                                    variant="contained"
-                                                                    color="error"
-                                                                    onClick={() => handleReject(asset)}
-                                                                    startIcon={<RemoveIcon />}
-                                                                    sx={{ textTransform: 'none', borderRadius: '50px' }}
-                                                                >
-                                                                    Remove
-                                                                </Button>
-                                                            </Tooltip>
-                                                        </Box>
-                                                    )}
+                                                    <Tooltip title="View Details">
+                                                        <IconButton
+                                                            color="primary"
+                                                            onClick={() => handleViewDetails(asset)}
+                                                            sx={{ mr: 1 }}
+                                                        >
+                                                            <Visibility />
+                                                        </IconButton>
+                                                    </Tooltip>
                                                 </TableCell>
                                             </TableRow>
                                         );
@@ -491,6 +550,49 @@ const ApprovalTable = () => {
                 </Alert>
             </Snackbar>
 
+            {/* Confirmation Modal for "Submit for Lotting" */}
+            <Dialog
+                open={confirmationModalOpen}
+                onClose={handleCancelSubmission}
+                maxWidth="sm"
+                fullWidth
+            >
+                <DialogTitle sx={{ fontWeight: 'bold', textAlign: 'center' }}>
+                    Confirm Lotting Approval
+                </DialogTitle>
+                <DialogContent>
+                    <Typography variant="body1" sx={{ mb: 2, textAlign: 'center' }}>
+                        You are about to approve {selectedRows.length} asset(s) for lotting.
+                        Once approved, they will be available for selection in the lotting process. Are you sure?
+                    </Typography>
+                </DialogContent>
+                <DialogActions sx={{ justifyContent: 'center' }}>
+                    <Button
+                        variant="outlined"
+                        onClick={handleCancelSubmission}
+                        sx={{
+                            textTransform: 'none',
+                            fontWeight: 'bold',
+                            '&:hover': { backgroundColor: '#e0e0e0' }
+                        }}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        variant="contained"
+                        color="success"
+                        onClick={handleConfirmSubmission}
+                        sx={{
+                            textTransform: 'none',
+                            fontWeight: 'bold',
+                            '&:hover': { backgroundColor: '#45a049' }
+                        }}
+                    >
+                        Confirm
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
             {/* Lotting Approval Confirmation Modal */}
             <Dialog
                 open={lottingModalOpen}
@@ -498,7 +600,9 @@ const ApprovalTable = () => {
                 maxWidth="sm"
                 fullWidth
             >
-                <DialogTitle sx={{ fontWeight: 'bold', textAlign: 'center' }}>Approval Confirmation</DialogTitle>
+                <DialogTitle sx={{ fontWeight: 'bold', textAlign: 'center' }}>
+                    Approval Confirmation
+                </DialogTitle>
                 <DialogContent>
                     <Typography variant="body1" sx={{ mb: 2, textAlign: 'center' }}>
                         {lottingModalMessage}

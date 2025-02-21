@@ -45,7 +45,7 @@ import {
 } from '@mui/icons-material';
 
 import AuctionPlanApis from '../apis/AuctionPlanApis';
-
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 const AssetSearchPage = ({ onAssetsRegistered }) => {
 
   const [query, setQuery] = useState('');
@@ -233,10 +233,51 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
 
   return (
     <Box p={2}>
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 3, md: 2 },
+          mb: 2,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(135deg, #e3f2fd 0%, #90caf9 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, boxShadow 0.3s ease',
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
+        }}
+      >
+        <Box>
+          <Typography
+            variant="h4"
+            sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}
+          >
+            <SearchIcon sx={{ mr: 1, color: 'primary.main' }} />
+            Search &amp; Update Auction Assets
+          </Typography>
+          <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+            Use the search bar below to find assets from the ERP system. Select assets to add them to your assets table.
+          </Typography>
+        </Box>
 
+        <Box
+          sx={{
+            width: '40%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
+          <img src={URALogo} alt="Auction Logo" width="90" />
+        </Box>
+      </Paper>
       <Box mb={2} display="flex" alignItems="center" gap={2}>
         <TextField
-          label="Search Assets"
+          label="Search Assets by Asset Number"
           variant="outlined"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -252,7 +293,13 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
 
         <Button
           variant="contained"
-          color="secondary"
+          color="primary"
+          sx={{
+            mr: 2,
+            fontWeight: 'bold',
+            textTransform: 'none',
+            '&:hover': { backgroundColor: '#45a049' }
+          }}
           onClick={handleAdd}
           disabled={selectedAssets.length === 0 || submissionLoading}
         >
@@ -291,7 +338,7 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
                         hover
                         sx={
                           selected
-                            ? { backgroundColor: 'rgba(0, 255, 0, 0.2)' }
+                            ? { backgroundColor: 'rgb(161, 223, 242)' }
                             : {}
                         }
                       >
@@ -310,7 +357,7 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
                           <IconButton
                             color="primary"
                             onClick={() => handleShowDetails(asset)}
-                            title="View Details"
+                            title="Click here to View Asset Details"
                           >
                             <VisibilityIcon />
                           </IconButton>

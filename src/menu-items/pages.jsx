@@ -18,7 +18,8 @@ import {
   FileUpload as FileUploadIcon,
   AssignmentTurnedIn as AssignmentTurnedInIcon,
   VerifiedUser as VerifiedUserIcon,
-  Assignment as AssetIcon
+  Assignment as AssetIcon,
+  Search as SearchIcon // New import to represent search functionality
 } from '@mui/icons-material';
 
 const icons = {
@@ -41,7 +42,8 @@ const icons = {
   FileUploadIcon,
   AssignmentTurnedInIcon,
   VerifiedUserIcon,
-  AssetIcon
+  AssetIcon,
+  SearchIcon
 };
 
 // ==============================|| MENU ITEMS - PAGES ||============================== //
@@ -61,22 +63,22 @@ const pages = {
           title: 'Search ERP Table',
           type: 'item',
           url: '/assets-management/search-erp',
-          icon: icons.FileUploadIcon
+          icon: icons.SearchIcon
         },
-        {
-          id: 'assets-list',
-          title: 'Asset Bulk Upload',
-          type: 'item',
-          url: '/assets-management/bulk-upload-form',
-          icon: icons.FileUploadIcon,
-          permission: ['system_admin', 'handling_officer']
-        },
+        // {
+        //   id: 'assets-list',
+        //   title: 'Asset Bulk Upload',
+        //   type: 'item',
+        //   url: '/assets-management/bulk-upload-form',
+        //   icon: icons.BulkUploadIcon,
+        //   permission: ['system_admin', 'handling_officer']
+        // },
         {
           id: 'asset-records',
           title: 'Asset Records',
           type: 'item',
           url: '/assets-management/assets-list',
-          icon: icons.AssetsIcon,
+          icon: icons.AssetIcon,
           permission: ['system_admin', 'handling_officer']
         },
         {
@@ -100,7 +102,7 @@ const pages = {
           title: 'Handover Reviews',
           type: 'item',
           url: '/assets-management/handover-review',
-          icon: icons.AssetHandoverIcon
+          icon: icons.AssignmentTurnedInIcon
         }
         // ,
         // {
@@ -123,7 +125,7 @@ const pages = {
           title: 'Running Auction Plan',
           type: 'item',
           url: '/auction-management/running-auction-plan',
-          icon: icons.AuctionIcon
+          icon: icons.CreateAuctionPlanIcon
         }
         // {
         //   id: 'past-auctions',
@@ -145,7 +147,7 @@ const pages = {
       id: 'usermgt',
       title: 'User Management',
       type: 'collapse',
-      icon: icons.AssignRoleIcon,
+      icon: icons.UsersIcon,
       permission: ['system_admin'],
       path: '/usermgt',
       children: [

@@ -125,7 +125,7 @@ const AssetsDashboardView = () => {
             { status: 'DRAFTED', count: statusCounts['DRAFTED'] || 0 },
             { status: 'SUBMITTED', count: statusCounts['SUBMITTED'] || 0 },
             { status: 'APPROVED', count: statusCounts['APPROVED'] || 0 },
-            { status: 'REJECTED', count: statusCounts['REJECTED'] || 0 }
+
         ];
     }, [statusCounts]);
 
@@ -151,7 +151,7 @@ const AssetsDashboardView = () => {
         { label: 'DRAFTED', value: 'DRAFTED', count: assets.filter((a) => a.status === 'DRAFTED').length, color: '#90A4AE' },
         { label: 'SUBMITTED', value: 'SUBMITTED', count: assets.filter((a) => a.status === 'SUBMITTED').length, color: '#64B5F6' },
         { label: 'APPROVED', value: 'APPROVED', count: assets.filter((a) => a.status === 'APPROVED').length, color: '#42A5F5' },
-        { label: 'REJECTED', value: 'REJECTED', count: assets.filter((a) => a.status === 'REJECTED').length, color: '#1565C0' }
+
     ], [assets]);
 
 
@@ -478,8 +478,11 @@ const AssetsDashboardView = () => {
                             />
                         ))}
                     </Tabs>
-
+                    <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>
+                        PDU Assets List
+                    </Typography>
                     <Box sx={{ mt: { xs: 1, md: 0 } }}>
+
                         <Button
                             variant="outlined"
                             color="primary"
@@ -503,9 +506,7 @@ const AssetsDashboardView = () => {
 
 
             <Paper elevation={2} sx={{ p: 2 }}>
-                <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>
-                    PDU Assets List
-                </Typography>
+
 
                 {loading ? (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
@@ -549,11 +550,10 @@ const AssetsDashboardView = () => {
                                                     color={
                                                         asset.status === 'APPROVED'
                                                             ? 'success'
-                                                            : asset.status === 'REJECTED'
-                                                                ? 'error'
-                                                                : asset.status === 'SUBMITTED'
-                                                                    ? 'info'
-                                                                    : 'default'
+
+                                                            : asset.status === 'SUBMITTED'
+                                                                ? 'info'
+                                                                : 'default'
                                                     }
                                                     variant="outlined"
                                                 />
@@ -658,11 +658,10 @@ const AssetsDashboardView = () => {
                                     color={
                                         currentAsset.status === 'APPROVED'
                                             ? 'success'
-                                            : currentAsset.status === 'REJECTED'
-                                                ? 'error'
-                                                : currentAsset.status === 'SUBMITTED'
-                                                    ? 'info'
-                                                    : 'default'
+
+                                            : currentAsset.status === 'SUBMITTED'
+                                                ? 'info'
+                                                : 'default'
                                     }
                                     variant="outlined"
                                 />

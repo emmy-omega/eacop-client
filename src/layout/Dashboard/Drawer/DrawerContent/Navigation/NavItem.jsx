@@ -102,11 +102,11 @@ export default function NavItem({ item, level, isParents = false }) {
                   }),
                   ...(!drawerOpen &&
                     isSelected && {
-                      bgcolor: mode === ThemeMode.DARK ? 'primary.900' : 'primary.lighter',
-                      '&:hover': {
-                        bgcolor: mode === ThemeMode.DARK ? 'primary.darker' : 'primary.lighter'
-                      }
-                    })
+                    bgcolor: mode === ThemeMode.DARK ? 'primary.900' : 'primary.lighter',
+                    '&:hover': {
+                      bgcolor: mode === ThemeMode.DARK ? 'primary.darker' : 'primary.lighter'
+                    }
+                  })
                 }}
               >
                 {itemIcon}
