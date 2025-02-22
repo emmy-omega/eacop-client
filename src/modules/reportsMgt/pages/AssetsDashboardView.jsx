@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useMemo } from 'react';
 import {
     Box,
@@ -23,21 +22,20 @@ import {
     Tabs,
     Tab,
     Snackbar,
-    Alert
+    Alert,
+    TextField,
+    InputAdornment
 } from '@mui/material';
-import { Visibility } from '@mui/icons-material';
-import { GetApp as DownloadIcon, PictureAsPdf as PdfIcon } from '@mui/icons-material';
-
+import { Visibility, GetApp as DownloadIcon, PictureAsPdf as PdfIcon } from '@mui/icons-material';
+import SearchIcon from '@mui/icons-material/Search';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
-
 import FingerprintIcon from '@mui/icons-material/Fingerprint';
 import SubjectOutlinedIcon from '@mui/icons-material/SubjectOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import AttachMoneyOutlinedIcon from '@mui/icons-material/AttachMoneyOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-
 import {
     BarChart,
     Bar,
@@ -49,7 +47,6 @@ import {
     Pie,
     Cell
 } from 'recharts';
-
 import { utils, writeFile } from 'xlsx';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
@@ -57,32 +54,45 @@ import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
 
 const AssetsDashboardView = () => {
-
     const [assets, setAssets] = useState([]);
     const [loading, setLoading] = useState(false);
-
-
     const [filterStatus, setFilterStatus] = useState('all');
-
-
+    const [searchTerm, setSearchTerm] = useState('');
     const [snackbarOpen, setSnackbarOpen] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState('');
     const [snackbarSeverity, setSnackbarSeverity] = useState('success');
-
-
     const [previewModalOpen, setPreviewModalOpen] = useState(false);
     const [currentAsset, setCurrentAsset] = useState(null);
-
-
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(20);
+    const [consentModalOpen, setConsentModalOpen] = useState(true);
 
+    // Search handler for filtering assets by various fields.
+    const handleSearch = (e) => {
+        setSearchTerm(e.target.value);
+    };
 
+    // Combine status and search filtering.
     const filteredAssets = useMemo(() => {
-        if (filterStatus === 'all') return assets;
-        return assets.filter((asset) => asset.status === filterStatus);
-    }, [assets, filterStatus]);
-
+        let filtered = assets;
+        if (filterStatus !== 'all') {
+            filtered = filtered.filter((asset) => asset.status === filterStatus);
+        }
+        if (searchTerm) {
+            const lowerTerm = searchTerm.toLowerCase();
+            filtered = filtered.filter(
+                (asset) =>
+                    (asset.assetNumber &&
+                        asset.assetNumber.toString().toLowerCase().includes(lowerTerm)) ||
+                    (asset.assetCategory &&
+                        asset.assetCategory.toLowerCase().includes(lowerTerm)) ||
+                    (asset.assetDescription &&
+                        asset.assetDescription.toLowerCase().includes(lowerTerm)) ||
+                    (asset.location && asset.location.toLowerCase().includes(lowerTerm))
+            );
+        }
+        return filtered;
+    }, [assets, filterStatus, searchTerm]);
 
     const startIndex = page * rowsPerPage;
     const endIndex = startIndex + rowsPerPage;
@@ -93,7 +103,6 @@ const AssetsDashboardView = () => {
         setSnackbarSeverity(severity);
         setSnackbarOpen(true);
     };
-
 
     const fetchAssets = async () => {
         setLoading(true);
@@ -111,7 +120,6 @@ const AssetsDashboardView = () => {
         fetchAssets();
     }, []);
 
-
     const statusCounts = useMemo(() => {
         return assets.reduce((acc, asset) => {
             const status = asset.status;
@@ -124,11 +132,9 @@ const AssetsDashboardView = () => {
         return [
             { status: 'DRAFTED', count: statusCounts['DRAFTED'] || 0 },
             { status: 'SUBMITTED', count: statusCounts['SUBMITTED'] || 0 },
-            { status: 'APPROVED', count: statusCounts['APPROVED'] || 0 },
-
+            { status: 'APPROVED', count: statusCounts['APPROVED'] || 0 }
         ];
     }, [statusCounts]);
-
 
     const categoryCounts = useMemo(() => {
         return assets.reduce((acc, asset) => {
@@ -145,15 +151,30 @@ const AssetsDashboardView = () => {
         }));
     }, [categoryCounts]);
 
-
-    const tabOptions = useMemo(() => [
-        { label: 'ALL', value: 'all', count: assets.length, color: '#1E88E5' },
-        { label: 'DRAFTED', value: 'DRAFTED', count: assets.filter((a) => a.status === 'DRAFTED').length, color: '#90A4AE' },
-        { label: 'SUBMITTED', value: 'SUBMITTED', count: assets.filter((a) => a.status === 'SUBMITTED').length, color: '#64B5F6' },
-        { label: 'APPROVED', value: 'APPROVED', count: assets.filter((a) => a.status === 'APPROVED').length, color: '#42A5F5' },
-
-    ], [assets]);
-
+    const tabOptions = useMemo(
+        () => [
+            { label: 'ALL', value: 'all', count: assets.length, color: '#1E88E5' },
+            {
+                label: 'DRAFTED',
+                value: 'DRAFTED',
+                count: assets.filter((a) => a.status === 'DRAFTED').length,
+                color: '#90A4AE'
+            },
+            {
+                label: 'SUBMITTED',
+                value: 'SUBMITTED',
+                count: assets.filter((a) => a.status === 'SUBMITTED').length,
+                color: '#64B5F6'
+            },
+            {
+                label: 'APPROVED',
+                value: 'APPROVED',
+                count: assets.filter((a) => a.status === 'APPROVED').length,
+                color: '#42A5F5'
+            }
+        ],
+        [assets]
+    );
 
     const handlePreview = (asset) => {
         setCurrentAsset(asset);
@@ -165,7 +186,6 @@ const AssetsDashboardView = () => {
         setCurrentAsset(null);
     };
 
-
     const handleChangePage = (event, newPage) => {
         setPage(newPage);
     };
@@ -174,7 +194,6 @@ const AssetsDashboardView = () => {
         setRowsPerPage(parseInt(event.target.value, 10));
         setPage(0);
     };
-
 
     const handleDownloadExcel = () => {
         try {
@@ -198,50 +217,79 @@ const AssetsDashboardView = () => {
         }
     };
 
-
+    // Modified PDF download function with logo, title, formatted table and footer fields.
     const handleDownloadPdf = () => {
         try {
             const doc = new jsPDF('p', 'pt');
-            doc.setFontSize(18);
-            doc.text('Assets List', 40, 40);
+            const marginLeft = 30;
 
+            // Load and add URA Logo
+            const imgWidth = 100;
+            const imgHeight = 40;
+            doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
+
+            // Title
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('URA PDU Assets List', marginLeft + 120, 50);
+
+            // Column Definitions
             const columns = [
                 { header: 'Asset Number', dataKey: 'assetNumber' },
                 { header: 'Category', dataKey: 'assetCategory' },
                 { header: 'Description', dataKey: 'assetDescription' },
                 { header: 'Location', dataKey: 'location' },
-                { header: 'Reserve Price in UGX', dataKey: 'reservePrice' },
+                { header: 'Reserve Price (UGX)', dataKey: 'reservePrice' },
                 { header: 'Status', dataKey: 'status' }
             ];
 
-            doc.autoTable({
-                startY: 60,
-                head: [columns.map((col) => col.header)],
-                body: filteredAssets.map((asset) => [
-                    asset.assetNumber,
-                    asset.assetCategory,
-                    asset.assetDescription,
-                    asset.location,
-                    asset.reservePrice.toLocaleString('en-UG'),
+            // Table Data with formatted Reserve Price
+            const tableData = filteredAssets.map((asset) => [
+                asset.assetNumber,
+                asset.assetCategory,
+                asset.assetDescription,
+                asset.location,
+                asset.reservePrice
+                    ? Number(asset.reservePrice).toLocaleString('en-UG')
+                    : '0',
+                asset.status
+            ]);
 
-                    asset.status
-                ]),
+            doc.autoTable({
+                startY: 80,
+                head: [columns.map((col) => col.header)],
+                body: tableData,
                 styles: { fontSize: 10, halign: 'left', valign: 'middle' },
-                headStyles: { fillColor: [52, 58, 64], textColor: [255, 255, 255] },
-                alternateRowStyles: { fillColor: [248, 249, 250] },
+                headStyles: {
+                    fillColor: [173, 216, 230],
+                    textColor: [0, 0, 0],
+                    fontSize: 12,
+                    fontStyle: 'bold'
+                },
+                alternateRowStyles: { fillColor: [240, 248, 255] },
                 theme: 'grid',
+                margin: { left: marginLeft, right: marginLeft },
                 didDrawPage: (data) => {
+                    const pageSize = doc.internal.pageSize;
+                    const pageHeight = pageSize.height || pageSize.getHeight();
                     doc.setFontSize(10);
                     doc.text(
-                        `Page ${doc.internal.getNumberOfPages()}`,
+                        `Generated on: ${new Date().toLocaleDateString()} | Page ${doc.internal.getNumberOfPages()}`,
                         data.settings.margin.left,
-                        doc.internal.pageSize.getHeight() - 10
+                        pageHeight - 10
                     );
                 }
             });
 
-            doc.save('assets.pdf');
-            console.log('PDF downloaded');
+            // Add custom fields at the bottom
+            const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+            doc.setFontSize(12);
+            doc.text("Reviewed by: ___________________________", marginLeft, finalY + 30);
+            doc.text("Approved by: ___________________________", marginLeft, finalY + 50);
+            doc.text("Date: ___________________________", marginLeft, finalY + 70);
+
+            doc.save('URA_PDU_assets.pdf');
+            console.log('AssetsListTable: PDF downloaded');
             showSnackbar('PDF downloaded!', 'success');
         } catch (error) {
             console.error('Error downloading PDF:', error);
@@ -249,12 +297,11 @@ const AssetsDashboardView = () => {
         }
     };
 
-
     const pieColors = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#8dd1e1', '#a4de6c'];
 
     return (
         <Box sx={{ p: 3 }}>
-
+            {/* Banner with enhanced description */}
             <Paper
                 elevation={2}
                 sx={{
@@ -273,17 +320,16 @@ const AssetsDashboardView = () => {
                     }
                 }}
             >
-
                 <Box>
                     <Typography variant="h4" sx={{ fontWeight: 600 }}>
                         URA Assets Disposal Dashboard
                     </Typography>
                     <Typography variant="subtitle1" sx={{ mt: 1 }}>
-                        Streamline your disposal processes with ease and efficiency. Here, you can view asset details and monitor key metrics.
+                        Streamline your disposal processes with ease and efficiency.
+                        Manage and monitor URA PDU asset details, statuses, and key metrics
+                        all in one place.
                     </Typography>
                 </Box>
-
-
                 <Box
                     sx={{
                         width: '40%',
@@ -296,9 +342,8 @@ const AssetsDashboardView = () => {
                 </Box>
             </Paper>
 
-
+            {/* Top cards row */}
             <Grid container spacing={3} sx={{ mb: 3 }}>
-
                 <Grid item xs={12} md={4}>
                     <Card
                         sx={{
@@ -330,7 +375,6 @@ const AssetsDashboardView = () => {
                         </CardContent>
                     </Card>
                 </Grid>
-
 
                 <Grid item xs={12} md={4}>
                     <Card
@@ -370,7 +414,6 @@ const AssetsDashboardView = () => {
                     </Card>
                 </Grid>
 
-
                 <Grid item xs={12} md={4}>
                     <Card
                         sx={{
@@ -381,15 +424,20 @@ const AssetsDashboardView = () => {
                             height: '100%'
                         }}
                     >
-                        <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Box
+                            sx={{
+                                p: 2,
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center'
+                            }}
+                        >
                             <Box display="flex" alignItems="center">
                                 <CategoryOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
                                 <Typography variant="h6" fontWeight="bold">
                                     Asset Category Distribution
                                 </Typography>
                             </Box>
-
-
                         </Box>
                         <Box
                             sx={{
@@ -403,14 +451,21 @@ const AssetsDashboardView = () => {
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                             {categoryData.map((item) => (
                                 <Box key={item.category} sx={{ display: 'flex', alignItems: 'center' }}>
-                                    <Box sx={{ width: 12, height: 12, backgroundColor: pieColors[categoryData.indexOf(item) % pieColors.length], mr: 0.5 }} />
+                                    <Box
+                                        sx={{
+                                            width: 12,
+                                            height: 12,
+                                            backgroundColor:
+                                                pieColors[categoryData.indexOf(item) % pieColors.length],
+                                            mr: 0.5
+                                        }}
+                                    />
                                     <Typography variant="caption">{item.category}</Typography>
                                 </Box>
                             ))}
                         </Box>
                         <CardContent>
                             <ResponsiveContainer width="100%" height={200}>
-
                                 <PieChart>
                                     <Pie
                                         data={categoryData}
@@ -433,7 +488,63 @@ const AssetsDashboardView = () => {
                 </Grid>
             </Grid>
 
+            {/* Search Filter Card */}
+            <Grid container spacing={3} sx={{ mb: 3 }}>
+                <Grid item xs={12} md={4}>
+                    <Card
+                        sx={{
+                            borderRadius: 2,
+                            boxShadow: 3,
+                            overflow: 'visible',
+                            paddingBottom: 2
+                        }}
+                    >
+                        <CardContent>
+                            <TextField
+                                label="Search"
+                                variant="outlined"
+                                size="small"
+                                value={searchTerm}
+                                onChange={handleSearch}
+                                placeholder="Type to filter assets"
+                                helperText="Filter by asset number, category, location, or description"
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon color="action" />
+                                        </InputAdornment>
+                                    )
+                                }}
+                                sx={{
+                                    width: '100%',
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: '8px',
+                                        transition: 'all 0.3s ease-in-out',
+                                        '& fieldset': {
+                                            borderColor: 'grey.400'
+                                        },
+                                        '&:hover fieldset': {
+                                            borderColor: 'primary.main'
+                                        },
+                                        '&.Mui-focused fieldset': {
+                                            borderColor: 'primary.main',
+                                            boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                                        }
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        color: 'grey.600'
+                                    },
+                                    '& .MuiFormHelperText-root': {
+                                        color: 'grey.500'
+                                    }
+                                }}
+                            />
+                        </CardContent>
+                    </Card>
+                </Grid>
+            </Grid>
 
+            {/* Toolbar above table */}
             <Paper elevation={2} sx={{ p: 2, mb: 2 }}>
                 <Box
                     sx={{
@@ -482,7 +593,6 @@ const AssetsDashboardView = () => {
                         PDU Assets List
                     </Typography>
                     <Box sx={{ mt: { xs: 1, md: 0 } }}>
-
                         <Button
                             variant="outlined"
                             color="primary"
@@ -504,10 +614,8 @@ const AssetsDashboardView = () => {
                 </Box>
             </Paper>
 
-
+            {/* Assets Table */}
             <Paper elevation={2} sx={{ p: 2 }}>
-
-
                 {loading ? (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
                         <CircularProgress />
@@ -529,8 +637,18 @@ const AssetsDashboardView = () => {
                                 </TableHead>
                                 <TableBody>
                                     {pageData.map((asset) => (
-                                        <TableRow key={asset.assetNumber} sx={{ '&:hover': { backgroundColor: '#fafafa' } }}>
-                                            <TableCell>
+                                        <TableRow
+                                            key={asset.assetNumber}
+                                            sx={{ '&:hover': { backgroundColor: '#fafafa' } }}
+                                        >
+                                            <TableCell
+                                                sx={{
+                                                    maxWidth: '120px',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                    whiteSpace: 'nowrap'
+                                                }}
+                                            >
                                                 <Typography variant="subtitle1" fontWeight="bold">
                                                     {asset.assetNumber}
                                                 </Typography>
@@ -539,8 +657,8 @@ const AssetsDashboardView = () => {
                                             <TableCell>{asset.assetDescription}</TableCell>
                                             <TableCell>{asset.location}</TableCell>
                                             <TableCell>
-                                                UGX {new Intl.NumberFormat('en-UG', {
-
+                                                UGX{' '}
+                                                {new Intl.NumberFormat('en-UG', {
                                                     minimumFractionDigits: 0
                                                 }).format(asset.reservePrice)}
                                             </TableCell>
@@ -550,7 +668,6 @@ const AssetsDashboardView = () => {
                                                     color={
                                                         asset.status === 'APPROVED'
                                                             ? 'success'
-
                                                             : asset.status === 'SUBMITTED'
                                                                 ? 'info'
                                                                 : 'default'
@@ -584,7 +701,7 @@ const AssetsDashboardView = () => {
                 )}
             </Paper>
 
-
+            {/* Preview Modal */}
             <Modal open={previewModalOpen} onClose={handleClosePreview}>
                 <Box
                     sx={{
@@ -658,7 +775,6 @@ const AssetsDashboardView = () => {
                                     color={
                                         currentAsset.status === 'APPROVED'
                                             ? 'success'
-
                                             : currentAsset.status === 'SUBMITTED'
                                                 ? 'info'
                                                 : 'default'
@@ -685,6 +801,34 @@ const AssetsDashboardView = () => {
                 </Box>
             </Modal>
 
+            {/* Consent Modal (no close button, only proceed) */}
+            <Modal open={consentModalOpen}>
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        transform: 'translate(-50%, -50%)',
+                        width: { xs: 300, md: 400 },
+                        bgcolor: 'background.paper',
+                        borderRadius: '12px',
+                        boxShadow: 24,
+                        p: 4
+                    }}
+                >
+                    <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
+                        Consent Required
+                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 3 }}>
+                        Please provide your consent to proceed and access the dashboard.
+                    </Typography>
+                    <Box sx={{ textAlign: 'right' }}>
+                        <Button variant="contained" color="primary" onClick={() => setConsentModalOpen(false)}>
+                            Proceed
+                        </Button>
+                    </Box>
+                </Box>
+            </Modal>
 
             <Snackbar
                 open={snackbarOpen}
