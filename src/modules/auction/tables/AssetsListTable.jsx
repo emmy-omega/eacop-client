@@ -349,6 +349,13 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         }
       });
 
+      // Add custom fields at the bottom
+      const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+      doc.setFontSize(12);
+      doc.text("Reviewed by: ___________________________", marginLeft, finalY + 30);
+      doc.text("Approved by: ___________________________", marginLeft, finalY + 50);
+      doc.text("Date: ___________________________", marginLeft, finalY + 70);
+
       doc.save('URA_PDU_assets.pdf');
       console.log('AssetsListTable: PDF downloaded');
       showSnackbar('PDF downloaded!', 'success');
@@ -357,6 +364,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
       showSnackbar('Failed to download PDF.', 'error');
     }
   };
+
 
   // ---------------------------------------
   // Callback for SearchComponent to refresh
