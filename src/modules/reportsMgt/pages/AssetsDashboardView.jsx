@@ -357,7 +357,7 @@ const AssetsDashboardView = () => {
                             <Box display="flex" alignItems="center">
                                 <AccountBalanceWalletIcon sx={{ color: '#1976d2', mr: 1 }} />
                                 <Typography variant="h6" fontWeight="bold">
-                                    Total Assets
+                                    Search Assets Here
                                 </Typography>
                             </Box>
                             <Box
@@ -369,9 +369,45 @@ const AssetsDashboardView = () => {
                             />
                         </Box>
                         <CardContent>
-                            <Typography variant="h4" color="primary">
-                                {assets.length}
-                            </Typography>
+                            <TextField
+                                label="Search"
+                                variant="outlined"
+                                size="small"
+                                value={searchTerm}
+                                onChange={handleSearch}
+                                placeholder="Type to filter assets"
+                                helperText="Filter by asset number, category, location, or description"
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon color="action" />
+                                        </InputAdornment>
+                                    )
+                                }}
+                                sx={{
+                                    width: '100%',
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: '8px',
+                                        transition: 'all 0.3s ease-in-out',
+                                        '& fieldset': {
+                                            borderColor: 'grey.400'
+                                        },
+                                        '&:hover fieldset': {
+                                            borderColor: 'primary.main'
+                                        },
+                                        '&.Mui-focused fieldset': {
+                                            borderColor: 'primary.main',
+                                            boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                                        }
+                                    },
+                                    '& .MuiInputLabel-root': {
+                                        color: 'grey.600'
+                                    },
+                                    '& .MuiFormHelperText-root': {
+                                        color: 'grey.500'
+                                    }
+                                }}
+                            />
                         </CardContent>
                     </Card>
                 </Grid>
@@ -488,61 +524,7 @@ const AssetsDashboardView = () => {
                 </Grid>
             </Grid>
 
-            {/* Search Filter Card */}
-            <Grid container spacing={3} sx={{ mb: 3 }}>
-                <Grid item xs={12} md={4}>
-                    <Card
-                        sx={{
-                            borderRadius: 2,
-                            boxShadow: 3,
-                            overflow: 'visible',
-                            paddingBottom: 2
-                        }}
-                    >
-                        <CardContent>
-                            <TextField
-                                label="Search"
-                                variant="outlined"
-                                size="small"
-                                value={searchTerm}
-                                onChange={handleSearch}
-                                placeholder="Type to filter assets"
-                                helperText="Filter by asset number, category, location, or description"
-                                InputProps={{
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <SearchIcon color="action" />
-                                        </InputAdornment>
-                                    )
-                                }}
-                                sx={{
-                                    width: '100%',
-                                    '& .MuiOutlinedInput-root': {
-                                        borderRadius: '8px',
-                                        transition: 'all 0.3s ease-in-out',
-                                        '& fieldset': {
-                                            borderColor: 'grey.400'
-                                        },
-                                        '&:hover fieldset': {
-                                            borderColor: 'primary.main'
-                                        },
-                                        '&.Mui-focused fieldset': {
-                                            borderColor: 'primary.main',
-                                            boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
-                                        }
-                                    },
-                                    '& .MuiInputLabel-root': {
-                                        color: 'grey.600'
-                                    },
-                                    '& .MuiFormHelperText-root': {
-                                        color: 'grey.500'
-                                    }
-                                }}
-                            />
-                        </CardContent>
-                    </Card>
-                </Grid>
-            </Grid>
+
 
             {/* Toolbar above table */}
             <Paper elevation={2} sx={{ p: 2, mb: 2 }}>
@@ -802,33 +784,7 @@ const AssetsDashboardView = () => {
             </Modal>
 
             {/* Consent Modal (no close button, only proceed) */}
-            <Modal open={consentModalOpen}>
-                <Box
-                    sx={{
-                        position: 'absolute',
-                        top: '50%',
-                        left: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        width: { xs: 300, md: 400 },
-                        bgcolor: 'background.paper',
-                        borderRadius: '12px',
-                        boxShadow: 24,
-                        p: 4
-                    }}
-                >
-                    <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-                        Consent Required
-                    </Typography>
-                    <Typography variant="body1" sx={{ mb: 3 }}>
-                        Please provide your consent to proceed and access the dashboard.
-                    </Typography>
-                    <Box sx={{ textAlign: 'right' }}>
-                        <Button variant="contained" color="primary" onClick={() => setConsentModalOpen(false)}>
-                            Proceed
-                        </Button>
-                    </Box>
-                </Box>
-            </Modal>
+
 
             <Snackbar
                 open={snackbarOpen}

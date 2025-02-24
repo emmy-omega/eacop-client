@@ -1,22 +1,29 @@
 // AuctionReportTable.jsx
 import React, { useState, useEffect } from 'react';
-import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
 import {
   Box,
   Button,
   Grid,
   Paper,
+  Card,
+  CardContent,
+  Typography,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
-  TableRow,
-  Typography
+  TableRow
 } from '@mui/material';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import InfoIcon from '@mui/icons-material/Info';
+import DownloadIcon from '@mui/icons-material/Download';
+import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
 import HandoverDetailsModal from 'modules/reportsMgt/pages/HandoverDetailsModal';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import * as XLSX from 'xlsx';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg'; // Adjust the path as needed
 
 // -------------------
 // Handover List (Table) Component
@@ -50,7 +57,11 @@ const HandoverList = ({ data, onViewDetails }) => {
                 {handover.auctionLot?.reservePrice} {handover.auctionLot?.currency}
               </TableCell>
               <TableCell>
-                <Button variant="contained" size="small" onClick={() => onViewDetails(handover)}>
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={() => onViewDetails(handover)}
+                >
                   <InfoIcon sx={{ mr: 1 }} /> View Details
                 </Button>
               </TableCell>
@@ -61,6 +72,40 @@ const HandoverList = ({ data, onViewDetails }) => {
     </TableContainer>
   );
 };
+
+// -------------------
+// Analytics Card Component
+// -------------------
+const AnalyticsCard = ({ title, value, icon, onClick, color }) => (
+  <Card
+    onClick={onClick}
+    sx={{
+      cursor: 'pointer',
+      minWidth: 200,
+      boxShadow: 3,
+      '&:hover': { boxShadow: 6 },
+      p: 1
+    }}
+  >
+    <CardContent
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }}
+    >
+      <Box>
+        <Typography variant="subtitle2" color="textSecondary">
+          {title}
+        </Typography>
+        <Typography variant="h5">{value}</Typography>
+      </Box>
+      <Box sx={{ color: color || 'primary.main', fontSize: 40 }}>
+        {icon}
+      </Box>
+    </CardContent>
+  </Card>
+);
 
 // -------------------
 // Main Auction Report Dashboard Component
@@ -77,13 +122,29 @@ const AuctionReportTable = () => {
       .catch((error) => console.error('Error fetching handover details', error));
   }, []);
 
-  // Dashboard counts
+  // Basic analytics
   const total = handoverData.length;
   const approvedCount = handoverData.filter((h) => h.status === 'APPROVED').length;
   const rejectedCount = handoverData.filter((h) => h.status === 'REJECTED').length;
   const reviewCount = handoverData.filter((h) => h.status === 'REVIEW').length;
 
-  // Prepare pie chart data
+  // Additional analytics (example calculations)
+  const totalReservePrice = handoverData.reduce((acc, h) => {
+    return h.auctionLot && h.auctionLot.reservePrice
+      ? acc + h.auctionLot.reservePrice
+      : acc;
+  }, 0);
+  const totalBids = handoverData.reduce((acc, h) => {
+    return h.auctionLot && h.auctionLot.bids ? acc + h.auctionLot.bids.length : acc;
+  }, 0);
+  const totalAttachments = handoverData.reduce((acc, h) => {
+    return h.attachments ? acc + h.attachments.length : acc;
+  }, 0);
+  const totalComments = handoverData.reduce((acc, h) => {
+    return h.comments ? acc + h.comments.length : acc;
+  }, 0);
+
+  // Prepare pie chart data for handover statuses
   const pieData = [
     { name: 'APPROVED', value: approvedCount },
     { name: 'REJECTED', value: rejectedCount },
@@ -101,31 +162,258 @@ const AuctionReportTable = () => {
     setSelectedHandover(null);
   };
 
-  return (
-    <Box sx={{ p: 3, background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', minHeight: '100vh' }}>
-      <Typography variant="h4" align="center" gutterBottom>
-        Auction Handover Reports
-      </Typography>
+  // -------------------
+  // PDF Download Handler
+  // -------------------
+  const handleDownloadPdf = () => {
+    try {
+      const doc = new jsPDF('p', 'pt');
+      const marginLeft = 30;
 
-      {/* Dashboard Summary Cards */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} md={4}>
-          <Paper elevation={3} sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6">Total Handovers</Typography>
-            <Typography variant="h4">{total}</Typography>
-          </Paper>
+      // Load and add URA Logo
+      const imgWidth = 100;
+      const imgHeight = 40;
+      doc.addImage(URALogo, 'PNG', marginLeft, 20, imgWidth, imgHeight);
+
+      // Title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('Auction Handover Reports', marginLeft + 120, 50);
+
+      // Column Definitions
+      const columns = [
+        { header: 'Instance ID', dataKey: 'instanceId' },
+        { header: 'Recipient Name', dataKey: 'recipientName' },
+        { header: 'Status', dataKey: 'status' },
+        { header: 'Lot Number', dataKey: 'lotNumber' },
+        { header: 'Reserve Price', dataKey: 'reservePrice' }
+      ];
+
+      // Prepare table data
+      const tableData = handoverData.map((h) => ({
+        instanceId: h.instanceId,
+        recipientName: h.recipientName,
+        status: h.status,
+        lotNumber: h.auctionLot ? h.auctionLot.lotNumber : '',
+        reservePrice: h.auctionLot
+          ? `${h.auctionLot.reservePrice} ${h.auctionLot.currency}`
+          : ''
+      }));
+
+      doc.autoTable({
+        startY: 80,
+        head: [columns.map((col) => col.header)],
+        body: tableData.map((row) => [
+          row.instanceId,
+          row.recipientName,
+          row.status,
+          row.lotNumber,
+          row.reservePrice
+        ]),
+        styles: { fontSize: 10, halign: 'left', valign: 'middle' },
+        headStyles: {
+          fillColor: [173, 216, 230],
+          textColor: [0, 0, 0],
+          fontSize: 12,
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: { fillColor: [240, 248, 255] },
+        theme: 'grid',
+        margin: { left: marginLeft, right: marginLeft },
+        didDrawPage: (data) => {
+          const pageSize = doc.internal.pageSize;
+          const pageHeight = pageSize.height || pageSize.getHeight();
+          doc.setFontSize(10);
+          doc.text(
+            `Generated on: ${new Date().toLocaleDateString()} | Page ${doc.internal.getNumberOfPages()}`,
+            data.settings.margin.left,
+            pageHeight - 10
+          );
+        }
+      });
+
+      // Add custom signature fields at the bottom
+      const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+      doc.setFontSize(12);
+      doc.text("Reviewed by: ___________________________", marginLeft, finalY + 30);
+      doc.text("Approved by: ___________________________", marginLeft, finalY + 50);
+      doc.text("Date: ___________________________", marginLeft, finalY + 70);
+
+      doc.save('Auction_Handover_Reports.pdf');
+      console.log('AuctionReportTable: PDF downloaded');
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+    }
+  };
+
+  // -------------------
+  // Excel Download Handler
+  // -------------------
+  const handleDownloadExcel = () => {
+    try {
+      const worksheetData = handoverData.map((h) => ({
+        'Instance ID': h.instanceId,
+        'Recipient Name': h.recipientName,
+        'Recipient TIN': h.recipientTin,
+        'Status': h.status,
+        'Lot Number': h.auctionLot ? h.auctionLot.lotNumber : '',
+        'Lot Description': h.auctionLot ? h.auctionLot.description : '',
+        'Reserve Price': h.auctionLot
+          ? `${h.auctionLot.reservePrice} ${h.auctionLot.currency}`
+          : ''
+      }));
+      const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Handover Reports');
+      XLSX.writeFile(workbook, 'Auction_Handover_Reports.xlsx');
+      console.log('AuctionReportTable: Excel downloaded');
+    } catch (error) {
+      console.error('Error downloading Excel:', error);
+    }
+  };
+
+  return (
+    <Box
+      sx={{
+        p: 3,
+        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+        minHeight: '100vh'
+      }}
+    >
+      {/* Header Section */}
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 3, md: 2 },
+          mb: 2,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(135deg, #e3f2fd 0%, #90caf9 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, boxShadow 0.3s ease',
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
+        }}
+      >
+        <Box>
+          <Typography
+            variant="h4"
+            sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}
+          >
+            Auction Handover Reports
+          </Typography>
+          <Typography variant="subtitle1" sx={{ mt: 1 }}>
+            Detailed analytics and statistics for auction handovers.
+          </Typography>
+        </Box>
+        <Box
+          sx={{
+            width: '40%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
+          <img src={URALogo} alt="URA Logo" width="90" />
+        </Box>
+      </Paper>
+
+      {/* Download Buttons */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, gap: 2 }}>
+        <Button
+          variant="contained"
+          color="primary"
+          startIcon={<DownloadIcon />}
+          onClick={handleDownloadPdf}
+        >
+          Download PDF
+        </Button>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<DownloadIcon />}
+          onClick={handleDownloadExcel}
+        >
+          Download Excel
+        </Button>
+      </Box>
+
+      {/* Analytics Cards */}
+      <Grid container spacing={2} sx={{ mb: 4 }}>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Total Handovers"
+            value={total}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Total Handovers clicked')}
+          />
         </Grid>
-        <Grid item xs={12} md={4}>
-          <Paper elevation={3} sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6">Approved</Typography>
-            <Typography variant="h4">{approvedCount}</Typography>
-          </Paper>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Approved"
+            value={approvedCount}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Approved clicked')}
+            color="#0088FE"
+          />
         </Grid>
-        <Grid item xs={12} md={4}>
-          <Paper elevation={3} sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6">Rejected</Typography>
-            <Typography variant="h4">{rejectedCount}</Typography>
-          </Paper>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Rejected"
+            value={rejectedCount}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Rejected clicked')}
+            color="#FF8042"
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Under Review"
+            value={reviewCount}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Under Review clicked')}
+            color="#00C49F"
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Total Bids"
+            value={totalBids}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Total Bids clicked')}
+            color="#673ab7"
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Total Reserve Price"
+            value={totalReservePrice.toLocaleString('en-UG')}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Total Reserve Price clicked')}
+            color="#e91e63"
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Attachments"
+            value={totalAttachments}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Attachments clicked')}
+            color="#009688"
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
+          <AnalyticsCard
+            title="Comments"
+            value={totalComments}
+            icon={<InfoIcon />}
+            onClick={() => console.log('Comments clicked')}
+            color="#ffc107"
+          />
         </Grid>
       </Grid>
 
@@ -135,7 +423,15 @@ const AuctionReportTable = () => {
           <Paper elevation={3} sx={{ p: 2, height: 300 }}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  label
+                >
                   {pieData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
@@ -149,10 +445,16 @@ const AuctionReportTable = () => {
         <Grid item xs={12} md={6}>
           <Paper
             elevation={3}
-            sx={{ p: 2, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            sx={{
+              p: 2,
+              height: 300,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
           >
             <Typography variant="body1">
-              Additional charts and reports can be integrated here.
+              Additional charts and analytics can be integrated here.
             </Typography>
           </Paper>
         </Grid>
@@ -162,7 +464,11 @@ const AuctionReportTable = () => {
       <HandoverList data={handoverData} onViewDetails={handleViewDetails} />
 
       {/* Handover Details Modal */}
-      <HandoverDetailsModal open={modalOpen} handover={selectedHandover} onClose={handleCloseModal} />
+      <HandoverDetailsModal
+        open={modalOpen}
+        handover={selectedHandover}
+        onClose={handleCloseModal}
+      />
     </Box>
   );
 };
