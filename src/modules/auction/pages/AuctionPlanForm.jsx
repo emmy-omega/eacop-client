@@ -47,11 +47,7 @@ const departments = [
 const validationSchema = yup.object({
   description: yup.string().required('Description is required'),
   financialYear: yup.string().required('Financial year is required'),
-  startDate: yup
-    .date()
-    .nullable()
-    .required('Start date is required')
-    .min(today, 'Start date cannot be in the past'),
+  startDate: yup.date().nullable().required('Start date is required').min(today, 'Start date cannot be in the past'),
   viewDate: yup
     .date()
     .nullable()
@@ -68,11 +64,7 @@ const validationSchema = yup.object({
     .required('Close date is required')
     .min(yup.ref('bidDate'), 'Close date must be same or after auction date'),
   departmentCode: yup.string().required('Department is required'),
-  tenderFees: yup
-    .number()
-    .typeError('Please enter a valid number')
-    .required('Tender fee is required')
-    .positive('Amount must be positive')
+  tenderFees: yup.number().typeError('Please enter a valid number').required('Tender fee is required').positive('Amount must be positive')
 });
 
 function AuctionPlanForm() {
@@ -122,7 +114,6 @@ function AuctionPlanForm() {
           }
         };
 
-        console.log('Submitting Auction Plan:', JSON.stringify(formattedData, null, 2));
         let response = await AuctionPlanApis.createAuctionPlan(formattedData);
 
         if (response?.header?.response_code === 200) {
@@ -223,7 +214,9 @@ function AuctionPlanForm() {
 
               {/* Financial Year */}
               <Stack spacing={1}>
-                <InputLabel htmlFor="financialYear">Financial Year</InputLabel>
+                <InputLabel htmlFor="financialYear">
+                  Financial Year &nbsp;<b>(MM/YYYY-MM/YYYY)</b>
+                </InputLabel>
                 <TextField
                   fullWidth
                   placeholder="Enter financial year"
@@ -306,11 +299,7 @@ function AuctionPlanForm() {
                       label="Select"
                       inputFormat="dd/MM/yyyy"
                       // minDate depends on startDate if it's valid, otherwise default to 'today'
-                      minDate={
-                        formik.values.startDate
-                          ? new Date(formik.values.startDate)
-                          : today
-                      }
+                      minDate={formik.values.startDate ? new Date(formik.values.startDate) : today}
                       value={formik.values.viewDate ? new Date(formik.values.viewDate) : null}
                       onChange={(date) => formik.setFieldValue('viewDate', date)}
                       renderInput={(params) => (
@@ -338,11 +327,7 @@ function AuctionPlanForm() {
                       label="Select"
                       inputFormat="dd/MM/yyyy"
                       // minDate depends on viewDate if it's valid, otherwise default to 'today'
-                      minDate={
-                        formik.values.viewDate
-                          ? new Date(formik.values.viewDate)
-                          : today
-                      }
+                      minDate={formik.values.viewDate ? new Date(formik.values.viewDate) : today}
                       value={formik.values.bidDate ? new Date(formik.values.bidDate) : null}
                       onChange={(date) => formik.setFieldValue('bidDate', date)}
                       renderInput={(params) => (
@@ -370,11 +355,7 @@ function AuctionPlanForm() {
                       label="Select"
                       inputFormat="dd/MM/yyyy"
                       // minDate depends on bidDate if it's valid, otherwise default to 'today'
-                      minDate={
-                        formik.values.bidDate
-                          ? new Date(formik.values.bidDate)
-                          : today
-                      }
+                      minDate={formik.values.bidDate ? new Date(formik.values.bidDate) : today}
                       value={formik.values.closeDate ? new Date(formik.values.closeDate) : null}
                       onChange={(date) => formik.setFieldValue('closeDate', date)}
                       renderInput={(params) => (

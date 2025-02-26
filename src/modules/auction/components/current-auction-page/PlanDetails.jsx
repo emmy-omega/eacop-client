@@ -3,18 +3,7 @@ import { Typography, Tooltip, Box, Grid, Paper } from '@mui/material';
 import EventIcon from '@mui/icons-material/Event';
 import Countdown from 'react-countdown';
 
-const PlanDetails = ({
-  year,
-  serialNbr,
-  financialYear,
-  startDate,
-  description,
-  viewDate,
-  bidDate,
-  closeDate,
-  status,
-  reference,
-}) => {
+const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, reference }) => {
   const [timeLeft, setTimeLeft] = useState(null);
 
   // Log the plan details as JSON
@@ -29,9 +18,9 @@ const PlanDetails = ({
       bidDate,
       closeDate,
       status,
-      reference,
+      reference
     };
-    console.log("Plan Details:", JSON.stringify(planDetails, null, 2));
+    console.log('Plan Details:', JSON.stringify(planDetails, null, 2));
   }, [year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, reference]);
 
   const renderer = ({ days, hours, minutes, seconds }) => {
@@ -65,8 +54,8 @@ const PlanDetails = ({
           left: 0,
           width: '100%',
           height: '5px',
-          backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
-        },
+          backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+        }
       }}
     >
       <Grid item xs={12}>
@@ -77,7 +66,7 @@ const PlanDetails = ({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            mb: 2,
+            mb: 2
           }}
         >
           <Box sx={{ flex: 1 }}>
@@ -97,7 +86,7 @@ const PlanDetails = ({
                   px: 2,
                   py: 0,
                   borderRadius: 3,
-                  ml: 2,
+                  ml: 2
                 }}
               >
                 {status}
@@ -130,7 +119,7 @@ const PlanDetails = ({
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            alignItems: 'center',
+            alignItems: 'center'
           }}
         >
           <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>

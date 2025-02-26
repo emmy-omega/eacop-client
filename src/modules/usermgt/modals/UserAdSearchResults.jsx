@@ -30,7 +30,9 @@ export const UserAdSearchResults = ({ searchResult, searchType }) => {
           </Grid>
         ))
       ) : (
-        <Typography color="textSecondary">No search results found</Typography>
+        <Typography color="red">
+          <b>No search results found</b>
+        </Typography>
       )}
     </>
   );
