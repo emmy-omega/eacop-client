@@ -26,19 +26,19 @@ import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import AssetsPreview from '../pages/AssetsPreview';
 
 const AssetsBulkUploadForm = () => {
-  // State for storing parsed CSV data
+
   const [data, setData] = useState([]);
-  // State for handling errors
+
   const [error, setError] = useState('');
-  // State for toggling preview mode
+
   const [previewMode, setPreviewMode] = useState(false);
-  // State for controlling the warning dialog
+
   const [openWarningModal, setOpenWarningModal] = useState(true);
 
-  // Allowed file types
+
   const acceptedFileTypes = ['text/csv', 'application/vnd.ms-excel'];
 
-  // Configure react-dropzone
+
   const { getRootProps, getInputProps } = useDropzone({
     accept: acceptedFileTypes,
     onDrop: (acceptedFiles) => {
@@ -59,7 +59,7 @@ const AssetsBulkUploadForm = () => {
                   'Error parsing file. Please ensure the file is properly formatted.'
                 );
               } else {
-                // Validate mandatory fields in the CSV
+
                 const mandatoryFields = [
                   'Subject of Disposal',
                   'Department',
@@ -105,19 +105,19 @@ const AssetsBulkUploadForm = () => {
   });
   const downloadTemplate = async () => {
     try {
-      // Fetch the file from the public folder (or another endpoint)
+
       const response = await fetch('/src/assets/documents/Assets_Template.csv');
       if (!response.ok) {
         throw new Error('Network response was not ok');
       }
       const blob = await response.blob();
-      // Save the file using FileSaver, with the desired filename
+
       FileSaver.saveAs(blob, 'Assets_Template.csv');
     } catch (error) {
       console.error('Error downloading the template:', error);
     }
   };
-  // Handle preview mode activation
+
   const handleUpload = () => {
     if (data.length === 0) {
       setError('No data to submit.');
@@ -126,14 +126,14 @@ const AssetsBulkUploadForm = () => {
     setPreviewMode(true);
   };
 
-  // Render the preview mode if toggled on
+
   if (previewMode) {
     return <AssetsPreview assets={data} />;
   }
 
   return (
     <>
-      {/* Warning Dialog that appears on page load */}
+
       <Dialog
         open={openWarningModal}
         onClose={() => setOpenWarningModal(false)}
@@ -163,16 +163,7 @@ const AssetsBulkUploadForm = () => {
               </Typography>
             </li>
 
-            {/* <li>
-              <Link
-                component="button"
-                variant="body2"
-                onClick={downloadTemplate}
-                sx={{ cursor: 'pointer', textDecoration: 'underline', color: 'primary.main' }}
-              >
-                Download the Excel Template Here
-              </Link>{''} from our resources
-            </li> */}
+
           </ul>
           <Typography variant="body2" color="textSecondary">
             If the format does not match exactly, the upload will not pass our
@@ -192,7 +183,7 @@ const AssetsBulkUploadForm = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Main Bulk Upload Content */}
+
       <Paper
         elevation={2}
         sx={{
@@ -269,7 +260,7 @@ const AssetsBulkUploadForm = () => {
             Currency, Reserve Price, and Location.
           </Typography>
 
-          {/* Dropzone Section */}
+
           <Box
             {...getRootProps()}
             sx={{
@@ -289,7 +280,7 @@ const AssetsBulkUploadForm = () => {
               Accepted formats: CSV, Excel
             </Typography>
 
-            {/* Upload Button */}
+
             <Button
               variant="contained"
               color="primary"
@@ -305,10 +296,10 @@ const AssetsBulkUploadForm = () => {
             </Button>
           </Box>
 
-          {/* Error Alert if any */}
+
           {error && <Alert severity="error">{error}</Alert>}
 
-          {/* Preview of CSV Data */}
+
           {data.length > 0 && (
             <>
               <TableContainer component={Paper} sx={{ mb: 3 }}>

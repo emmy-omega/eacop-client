@@ -16,8 +16,28 @@ const PlanDetails = ({
   reference,
 }) => {
   const [timeLeft, setTimeLeft] = useState(null);
+  const departmentMapping = {
+    ITID: 'Information Technology & Innovation',
+    CUS: 'Customs',
+    CSD: 'Corporate Services',
+    TA: 'Tax Academy',
+    DT: 'Domestic Taxes',
+    SRM: 'Strategic & Risk Management',
+    IA: 'Internal Audit',
+    TID: 'Tax Investigations',
+    LSBA: 'Legal Services & Board Affairs',
+    CGO: 'Commissioner Generals Office'
+  };
 
-  // Log the plan details as JSON
+
+  const getDepartment = (reference) => {
+
+    const parts = reference.split('/');
+    const code = parts[2];
+    return departmentMapping[code] || 'Unknown Department';
+  };
+
+
   useEffect(() => {
     const planDetails = {
       year,
@@ -103,6 +123,17 @@ const PlanDetails = ({
                 {status}
               </Box>
             </Box>
+
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                Department:
+              </Typography>
+              <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                {getDepartment(reference)}
+              </Typography>
+            </Box>
+
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                 Subject of Disposal:
