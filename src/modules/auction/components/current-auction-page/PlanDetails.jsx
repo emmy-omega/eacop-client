@@ -2,11 +2,50 @@ import React, { useState, useEffect } from 'react';
 import { Typography, Tooltip, Box, Grid, Paper } from '@mui/material';
 import EventIcon from '@mui/icons-material/Event';
 import Countdown from 'react-countdown';
+import { format, isValid } from 'date-fns';
 
-const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, reference }) => {
+const PlanDetails = ({
+  year,
+  serialNbr,
+  financialYear,
+  startDate,
+  description,
+  viewDate,
+  bidDate,
+  closeDate,
+  status,
+  department,
+  reference
+}) => {
   const [timeLeft, setTimeLeft] = useState(null);
 
-  // Log the plan details as JSON
+  // const departmentMapping = {
+  //   ITID: 'Information Technology & Innovation',
+  //   CUS: 'Customs',
+  //   CSD: 'Corporate Services',
+  //   TA: 'Tax Academy',
+  //   DT: 'Domestic Taxes',
+  //   SRM: 'Strategic & Risk Management',
+  //   IA: 'Internal Audit',
+  //   TID: 'Tax Investigations',
+  //   LSBA: 'Legal Services & Board Affairs',
+  //   CGO: 'Commissioner Generals Office'
+  // };
+
+  // const getDepartment = (ref) => {
+  //   const parts = ref.split('/');
+  //   const code = parts[2];
+  //   return departmentMapping[code] || 'Unknown Department';
+  // };
+
+  // Helper to format a date string to "Wednesday, 26 Feb 2025 12:00 AM"
+  const formatDisplayDate = (dateString) => {
+    if (!dateString) return '';
+    const dateObj = new Date(dateString);
+    if (!isValid(dateObj)) return dateString; // fallback if invalid date
+    return format(dateObj, 'EEEE, dd MMM yyyy hh:mm a');
+  };
+
   useEffect(() => {
     const planDetails = {
       year,
@@ -18,11 +57,13 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, v
       bidDate,
       closeDate,
       status,
-      reference
+      reference,
+      department
     };
     console.log('Plan Details:', JSON.stringify(planDetails, null, 2));
-  }, [year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, reference]);
+  }, [year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, department, reference]);
 
+  // Renderer for the countdown
   const renderer = ({ days, hours, minutes, seconds }) => {
     return (
       <Typography variant="h5" sx={{ color: 'error.main' }}>
@@ -92,6 +133,16 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, v
                 {status}
               </Box>
             </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                Department:
+              </Typography>
+              <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+                {department}
+              </Typography>
+            </Box>
+
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                 Subject of Disposal:
@@ -140,7 +191,7 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, v
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="primary" />
             <Typography variant="body1" color="text.primary">
-              Start Date: {startDate}
+              Start Date: {formatDisplayDate(startDate)}
             </Typography>
           </Box>
         </Tooltip>
@@ -151,7 +202,7 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, v
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="info" />
             <Typography variant="body1" color="text.primary">
-              Inspection Date: {viewDate}
+              Inspection Date: {formatDisplayDate(viewDate)}
             </Typography>
           </Box>
         </Tooltip>
@@ -162,7 +213,7 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, v
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="success" />
             <Typography variant="body1" color="text.primary">
-              Auction Date: {bidDate}
+              Auction Date: {formatDisplayDate(bidDate)}
             </Typography>
           </Box>
         </Tooltip>
@@ -173,7 +224,7 @@ const PlanDetails = ({ year, serialNbr, financialYear, startDate, description, v
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="error" />
             <Typography variant="body1" color="text.primary">
-              Close Date: {closeDate}
+              Close Date: {formatDisplayDate(closeDate)}
             </Typography>
           </Box>
         </Tooltip>

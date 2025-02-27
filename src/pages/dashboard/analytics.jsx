@@ -21,7 +21,7 @@ import {
   History,
   ArrowForward,
   PeopleAltOutlined,
-  MonetizationOnOutlined
+  MonetizationOnOutlined, VerifiedUserSharp
 } from '@mui/icons-material';
 import HandOverSummary from 'modules/reportsMgt/pages/HandOverSummary';
 import {
@@ -50,11 +50,12 @@ const DashboardAnalytics = () => {
       link: '/auction-management/running-auction-plan'
     },
     {
-      title: 'View Auctions',
-      description: 'Browse and manage ongoing auctions.',
-      icon: <Visibility fontSize="large" />,
-      link: '/auction-management/past-auctions'
+      title: 'Handover Management',
+      description: 'Review and prepare assets for lotting.',
+      icon: <History fontSize="large" />,
+      link: '/assets-management/asset-handover'
     },
+
     {
       title: 'Auction Reports',
       description: 'Analyze auction trends and performance metrics.',
@@ -62,10 +63,10 @@ const DashboardAnalytics = () => {
       link: '/reports/auction_report'
     },
     {
-      title: 'Handover Management',
-      description: 'Review and prepare assets for lotting.',
-      icon: <History fontSize="large" />,
-      link: '/assets-management/asset-handover'
+      title: 'User Management',
+      description: 'Browse to manage PDU users.',
+      icon: <VerifiedUserSharp fontSize="large" />,
+      link: '/usermgt/users_list'
     }
   ];
 

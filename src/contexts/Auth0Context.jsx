@@ -1,22 +1,15 @@
-import React, { createContext, useEffect, useReducer } from 'react';
-
-// reducer - state management
+// Auth0Context.jsx
+import React, { createContext, useContext, useEffect, useReducer } from 'react';
+import keycloak from 'keycloak';
+import Loader from 'components/Loader';
 import { LOGIN } from 'contexts/auth-reducer/actions';
 import authReducer from 'contexts/auth-reducer/auth';
-
-// project import
-import Loader from 'components/Loader';
-
-// use keycloak instance
-import keycloak from 'keycloak';
 
 const initialState = {
   isLoggedIn: false,
   isInitialized: false,
   user: null
 };
-
-// ==============================|| AUTH0 CONTEXT & PROVIDER ||============================== //
 
 const Auth0Context = createContext(null);
 
@@ -26,17 +19,16 @@ export const Auth0Provider = ({ children }) => {
   useEffect(() => {
     const init = async () => {
       try {
-        const authenticated = await keycloak.init({ onLoad: 'login-required', checkLoginIframe: false });
+        const authenticated = await keycloak.init({
+          onLoad: 'login-required',
+          checkLoginIframe: false
+        });
         if (authenticated) {
           keycloak.onTokenExpired = async () => {
-            // Refresh the token if it's expired
-            await keycloak.updateToken(30); // Refresh if the token expires in the next 30 seconds
+            await keycloak.updateToken(30); // Refresh token if expiring in next 30 seconds
           };
 
-          // Load use profile after ensuring the token is valid
           const user = await keycloak.loadUserProfile();
-
-          // Retrieve user roles from keycloak
           const roles = keycloak.tokenParsed.realm_access?.roles || [];
           dispatch({
             type: LOGIN,
@@ -63,7 +55,19 @@ export const Auth0Provider = ({ children }) => {
     return <Loader />;
   }
 
-  return <Auth0Context.Provider value={{ state, dispatch }}>{children}</Auth0Context.Provider>;
+  // Optional: Add logout functionality
+  const logout = (options) => {
+    keycloak.logout(options);
+  };
+
+  return (
+    <Auth0Context.Provider value={{ state, dispatch, logout }}>
+      {children}
+    </Auth0Context.Provider>
+  );
 };
+
+// Custom hook for accessing the Auth0 context
+export const useAuth0 = () => useContext(Auth0Context);
 
 export default Auth0Context;
