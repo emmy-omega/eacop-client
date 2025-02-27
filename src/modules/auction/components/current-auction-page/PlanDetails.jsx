@@ -14,28 +14,29 @@ const PlanDetails = ({
   bidDate,
   closeDate,
   status,
+  department,
   reference
 }) => {
   const [timeLeft, setTimeLeft] = useState(null);
 
-  const departmentMapping = {
-    ITID: 'Information Technology & Innovation',
-    CUS: 'Customs',
-    CSD: 'Corporate Services',
-    TA: 'Tax Academy',
-    DT: 'Domestic Taxes',
-    SRM: 'Strategic & Risk Management',
-    IA: 'Internal Audit',
-    TID: 'Tax Investigations',
-    LSBA: 'Legal Services & Board Affairs',
-    CGO: 'Commissioner Generals Office'
-  };
+  // const departmentMapping = {
+  //   ITID: 'Information Technology & Innovation',
+  //   CUS: 'Customs',
+  //   CSD: 'Corporate Services',
+  //   TA: 'Tax Academy',
+  //   DT: 'Domestic Taxes',
+  //   SRM: 'Strategic & Risk Management',
+  //   IA: 'Internal Audit',
+  //   TID: 'Tax Investigations',
+  //   LSBA: 'Legal Services & Board Affairs',
+  //   CGO: 'Commissioner Generals Office'
+  // };
 
-  const getDepartment = (ref) => {
-    const parts = ref.split('/');
-    const code = parts[2];
-    return departmentMapping[code] || 'Unknown Department';
-  };
+  // const getDepartment = (ref) => {
+  //   const parts = ref.split('/');
+  //   const code = parts[2];
+  //   return departmentMapping[code] || 'Unknown Department';
+  // };
 
   // Helper to format a date string to "Wednesday, 26 Feb 2025 12:00 AM"
   const formatDisplayDate = (dateString) => {
@@ -56,10 +57,10 @@ const PlanDetails = ({
       bidDate,
       closeDate,
       status,
-      reference
+      reference, department
     };
     console.log('Plan Details:', JSON.stringify(planDetails, null, 2));
-  }, [year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, reference]);
+  }, [year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, department, reference]);
 
   // Renderer for the countdown
   const renderer = ({ days, hours, minutes, seconds }) => {
@@ -137,7 +138,7 @@ const PlanDetails = ({
                 Department:
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                {getDepartment(reference)}
+                {department}
               </Typography>
             </Box>
 

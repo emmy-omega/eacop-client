@@ -57,13 +57,15 @@ const pages = {
       title: 'Asset Management',
       type: 'collapse',
       icon: icons.AssetsIcon,
+      permission: ['handling_officer', 'auction_manager'],
       children: [
         {
           id: 'erp-list',
           title: 'Search ERP Table',
           type: 'item',
           url: '/assets-management/search-erp',
-          icon: icons.SearchIcon
+          icon: icons.SearchIcon,
+          permission: ['handling_officer']
         },
         // {
         //   id: 'assets-list',
@@ -79,7 +81,7 @@ const pages = {
           type: 'item',
           url: '/assets-management/assets-list',
           icon: icons.AssetIcon,
-          permission: ['system_admin', 'handling_officer']
+          permission: ['handling_officer']
         },
         {
           id: 'assets-approvals',
@@ -87,14 +89,14 @@ const pages = {
           type: 'item',
           url: '/assets-management/asset-aprovals',
           icon: icons.CheckCircleIcon,
-          permission: ['system_admin', 'auction_manager']
+          permission: ['auction_manager']
         },
         {
           id: 'assets-handover',
           title: 'Initiate Handover',
           type: 'item',
           url: '/assets-management/asset-handover',
-          permission: ['system_admin', 'handling_officer'],
+          permission: ['handling_officer'],
           icon: icons.AssetHandoverIcon
         },
         {
@@ -102,7 +104,8 @@ const pages = {
           title: 'Handover Reviews',
           type: 'item',
           url: '/assets-management/handover-review',
-          icon: icons.AssignmentTurnedInIcon
+          icon: icons.AssignmentTurnedInIcon,
+          permission: ['auction_manager', 'handling_officer']
         }
         // ,
         // {
@@ -119,13 +122,16 @@ const pages = {
       title: 'Auction Management',
       type: 'collapse',
       icon: icons.AuctionIcon,
+      permission: ['handling_officer', 'auction_manager'],
       children: [
         {
           id: 'running-auction',
           title: 'Auction Plan',
           type: 'item',
           url: '/auction-management/running-auction-plan',
-          icon: icons.CreateAuctionPlanIcon
+          icon: icons.CreateAuctionPlanIcon,
+          permission: ['auction_manager', 'handling_officer']
+
         }
         // {
         //   id: 'past-auctions',
@@ -173,14 +179,16 @@ const pages = {
           title: 'Auction Report',
           type: 'item',
           url: '/reports/auction_report',
-          icon: icons.AuctionReportIcon
+          icon: icons.AuctionReportIcon,
+          permission: ['auction_manager', 'handling_officer', 'system_admin']
         },
         {
           id: 'disposal_report',
           title: 'Disposal Report',
           type: 'item',
           url: '/reports/disposal_report',
-          icon: icons.DisposalReportIcon
+          icon: icons.DisposalReportIcon,
+          permission: ['auction_manager', 'handling_officer', 'system_admin']
         }
         // ,
         // {

@@ -28,10 +28,8 @@ import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
-
 const today = new Date();
 today.setHours(0, 0, 0, 0);
-
 
 const departments = [
   { label: 'Information Technology & Innovation', code: 'ITID' },
@@ -46,7 +44,6 @@ const departments = [
   { label: 'Commissioner Generals Office', code: 'CGO' }
 ];
 
-
 const validationSchema = yup.object({
   description: yup.string().required('Description is required'),
   financialYear: yup
@@ -54,7 +51,7 @@ const validationSchema = yup.object({
     .required('Financial year is required')
     .matches(
       /^(0[1-9]|1[0-2])\/\d{4}-(0[1-9]|1[0-2])\/\d{4}$/,
-      'Financial year must be in the format MM/YYYY-MM/YYYY The first year must be the current year or a future year The second year must not be less than the first year Use calendar dates 01-12',
+      'Financial year must be in the format MM/YYYY-MM/YYYY The first year must be the current year or a future year The second year must not be less than the first year Use calendar dates 01-12'
     )
     .test('first-year', 'The first year must be the current year or a future year', function (value) {
       if (!value) return true;
@@ -63,8 +60,7 @@ const validationSchema = yup.object({
       const [firstPart] = parts;
       const [, firstYear] = firstPart.split('/');
       const currentYear = new Date().getFullYear();
-      if (parseInt(firstYear, 10) < currentYear) return false;
-      return true;
+      return parseInt(firstYear, 10) >= currentYear;
     })
     .test('second-year', 'The second year must not be less than the first year', function (value) {
       if (!value) return true;
@@ -73,8 +69,7 @@ const validationSchema = yup.object({
       const [firstPart, secondPart] = parts;
       const [, firstYear] = firstPart.split('/');
       const [, secondYear] = secondPart.split('/');
-      if (parseInt(secondYear, 10) < parseInt(firstYear, 10)) return false;
-      return true;
+      return parseInt(secondYear, 10) >= parseInt(firstYear, 10);
     }),
   startDate: yup
     .date()
@@ -96,18 +91,13 @@ const validationSchema = yup.object({
     .nullable()
     .required('Close date is required')
     .min(yup.ref('bidDate'), 'Close date must be same or after auction date'),
-  departmentCode: yup.string().required('Department is required'),
-  tenderFees: yup
-    .number()
-    .typeError('Please enter a valid number')
-    .required('Tender fee is required')
-    .positive('Amount must be positive')
+  departmentCode: yup.string().required('Department is required')
 });
 
 function AuctionPlanForm() {
   const navigate = useNavigate();
 
-
+  // Function to format date to ISO-like string
   function formatDateToLocal(date) {
     const d = new Date(date);
     const year = d.getFullYear();
@@ -127,9 +117,7 @@ function AuctionPlanForm() {
       viewDate: '',
       bidDate: '',
       closeDate: '',
-      status: 'OPEN',
-      departmentCode: '',
-      tenderFees: ''
+      departmentCode: ''
     },
     validationSchema,
     validateOnBlur: true,
@@ -137,23 +125,28 @@ function AuctionPlanForm() {
     enableReinitialize: true,
     onSubmit: async (data, { setSubmitting }) => {
       setSubmitting(true);
+
+      // Get department label from selected code
+      const selectedDepartment = departments.find(dept => dept.code === data.departmentCode);
+
+      // Derive year from startDate (as string)
+      const year = data.startDate ? new Date(data.startDate).getFullYear().toString() : '';
+
       const submitBody = {
         data: {
-          description: data.description,
-          financialYear: data.financialYear,
-          status: data.status,
+          year: year,
           startDate: formatDateToLocal(data.startDate),
           viewDate: formatDateToLocal(data.viewDate),
           bidDate: formatDateToLocal(data.bidDate),
           closeDate: formatDateToLocal(data.closeDate),
+          description: data.description,
           departmentCode: data.departmentCode,
-          tenderFees: data.tenderFees
+          department: selectedDepartment ? selectedDepartment.label : '',
+          financialYear: data.financialYear
         }
       };
-      console.log(
-        'Submitting Auction Plan. This form is used to create an auction plan by providing details such as description, financial year, dates (start, inspection, auction, and close), department, and tender fee. Submit Body:',
-        JSON.stringify(submitBody, null, 2)
-      );
+
+      console.log('Submitting Auction Plan:', JSON.stringify(submitBody, null, 2));
       try {
         let response = await AuctionPlanApis.createAuctionPlan(submitBody);
         if (response?.header?.response_code === 200) {
@@ -197,7 +190,6 @@ function AuctionPlanForm() {
 
   return (
     <MainCard sx={{ p: 3 }}>
-
       <Paper
         elevation={2}
         sx={{
@@ -217,10 +209,7 @@ function AuctionPlanForm() {
         }}
       >
         <Box>
-          <Typography
-            variant="h4"
-            sx={{ fontWeight: 'bold', display: 'flex', alignItems: 'center' }}
-          >
+          <Typography variant="h4" sx={{ fontWeight: 'bold', display: 'flex', alignItems: 'center' }}>
             <CalendarMonthIcon sx={{ mr: 1, color: 'primary.main' }} />
             Create Auction Plan
           </Typography>
@@ -242,10 +231,8 @@ function AuctionPlanForm() {
 
       <form onSubmit={formik.handleSubmit}>
         <Grid container spacing={2}>
-
           <Grid item xs={12} md={4}>
             <Stack spacing={2}>
-
               <Tooltip title="Select the department responsible for the auction plan">
                 <FormControl fullWidth>
                   <InputLabel id="department-label" sx={{ fontWeight: 'bold' }}>
@@ -272,7 +259,7 @@ function AuctionPlanForm() {
                 </FormControl>
               </Tooltip>
 
-
+              {/* If tenderFees is no longer needed in the payload, you can remove this field */}
               <Tooltip title="Enter the participation fee for the auction (must be a positive number)">
                 <Stack spacing={1}>
                   <InputLabel htmlFor="tenderFees" sx={{ fontWeight: 'bold' }}>
@@ -292,7 +279,6 @@ function AuctionPlanForm() {
                   />
                 </Stack>
               </Tooltip>
-
 
               <Tooltip title="Enter the financial year in the format MM/YYYY-MM/YYYY. For example: 05/2023-06/2024">
                 <Stack spacing={1}>
@@ -314,7 +300,6 @@ function AuctionPlanForm() {
               </Tooltip>
             </Stack>
           </Grid>
-
 
           <Grid item xs={12} md={8}>
             <Tooltip title="Enter a detailed description of the auction's subject or assets being disposed">
@@ -341,10 +326,8 @@ function AuctionPlanForm() {
             </Tooltip>
           </Grid>
 
-
           <Grid item xs={12}>
             <Grid container spacing={2}>
-
               <Grid item xs={12} sm={6} md={3}>
                 <Tooltip title="Select the start date for the auction plan (must be today or a future date)">
                   <Stack spacing={1}>
@@ -361,7 +344,6 @@ function AuctionPlanForm() {
                         onChange={(date) => {
                           formik.setFieldValue('startDate', date);
                           formik.setFieldTouched('startDate', true, false);
-
                           formik.setFieldValue('viewDate', null);
                           formik.setFieldValue('bidDate', null);
                           formik.setFieldValue('closeDate', null);
@@ -380,7 +362,6 @@ function AuctionPlanForm() {
                 </Tooltip>
               </Grid>
 
-
               <Grid item xs={12} sm={6} md={3}>
                 <Tooltip title="Select the inspection date. It should be the same or after the start date">
                   <Stack spacing={1}>
@@ -392,15 +373,10 @@ function AuctionPlanForm() {
                       <DatePicker
                         label="Select"
                         inputFormat="dd/MM/yyyy"
-                        minDate={
-                          formik.values.startDate
-                            ? new Date(formik.values.startDate)
-                            : today
-                        }
+                        minDate={formik.values.startDate ? new Date(formik.values.startDate) : today}
                         value={formik.values.viewDate ? new Date(formik.values.viewDate) : null}
                         onChange={(date) => {
                           formik.setFieldValue('viewDate', date);
-
                           formik.setFieldValue('bidDate', null);
                           formik.setFieldValue('closeDate', null);
                         }}
@@ -419,7 +395,6 @@ function AuctionPlanForm() {
                 </Tooltip>
               </Grid>
 
-
               <Grid item xs={12} sm={6} md={3}>
                 <Tooltip title="Select the auction date. It should be the same or after the inspection date">
                   <Stack spacing={1}>
@@ -431,15 +406,10 @@ function AuctionPlanForm() {
                       <DatePicker
                         label="Select"
                         inputFormat="dd/MM/yyyy"
-                        minDate={
-                          formik.values.viewDate
-                            ? new Date(formik.values.viewDate)
-                            : today
-                        }
+                        minDate={formik.values.viewDate ? new Date(formik.values.viewDate) : today}
                         value={formik.values.bidDate ? new Date(formik.values.bidDate) : null}
                         onChange={(date) => {
                           formik.setFieldValue('bidDate', date);
-
                           formik.setFieldValue('closeDate', null);
                         }}
                         renderInput={(params) => (
@@ -457,7 +427,6 @@ function AuctionPlanForm() {
                 </Tooltip>
               </Grid>
 
-
               <Grid item xs={12} sm={6} md={3}>
                 <Tooltip title="Select the close date. It should be the same or after the auction date">
                   <Stack spacing={1}>
@@ -469,11 +438,7 @@ function AuctionPlanForm() {
                       <DatePicker
                         label="Select"
                         inputFormat="dd/MM/yyyy"
-                        minDate={
-                          formik.values.bidDate
-                            ? new Date(formik.values.bidDate)
-                            : today
-                        }
+                        minDate={formik.values.bidDate ? new Date(formik.values.bidDate) : today}
                         value={formik.values.closeDate ? new Date(formik.values.closeDate) : null}
                         onChange={(date) => formik.setFieldValue('closeDate', date)}
                         renderInput={(params) => (
@@ -493,7 +458,6 @@ function AuctionPlanForm() {
             </Grid>
           </Grid>
 
-
           <Grid item xs={12}>
             <Button
               variant="contained"
@@ -509,8 +473,7 @@ function AuctionPlanForm() {
                   viewDate: true,
                   bidDate: true,
                   closeDate: true,
-                  departmentCode: true,
-                  tenderFees: true
+                  departmentCode: true
                 })
               }
             >

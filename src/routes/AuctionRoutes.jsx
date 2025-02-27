@@ -66,7 +66,7 @@ const AuctionRoutes = {
           path: 'assets-list',
           element: (
             <ProtectedRoute
-              requiredPermissions={['handling_officer', 'system_admin']}
+              requiredPermissions={['handling_officer']}
               element={
                 <AssetsProvider>
                   <AssetsHandlePage />
