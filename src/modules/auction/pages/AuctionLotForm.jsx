@@ -413,7 +413,7 @@ const AuctionLotForm = () => {
                 </Tooltip>
               </Grid>
 
-              {/* Selected Assets */}
+
               <Grid item xs={12}>
                 <Typography
                   variant="subtitle2"
@@ -427,7 +427,8 @@ const AuctionLotForm = () => {
                     {values.assets.map((asset, idx) => (
                       <Box component="li" key={idx}>
                         {`${asset.assetNumber} - ${asset.assetDescription}`}
-                        <strong> (Reserve: {asset.reservePrice ?? 0})</strong>
+                        <strong> (Reserve: {asset.reservePrice?.toLocaleString() ?? "0"})</strong>
+
                       </Box>
                     ))}
                   </Box>
