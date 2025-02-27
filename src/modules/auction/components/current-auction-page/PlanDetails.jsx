@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Typography, Tooltip, Box, Grid, Paper } from '@mui/material';
 import EventIcon from '@mui/icons-material/Event';
 import Countdown from 'react-countdown';
+import { format, isValid } from 'date-fns';
 
 const PlanDetails = ({
   year,
@@ -13,9 +14,10 @@ const PlanDetails = ({
   bidDate,
   closeDate,
   status,
-  reference,
+  reference
 }) => {
   const [timeLeft, setTimeLeft] = useState(null);
+
   const departmentMapping = {
     ITID: 'Information Technology & Innovation',
     CUS: 'Customs',
@@ -29,14 +31,19 @@ const PlanDetails = ({
     CGO: 'Commissioner Generals Office'
   };
 
-
-  const getDepartment = (reference) => {
-
-    const parts = reference.split('/');
+  const getDepartment = (ref) => {
+    const parts = ref.split('/');
     const code = parts[2];
     return departmentMapping[code] || 'Unknown Department';
   };
 
+  // Helper to format a date string to "Wednesday, 26 Feb 2025 12:00 AM"
+  const formatDisplayDate = (dateString) => {
+    if (!dateString) return '';
+    const dateObj = new Date(dateString);
+    if (!isValid(dateObj)) return dateString; // fallback if invalid date
+    return format(dateObj, 'EEEE, dd MMM yyyy hh:mm a');
+  };
 
   useEffect(() => {
     const planDetails = {
@@ -49,11 +56,12 @@ const PlanDetails = ({
       bidDate,
       closeDate,
       status,
-      reference,
+      reference
     };
-    console.log("Plan Details:", JSON.stringify(planDetails, null, 2));
+    console.log('Plan Details:', JSON.stringify(planDetails, null, 2));
   }, [year, serialNbr, financialYear, startDate, description, viewDate, bidDate, closeDate, status, reference]);
 
+  // Renderer for the countdown
   const renderer = ({ days, hours, minutes, seconds }) => {
     return (
       <Typography variant="h5" sx={{ color: 'error.main' }}>
@@ -85,8 +93,8 @@ const PlanDetails = ({
           left: 0,
           width: '100%',
           height: '5px',
-          backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
-        },
+          backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+        }
       }}
     >
       <Grid item xs={12}>
@@ -97,7 +105,7 @@ const PlanDetails = ({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            mb: 2,
+            mb: 2
           }}
         >
           <Box sx={{ flex: 1 }}>
@@ -117,13 +125,12 @@ const PlanDetails = ({
                   px: 2,
                   py: 0,
                   borderRadius: 3,
-                  ml: 2,
+                  ml: 2
                 }}
               >
                 {status}
               </Box>
             </Box>
-
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
@@ -161,7 +168,7 @@ const PlanDetails = ({
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            alignItems: 'center',
+            alignItems: 'center'
           }}
         >
           <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>
@@ -182,7 +189,7 @@ const PlanDetails = ({
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="primary" />
             <Typography variant="body1" color="text.primary">
-              Start Date: {startDate}
+              Start Date: {formatDisplayDate(startDate)}
             </Typography>
           </Box>
         </Tooltip>
@@ -193,7 +200,7 @@ const PlanDetails = ({
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="info" />
             <Typography variant="body1" color="text.primary">
-              Inspection Date: {viewDate}
+              Inspection Date: {formatDisplayDate(viewDate)}
             </Typography>
           </Box>
         </Tooltip>
@@ -204,7 +211,7 @@ const PlanDetails = ({
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="success" />
             <Typography variant="body1" color="text.primary">
-              Auction Date: {bidDate}
+              Auction Date: {formatDisplayDate(bidDate)}
             </Typography>
           </Box>
         </Tooltip>
@@ -215,7 +222,7 @@ const PlanDetails = ({
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="error" />
             <Typography variant="body1" color="text.primary">
-              Close Date: {closeDate}
+              Close Date: {formatDisplayDate(closeDate)}
             </Typography>
           </Box>
         </Tooltip>
