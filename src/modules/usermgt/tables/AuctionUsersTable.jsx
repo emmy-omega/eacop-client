@@ -102,15 +102,17 @@ export default function AuctionUsersTable() {
   // -------------------- Table Setup --------------------
   const columns = useMemo(
     () => [
-      { header: 'First Name', accessorKey: 'firstName' },
-      { header: 'Last Name', accessorKey: 'lastName' },
+      {
+        header: 'Display Name',
+        accessorKey: 'firstName',
+        cell: ({ row }) => `${row.original.firstName} ${row.original.lastName}`
+      },
       { header: 'User Name', accessorKey: 'username' },
       { header: 'Email', accessorKey: 'email' },
       {
         header: 'Groups',
         accessorKey: 'groups',
         cell: ({ row }) => {
-          console.log('Row Data:', row.original.groups); // Debugging
           return row.original.groups?.length ? row.original.groups.join(', ') : 'N/A';
         }
       },

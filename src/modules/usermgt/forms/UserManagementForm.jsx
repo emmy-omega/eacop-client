@@ -165,15 +165,6 @@ function UserManagementForm() {
       </div>
     );
   }
-
-  // const handleUserDeactivation = () => {
-  //   setDeactivate(true);
-  // };
-
-  // const handleClose = () => {
-  //   setDeactivate(false);
-  // };
-
   return (
     <div>
       <Grid
