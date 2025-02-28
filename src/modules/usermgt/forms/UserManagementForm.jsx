@@ -7,6 +7,7 @@ import { openSnackbar } from '../../../api/snackbar';
 import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
 import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
 import useAuth from 'hooks/useAuth';
+import { UserAddOutlined } from '@ant-design/icons';
 
 function UserManagementForm() {
   const location = useLocation();
@@ -292,10 +293,6 @@ function UserManagementForm() {
                                   },
                                   transition: 'all 0.3s ease-in-out'
                                 }}
-                                disabled={
-                                  loggedInUser.username !== formik.values.username &&
-                                  userGroups.some((g) => ['Administrators'].includes(g.name))
-                                }
                               />
                             }
                             label={
@@ -331,6 +328,11 @@ function UserManagementForm() {
                     )}
                   </div>
                   <br />
+                  <p>
+                    <Button variant="contained" color="primary" type="submit" startIcon={<UserAddOutlined />}>
+                      {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
+                    </Button>
+                  </p>
                 </form>
               </Grid>
             </Grid>
