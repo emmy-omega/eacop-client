@@ -21,7 +21,7 @@ export default function App() {
   const { logout } = useAuth0();
   const [sessionExpired, setSessionExpired] = useState(false);
 
-
+  //timer here
   useIdleLogout(() => {
     setSessionExpired(true);
   }, 120000);

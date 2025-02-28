@@ -18,12 +18,13 @@ import {
 import InfoIcon from '@mui/icons-material/Info';
 import DownloadIcon from '@mui/icons-material/Download';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
-import HandoverDetailsModal from 'modules/reportsMgt/pages/HandoverDetailsModal';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import * as XLSX from 'xlsx';
-import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg'; // Adjust the path as needed
+
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
+import HandoverDetailsModal from 'modules/reportsMgt/pages/HandoverDetailsModal';
 
 // -------------------
 // Handover List (Table) Component
@@ -116,7 +117,6 @@ const AuctionReportTable = () => {
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    // Fetch handover details from the API endpoint
     AuctionPlanApis.getHandoverDetails()
       .then((data) => setHandoverData(data))
       .catch((error) => console.error('Error fetching handover details', error));
@@ -128,7 +128,7 @@ const AuctionReportTable = () => {
   const rejectedCount = handoverData.filter((h) => h.status === 'REJECTED').length;
   const reviewCount = handoverData.filter((h) => h.status === 'REVIEW').length;
 
-  // Additional analytics (example calculations)
+  // Additional analytics
   const totalReservePrice = handoverData.reduce((acc, h) => {
     return h.auctionLot && h.auctionLot.reservePrice
       ? acc + h.auctionLot.reservePrice
@@ -144,7 +144,7 @@ const AuctionReportTable = () => {
     return h.comments ? acc + h.comments.length : acc;
   }, 0);
 
-  // Prepare pie chart data for handover statuses
+  // Pie chart data
   const pieData = [
     { name: 'APPROVED', value: approvedCount },
     { name: 'REJECTED', value: rejectedCount },
@@ -163,14 +163,14 @@ const AuctionReportTable = () => {
   };
 
   // -------------------
-  // PDF Download Handler
+  // PDF Download Handler (Basic)
   // -------------------
   const handleDownloadPdf = () => {
     try {
       const doc = new jsPDF('p', 'pt');
       const marginLeft = 30;
 
-      // Load and add URA Logo
+      // URA Logo
       const imgWidth = 100;
       const imgHeight = 40;
       doc.addImage(URALogo, 'PNG', marginLeft, 20, imgWidth, imgHeight);
@@ -180,7 +180,7 @@ const AuctionReportTable = () => {
       doc.setFontSize(18);
       doc.text('Auction Handover Reports', marginLeft + 120, 50);
 
-      // Column Definitions
+      // Table columns
       const columns = [
         { header: 'Instance ID', dataKey: 'instanceId' },
         { header: 'Recipient Name', dataKey: 'recipientName' },
@@ -232,12 +232,12 @@ const AuctionReportTable = () => {
         }
       });
 
-      // Add custom signature fields at the bottom
+      // Signature fields
       const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
       doc.setFontSize(12);
-      doc.text("Reviewed by: ___________________________", marginLeft, finalY + 30);
-      doc.text("Approved by: ___________________________", marginLeft, finalY + 50);
-      doc.text("Date: ___________________________", marginLeft, finalY + 70);
+      doc.text('Reviewed by: ___________________________', marginLeft, finalY + 30);
+      doc.text('Approved by: ___________________________', marginLeft, finalY + 50);
+      doc.text('Date: ___________________________', marginLeft, finalY + 70);
 
       doc.save('Auction_Handover_Reports.pdf');
       console.log('AuctionReportTable: PDF downloaded');
@@ -247,7 +247,138 @@ const AuctionReportTable = () => {
   };
 
   // -------------------
-  // Excel Download Handler
+  // PDF Download Handler (Detailed)
+  // -------------------
+  const handleDownloadDetailedPdf = () => {
+    try {
+      const doc = new jsPDF('p', 'pt');
+      const marginLeft = 30;
+
+      // URA Logo
+      const imgWidth = 100;
+      const imgHeight = 40;
+      doc.addImage(URALogo, 'PNG', marginLeft, 20, imgWidth, imgHeight);
+
+      // Title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('Detailed Auction Handover Report', marginLeft + 120, 50);
+
+      // Columns
+      const columns = [
+        'Serial Number',
+        'Asset Type',
+        'Asset Code',
+        'Asset Description',
+        'Quantity',
+        'Currency',
+        'Reserve Price',
+        'Location',
+        'LOT Number',
+        'Name of Buyer',
+        "Buyer's Address",
+        "Buyer's Contact",
+        'PRN',
+        'PRN Status',
+        'Amount Paid',
+        'Payment date',
+        'Handover Approval Date'
+      ];
+
+      let serial = 1;
+      const tableData = [];
+
+      handoverData.forEach((handover) => {
+        const lot = handover.auctionLot;
+        if (!lot || !lot.items) return;
+
+        const nameOfBuyer = handover.recipientName || 'N/A';
+        const buyerAddress = 'N/A'; // or your real data
+        const buyerContact = handover.recipientNumber || 'N/A';
+        const approvalDate = handover.handoverApproveTime
+          ? new Date(handover.handoverApproveTime).toLocaleDateString()
+          : 'N/A';
+        const currency = lot.currency || 'N/A';
+        const reservePrice = lot.reservePrice ? lot.reservePrice.toString() : '0';
+        const lotNumber = lot.lotNumber || '';
+        let prn = 'N/A';
+        let prnStatus = 'N/A';
+        let amountPaid = '';
+        let paymentDate = '';
+
+        // If we have bids, pick the first (or highest) for demonstration
+        if (lot.bids && lot.bids.length > 0) {
+          const bid = lot.bids[0];
+          amountPaid = bid.amountPaid ? bid.amountPaid.toString() : '';
+          paymentDate = bid.fullyPaidDate
+            ? new Date(bid.fullyPaidDate).toLocaleDateString()
+            : '';
+        }
+
+        lot.items.forEach((item) => {
+          tableData.push([
+            serial++,
+            item.assetType || '',
+            item.assetCode || '',
+            item.description || '',
+            item.quantity || '',
+            currency,
+            reservePrice,
+            item.location || '',
+            lotNumber.toString(),
+            nameOfBuyer,
+            buyerAddress,
+            buyerContact,
+            prn,
+            prnStatus,
+            amountPaid,
+            paymentDate,
+            approvalDate
+          ]);
+        });
+      });
+
+      doc.autoTable({
+        startY: 80,
+        head: [columns],
+        body: tableData,
+        styles: { fontSize: 10, halign: 'left', valign: 'middle' },
+        headStyles: {
+          fillColor: [173, 216, 230],
+          textColor: [0, 0, 0],
+          fontSize: 11,
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: { fillColor: [240, 248, 255] },
+        theme: 'grid',
+        margin: { left: marginLeft, right: marginLeft },
+        didDrawPage: (data) => {
+          const pageSize = doc.internal.pageSize;
+          const pageHeight = pageSize.height || pageSize.getHeight();
+          doc.setFontSize(10);
+          doc.text(
+            `Generated on: ${new Date().toLocaleDateString()} | Page ${doc.internal.getNumberOfPages()}`,
+            data.settings.margin.left,
+            pageHeight - 10
+          );
+        }
+      });
+
+      const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+      doc.setFontSize(12);
+      doc.text('Reviewed by: ___________________________', marginLeft, finalY + 30);
+      doc.text('Approved by: ___________________________', marginLeft, finalY + 50);
+      doc.text('Date: ___________________________', marginLeft, finalY + 70);
+
+      doc.save('Detailed_Auction_Handover_Report.pdf');
+      console.log('AuctionReportTable: Detailed PDF downloaded');
+    } catch (error) {
+      console.error('Error downloading Detailed PDF:', error);
+    }
+  };
+
+  // -------------------
+  // Excel Download Handler (Basic)
   // -------------------
   const handleDownloadExcel = () => {
     try {
@@ -269,6 +400,73 @@ const AuctionReportTable = () => {
       console.log('AuctionReportTable: Excel downloaded');
     } catch (error) {
       console.error('Error downloading Excel:', error);
+    }
+  };
+
+  // -------------------
+  // Excel Download Handler (Detailed)
+  // -------------------
+  const handleDownloadDetailedExcel = () => {
+    try {
+      let serial = 1;
+      const data = [];
+
+      handoverData.forEach((handover) => {
+        const lot = handover.auctionLot;
+        if (!lot || !lot.items) return;
+
+        const nameOfBuyer = handover.recipientName || 'N/A';
+        const buyerAddress = 'N/A'; // or your real data
+        const buyerContact = handover.recipientNumber || 'N/A';
+        const approvalDate = handover.handoverApproveTime
+          ? new Date(handover.handoverApproveTime).toLocaleDateString()
+          : 'N/A';
+        const currency = lot.currency || 'N/A';
+        const reservePrice = lot.reservePrice ? lot.reservePrice.toString() : '0';
+        const lotNumber = lot.lotNumber || '';
+        let prn = 'N/A';
+        let prnStatus = 'N/A';
+        let amountPaid = '';
+        let paymentDate = '';
+
+        if (lot.bids && lot.bids.length > 0) {
+          const bid = lot.bids[0];
+          amountPaid = bid.amountPaid ? bid.amountPaid.toString() : '';
+          paymentDate = bid.fullyPaidDate
+            ? new Date(bid.fullyPaidDate).toLocaleDateString()
+            : '';
+        }
+
+        lot.items.forEach((item) => {
+          data.push({
+            'Serial Number': serial++,
+            'Asset Type': item.assetType || '',
+            'Asset Code': item.assetCode || '',
+            'Asset Description': item.description || '',
+            Quantity: item.quantity || '',
+            Currency: currency,
+            'Reserve Price': reservePrice,
+            Location: item.location || '',
+            'LOT Number': lotNumber.toString(),
+            'Name of Buyer': nameOfBuyer,
+            "Buyer's Address": buyerAddress,
+            "Buyer's Contact": buyerContact,
+            PRN: prn,
+            'PRN Status': prnStatus,
+            'Amount Paid': amountPaid,
+            'Payment date': paymentDate,
+            'Handover Approval Date': approvalDate
+          });
+        });
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'DetailedHandoverReport');
+      XLSX.writeFile(workbook, 'Detailed_Auction_Handover_Report.xlsx');
+      console.log('AuctionReportTable: Detailed Excel downloaded');
+    } catch (error) {
+      console.error('Error downloading Detailed Excel:', error);
     }
   };
 
@@ -339,6 +537,24 @@ const AuctionReportTable = () => {
           onClick={handleDownloadExcel}
         >
           Download Excel
+        </Button>
+        {/* Detailed PDF */}
+        <Button
+          variant="outlined"
+          color="primary"
+          startIcon={<DownloadIcon />}
+          onClick={handleDownloadDetailedPdf}
+        >
+          Download Detailed PDF
+        </Button>
+        {/* Detailed Excel */}
+        <Button
+          variant="outlined"
+          color="secondary"
+          startIcon={<DownloadIcon />}
+          onClick={handleDownloadDetailedExcel}
+        >
+          Download Detailed Excel
         </Button>
       </Box>
 

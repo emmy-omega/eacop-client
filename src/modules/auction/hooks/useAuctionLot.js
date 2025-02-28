@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 
-const TAXPAYER_API_URL = 'http://10.1.70.219:9099/etax-ws/api/v1/taxpayer/view/taxpayer-details';
-// const TAXPAYER_API_URL = 'https://stptest.ura.go.ug/etax-ws/api/v1/taxpayer/view/taxpayer-details';
+//const TAXPAYER_API_URL = 'http://10.1.70.219:9099/etax-ws/api/v1/taxpayer/view/taxpayer-details';
+const TAXPAYER_API_URL = 'https://stptest.ura.go.ug/etax-ws/api/v1/taxpayer/view/taxpayer-details';
 
 export const useAuctionLot = (lotID) => {
   const [auctionLot, setAuctionLot] = useState({});
@@ -41,4 +41,4 @@ export const useAuctionLot = (lotID) => {
   }, [lotID]);
 
   return { auctionLot, taxpayerInfo, isLoading, error };
-}; 
+};
