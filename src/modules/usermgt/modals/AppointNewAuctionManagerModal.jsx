@@ -55,7 +55,7 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
         if (response.header.response_code === 202 || response.header.response_code === 200) {
           openSnackbar({
             open: true,
-            message: 'User Created Successfully',
+            message: 'Auction Manager Appointed Successfully',
             variant: 'alert',
             alert: {
               severity: 'success',
@@ -140,6 +140,7 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
 
     fetchUserGroupData();
   }, []);
+  const filteredGroups = groups.filter((group) => group.name === 'Auction Managers');
 
   return (
     <Dialog
@@ -178,13 +179,13 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
           <Grid container>
             <Grid item xs={12}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1, color: '#444' }}>
-                Assign User Group
+                User Group
               </Typography>
-              {groups.length === 0 ? (
+              {filteredGroups.length === 0 ? (
                 <Typography color="textSecondary">No Groups Available</Typography>
               ) : (
                 <Stack spacing={1}>
-                  {groups.map((group) => (
+                  {filteredGroups.map((group) => (
                     <FormControlLabel
                       key={group.id}
                       checked={formik.values.groups.includes(group.id)}
