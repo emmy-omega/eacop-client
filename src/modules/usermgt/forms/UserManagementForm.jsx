@@ -293,6 +293,10 @@ function UserManagementForm() {
                                   },
                                   transition: 'all 0.3s ease-in-out'
                                 }}
+                                onChange={formik.handleChange}
+                                disabled={
+                                  loggedInUser.username === formik.values.username && userGroups.some((g) => g.name === 'Administrators')
+                                }
                               />
                             }
                             label={
@@ -328,6 +332,11 @@ function UserManagementForm() {
                     )}
                   </div>
                   <br />
+                  <p>
+                    <Button variant="contained" color="primary" type="submit" startIcon={<UserAddOutlined />}>
+                      {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
+                    </Button>
+                  </p>
                 </form>
               </Grid>
             </Grid>
