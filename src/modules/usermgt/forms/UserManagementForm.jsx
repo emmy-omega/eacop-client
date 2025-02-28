@@ -8,6 +8,7 @@ import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } 
 import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
 import useAuth from 'hooks/useAuth';
 import { UserAddOutlined } from '@ant-design/icons';
+import AppointNewAuctionManagerModal from '../modals/AppointNewAuctionManagerModal';
 
 function UserManagementForm() {
   const location = useLocation();
@@ -22,6 +23,7 @@ function UserManagementForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const loggedInUser = state.user;
+  const [modalOpen, setModalOpen] = useState(false);
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
   });
@@ -338,6 +340,7 @@ function UserManagementForm() {
                     </Button>
                   </p>
                 </form>
+                <AppointNewAuctionManagerModal open={modalOpen} handleClose={handleModalClose} />
               </Grid>
             </Grid>
           </Paper>
