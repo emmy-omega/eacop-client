@@ -29,7 +29,7 @@ export default function NavUser() {
           <ListItemAvatar>
             <Avatar alt="Avatar" src={avatar1} sx={{ ...(drawerOpen && { width: 46, height: 46 }) }} />
           </ListItemAvatar>
-          <ListItemText primary={user.username} />
+          <ListItemText primary={`${user.firstName} ${user.lastName}`} />
         </ListItem>
       </List>
     </Box>

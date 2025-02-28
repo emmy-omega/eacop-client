@@ -38,7 +38,6 @@ export default function WelcomeBanner() {
             Streamline your disposal processes with ease and efficiency. Here, you can manage assets, track disposal requests, and monitor
             approvals seamlessly.
           </Typography>
-
         </Box>
 
         {/* Right Side Image or Icon */}
@@ -53,7 +52,6 @@ export default function WelcomeBanner() {
           <img src={URALogo} alt="URA Logo" width="90" />
         </Box>
       </Paper>
-
     </>
   );
 }

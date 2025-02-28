@@ -6,11 +6,12 @@ import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
 import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
 import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
-import { UserAddOutlined } from '@ant-design/icons';
+import useAuth from 'hooks/useAuth';
 
 function UserManagementForm() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { state } = useAuth();
   const user = location.state?.user;
   const [userData] = useState(user || {});
   const [roles, setRoles] = useState([]);
@@ -19,7 +20,7 @@ function UserManagementForm() {
   const [userRoles, setUserRoles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
+  const loggedInUser = state.user;
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
   });
@@ -280,7 +281,6 @@ function UserManagementForm() {
                                 value={group.id}
                                 name="groups"
                                 checked={formik.values.groups.includes(group.id)}
-                                onChange={formik.handleChange}
                                 sx={{
                                   color: '#1976d2',
                                   '&.Mui-checked': {
@@ -292,6 +292,10 @@ function UserManagementForm() {
                                   },
                                   transition: 'all 0.3s ease-in-out'
                                 }}
+                                disabled={
+                                  loggedInUser.username !== formik.values.username &&
+                                  userGroups.some((g) => ['Administrators'].includes(g.name))
+                                }
                               />
                             }
                             label={
@@ -327,22 +331,11 @@ function UserManagementForm() {
                     )}
                   </div>
                   <br />
-                  <p>
-                    <Button variant="contained" color="primary" type="submit" startIcon={<UserAddOutlined />}>
-                      {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
-                    </Button>
-                    {/* <Tooltip title="Remove User From Group">
-                      <Button variant="contained" color="error" onClick={handleUserDeactivation}>
-                        Deactivate
-                      </Button>
-                    </Tooltip> */}
-                  </p>
                 </form>
               </Grid>
             </Grid>
           </Paper>
         </Grid>
-        {/* <DeactivateUserModal open={deactivate} handleClose={handleClose} userName={user.username} groupName={formik.values.groups} /> */}
       </Grid>
     </div>
   );

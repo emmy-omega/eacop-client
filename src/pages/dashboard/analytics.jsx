@@ -1,42 +1,8 @@
 import React from 'react';
-import {
-  Grid,
-  Card,
-  CardContent,
-  Typography,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper, Avatar, Box, Button
-} from '@mui/material';
+import { Grid, Card, Typography, Avatar, Box, Button } from '@mui/material';
 import { useNavigate } from 'react-router';
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
-import {
-  AddCircleOutline,
-  Visibility,
-  QueryStats,
-  History,
-  ArrowForward,
-  PeopleAltOutlined,
-  MonetizationOnOutlined, VerifiedUserSharp
-} from '@mui/icons-material';
-import HandOverSummary from 'modules/reportsMgt/pages/HandOverSummary';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis, LineChart,
-  Line, Legend,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { AddCircleOutline, QueryStats, History, VerifiedUserSharp } from '@mui/icons-material';
 import TotalAssetsSummary from 'modules/reportsMgt/pages/TotalAssetsSummary';
 
 const DashboardAnalytics = () => {
@@ -70,161 +36,16 @@ const DashboardAnalytics = () => {
     }
   ];
 
-
-  const summaryStats = [
-    {
-      title: 'Total Auctions',
-      value: 32,
-      icon: <QueryStats />,
-      color: 'primary.main'
-    },
-    {
-      title: 'Active Bidders',
-      value: 124,
-      icon: <PeopleAltOutlined />,
-      color: 'success.main'
-    },
-    {
-      title: 'Expected Revenue',
-      value: 'UGX 450M',
-      icon: <MonetizationOnOutlined />,
-      color: 'warning.main'
-    },
-    {
-      title: 'Scheduled Auctions',
-      value: 5,
-      icon: <ArrowForward />,
-      color: 'error.main'
-    }
-  ];
-
-
-  const chartData = [
-    { name: 'Jan', bids: 40, revenue: 120 },
-    { name: 'Feb', bids: 60, revenue: 200 },
-    { name: 'Mar', bids: 75, revenue: 300 },
-    { name: 'Apr', bids: 100, revenue: 450 },
-    { name: 'May', bids: 90, revenue: 400 },
-    { name: 'Jun', bids: 110, revenue: 510 }
-  ];
-
-
-  const topLots = [
-    {
-      lotName: 'Lot A - Vehicles',
-      category: 'Automobile',
-      reservePrice: 70000000,
-      highestBidder: 'BidderX'
-    },
-    {
-      lotName: 'Lot B - Computers',
-      category: 'Electronics',
-      reservePrice: 50000000,
-      highestBidder: 'BidderY'
-    },
-    {
-      lotName: 'Lot C - Furniture',
-      category: 'Office Supplies',
-      reservePrice: 45000000,
-      highestBidder: 'BidderZ'
-    },
-    {
-      lotName: 'Lot D - Generators',
-      category: 'Equipment',
-      reservePrice: 35000000,
-      highestBidder: 'BidderX'
-    },
-    {
-      lotName: 'Lot E - Motorcycles',
-      category: 'Automobile',
-      reservePrice: 32000000,
-      highestBidder: 'BidderW'
-    }
-  ];
-
   const handleCardClick = (link) => {
     navigate(link);
   };
 
-  const assetStatusData = [
-    { name: 'Approved', value: 40 },
-    { name: 'Rejected', value: 20 },
-    { name: 'Draft', value: 25 },
-    { name: 'Registered', value: 15 },
-  ];
-
-  const handoverStatusData = [
-    { name: 'Pending', value: 30 },
-    { name: 'Approved', value: 50 },
-    { name: 'Finalized', value: 15 },
-    { name: 'Rejected', value: 5 },
-  ];
-
-  const fullyPaidLotsData = [
-    { name: 'Fully Paid', value: 70 },
-    { name: 'Pending Payment', value: 30 },
-  ];
-
-  const lotRegistrationData = [
-    { auction: 'Auction A', lots: 50 },
-    { auction: 'Auction B', lots: 30 },
-    { auction: 'Auction C', lots: 20 },
-  ];
-
-  const settlementData = [
-    { id: 1, amount: '$1,000', date: '2025-02-01', status: 'Completed' },
-    { id: 2, amount: '$500', date: '2025-02-03', status: 'Pending' },
-    { id: 3, amount: '$700', date: '2025-02-05', status: 'Completed' },
-  ];
-
-  const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042'];
-
   return (
     <>
       <Grid container spacing={2}>
-
         <Grid item xs={12}>
           <WelcomeBanner />
         </Grid>
-
-        {/* --- Row 2: Summary Stats (4 cards) --- */}
-        {/* <Grid item xs={12}>
-          <Grid container spacing={2}>
-            {summaryStats.map((stat, idx) => (
-              <Grid item xs={12} sm={6} md={3} key={idx}>
-                <Card
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    p: 2,
-                    borderRadius: '12px',
-                    boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.15)'
-                  }}
-                >
-                  <Avatar
-                    sx={{
-                      backgroundColor: stat.color,
-                      width: 56,
-                      height: 56,
-                      mb: 2
-                    }}
-                  >
-                    {stat.icon}
-                  </Avatar>
-                  <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 0.5 }}>
-                    {stat.title}
-                  </Typography>
-                  <Typography variant="h5" color="text.secondary">
-                    {stat.value}
-                  </Typography>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        </Grid> */}
-
-        {/* --- Row 3: Main Action Cards (4 clickable) --- */}
         <Grid item xs={12}>
           <Box sx={{ p: 2 }}>
             <Grid container spacing={4}>
@@ -391,16 +212,11 @@ const DashboardAnalytics = () => {
       <br />
 
       <Grid container spacing={3}>
-
         <Grid item xs={12} md={6}>
-
-
-          <Box justifyContent="center" >
+          <Box justifyContent="center">
             <TotalAssetsSummary />
           </Box>
-
         </Grid>
-
 
         {/* <Grid item xs={12} md={6}>
 
@@ -502,8 +318,6 @@ const DashboardAnalytics = () => {
           </Card>
         </Grid> */}
       </Grid>
-
-
     </>
   );
 };

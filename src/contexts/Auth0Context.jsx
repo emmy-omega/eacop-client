@@ -39,6 +39,8 @@ export const Auth0Provider = ({ children }) => {
                 id: user?.id,
                 email: user?.email,
                 username: user?.username,
+                firstName: user?.firstName,
+                lastName: user?.lastName,
                 roles: roles
               }
             }
@@ -60,11 +62,7 @@ export const Auth0Provider = ({ children }) => {
     keycloak.logout(options);
   };
 
-  return (
-    <Auth0Context.Provider value={{ state, dispatch, logout }}>
-      {children}
-    </Auth0Context.Provider>
-  );
+  return <Auth0Context.Provider value={{ state, dispatch, logout }}>{children}</Auth0Context.Provider>;
 };
 
 // Custom hook for accessing the Auth0 context

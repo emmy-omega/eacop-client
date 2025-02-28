@@ -131,7 +131,6 @@ const pages = {
           url: '/auction-management/running-auction-plan',
           icon: icons.CreateAuctionPlanIcon,
           permission: ['auction_manager', 'handling_officer']
-
         }
         // {
         //   id: 'past-auctions',

@@ -21,7 +21,6 @@ export default function App() {
   const { logout } = useAuth0();
   const [sessionExpired, setSessionExpired] = useState(false);
 
-
   useIdleLogout(() => {
     setSessionExpired(true);
   }, 120000);
@@ -51,9 +50,7 @@ export default function App() {
       </ThemeCustomization>
 
       {/* Render the modal when the session has expired */}
-      {sessionExpired && (
-        <SessionExpiredModal open={sessionExpired} onReLogin={handleReLogin} />
-      )}
+      {sessionExpired && <SessionExpiredModal open={sessionExpired} onReLogin={handleReLogin} />}
     </>
   );
 }
