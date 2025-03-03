@@ -9,7 +9,6 @@ import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icon
 import useAuth from 'hooks/useAuth';
 import { UserAddOutlined } from '@ant-design/icons';
 import AppointNewAuctionManagerModal from '../modals/AppointNewAuctionManagerModal';
-import AnimateButton from 'components/@extended/AnimateButton';
 
 function UserManagementForm() {
   const location = useLocation();
@@ -18,6 +17,7 @@ function UserManagementForm() {
   const user = location.state?.user;
   const [userData] = useState(user || {});
   const [roles, setRoles] = useState([]);
+  const [groupedUsers, setGroupedUsers] = useState([]);
   const [groups, setUserGroups] = useState([]);
   const [userGroups, setGroups] = useState([]);
   const [userRoles, setUserRoles] = useState([]);
@@ -83,6 +83,23 @@ function UserManagementForm() {
     };
     getUserGroupByuserName();
   }, [user?.username]);
+
+  useEffect(() => {
+    const fetchGroupedUsers = async () => {
+      setLoading(true);
+      try {
+        await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 1000 }).then((result) => {
+          setGroupedUsers(result.data);
+        });
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchGroupedUsers();
+  }, [user]);
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -172,12 +189,14 @@ function UserManagementForm() {
     );
   }
 
-  // const isAuctionManagerChecked = formik.values.groups.some((groupId) => groups.find((g) => g.id === groupId)?.name === 'Auction Managers');
-  console.log('sssssssssound', userGroups);
-  const isAuctionManagerChecked = formik.values.groups.some((groupId) =>
-    groups.some((g) => g.id === groupId && g.name === 'Auction Managers')
+  const existingAuctionManager = groupedUsers?.some((user) => user.groups?.some((group) => group.name === 'Auction Managers'));
+
+  const isCurrentUserAuctionManager = formik.values.groups?.some(
+    (groupId) => groups?.find((g) => g.id === groupId)?.name === 'Auction Managers'
   );
-  const auctionManagerUserId = userGroups.find((g) => g.name === 'Auction Managers')?.users?.[0]?.id || null;
+  const userAuctionManager = userGroups?.some((g) => g.name === 'Auction Managers');
+
+  const showAppointButton = !existingAuctionManager && !isCurrentUserAuctionManager && userAuctionManager;
 
   return (
     <div>
@@ -355,17 +374,47 @@ function UserManagementForm() {
                       {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
                     </Button>
                     &nbsp; &nbsp; &nbsp; &nbsp;
-                    {!isAuctionManagerChecked && !auctionManagerUserId && (
+                    {showAppointButton && (
                       <>
                         <Button variant="contained" color="success" startIcon={<UserAddOutlined />} onClick={() => setModalOpen(true)}>
                           Appoint New Auction Manager
                         </Button>
-                        &nbsp; &nbsp;
                         <br />
                         <br />
-                        <Typography variant="h5" color="error">
-                          No Auction Manager Available. Update the User Group First, Then Appoint A New Auction Manager.
-                        </Typography>
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '16px',
+                            backgroundColor: '#f5f5f5',
+                            borderRadius: '8px',
+                            boxShadow: 2
+                          }}
+                        >
+                          <Typography
+                            variant="h5"
+                            sx={{
+                              textAlign: 'center',
+                              fontWeight: 'bold',
+                              color: '#d32f2f',
+                              marginBottom: '16px'
+                            }}
+                          >
+                            No Auction Manager Available
+                          </Typography>
+                          <Typography
+                            variant="h3"
+                            sx={{
+                              textAlign: 'center',
+                              fontSize: '14px',
+                              color: 'black'
+                            }}
+                          >
+                            Update User Groups Then Appoint A New Auction Manager.
+                          </Typography>
+                        </Box>
                       </>
                     )}
                   </p>
