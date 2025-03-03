@@ -4,13 +4,17 @@ import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import * as yup from 'yup';
 import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
-import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox } from '@mui/material';
+import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox, Box } from '@mui/material';
 import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
+import useAuth from 'hooks/useAuth';
 import { UserAddOutlined } from '@ant-design/icons';
+import AppointNewAuctionManagerModal from '../modals/AppointNewAuctionManagerModal';
+import AnimateButton from 'components/@extended/AnimateButton';
 
 function UserManagementForm() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { state } = useAuth();
   const user = location.state?.user;
   const [userData] = useState(user || {});
   const [roles, setRoles] = useState([]);
@@ -19,7 +23,10 @@ function UserManagementForm() {
   const [userRoles, setUserRoles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
+  const loggedInUser = state.user;
+  const [modalOpen, setModalOpen] = useState(false);
+  const handleModalClose = () => setModalOpen(false);
+  const [isUpdated, setIsUpdated] = useState(false);
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
   });
@@ -106,7 +113,6 @@ function UserManagementForm() {
               sx: { padding: '30px' }
             }
           });
-          navigate(`/usermgt/users_list`);
         } else if (response.header.response_code === 500) {
           openSnackbar({
             open: true,
@@ -165,6 +171,14 @@ function UserManagementForm() {
       </div>
     );
   }
+
+  // const isAuctionManagerChecked = formik.values.groups.some((groupId) => groups.find((g) => g.id === groupId)?.name === 'Auction Managers');
+  console.log('sssssssssound', userGroups);
+  const isAuctionManagerChecked = formik.values.groups.some((groupId) =>
+    groups.some((g) => g.id === groupId && g.name === 'Auction Managers')
+  );
+  const auctionManagerUserId = userGroups.find((g) => g.name === 'Auction Managers')?.users?.[0]?.id || null;
+
   return (
     <div>
       <Grid
@@ -280,7 +294,6 @@ function UserManagementForm() {
                                 value={group.id}
                                 name="groups"
                                 checked={formik.values.groups.includes(group.id)}
-                                onChange={formik.handleChange}
                                 sx={{
                                   color: '#1976d2',
                                   '&.Mui-checked': {
@@ -292,6 +305,10 @@ function UserManagementForm() {
                                   },
                                   transition: 'all 0.3s ease-in-out'
                                 }}
+                                onChange={formik.handleChange}
+                                disabled={
+                                  loggedInUser.username === formik.values.username && userGroups.some((g) => g.name === 'Administrators')
+                                }
                               />
                             }
                             label={
@@ -328,21 +345,36 @@ function UserManagementForm() {
                   </div>
                   <br />
                   <p>
-                    <Button variant="contained" color="primary" type="submit" startIcon={<UserAddOutlined />}>
+                    <Button
+                      variant="contained"
+                      color="primary"
+                      type="submit"
+                      startIcon={<UserAddOutlined />}
+                      onClick={() => setIsUpdated(true)}
+                    >
                       {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
                     </Button>
-                    {/* <Tooltip title="Remove User From Group">
-                      <Button variant="contained" color="error" onClick={handleUserDeactivation}>
-                        Deactivate
-                      </Button>
-                    </Tooltip> */}
+                    &nbsp; &nbsp; &nbsp; &nbsp;
+                    {!isAuctionManagerChecked && !auctionManagerUserId && (
+                      <>
+                        <Button variant="contained" color="success" startIcon={<UserAddOutlined />} onClick={() => setModalOpen(true)}>
+                          Appoint New Auction Manager
+                        </Button>
+                        &nbsp; &nbsp;
+                        <br />
+                        <br />
+                        <Typography variant="h5" color="error">
+                          No Auction Manager Available. Update the User Group First, Then Appoint A New Auction Manager.
+                        </Typography>
+                      </>
+                    )}
                   </p>
                 </form>
+                <AppointNewAuctionManagerModal open={modalOpen} handleClose={handleModalClose} />
               </Grid>
             </Grid>
           </Paper>
         </Grid>
-        {/* <DeactivateUserModal open={deactivate} handleClose={handleClose} userName={user.username} groupName={formik.values.groups} /> */}
       </Grid>
     </div>
   );

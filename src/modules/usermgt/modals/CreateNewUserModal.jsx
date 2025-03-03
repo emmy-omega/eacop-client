@@ -11,7 +11,8 @@ import {
   Grid,
   FormControlLabel,
   Checkbox,
-  Typography
+  Typography,
+  Alert
 } from '@mui/material';
 import { openSnackbar } from 'api/snackbar';
 import { UserAdSearchResults } from './UserAdSearchResults';
@@ -149,7 +150,11 @@ function CreateNewUserModal({ open, handleClose }) {
       maxWidth="md"
       fullWidth
     >
-      <DialogTitle sx={{ fontWeight: 'bold', fontSize: '1.5rem' }}>Create New User Form</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 'bold', fontSize: '1.5rem' }}>
+        <Alert icon={false} color="info">
+          <Typography variant="subtitle1">{' Create New User Form'}</Typography>
+        </Alert>
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={3}>
           <Grid container alignItems="center" spacing={2}>

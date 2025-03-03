@@ -65,9 +65,20 @@ export default function AuctionUsersTable() {
 
   const reloadUsers = useCallback(async () => {
     try {
-
       const result = await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 10000 });
-      setUsers(result.data);
+      const filteredUsers = Array.from(
+        result.data
+          .reduce((map, user) => {
+            if (!map.has(user.username)) {
+              map.set(user.username, { ...user });
+            } else {
+              map.get(user.username).groups = Array.from(new Set([...map.get(user.username).groups, ...user.groups]));
+            }
+            return map;
+          }, new Map())
+          .values()
+      );
+      setUsers(filteredUsers);
     } catch (error) {
       console.error('Failed to fetch users:', error);
     }
