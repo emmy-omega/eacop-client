@@ -50,27 +50,28 @@ const validationSchema = yup.object({
     .string()
     .required('Financial year is required')
     .matches(
-      /^(0[1-9]|1[0-2])\/\d{4}-(0[1-9]|1[0-2])\/\d{4}$/,
-      'Financial year must be in the format MM/YYYY-MM/YYYY The first year must be the current year or a future year The second year must not be less than the first year Use calendar dates 01-12'
+      /^\d{4}-\d{4}$/,
+      'Financial year must be in the format YYYY-YYYY (e.g. 2024-2025)'
     )
-    .test('first-year', 'The first year must be the current year or a future year', function (value) {
-      if (!value) return true;
-      const parts = value.split('-');
-      if (parts.length !== 2) return true;
-      const [firstPart] = parts;
-      const [, firstYear] = firstPart.split('/');
-      const currentYear = new Date().getFullYear();
-      return parseInt(firstYear, 10) >= currentYear;
-    })
-    .test('second-year', 'The second year must not be less than the first year', function (value) {
-      if (!value) return true;
-      const parts = value.split('-');
-      if (parts.length !== 2) return true;
-      const [firstPart, secondPart] = parts;
-      const [, firstYear] = firstPart.split('/');
-      const [, secondYear] = secondPart.split('/');
-      return parseInt(secondYear, 10) >= parseInt(firstYear, 10);
-    }),
+    .test(
+      'first-year',
+      'The first year must be the current year, a future year, or at most one year in the past',
+      function (value) {
+        if (!value) return true; // Let "required" handle empty values.
+        const [startYear] = value.split('-');
+        const currentYear = new Date().getFullYear();
+        return parseInt(startYear, 10) >= currentYear - 1;
+      }
+    )
+    .test(
+      'second-year',
+      'The second year must not be less than the first year',
+      function (value) {
+        if (!value) return true;
+        const [startYear, endYear] = value.split('-');
+        return parseInt(endYear, 10) >= parseInt(startYear, 10);
+      }
+    ),
   startDate: yup.date().nullable().required('Start date is required').min(today, 'Start date cannot be in the past'),
   viewDate: yup
     .date()

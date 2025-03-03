@@ -27,8 +27,6 @@ import {
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import { Download } from '@mui/icons-material';
-
-// Third-party / Custom components
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
 import {
   flexRender,
@@ -40,40 +38,34 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-// React Router
 import { Link } from 'react-router-dom';
 
-// Your custom API
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import { UserAddOutlined } from '@ant-design/icons';
 import CreateNewUserModal from '../modals/CreateNewUserModal';
 
 export default function AuctionUsersTable() {
-  // -------------------- States --------------------
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const handleModalOpen = () => setModalOpen(true);
   const handleModalClose = () => setModalOpen(false);
-  // Store fetched users
   const [users, setUsers] = useState([]);
 
-  // For roles management
-  const [allRoles, setAllRoles] = useState([]); // All available roles from server
+
+  const [allRoles, setAllRoles] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [userRoles, setUserRoles] = useState([]); // Roles for the currently selected user
+  const [userRoles, setUserRoles] = useState([]);
   const [openRoleModal, setOpenRoleModal] = useState(false);
-  // Snackbar (Alert) states
+
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMessage, setSnackMessage] = useState('');
   const [snackSeverity, setSnackSeverity] = useState('success');
 
-  // -------------------- Effects --------------------
-  // 1. Fetch All Users on Component Mount
   const reloadUsers = useCallback(async () => {
     try {
-      // Adjust your query or parameters as needed
+
       const result = await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 10000 });
       setUsers(result.data);
     } catch (error) {
@@ -85,7 +77,6 @@ export default function AuctionUsersTable() {
     reloadUsers();
   }, [reloadUsers]);
 
-  // 2. Fetch All Available Roles on Component Mount
   useEffect(() => {
     let controller = new AbortController();
     AuctionUserMgtApis.fetchAvailableRoles({}, controller.signal)
@@ -99,7 +90,6 @@ export default function AuctionUsersTable() {
     };
   }, []);
 
-  // -------------------- Table Setup --------------------
   const columns = useMemo(
     () => [
       {
@@ -173,18 +163,16 @@ export default function AuctionUsersTable() {
     setUserRoles([]);
   };
 
-  // 3. Toggle a role in the user's role list
   const handleToggleRole = (role, checked) => {
     if (checked) {
-      // Add role
+
       setUserRoles((prev) => [...prev, role]);
     } else {
-      // Remove role
+
       setUserRoles((prev) => prev.filter((r) => r !== role));
     }
   };
 
-  // 4. Save updated roles to backend
   const handleSaveRoles = async () => {
     if (!selectedUser) return;
     try {

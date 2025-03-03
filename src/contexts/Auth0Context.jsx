@@ -1,4 +1,4 @@
-// Auth0Context.jsx
+
 import React, { createContext, useContext, useEffect, useReducer } from 'react';
 import keycloak from 'keycloak';
 import Loader from 'components/Loader';
@@ -25,7 +25,7 @@ export const Auth0Provider = ({ children }) => {
         });
         if (authenticated) {
           keycloak.onTokenExpired = async () => {
-            await keycloak.updateToken(30); // Refresh token if expiring in next 30 seconds
+            await keycloak.updateToken(30);
           };
 
           const user = await keycloak.loadUserProfile();
@@ -55,7 +55,7 @@ export const Auth0Provider = ({ children }) => {
     return <Loader />;
   }
 
-  // Optional: Add logout functionality
+
   const logout = (options) => {
     keycloak.logout(options);
   };
@@ -67,7 +67,7 @@ export const Auth0Provider = ({ children }) => {
   );
 };
 
-// Custom hook for accessing the Auth0 context
+
 export const useAuth0 = () => useContext(Auth0Context);
 
 export default Auth0Context;

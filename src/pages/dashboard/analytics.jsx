@@ -1,47 +1,61 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Grid,
   Card,
+  CardHeader,
   CardContent,
   Typography,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper, Avatar, Box, Button
+  Avatar,
+  Box,
+  Button,
+  Chip
 } from '@mui/material';
 import { useNavigate } from 'react-router';
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
+import TotalAssetsSummary from 'modules/reportsMgt/pages/TotalAssetsSummary';
 import {
   AddCircleOutline,
-  Visibility,
   QueryStats,
   History,
   ArrowForward,
   PeopleAltOutlined,
-  MonetizationOnOutlined, VerifiedUserSharp
+  MonetizationOnOutlined,
+  VerifiedUserSharp
 } from '@mui/icons-material';
-import HandOverSummary from 'modules/reportsMgt/pages/HandOverSummary';
+import { useAuth0 } from 'contexts/Auth0Context';
+import AuctionUserMgtApis from 'modules/usermgt/apis/AuctionUserMgtApis';
+
 import {
   PieChart,
   Pie,
   Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis, LineChart,
-  Line, Legend,
-  CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
+  ResponsiveContainer
 } from 'recharts';
-import TotalAssetsSummary from 'modules/reportsMgt/pages/TotalAssetsSummary';
+
+import GroupIcon from '@mui/icons-material/Group';
+import AssignmentInd from '@mui/icons-material/AssignmentInd';
 
 const DashboardAnalytics = () => {
   const navigate = useNavigate();
+  const { state } = useAuth0();
 
+  // Get user roles from Auth0 context
+  const userRoles = state.user?.roles || [];
+  const isSystemAdmin = userRoles.includes('system_admin');
+  const isAuctionUser = userRoles.includes('handling_officer') || userRoles.includes('auction_manager');
+
+  // Determine if the user is system_admin only or system_admin with additional roles
+  const isSystemAdminOnly = isSystemAdmin && userRoles.length === 1;
+  const isSystemAdminWithMore = isSystemAdmin && userRoles.length > 1;
+
+  // Sections to show:
+  // - Show system admin section if the user has system_admin role.
+  // - Show auction user section if the user has additional roles with system_admin OR is an auction user (without system_admin).
+  const showSystemAdminSection = isSystemAdmin;
+  const showAuctionUserSection = isSystemAdminWithMore || (!isSystemAdmin && isAuctionUser);
+
+  // Action cards (for auction users or admins with extra roles)
   const actionCards = [
     {
       title: 'Create Auction Plan',
@@ -55,7 +69,6 @@ const DashboardAnalytics = () => {
       icon: <History fontSize="large" />,
       link: '/assets-management/asset-handover'
     },
-
     {
       title: 'Auction Reports',
       description: 'Analyze auction trends and performance metrics.',
@@ -70,128 +83,66 @@ const DashboardAnalytics = () => {
     }
   ];
 
+  // Fetch auction user data using your API call
+  const [users, setUsers] = useState([]);
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const result = await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 10000 });
+        setUsers(result.data);
+      } catch (error) {
+        console.error('Failed to fetch users:', error);
+      }
+    };
+    fetchUsers();
+  }, []);
 
-  const summaryStats = [
-    {
-      title: 'Total Auctions',
-      value: 32,
-      icon: <QueryStats />,
-      color: 'primary.main'
-    },
-    {
-      title: 'Active Bidders',
-      value: 124,
-      icon: <PeopleAltOutlined />,
-      color: 'success.main'
-    },
-    {
-      title: 'Expected Revenue',
-      value: 'UGX 450M',
-      icon: <MonetizationOnOutlined />,
-      color: 'warning.main'
-    },
-    {
-      title: 'Scheduled Auctions',
-      value: 5,
-      icon: <ArrowForward />,
-      color: 'error.main'
-    }
-  ];
+  // Compute summary metrics
+  const totalUsers = users.length;
+  const totalGroupsCount = users.reduce((acc, user) => acc + (user.groups ? user.groups.length : 0), 0);
+  const avgGroups = totalUsers > 0 ? (totalGroupsCount / totalUsers).toFixed(2) : 0;
+  const uniqueGroupsSet = new Set();
+  users.forEach(user => {
+    user.groups?.forEach(group => uniqueGroupsSet.add(group));
+  });
+  const uniqueGroups = uniqueGroupsSet.size;
+  const totalRolesCount = users.reduce((acc, user) => acc + (user.roles ? user.roles.length : 0), 0);
 
+  // Prepare data for the Group Distribution Pie Chart
+  const groupFrequency = {};
+  users.forEach(user => {
+    user.groups?.forEach(group => {
+      groupFrequency[group] = (groupFrequency[group] || 0) + 1;
+    });
+  });
+  const pieData = Object.keys(groupFrequency).map(key => ({
+    name: key,
+    value: groupFrequency[key]
+  }));
+  const pieColors = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#8dd1e1', '#a4de6c'];
 
-  const chartData = [
-    { name: 'Jan', bids: 40, revenue: 120 },
-    { name: 'Feb', bids: 60, revenue: 200 },
-    { name: 'Mar', bids: 75, revenue: 300 },
-    { name: 'Apr', bids: 100, revenue: 450 },
-    { name: 'May', bids: 90, revenue: 400 },
-    { name: 'Jun', bids: 110, revenue: 510 }
-  ];
-
-
-  const topLots = [
-    {
-      lotName: 'Lot A - Vehicles',
-      category: 'Automobile',
-      reservePrice: 70000000,
-      highestBidder: 'BidderX'
-    },
-    {
-      lotName: 'Lot B - Computers',
-      category: 'Electronics',
-      reservePrice: 50000000,
-      highestBidder: 'BidderY'
-    },
-    {
-      lotName: 'Lot C - Furniture',
-      category: 'Office Supplies',
-      reservePrice: 45000000,
-      highestBidder: 'BidderZ'
-    },
-    {
-      lotName: 'Lot D - Generators',
-      category: 'Equipment',
-      reservePrice: 35000000,
-      highestBidder: 'BidderX'
-    },
-    {
-      lotName: 'Lot E - Motorcycles',
-      category: 'Automobile',
-      reservePrice: 32000000,
-      highestBidder: 'BidderW'
-    }
-  ];
+  const handleViewAllGroups = () => {
+    navigate('/usermgt/users_list');
+  };
 
   const handleCardClick = (link) => {
     navigate(link);
   };
 
-  const assetStatusData = [
-    { name: 'Approved', value: 40 },
-    { name: 'Rejected', value: 20 },
-    { name: 'Draft', value: 25 },
-    { name: 'Registered', value: 15 },
-  ];
-
-  const handoverStatusData = [
-    { name: 'Pending', value: 30 },
-    { name: 'Approved', value: 50 },
-    { name: 'Finalized', value: 15 },
-    { name: 'Rejected', value: 5 },
-  ];
-
-  const fullyPaidLotsData = [
-    { name: 'Fully Paid', value: 70 },
-    { name: 'Pending Payment', value: 30 },
-  ];
-
-  const lotRegistrationData = [
-    { auction: 'Auction A', lots: 50 },
-    { auction: 'Auction B', lots: 30 },
-    { auction: 'Auction C', lots: 20 },
-  ];
-
-  const settlementData = [
-    { id: 1, amount: '$1,000', date: '2025-02-01', status: 'Completed' },
-    { id: 2, amount: '$500', date: '2025-02-03', status: 'Pending' },
-    { id: 3, amount: '$700', date: '2025-02-05', status: 'Completed' },
-  ];
-
-  const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042'];
-
   return (
-    <>
-      <Grid container spacing={2}>
+    <Grid container spacing={2}>
+      {/* Always visible Welcome Banner */}
+      <Grid item xs={12}>
+        <WelcomeBanner />
+      </Grid>
 
-        <Grid item xs={12}>
-          <WelcomeBanner />
-        </Grid>
-
-        {/* --- Row 2: Summary Stats (4 cards) --- */}
-        {/* <Grid item xs={12}>
-          <Grid container spacing={2}>
-            {summaryStats.map((stat, idx) => (
-              <Grid item xs={12} sm={6} md={3} key={idx}>
+      {/* System Admin Section */}
+      {showSystemAdminSection && (
+        <>
+          {/* Summary Cards */}
+          <Grid item xs={12}>
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6} md={3}>
                 <Card
                   sx={{
                     display: 'flex',
@@ -202,309 +153,251 @@ const DashboardAnalytics = () => {
                     boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.15)'
                   }}
                 >
-                  <Avatar
-                    sx={{
-                      backgroundColor: stat.color,
-                      width: 56,
-                      height: 56,
-                      mb: 2
-                    }}
-                  >
-                    {stat.icon}
+                  <Avatar sx={{ bgcolor: 'primary.main', width: 56, height: 56, mb: 1 }}>
+                    <PeopleAltOutlined fontSize="large" />
                   </Avatar>
-                  <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 0.5 }}>
-                    {stat.title}
+                  <Typography variant="subtitle1" color="textSecondary">
+                    Total Users
                   </Typography>
-                  <Typography variant="h5" color="text.secondary">
-                    {stat.value}
-                  </Typography>
+                  <Typography variant="h5">{totalUsers}</Typography>
                 </Card>
               </Grid>
-            ))}
-          </Grid>
-        </Grid> */}
-
-        {/* --- Row 3: Main Action Cards (4 clickable) --- */}
-        <Grid item xs={12}>
-          <Box sx={{ p: 2 }}>
-            <Grid container spacing={4}>
-              {actionCards.map((card, index) => (
-                <Grid item xs={12} sm={6} md={3} key={index}>
-                  <Card
-                    sx={{
-                      cursor: 'pointer',
-                      height: '260px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      boxShadow: '0px 4px 15px rgba(0, 0, 0, 0.15)',
-                      borderRadius: '12px',
-                      transition: 'transform 0.3s, box-shadow 0.3s',
-                      p: 2,
-                      '&:hover': {
-                        transform: 'scale(1.05)',
-                        boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.25)'
-                      }
-                    }}
-                    onClick={() => handleCardClick(card.link)}
-                  >
-                    <Avatar
-                      sx={{
-                        backgroundColor: 'primary.main',
-                        color: 'white',
-                        width: 56,
-                        height: 56,
-                        mb: 2
-                      }}
-                    >
-                      {card.icon}
-                    </Avatar>
-                    <Typography
-                      variant="h6"
-                      sx={{
-                        fontWeight: 600,
-                        color: 'text.primary',
-                        textAlign: 'center',
-                        mb: 1
-                      }}
-                    >
-                      {card.title}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        textAlign: 'center',
-                        mb: 2
-                      }}
-                    >
-                      {card.description}
-                    </Typography>
-                    <Button
-                      variant="contained"
-                      sx={{
-                        alignSelf: 'center',
-                        background: 'linear-gradient(45deg, #00e5ff, #0066ff)',
-                        color: 'white',
-                        borderRadius: '8px',
-                        px: 4,
-                        '&:hover': {
-                          background: 'linear-gradient(45deg, #0066ff, #00e5ff)'
-                        }
-                      }}
-                    >
-                      Go to {card.title}
-                    </Button>
-                  </Card>
-                </Grid>
-              ))}
+              <Grid item xs={12} sm={6} md={3}>
+                <Card
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    p: 2,
+                    borderRadius: '12px',
+                    boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.15)'
+                  }}
+                >
+                  <Avatar sx={{ bgcolor: 'secondary.main', width: 56, height: 56, mb: 1 }}>
+                    <GroupIcon fontSize="large" />
+                  </Avatar>
+                  <Typography variant="subtitle1" color="textSecondary">
+                    Avg Groups/User
+                  </Typography>
+                  <Typography variant="h5">{avgGroups}</Typography>
+                </Card>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <Card
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    p: 2,
+                    borderRadius: '12px',
+                    boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.15)'
+                  }}
+                >
+                  <Avatar sx={{ bgcolor: 'success.main', width: 56, height: 56, mb: 1 }}>
+                    <GroupIcon fontSize="large" />
+                  </Avatar>
+                  <Typography variant="subtitle1" color="textSecondary">
+                    Unique Groups
+                  </Typography>
+                  <Typography variant="h5">{uniqueGroups}</Typography>
+                </Card>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <Card
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    p: 2,
+                    borderRadius: '12px',
+                    boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.15)'
+                  }}
+                >
+                  <Avatar sx={{ bgcolor: 'warning.main', width: 56, height: 56, mb: 1 }}>
+                    <AssignmentInd fontSize="large" />
+                  </Avatar>
+                  <Typography variant="subtitle1" color="textSecondary">
+                    Total Roles Assigned
+                  </Typography>
+                  <Typography variant="h5">{totalRolesCount}</Typography>
+                </Card>
+              </Grid>
             </Grid>
-          </Box>
-        </Grid>
+          </Grid>
 
-        {/* --- Row 4: Auction Bidding/Revenue Trends (Chart) --- */}
-        {/* <Grid item xs={12} md={7} lg={8}>
-          <Card
-            sx={{
-              height: 400,
-              borderRadius: '12px',
-              boxShadow: '0px 4px 15px rgba(0, 0, 0, 0.15)',
-              p: 2
-            }}
-          >
-            <Typography
-              variant="h6"
-              sx={{ fontWeight: 'bold', mb: 2 }}
-              color="text.primary"
+          {/* Group Distribution Card */}
+          <Grid item xs={12} md={6}>
+            <Card
+              sx={{
+                borderRadius: 2,
+                boxShadow: 3,
+                overflow: 'visible',
+                paddingBottom: 2,
+              }}
             >
-              Auction Bidding & Revenue Trends
-            </Typography>
-            <Box sx={{ width: '100%', height: '90%' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 20, right: 20, bottom: 5, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Line type="monotone" dataKey="bids" stroke="#8884d8" strokeWidth={2} />
-                  <Line type="monotone" dataKey="revenue" stroke="#82ca9d" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
+              <CardHeader
+                title={
+                  <Box>
+                    <Box display="flex" alignItems="center">
+                      <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />
+                      <Typography variant="h6" component="div" fontWeight="bold">
+                        Group Distribution
+                      </Typography>
+                    </Box>
+                    <Box
+                      sx={{
+                        height: '2px',
+                        mt: 0.5,
+                        background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                      }}
+                    />
+                  </Box>
+                }
+                action={
+                  <Chip
+                    label="View All Groups"
+                    onClick={handleViewAllGroups}
+                    icon={<GroupIcon />}
+                    sx={{
+                      background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                      color: 'white',
+                      fontWeight: 'bold',
+                      cursor: 'pointer',
+                      '&:hover': {
+                        opacity: 0.85,
+                      },
+                    }}
+                  />
+                }
+                sx={{ pb: 0 }}
+              />
+
+              <CardContent sx={{ pt: 0 }}>
+                <Grid container spacing={2}>
+                  <Grid item xs={12} md={6}>
+                    <ResponsiveContainer width="100%" height={250}>
+                      <PieChart>
+                        <Pie
+                          data={pieData}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={60}
+                          outerRadius={100}
+                          paddingAngle={3}
+                          label
+                        >
+                          {pieData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </Grid>
+
+                  <Grid item xs={12} md={6}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center' }}>
+                      <Typography variant="h6" sx={{ mb: 2 }}>
+                        Total Groups: {pieData.reduce((acc, cur) => acc + cur.value, 0)}
+                      </Typography>
+                      {pieData.map((item, index) => (
+                        <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                          <Box
+                            sx={{
+                              width: 16,
+                              height: 16,
+                              borderRadius: '50%',
+                              backgroundColor: pieColors[index % pieColors.length],
+                              mr: 1.5,
+                            }}
+                          />
+                          <Typography variant="body1">
+                            {item.name}: <strong>{item.value}</strong>
+                          </Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                  </Grid>
+                </Grid>
+              </CardContent>
+            </Card>
+          </Grid>
+        </>
+      )}
+
+      {/* Auction User Section (for users without system_admin OR system_admin with additional roles) */}
+      {showAuctionUserSection && (
+        <>
+          <Grid item xs={12}>
+            <Box sx={{ p: 2 }}>
+              <Grid container spacing={4}>
+                {actionCards.map((card, index) => (
+                  <Grid item xs={12} sm={6} md={3} key={index}>
+                    <Card
+                      sx={{
+                        cursor: 'pointer',
+                        height: '260px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        boxShadow: '0px 4px 15px rgba(0, 0, 0, 0.15)',
+                        borderRadius: '12px',
+                        transition: 'transform 0.3s, box-shadow 0.3s',
+                        p: 2,
+                      }}
+                      onClick={() => handleCardClick(card.link)}
+                    >
+                      <Avatar
+                        sx={{
+                          backgroundColor: 'primary.main',
+                          color: 'white',
+                          width: 56,
+                          height: 56,
+                          mb: 2,
+                        }}
+                      >
+                        {card.icon}
+                      </Avatar>
+                      <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary', textAlign: 'center', mb: 1 }}>
+                        {card.title}
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', mb: 2 }}>
+                        {card.description}
+                      </Typography>
+                      <Button
+                        variant="contained"
+                        sx={{
+                          alignSelf: 'center',
+                          background: 'linear-gradient(45deg, #00e5ff, #0066ff)',
+                          color: 'white',
+                          borderRadius: '8px',
+                          px: 4,
+                          '&:hover': {
+                            background: 'linear-gradient(45deg, #0066ff, #00e5ff)',
+                          },
+                        }}
+                      >
+                        Go to {card.title}
+                      </Button>
+                    </Card>
+                  </Grid>
+                ))}
+              </Grid>
             </Box>
-          </Card>
-        </Grid> */}
-
-        {/* --- Row 4: Top 5 Lots with Highest Reserve Prices (Table) --- */}
-        {/* <Grid item xs={12} md={5} lg={4}>
-          <Card
-            sx={{
-              height: 400,
-              borderRadius: '12px',
-              boxShadow: '0px 4px 15px rgba(0, 0, 0, 0.15)',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
-          >
-            <Typography
-              variant="h6"
-              sx={{ fontWeight: 'bold', p: 2 }}
-              color="text.primary"
-            >
-              Top 5 Lots (Highest Reserve)
-            </Typography>
-            <TableContainer sx={{ flex: 1 }}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 'bold' }}>Lot Name</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {topLots.map((lot, i) => (
-                    <TableRow key={i}>
-                      <TableCell>{lot.lotName}</TableCell>
-                      <TableCell>
-                        UGX {lot.reservePrice.toLocaleString('en-UG')}
-                      </TableCell>
-                      <TableCell>{lot.category}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            <Box sx={{ textAlign: 'right', p: 2 }}>
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => navigate('/lots/highest-reserve')} // example link
-              >
-                View All Lots
-              </Button>
-            </Box>
-          </Card>
-        </Grid> */}
-      </Grid>
-      <br />
-
-      <Grid container spacing={3}>
-
-        <Grid item xs={12} md={6}>
-
-
-          <Box justifyContent="center" >
-            <TotalAssetsSummary />
-          </Box>
-
-        </Grid>
-
-
-        {/* <Grid item xs={12} md={6}>
-
-          <Box justifyContent="center" >
-            <HandOverSummary />
-          </Box>
-
-        </Grid> */}
-
-        {/* --- Lot Registration Overview --- */}
-        {/* <Grid item xs={12}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" gutterBottom>
-                Lot Registration Overview
-              </Typography>
-              <TableContainer component={Paper}>
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>Auction</TableCell>
-                      <TableCell align="right">Lots</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {lotRegistrationData.map((row) => (
-                      <TableRow key={row.auction}>
-                        <TableCell>{row.auction}</TableCell>
-                        <TableCell align="right">{row.lots}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </CardContent>
-          </Card>
-        </Grid> */}
-
-        {/* --- Settlement Data Overview --- */}
-        {/* <Grid item xs={12}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" gutterBottom>
-                Settlement Data Overview
-              </Typography>
-              <TableContainer component={Paper}>
-                <Table>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell>ID</TableCell>
-                      <TableCell>Amount</TableCell>
-                      <TableCell>Date</TableCell>
-                      <TableCell>Status</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {settlementData.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell>{row.id}</TableCell>
-                        <TableCell>{row.amount}</TableCell>
-                        <TableCell>{row.date}</TableCell>
-                        <TableCell>{row.status}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </CardContent>
-          </Card>
-        </Grid> */}
-
-        {/* --- Fully Paid Lots --- */}
-        {/* <Grid item xs={12} md={6}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" gutterBottom>
-                Fully Paid Lots
-              </Typography>
-              <ResponsiveContainer width="100%" height={250}>
-                <PieChart>
-                  <Pie
-                    data={fullyPaidLotsData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={80}
-                    fill="#8884d8"
-                    label
-                  >
-                    {fullyPaidLotsData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </Grid> */}
-      </Grid>
-
-
-    </>
+          </Grid>
+          <Grid item xs={12}>
+            <Grid container spacing={3}>
+              <Grid item xs={12} md={6}>
+                <Box justifyContent="center">
+                  <TotalAssetsSummary />
+                </Box>
+              </Grid>
+            </Grid>
+          </Grid>
+        </>
+      )}
+    </Grid>
   );
 };
 
