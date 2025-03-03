@@ -21,6 +21,10 @@ import { MenuOrientation, ThemeMode, DRAWER_WIDTH, MINI_DRAWER_WIDTH } from 'con
 import MenuFoldOutlined from '@ant-design/icons/MenuFoldOutlined';
 import MenuUnfoldOutlined from '@ant-design/icons/MenuUnfoldOutlined';
 
+// additional icons for a modern look
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+
 // ==============================|| MAIN LAYOUT - HEADER ||============================== //
 
 export default function Header() {
@@ -33,41 +37,52 @@ export default function Header() {
 
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
 
-  // header content
+  // header content (if any additional header content is needed)
   const headerContent = useMemo(() => <HeaderContent />, []);
 
   const iconBackColor = mode === ThemeMode.DARK ? 'background.default' : 'grey.100';
 
-  // common header
+  // main header with title spanning across and additional icons on the right
   const mainHeader = (
     <Toolbar>
-      {!isHorizontal ? (
+      {/* Drawer Toggle Button */}
+      {!isHorizontal && (
         <IconButton
           aria-label="open drawer"
           onClick={() => handlerDrawerOpen(!drawerOpen)}
           edge="start"
           color="secondary"
           variant="light"
-          sx={{ color: 'text.primary', bgcolor: drawerOpen ? 'transparent' : iconBackColor, ml: { xs: 0, lg: -2 } }}
+          sx={{
+            color: 'text.primary',
+            bgcolor: drawerOpen ? 'transparent' : iconBackColor,
+            ml: { xs: 0, lg: -1 }
+          }}
         >
           {!drawerOpen ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         </IconButton>
-      ) : null}
-      <Box>
+      )}
+
+      <Box sx={{ flexGrow: 1, ml: -15, minWidth: 600 }}>
         <Typography
-          variant="h6"
+          variant="h5"
           sx={{
             color: 'black',
             fontWeight: 'bold',
-            textAlign: 'left',
+            textAlign: 'center',
             textTransform: 'uppercase',
-            background: 'linear-gradient(to right, #2196f3, #21cbf3)',
-            WebkitBackgroundClip: 'text'
+            background: 'linear-gradient(to right,rgb(175, 187, 42),rgb(39, 4, 22))',
+            WebkitBackgroundClip: 'text',
+            whiteSpace: 'nowrap'
           }}
         >
-          ASSETS DISPOSAL DASHBOARD
+          URA PDU ASSETS MANAGEMENT SYSTEM
         </Typography>
       </Box>
+
+
+
+
       {headerContent}
     </Toolbar>
   );
@@ -78,7 +93,7 @@ export default function Header() {
     color: 'inherit',
     elevation: 0,
     sx: {
-      background: 'linear-gradient(to right,rgb(188, 218, 243),rgb(231, 234, 238))',
+      background: 'linear-gradient(to right, rgb(188, 218, 243), rgb(231, 234, 238))',
       color: 'white',
       borderBottom: '1px solid',
       borderBottomColor: 'divider',

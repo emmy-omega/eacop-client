@@ -77,7 +77,7 @@ const TotalAssetsSummary = () => {
     }, []);
 
     const handleViewAllAssets = () => {
-        navigate('/reports/assets_reports'); // Redirects to the AssetsReport page
+        navigate('/reports/assets_reports');
     };
 
     // Calculate total

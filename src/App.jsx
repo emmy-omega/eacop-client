@@ -23,7 +23,7 @@ export default function App() {
 
   useIdleLogout(() => {
     setSessionExpired(true);
-  }, 120000);
+  }, 1200000);
 
   const handleReLogin = () => {
     logout({ returnTo: window.location.origin });
@@ -31,7 +31,7 @@ export default function App() {
 
   return (
     <>
-      {/* Your existing component tree */}
+
       <ThemeCustomization>
         <RTLLayout>
           <Locales>
@@ -49,8 +49,10 @@ export default function App() {
         </RTLLayout>
       </ThemeCustomization>
 
-      {/* Render the modal when the session has expired */}
-      {sessionExpired && <SessionExpiredModal open={sessionExpired} onReLogin={handleReLogin} />}
+
+      {sessionExpired && (
+        <SessionExpiredModal open={sessionExpired} onReLogin={handleReLogin} />
+      )}
     </>
   );
 }

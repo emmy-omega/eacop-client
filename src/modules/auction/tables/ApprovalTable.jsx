@@ -136,7 +136,7 @@ const ApprovalTable = () => {
     const isRowSelected = (asset) =>
         selectedRows.some((row) => row.assetNumber === asset.assetNumber);
 
-    // Toggle selection using the checkbox (works as "Add" or "Remove")
+    // Toggle selection for an individual asset
     const handleToggleSelection = (asset) => {
         if (isRowSelected(asset)) {
             setSelectedRows((prev) =>
@@ -146,6 +146,41 @@ const ApprovalTable = () => {
         } else {
             setSelectedRows((prev) => [...prev, asset]);
             showSnackbar(`Asset ${asset.assetNumber} marked for approval.`, 'success');
+        }
+    };
+
+    // -------------------------
+    // "Select All" Functionality
+    // -------------------------
+    // Compute selectable assets: only those with SUBMITTED status are selectable
+    const selectableAssets = useMemo(
+        () => displayedAssets.filter((asset) => asset.status === 'SUBMITTED'),
+        [displayedAssets]
+    );
+    const numSelectable = selectableAssets.length;
+    const numSelected = selectableAssets.filter((asset) =>
+        selectedRows.some((row) => row.assetNumber === asset.assetNumber)
+    ).length;
+
+    const handleSelectAllClick = (event) => {
+        if (event.target.checked) {
+            // Add all selectable assets that are not already selected
+            const newSelected = [...selectedRows];
+            selectableAssets.forEach((asset) => {
+                if (!newSelected.some((item) => item.assetNumber === asset.assetNumber)) {
+                    newSelected.push(asset);
+                }
+            });
+            setSelectedRows(newSelected);
+        } else {
+            // Remove all selectable assets from selection
+            const newSelected = selectedRows.filter(
+                (asset) =>
+                    !selectableAssets.some(
+                        (selectableAsset) => selectableAsset.assetNumber === asset.assetNumber
+                    )
+            );
+            setSelectedRows(newSelected);
         }
     };
 
@@ -181,7 +216,6 @@ const ApprovalTable = () => {
 
     const handleConfirmSubmission = async () => {
         setConfirmationModalOpen(false);
-        // Simulate an animation delay (you may use Framer Motion for more advanced effects)
         setLoading(true);
         await handleSubmitForLotting();
         setTimeout(() => {
@@ -400,7 +434,6 @@ const ApprovalTable = () => {
                             PDF
                         </Button>
                     </Tooltip>
-
                 </Box>
             </Box>
 
@@ -469,8 +502,22 @@ const ApprovalTable = () => {
                         <Table>
                             <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
                                 <TableRow>
-                                    {/* New Select Checkbox Column */}
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Select</TableCell>
+                                    {/* "Select All" Checkbox Column with Label & Tooltip */}
+                                    <TableCell sx={{ fontWeight: 'bold' }}>
+                                        <Tooltip title="Select all assets" arrow>
+                                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                                <Checkbox
+                                                    indeterminate={numSelected > 0 && numSelected < numSelectable}
+                                                    checked={numSelectable > 0 && numSelected === numSelectable}
+                                                    onChange={handleSelectAllClick}
+                                                    inputProps={{ 'aria-label': 'select all assets' }}
+                                                />
+                                                <Typography variant="body2" sx={{ ml: 0.5 }}>
+                                                    Select All
+                                                </Typography>
+                                            </Box>
+                                        </Tooltip>
+                                    </TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
@@ -498,7 +545,7 @@ const ApprovalTable = () => {
                                                     '&:hover': { backgroundColor: '#fafafa' }
                                                 }}
                                             >
-                                                {/* Checkbox Column */}
+                                                {/* Checkbox Column (only for SUBMITTED assets) */}
                                                 <TableCell>
                                                     {asset.status === 'SUBMITTED' && (
                                                         <Checkbox
@@ -515,7 +562,11 @@ const ApprovalTable = () => {
                                                     {new Intl.NumberFormat('en-US').format(asset.reservePrice)}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Chip label={asset.status} color={statusColors[asset.status] || 'default'} variant="outlined" />
+                                                    <Chip
+                                                        label={asset.status}
+                                                        color={statusColors[asset.status] || 'default'}
+                                                        variant="outlined"
+                                                    />
                                                 </TableCell>
                                                 <TableCell>
                                                     <Tooltip title="View Details">

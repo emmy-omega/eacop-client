@@ -9,7 +9,8 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper, TextField,
+  Paper,
+  TextField,
   Snackbar,
   Alert,
   Stack,
@@ -60,11 +61,10 @@ const fetchGroupsByUsername = async (username, signal) => {
   }
 };
 
-// Map statuses to MUI Chip colors
+
 const statusColors = {
   DRAFTED: 'info',
-  SUBMITTED: 'success',
-
+  SUBMITTED: 'success'
 };
 
 const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
@@ -84,13 +84,11 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
   const [highlightedAssets, setHighlightedAssets] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // -------------------------
-  // Fetch All Assets (sorted)
-  // -------------------------
+
   const fetchAllAssets = useCallback(async () => {
     setLoading(true);
     try {
-      // getAllAssetsBatch now sorts newest first
+
       const allAssets = await AuctionPlanApis.getAllAssetsBatch();
       setRows(allAssets);
       setDisplayedAssets(allAssets);
@@ -130,9 +128,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     };
   }, [AuctionUserMgtApis]);
 
-  // -------------------------
-  // Filter assets by status & search
-  // -------------------------
+
   useEffect(() => {
     let filtered = [...rows];
 
@@ -143,7 +139,8 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
       case 'submitted':
         filtered = filtered.filter((asset) => asset.status === 'SUBMITTED');
         break;
-
+      default:
+        break;
     }
 
     if (searchTerm) {
@@ -160,9 +157,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     setDisplayedAssets(filtered);
   }, [rows, tabValue, searchTerm]);
 
-  // -----------
-  // Tab & Search
-  // -----------
+
   const handleTabChange = (event, newValue) => {
     setTabValue(newValue);
     setPage(0);
@@ -171,16 +166,11 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     setSearchTerm(e.target.value);
   };
 
-  // -------------------------
-  // Counting statuses
-  // -------------------------
+
   const draftedCount = rows.filter((r) => r.status === 'DRAFTED').length;
   const submittedCount = rows.filter((r) => r.status === 'SUBMITTED').length;
 
 
-  // -------------------------
-  // Preview Modal
-  // -------------------------
   const handlePreview = (asset) => {
     setCurrentAsset(asset);
     setPreviewModalOpen(true);
@@ -190,21 +180,52 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     setCurrentAsset(null);
   };
 
-  // -------------------------
-  // Mark as Ready (Toggle Highlight)
-  // -------------------------
+
   const handleMarkAsReady = (asset) => {
     const found = highlightedAssets.find(
       (item) => item.assetNumber === asset.assetNumber
     );
     if (found) {
-      // remove from highlight
+
       setHighlightedAssets((prev) =>
         prev.filter((item) => item.assetNumber !== asset.assetNumber)
       );
     } else {
-      // add to highlight
+
       setHighlightedAssets((prev) => [...prev, asset]);
+    }
+  };
+
+
+  const pageData = useMemo(
+    () => displayedAssets.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
+    [displayedAssets, page, rowsPerPage]
+  );
+  const selectableAssetsOnPage = pageData.filter((asset) => asset.status === 'DRAFTED');
+  const numSelectable = selectableAssetsOnPage.length;
+  const numSelected = selectableAssetsOnPage.filter((asset) =>
+    highlightedAssets.some((item) => item.assetNumber === asset.assetNumber)
+  ).length;
+
+  const handleSelectAllClick = (event) => {
+    if (event.target.checked) {
+
+      const newSelected = [...highlightedAssets];
+      selectableAssetsOnPage.forEach((asset) => {
+        if (!newSelected.some((item) => item.assetNumber === asset.assetNumber)) {
+          newSelected.push(asset);
+        }
+      });
+      setHighlightedAssets(newSelected);
+    } else {
+
+      const newSelected = highlightedAssets.filter(
+        (asset) =>
+          !selectableAssetsOnPage.some(
+            (pageAsset) => pageAsset.assetNumber === asset.assetNumber
+          )
+      );
+      setHighlightedAssets(newSelected);
     }
   };
 
@@ -224,10 +245,10 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
       await AuctionPlanApis.submitForApproval(payload);
       showSnackbar('Assets submitted successfully to Auction Manager!', 'success');
 
-      // Refresh assets so that newly added items show on top
+
       await fetchAllAssets();
 
-      // Clear the highlighted assets
+
       setHighlightedAssets([]);
     } catch (err) {
       console.error('Error submitting assets =>', err);
@@ -238,15 +259,6 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     }
   };
 
-  // -------------------------
-  // Pagination
-  // -------------------------
-  const startIndex = page * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-  const pageData = useMemo(
-    () => displayedAssets.slice(startIndex, endIndex),
-    [displayedAssets, startIndex, endIndex]
-  );
 
   const handleChangePage = (event, newPage) => {
     setPage(newPage);
@@ -285,25 +297,23 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     }
   };
 
-  // -------------------------
-  // Export to PDF
-  // -------------------------
+
   const handleDownloadPdf = () => {
     try {
       const doc = new jsPDF('p', 'pt');
       const marginLeft = 30;
 
-      // Load and add URA Logo
+
       const imgWidth = 100;
-      const imgHeight = 40;
+      const imgHeight = 50;
       doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
 
-      // Title
+
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(18);
       doc.text('URA PDU Assets List', marginLeft + 120, 50);
 
-      // Column Definitions
+
       const columns = [
         { header: 'Asset Number', dataKey: 'assetNumber' },
         { header: 'Category', dataKey: 'assetCategory' },
@@ -313,7 +323,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         { header: 'Status', dataKey: 'status' }
       ];
 
-      // Table Data with formatted Reserve Price
+
       const tableData = displayedAssets.map((asset) => [
         asset.assetNumber,
         asset.assetCategory,
@@ -349,7 +359,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         }
       });
 
-      // Add custom fields at the bottom
+
       const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
       doc.setFontSize(12);
       doc.text("Reviewed by: ___________________________", marginLeft, finalY + 30);
@@ -366,16 +376,13 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
   };
 
 
-  // ---------------------------------------
-  // Callback for SearchComponent to refresh
-  // ---------------------------------------
   const handleAssetsRegistered = () => {
     fetchAllAssets();
   };
 
   return (
     <Box sx={{ p: 3 }}>
-      {/* Search + Actions */}
+
       <Box
         sx={{
           display: 'flex',
@@ -539,20 +546,35 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
           </Tabs>
         </Stack>
 
-        {/* Loading */}
+
         {loading && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
             <CircularProgress />
           </Box>
         )}
 
-        {/* Table of Assets */}
+
         {!loading && (
           <TableContainer component={Paper}>
             <Table>
               <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
                 <TableRow>
-                  <TableCell>Select</TableCell>
+
+                  <TableCell padding="checkbox">
+                    <Tooltip title="Click to Select all assets" arrow>
+                      <Box sx={{ display: 'flex', alignItems: 'center', fontWeight: 'bold' }}>
+                        <Checkbox
+                          indeterminate={numSelected > 0 && numSelected < numSelectable}
+                          checked={numSelectable > 0 && numSelected === numSelectable}
+                          onChange={handleSelectAllClick}
+                          inputProps={{ 'aria-label': 'select all assets' }}
+                        />
+                        <Typography variant="body2" sx={{ ml: 0.5 }}>
+                          Select All
+                        </Typography>
+                      </Box>
+                    </Tooltip>
+                  </TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
@@ -575,7 +597,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
                         '&:hover': { backgroundColor: '#fafafa' }
                       }}
                     >
-                      {/* Select Checkbox */}
+
                       <TableCell>
                         {asset.status === 'DRAFTED' && (
                           <Checkbox
@@ -615,7 +637,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
               </TableBody>
             </Table>
 
-            {/* Pagination */}
+
             <TablePagination
               rowsPerPageOptions={[5, 10, 20, 50]}
               component="div"
@@ -629,7 +651,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         )}
       </Paper>
 
-      {/* Snackbar */}
+
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={4000}
@@ -641,7 +663,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         </Alert>
       </Snackbar>
 
-      {/* Submit Modal */}
+
       <Dialog
         open={openSubmitModal}
         onClose={handleCloseSubmitModal}
@@ -697,7 +719,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
         </DialogActions>
       </Dialog>
 
-      {/* Preview Modal */}
+
       <Modal open={previewModalOpen} onClose={handleClosePreview}>
         <Box
           sx={{
@@ -749,7 +771,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
                 </Typography>
               </Box>
               <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-                <LocationIcon sx={{ mr: 1, color: 'info.main' }} />
+                <LocationOn sx={{ mr: 1, color: 'info.main' }} />
                 <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                   <strong>Location:</strong> {currentAsset.location}
                 </Typography>
@@ -767,13 +789,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
                   <strong>Status:</strong>
                   <Chip
                     label={currentAsset.status}
-                    color={
-                      currentAsset.status === 'Available'
-                        ? 'success'
-                        : currentAsset.status === 'Sold'
-                          ? 'error'
-                          : 'default'
-                    }
+                    color={currentAsset.status === 'Available' ? 'success' : currentAsset.status === 'Sold' ? 'error' : 'default'}
                     sx={{ ml: 1 }}
                   />
                 </Typography>
