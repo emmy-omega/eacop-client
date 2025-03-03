@@ -402,7 +402,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon color="action" />
+                <SearchIcon color="action" sx={{ color: 'blue' }} />
               </InputAdornment>
             )
           }}

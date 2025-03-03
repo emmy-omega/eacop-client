@@ -188,6 +188,14 @@ const pages = {
           url: '/reports/disposal_report',
           icon: icons.DisposalReportIcon,
           permission: ['auction_manager', 'handling_officer', 'system_admin']
+        },
+        {
+          id: 'disposal_report',
+          title: 'Assets Report',
+          type: 'item',
+          url: '/reports/assets_reports',
+          icon: icons.DisposalReportIcon,
+          permission: ['auction_manager', 'handling_officer', 'system_admin']
         }
         // ,
         // {

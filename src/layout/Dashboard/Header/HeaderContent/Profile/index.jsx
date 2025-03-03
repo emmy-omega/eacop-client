@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 // material-ui
 import { useTheme } from '@mui/material/styles';
@@ -11,6 +12,7 @@ import Grid from '@mui/material/Grid';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 import Stack from '@mui/material/Stack';
+import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
@@ -25,17 +27,32 @@ import useAuth from 'hooks/useAuth';
 
 // assets
 import LogoutOutlined from '@ant-design/icons/LogoutOutlined';
+import gender1 from 'assets/images/users/gender1.png'
 import avatar1 from 'assets/images/users/avatar-1.png';
 import { LOGOUT } from 'contexts/auth-reducer/actions';
 import keycloak from 'keycloak';
-// tab panel wrapper
+
+// TabPanel wrapper
 function TabPanel({ children, value, index, ...other }) {
   return (
-    <div role="tabpanel" hidden={value !== index} id={`profile-tabpanel-${index}`} aria-labelledby={`profile-tab-${index}`} {...other}>
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`profile-tabpanel-${index}`}
+      aria-labelledby={`profile-tab-${index}`}
+      {...other}
+    >
       {value === index && children}
     </div>
   );
 }
+
+TabPanel.propTypes = {
+  children: PropTypes.node,
+  value: PropTypes.number,
+  index: PropTypes.number,
+  other: PropTypes.any
+};
 
 // ==============================|| HEADER CONTENT - PROFILE ||============================== //
 
@@ -43,6 +60,8 @@ export default function Profile() {
   const theme = useTheme();
   const { state, dispatch } = useAuth();
   const user = state.user;
+  const navigate = useNavigate();
+
   const defaultRoles = ["offline_access", "uma_authorization", "default-roles-pdu-auction"];
   const roleMapping = {
     auction_manager: "Auction Manager",
@@ -53,16 +72,20 @@ export default function Profile() {
   const filteredRoles = user.roles
     .filter(role => !defaultRoles.includes(role))
     .map(role => roleMapping[role] || role);
+
   const handleLogout = async () => {
     try {
-      // Use keycloak to logout
-      keycloak.logout();
-      // Dispatch the action to update state
-      dispatch({
-        type: LOGOUT,
-        isLoggedIn: false,
-        isInitialized: false
-      });
+      // Clear the routing path by navigating to '/dashboard'
+      navigate('/dashboard', { replace: true });
+      // Delay logout slightly to ensure the navigation occurs first
+      setTimeout(() => {
+        keycloak.logout();
+        dispatch({
+          type: LOGOUT,
+          isLoggedIn: false,
+          isInitialized: false
+        });
+      }, 100);
     } catch (err) {
       console.error(err);
     }
@@ -109,7 +132,7 @@ export default function Profile() {
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ p: 1 }}>
           <Avatar
             alt="profile user"
-            src={avatar1}
+            src={gender1}
             sx={{ width: 40, height: 40 }}
           />
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
@@ -125,7 +148,6 @@ export default function Profile() {
           </Box>
         </Stack>
       </ButtonBase>
-
 
       <Popper
         placement="bottom-end"
@@ -147,72 +169,68 @@ export default function Profile() {
       >
         {({ TransitionProps }) => (
           <Transitions type="grow" position="top-right" in={open} {...TransitionProps}>
-            <Paper sx={{ boxShadow: theme.customShadows.z1, width: 290, minWidth: 240, maxWidth: { xs: 250, md: 290 } }}>
+            <Paper
+              sx={{
+                boxShadow: theme.customShadows.z1,
+                width: 290,
+                minWidth: 240,
+                maxWidth: { xs: 250, md: 290 },
+                borderRadius: '12px',
+                overflow: 'hidden'
+              }}
+            >
               <ClickAwayListener onClickAway={handleClose}>
                 <MainCard elevation={0} border={false} content={false}>
-                  <CardContent sx={{ px: 2.5, pt: 3 }}>
-                    <Grid container justifyContent="space-between" alignItems="center">
+                  {/* Top Section with Subtle Gradient */}
+                  <Box
+                    sx={{
+                      p: 2.5,
+                      background: 'linear-gradient(135deg, #1976d2 0%, #42a5f5 100%)',
+                      color: '#ffffff'
+                    }}
+                  >
+                    <Grid container spacing={1} alignItems="center">
                       <Grid item>
-                        <Stack direction="row" spacing={1.25} alignItems="center">
-                          <Avatar alt="profile user" src={avatar1} sx={{ width: 32, height: 32 }} />
-                          <Stack>
-                            <Typography variant="h6">
-                              {user.firstName} {''}
-                              {user.lastName}
-
-                            </Typography>
-
-
-                          </Stack>
-                        </Stack>
+                        <Avatar
+                          alt="profile user"
+                          src={gender1}
+                          sx={{
+                            width: 40,
+                            height: 40,
+                            border: '2px solid #ffffff'
+                          }}
+                        />
+                      </Grid>
+                      <Grid item xs>
+                        <Typography variant="h6" component="div" sx={{ fontWeight: 'bold' }}>
+                          {user.firstName} {user.lastName}
+                        </Typography>
+                        <Typography variant="body2" sx={{ opacity: 0.8 }}>
+                          Logged in as {user?.username}
+                        </Typography>
                       </Grid>
                       <Grid item>
-                        <Tooltip title="Logout">
-                          <IconButton size="small" sx={{ color: 'text.primary' }} onClick={handleLogout}>
-                            <LogoutOutlined />
-                            <Typography variant="body2" sx={{ ml: 1 }}>
-                              Logout
-                            </Typography>
-                          </IconButton>
+                        <Tooltip title="Logout" arrow>
+                          <Button
+                            variant="contained"
+                            size="small"
+                            onClick={handleLogout}
+                            startIcon={<LogoutOutlined />}
+                            sx={{
+                              backgroundColor: '#ff5252', // bright color for logout
+                              color: '#ffffff',
+                              textTransform: 'none',
+                              '&:hover': {
+                                backgroundColor: '#ff1744'
+                              }
+                            }}
+                          >
+                            Logout
+                          </Button>
                         </Tooltip>
                       </Grid>
                     </Grid>
-                  </CardContent>
-
-                  {/* <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                    <Tabs variant="fullWidth" value={value} onChange={handleChange} aria-label="profile tabs">
-                      <Tab
-                        sx={{
-                          display: 'flex',
-                          flexDirection: 'row',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          textTransform: 'capitalize'
-                        }}
-                        icon={<UserOutlined style={{ marginBottom: 0, marginRight: '10px' }} />}
-                        label="Profile"
-                        {...a11yProps(0)}
-                      />
-                      <Tab
-                        sx={{
-                          display: 'flex',
-                          flexDirection: 'row',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          textTransform: 'capitalize'
-                        }}
-                        icon={<SettingOutlined style={{ marginBottom: 0, marginRight: '10px' }} />}
-                        label="Setting"
-                        {...a11yProps(1)}
-                      />
-                    </Tabs>
                   </Box>
-                  <TabPanel value={value} index={0} dir={theme.direction}>
-                    <ProfileTab handleLogout={handleLogout} />
-                  </TabPanel>
-                  <TabPanel value={value} index={1} dir={theme.direction}>
-                    <SettingTab />
-                  </TabPanel> */}
                 </MainCard>
               </ClickAwayListener>
             </Paper>
@@ -222,5 +240,3 @@ export default function Profile() {
     </Box>
   );
 }
-
-TabPanel.propTypes = { children: PropTypes.node, value: PropTypes.number, index: PropTypes.number, other: PropTypes.any };

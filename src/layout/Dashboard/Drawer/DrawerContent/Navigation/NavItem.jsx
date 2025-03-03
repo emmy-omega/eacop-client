@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types';
 import { Link, useLocation, matchPath } from 'react-router-dom';
 
-// material-ui
+
 import { useTheme, styled } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Avatar from '@mui/material/Avatar';
@@ -12,7 +12,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
 
-// project import
+
 import Dot from 'components/@extended/Dot';
 import IconButton from 'components/@extended/IconButton';
 
@@ -20,7 +20,7 @@ import { MenuOrientation, ThemeMode, NavActionType } from 'config';
 import useConfig from 'hooks/useConfig';
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 
-// Create a styled version of ListItemButton with smooth transitions and hover effects
+
 const StyledListItemButton = styled(ListItemButton, {
   shouldForwardProp: (prop) => prop !== 'draweropen' && prop !== 'mode' && prop !== 'level'
 })(({ theme, draweropen, mode, level }) => ({

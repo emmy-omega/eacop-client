@@ -408,8 +408,8 @@ const TrialReport = () => {
                         textAlign: 'center',
                         color: '#f0f0f0',
                         fontSize: '1.1rem',
-                        lineHeight: 1.6,
-                        color: 'text.primary'
+                        lineHeight: 1.6
+
                     }}
                 >
                     View your reports here, filter and download specific reports for analysis.

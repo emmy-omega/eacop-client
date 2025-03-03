@@ -8,7 +8,7 @@ import {
   TableContainer,
   TableHead,
   Card,
-  TableRow,
+  TableRow, Paper,
   TablePagination,
   IconButton,
   Tooltip,
@@ -18,6 +18,8 @@ import { Visibility, FileDownload } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import useAuth from 'hooks/useAuth';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import RateReview from '@mui/icons-material/RateReview';
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
 
@@ -133,55 +135,101 @@ const HandoverReview = () => {
   if (error) return <ErrorScreen error={error} />;
 
   return (
-    <Box sx={{ padding: '20px' }}>
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        Handover Review
-      </Typography>
-      <Card sx={{ padding: '20px', mb: 2 }}>
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Handover ID</TableCell>
-                <TableCell>Lot Number</TableCell>
-                <TableCell>Remarks</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Author</TableCell>
-                <TableCell>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {handovers.map((handover) => (
-                <TableRow key={handover.instanceId}>
-                  <TableCell>{handover.instanceId}</TableCell>
-                  <TableCell>{handover.auctionLot.lotNumber}</TableCell>
-                  <TableCell>{handover.comments.findLast((comment) => comment.status === handover.status).remarks}</TableCell>
-                  <TableCell>{handover.status}</TableCell>
-                  <TableCell>{handover.comments[0]?.author}</TableCell>
-                  <TableCell>{getActionButton(handover)}</TableCell>
+    <>
+      <br />
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 3, md: 2 },
+
+          mb: 1,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
+        }}
+      >
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 600 }}>
+            <RateReview sx={{ mr: 1, color: 'primary.main' }} />
+            Handover Review
+          </Typography>
+          <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+            Review and provide feedback on completed asset handovers. Ensure compliance and address any discrepancies in the process.
+          </Typography>
+        </Box>
+
+
+        <Box
+          sx={{
+            width: '5%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
+          <img src={URALogo} alt="URA Logo" width="70" />
+        </Box>
+      </Paper>
+      <Box sx={{ padding: '20px' }}>
+        <Typography variant="h4" sx={{ mb: 3 }}>
+          Handover Review
+        </Typography>
+        <Card sx={{ padding: '20px', mb: 2 }}>
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Handover ID</TableCell>
+                  <TableCell>Lot Number</TableCell>
+                  <TableCell>Remarks</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell>Author</TableCell>
+                  <TableCell>Actions</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+              </TableHead>
+              <TableBody>
+                {handovers.map((handover) => (
+                  <TableRow key={handover.instanceId}>
+                    <TableCell>{handover.instanceId}</TableCell>
+                    <TableCell>{handover.auctionLot.lotNumber}</TableCell>
+                    <TableCell>{handover.comments.findLast((comment) => comment.status === handover.status).remarks}</TableCell>
+                    <TableCell>{handover.status}</TableCell>
+                    <TableCell>{handover.comments[0]?.author}</TableCell>
+                    <TableCell>{getActionButton(handover)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
 
-        <TablePagination
-          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-          component="div"
-          count={handovers.length}
-          rowsPerPage={rowsPerPage}
-          page={page}
-          onPageChange={handlePageChange}
-          onRowsPerPageChange={handleRowsPerPageChange}
-        />
-      </Card>
+          <TablePagination
+            rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+            component="div"
+            count={handovers.length}
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handlePageChange}
+            onRowsPerPageChange={handleRowsPerPageChange}
+          />
+        </Card>
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={handovers.length === 0}>
-          Export CSV
-        </Button>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={handovers.length === 0}>
+            Export CSV
+          </Button>
+        </Box>
       </Box>
-    </Box>
+    </>
   );
 };
 

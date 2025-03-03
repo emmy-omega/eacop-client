@@ -1,26 +1,30 @@
-import Stack from '@mui/material/Stack';
 import { Box } from '@mui/material';
 import Typography from '@mui/material/Typography';
+import { useTheme } from '@mui/material/styles';
 
 export default function Footer() {
-  let currentYear = new Date().getFullYear();
-  return (
+  const theme = useTheme();
+  const currentYear = new Date().getFullYear();
 
+  return (
     <Box
       component="footer"
       sx={{
-        mt: 'auto',                 // Ensure it sticks to the bottom if using flex layout
+        mt: 'auto',
         borderTop: '1px solid',
-        borderColor: 'divider',     // Uses theme's divider color
-        backgroundColor: 'background.default',
-        py: 2,
-        textAlign: 'center'
+        borderColor: 'divider',
+        background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+        py: 3,
+        textAlign: 'center',
+        // Slightly round the top corners for a modern look
+        borderTopLeftRadius: 8,
+        borderTopRightRadius: 8
       }}
     >
-      <Typography variant="body2" color="text.secondary">
-        <p>&copy; {new Date().getFullYear()} URA Assets Manager. All rights reserved.</p>
+      <Typography variant="body3" color="text.secondary" sx={{ fontWeight: 700 }}>
+        &copy; {currentYear} URA Assets Manager. All rights reserved.
       </Typography>
     </Box>
-
   );
 }

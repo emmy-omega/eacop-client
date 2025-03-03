@@ -1,4 +1,4 @@
-// AuctionReportTable.jsx
+
 import React, { useState, useEffect } from 'react';
 import {
   Box,
@@ -26,9 +26,7 @@ import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
 import HandoverDetailsModal from 'modules/reportsMgt/pages/HandoverDetailsModal';
 
-// -------------------
-// Handover List (Table) Component
-// -------------------
+
 const HandoverList = ({ data, onViewDetails }) => {
   return (
     <TableContainer component={Paper} elevation={3} sx={{ my: 3 }}>
@@ -74,9 +72,7 @@ const HandoverList = ({ data, onViewDetails }) => {
   );
 };
 
-// -------------------
-// Analytics Card Component
-// -------------------
+
 const AnalyticsCard = ({ title, value, icon, onClick, color }) => (
   <Card
     onClick={onClick}
@@ -108,9 +104,7 @@ const AnalyticsCard = ({ title, value, icon, onClick, color }) => (
   </Card>
 );
 
-// -------------------
-// Main Auction Report Dashboard Component
-// -------------------
+
 const AuctionReportTable = () => {
   const [handoverData, setHandoverData] = useState([]);
   const [selectedHandover, setSelectedHandover] = useState(null);
@@ -122,13 +116,13 @@ const AuctionReportTable = () => {
       .catch((error) => console.error('Error fetching handover details', error));
   }, []);
 
-  // Basic analytics
+
   const total = handoverData.length;
   const approvedCount = handoverData.filter((h) => h.status === 'APPROVED').length;
   const rejectedCount = handoverData.filter((h) => h.status === 'REJECTED').length;
   const reviewCount = handoverData.filter((h) => h.status === 'REVIEW').length;
 
-  // Additional analytics
+
   const totalReservePrice = handoverData.reduce((acc, h) => {
     return h.auctionLot && h.auctionLot.reservePrice
       ? acc + h.auctionLot.reservePrice
@@ -144,7 +138,7 @@ const AuctionReportTable = () => {
     return h.comments ? acc + h.comments.length : acc;
   }, 0);
 
-  // Pie chart data
+
   const pieData = [
     { name: 'APPROVED', value: approvedCount },
     { name: 'REJECTED', value: rejectedCount },
@@ -162,25 +156,23 @@ const AuctionReportTable = () => {
     setSelectedHandover(null);
   };
 
-  // -------------------
-  // PDF Download Handler (Basic)
-  // -------------------
+
   const handleDownloadPdf = () => {
     try {
       const doc = new jsPDF('p', 'pt');
       const marginLeft = 30;
 
-      // URA Logo
+
       const imgWidth = 100;
       const imgHeight = 40;
       doc.addImage(URALogo, 'PNG', marginLeft, 20, imgWidth, imgHeight);
 
-      // Title
+
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(18);
       doc.text('Auction Handover Reports', marginLeft + 120, 50);
 
-      // Table columns
+
       const columns = [
         { header: 'Instance ID', dataKey: 'instanceId' },
         { header: 'Recipient Name', dataKey: 'recipientName' },
@@ -189,7 +181,7 @@ const AuctionReportTable = () => {
         { header: 'Reserve Price', dataKey: 'reservePrice' }
       ];
 
-      // Prepare table data
+
       const tableData = handoverData.map((h) => ({
         instanceId: h.instanceId,
         recipientName: h.recipientName,
@@ -232,7 +224,7 @@ const AuctionReportTable = () => {
         }
       });
 
-      // Signature fields
+
       const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
       doc.setFontSize(12);
       doc.text('Reviewed by: ___________________________', marginLeft, finalY + 30);
@@ -246,25 +238,23 @@ const AuctionReportTable = () => {
     }
   };
 
-  // -------------------
-  // PDF Download Handler (Detailed)
-  // -------------------
+
   const handleDownloadDetailedPdf = () => {
     try {
       const doc = new jsPDF('p', 'pt');
       const marginLeft = 30;
 
-      // URA Logo
+
       const imgWidth = 100;
       const imgHeight = 40;
       doc.addImage(URALogo, 'PNG', marginLeft, 20, imgWidth, imgHeight);
 
-      // Title
+
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(18);
       doc.text('Detailed Auction Handover Report', marginLeft + 120, 50);
 
-      // Columns
+
       const columns = [
         'Serial Number',
         'Asset Type',
@@ -293,7 +283,7 @@ const AuctionReportTable = () => {
         if (!lot || !lot.items) return;
 
         const nameOfBuyer = handover.recipientName || 'N/A';
-        const buyerAddress = 'N/A'; // or your real data
+        const buyerAddress = 'N/A';
         const buyerContact = handover.recipientNumber || 'N/A';
         const approvalDate = handover.handoverApproveTime
           ? new Date(handover.handoverApproveTime).toLocaleDateString()
@@ -306,7 +296,7 @@ const AuctionReportTable = () => {
         let amountPaid = '';
         let paymentDate = '';
 
-        // If we have bids, pick the first (or highest) for demonstration
+
         if (lot.bids && lot.bids.length > 0) {
           const bid = lot.bids[0];
           amountPaid = bid.amountPaid ? bid.amountPaid.toString() : '';
@@ -377,9 +367,7 @@ const AuctionReportTable = () => {
     }
   };
 
-  // -------------------
-  // Excel Download Handler (Basic)
-  // -------------------
+
   const handleDownloadExcel = () => {
     try {
       const worksheetData = handoverData.map((h) => ({
@@ -403,9 +391,7 @@ const AuctionReportTable = () => {
     }
   };
 
-  // -------------------
-  // Excel Download Handler (Detailed)
-  // -------------------
+
   const handleDownloadDetailedExcel = () => {
     try {
       let serial = 1;
@@ -416,7 +402,7 @@ const AuctionReportTable = () => {
         if (!lot || !lot.items) return;
 
         const nameOfBuyer = handover.recipientName || 'N/A';
-        const buyerAddress = 'N/A'; // or your real data
+        const buyerAddress = 'N/A';
         const buyerContact = handover.recipientNumber || 'N/A';
         const approvalDate = handover.handoverApproveTime
           ? new Date(handover.handoverApproveTime).toLocaleDateString()
@@ -478,7 +464,7 @@ const AuctionReportTable = () => {
         minHeight: '100vh'
       }}
     >
-      {/* Header Section */}
+
       <Paper
         elevation={2}
         sx={{
@@ -510,17 +496,17 @@ const AuctionReportTable = () => {
         </Box>
         <Box
           sx={{
-            width: '40%',
+            width: '5%',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center'
           }}
         >
-          <img src={URALogo} alt="URA Logo" width="90" />
+          <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
 
-      {/* Download Buttons */}
+
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, gap: 2 }}>
         <Button
           variant="contained"
@@ -538,7 +524,7 @@ const AuctionReportTable = () => {
         >
           Download Excel
         </Button>
-        {/* Detailed PDF */}
+
         <Button
           variant="outlined"
           color="primary"
@@ -547,7 +533,7 @@ const AuctionReportTable = () => {
         >
           Download Detailed PDF
         </Button>
-        {/* Detailed Excel */}
+
         <Button
           variant="outlined"
           color="secondary"
@@ -558,7 +544,7 @@ const AuctionReportTable = () => {
         </Button>
       </Box>
 
-      {/* Analytics Cards */}
+
       <Grid container spacing={2} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={3}>
           <AnalyticsCard
@@ -633,7 +619,7 @@ const AuctionReportTable = () => {
         </Grid>
       </Grid>
 
-      {/* Charts */}
+
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} md={6}>
           <Paper elevation={3} sx={{ p: 2, height: 300 }}>
@@ -670,16 +656,16 @@ const AuctionReportTable = () => {
             }}
           >
             <Typography variant="body1">
-              Additional charts and analytics can be integrated here.
+              Additional chart
             </Typography>
           </Paper>
         </Grid>
       </Grid>
 
-      {/* Handover Table */}
+
       <HandoverList data={handoverData} onViewDetails={handleViewDetails} />
 
-      {/* Handover Details Modal */}
+
       <HandoverDetailsModal
         open={modalOpen}
         handover={selectedHandover}

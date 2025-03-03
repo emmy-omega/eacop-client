@@ -1,4 +1,4 @@
-// src/modules/reports/DisposalReport.jsx
+
 
 import React, { useState } from 'react';
 import {
@@ -20,9 +20,9 @@ import {
 import { Download, PictureAsPdf } from '@mui/icons-material';
 import { PieChart, Pie, Legend, XAxis, YAxis, BarChart, Bar, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
-// For Excel export
+
 import { utils, writeFile } from 'xlsx';
-// For PDF export
+
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 

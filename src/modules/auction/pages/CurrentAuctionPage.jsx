@@ -98,6 +98,7 @@ const CurrentAuctionPage = () => {
   if (!plan) {
     return (
       <>
+        <br />
         <Paper
           elevation={2}
           sx={{
@@ -126,13 +127,13 @@ const CurrentAuctionPage = () => {
           </Box>
           <Box
             sx={{
-              width: '40%',
+              width: '5%',
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center'
             }}
           >
-            <img src={URALogo} alt="URA Logo" width="90" />
+            <img src={URALogo} alt="URA Logo" width="70" />
           </Box>
         </Paper>
         <Typography variant="subtitle1">No upcoming plan available.</Typography>
@@ -152,6 +153,7 @@ const CurrentAuctionPage = () => {
 
   return (
     <>
+      <br />
       <Paper
         elevation={2}
         sx={{
@@ -170,7 +172,7 @@ const CurrentAuctionPage = () => {
           }
         }}
       >
-        {/* Left Side Content */}
+
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 600 }}>
             <AuctionIcon sx={{ mr: 1, color: 'primary.main' }} /> Auction Management
@@ -179,16 +181,16 @@ const CurrentAuctionPage = () => {
             Manage your auctions below. Create Auctions, Lots and preview them here.
           </Typography>
         </Box>
-        {/* Right Side Image */}
+
         <Box
           sx={{
-            width: '40%',
+            width: '5%',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center'
           }}
         >
-          <img src={URALogo} alt="URA Logo" width="90" />
+          <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
 

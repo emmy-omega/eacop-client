@@ -93,7 +93,8 @@ export default function Header() {
     color: 'inherit',
     elevation: 0,
     sx: {
-      background: 'linear-gradient(to right, rgb(188, 218, 243), rgb(231, 234, 238))',
+      background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
       color: 'white',
       borderBottom: '1px solid',
       borderBottomColor: 'divider',

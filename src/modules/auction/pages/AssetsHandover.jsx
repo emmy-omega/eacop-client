@@ -8,7 +8,7 @@ import {
   TableContainer,
   TableHead,
   Card,
-  TableRow,
+  TableRow, Paper,
   TablePagination,
   Typography
 } from '@mui/material';
@@ -17,6 +17,8 @@ import { useNavigate } from 'react-router-dom';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import AssignmentTurnedIn from '@mui/icons-material/AssignmentTurnedIn';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 15];
 const INITIAL_PAGE = 0;
@@ -102,61 +104,107 @@ const AssetsHandover = () => {
   if (error) return <ErrorScreen error={error} />;
 
   return (
-    <Box sx={{ padding: '20px' }}>
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        Assets Handover
-      </Typography>
+    <>
+      <br />
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 3, md: 2 },
 
-      <Card sx={{ padding: '20px', mb: 2 }}>
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Lot Number</TableCell>
-                <TableCell>Description</TableCell>
-                <TableCell>Bidder TIN</TableCell>
-                <TableCell>Year</TableCell>
-                <TableCell>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {fullyPaidLots.map((lot) => {
-                const winningBid = lot.bids.find((bid) => bid.currentHighest === 'Y');
-                return (
-                  <TableRow key={lot.instanceId}>
-                    <TableCell>{lot.lotNumber}</TableCell>
-                    <TableCell>{lot.description}</TableCell>
-                    <TableCell>{winningBid?.tin || 'N/A'}</TableCell>
-                    <TableCell>{winningBid?.year || 'N/A'}</TableCell>
-                    <TableCell>
-                      <Button onClick={() => handleViewLotDetails(lot)} variant="contained" color="primary">
-                        Initiate Handover
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
+          mb: 1,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
 
-        <TablePagination
-          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-          component="div"
-          count={fullyPaidLots.length}
-          rowsPerPage={rowsPerPage}
-          page={page}
-          onPageChange={handlePageChange}
-          onRowsPerPageChange={handleRowsPerPageChange}
-        />
-      </Card>
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          // Slight hover effect for a dynamic feel
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
+        }}
+      >
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 600 }}>
+            <AssignmentTurnedIn sx={{ mr: 1, color: 'primary.main' }} />
+            Assets Handover
+          </Typography>
+          <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
+            Oversee the transfer of assets seamlessly. Initiate handovers, track progress, and confirm successful completions.
+          </Typography>
+        </Box>
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={fullyPaidLots.length === 0}>
-          Export CSV
-        </Button>
+        {/* Right Side Image or Icon */}
+        <Box
+          sx={{
+            width: '5%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
+          <img src={URALogo} alt="URA Logo" width="70" />
+        </Box>
+      </Paper>
+      <Box sx={{ padding: '20px' }}>
+        <Typography variant="h4" sx={{ mb: 3 }}>
+          Assets Handover
+        </Typography>
+
+        <Card sx={{ padding: '20px', mb: 2 }}>
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Lot Number</TableCell>
+                  <TableCell>Description</TableCell>
+                  <TableCell>Bidder TIN</TableCell>
+                  <TableCell>Year</TableCell>
+                  <TableCell>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {fullyPaidLots.map((lot) => {
+                  const winningBid = lot.bids.find((bid) => bid.currentHighest === 'Y');
+                  return (
+                    <TableRow key={lot.instanceId}>
+                      <TableCell>{lot.lotNumber}</TableCell>
+                      <TableCell>{lot.description}</TableCell>
+                      <TableCell>{winningBid?.tin || 'N/A'}</TableCell>
+                      <TableCell>{winningBid?.year || 'N/A'}</TableCell>
+                      <TableCell>
+                        <Button onClick={() => handleViewLotDetails(lot)} variant="contained" color="primary">
+                          Initiate Handover
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+
+          <TablePagination
+            rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+            component="div"
+            count={fullyPaidLots.length}
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handlePageChange}
+            onRowsPerPageChange={handleRowsPerPageChange}
+          />
+        </Card>
+
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={fullyPaidLots.length === 0}>
+            Export CSV
+          </Button>
+        </Box>
       </Box>
-    </Box>
+    </>
   );
 };
 

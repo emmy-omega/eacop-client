@@ -332,13 +332,13 @@ const AssetsDashboardView = () => {
                 </Box>
                 <Box
                     sx={{
-                        width: '40%',
+                        width: '5%',
                         display: 'flex',
                         justifyContent: 'center',
                         alignItems: 'center'
                     }}
                 >
-                    <img src={URALogo} alt="URA Logo" width="90" />
+                    <img src={URALogo} alt="URA Logo" width="70" />
                 </Box>
             </Paper>
 

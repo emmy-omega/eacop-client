@@ -17,9 +17,7 @@ import {
   AddCircleOutline,
   QueryStats,
   History,
-  ArrowForward,
   PeopleAltOutlined,
-  MonetizationOnOutlined,
   VerifiedUserSharp
 } from '@mui/icons-material';
 import { useAuth0 } from 'contexts/Auth0Context';
@@ -45,17 +43,20 @@ const DashboardAnalytics = () => {
   const isSystemAdmin = userRoles.includes('system_admin');
   const isAuctionUser = userRoles.includes('handling_officer') || userRoles.includes('auction_manager');
 
-  // Determine if the user is system_admin only or system_admin with additional roles
+  // Distinguish system_admin vs. non-admin
   const isSystemAdminOnly = isSystemAdmin && userRoles.length === 1;
   const isSystemAdminWithMore = isSystemAdmin && userRoles.length > 1;
 
-  // Sections to show:
-  // - Show system admin section if the user has system_admin role.
-  // - Show auction user section if the user has additional roles with system_admin OR is an auction user (without system_admin).
+  // Show system admin section if the user has system_admin role
   const showSystemAdminSection = isSystemAdmin;
+  // Show auction user section if the user is an auction user
+  // or if they have system_admin plus at least one more role
   const showAuctionUserSection = isSystemAdminWithMore || (!isSystemAdmin && isAuctionUser);
 
-  // Action cards (for auction users or admins with extra roles)
+  // Combined scenario: user is both system_admin and auction_user
+  const isCombinedUser = isSystemAdmin && isAuctionUser;
+
+  // Action cards (for auction users or system admin with extra roles)
   const actionCards = [
     {
       title: 'Create Auction Plan',
@@ -83,7 +84,7 @@ const DashboardAnalytics = () => {
     }
   ];
 
-  // Fetch auction user data using your API call
+  // Fetch user data
   const [users, setUsers] = useState([]);
   useEffect(() => {
     const fetchUsers = async () => {
@@ -102,20 +103,23 @@ const DashboardAnalytics = () => {
   const totalGroupsCount = users.reduce((acc, user) => acc + (user.groups ? user.groups.length : 0), 0);
   const avgGroups = totalUsers > 0 ? (totalGroupsCount / totalUsers).toFixed(2) : 0;
   const uniqueGroupsSet = new Set();
-  users.forEach(user => {
-    user.groups?.forEach(group => uniqueGroupsSet.add(group));
+  users.forEach((user) => {
+    user.groups?.forEach((group) => uniqueGroupsSet.add(group));
   });
   const uniqueGroups = uniqueGroupsSet.size;
-  const totalRolesCount = users.reduce((acc, user) => acc + (user.roles ? user.roles.length : 0), 0);
+  const totalRolesCount = users.reduce(
+    (acc, user) => acc + (user.roles ? user.roles.length : 0),
+    0
+  );
 
   // Prepare data for the Group Distribution Pie Chart
   const groupFrequency = {};
-  users.forEach(user => {
-    user.groups?.forEach(group => {
+  users.forEach((user) => {
+    user.groups?.forEach((group) => {
       groupFrequency[group] = (groupFrequency[group] || 0) + 1;
     });
   });
-  const pieData = Object.keys(groupFrequency).map(key => ({
+  const pieData = Object.keys(groupFrequency).map((key) => ({
     name: key,
     value: groupFrequency[key]
   }));
@@ -173,7 +177,7 @@ const DashboardAnalytics = () => {
                     boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.15)'
                   }}
                 >
-                  <Avatar sx={{ bgcolor: 'secondary.main', width: 56, height: 56, mb: 1 }}>
+                  <Avatar sx={{ bgcolor: 'red', width: 56, height: 56, mb: 1 }}>
                     <GroupIcon fontSize="large" />
                   </Avatar>
                   <Typography variant="subtitle1" color="textSecondary">
@@ -225,109 +229,222 @@ const DashboardAnalytics = () => {
             </Grid>
           </Grid>
 
-          {/* Group Distribution Card */}
-          <Grid item xs={12} md={6}>
-            <Card
-              sx={{
-                borderRadius: 2,
-                boxShadow: 3,
-                overflow: 'visible',
-                paddingBottom: 2,
-              }}
-            >
-              <CardHeader
-                title={
-                  <Box>
-                    <Box display="flex" alignItems="center">
-                      <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />
-                      <Typography variant="h6" component="div" fontWeight="bold">
-                        Group Distribution
-                      </Typography>
-                    </Box>
-                    <Box
-                      sx={{
-                        height: '2px',
-                        mt: 0.5,
-                        background: 'linear-gradient(to right, #1976d2, #42a5f5)',
-                      }}
-                    />
-                  </Box>
-                }
-                action={
-                  <Chip
-                    label="View All Groups"
-                    onClick={handleViewAllGroups}
-                    icon={<GroupIcon />}
+          {isCombinedUser ? (
+            // If user is both system admin and auction user => side-by-side Group Distribution & Total Assets Summary
+            <Grid item xs={12}>
+              <Grid container spacing={2}>
+                <Grid item xs={12} md={6}>
+                  <Card
                     sx={{
-                      background: 'linear-gradient(to right, #1976d2, #42a5f5)',
-                      color: 'white',
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      '&:hover': {
-                        opacity: 0.85,
-                      },
+                      borderRadius: 2,
+                      boxShadow: 3,
+                      overflow: 'visible',
+                      paddingBottom: 2
                     }}
-                  />
-                }
-                sx={{ pb: 0 }}
-              />
-
-              <CardContent sx={{ pt: 0 }}>
-                <Grid container spacing={2}>
-                  <Grid item xs={12} md={6}>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          dataKey="value"
-                          nameKey="name"
-                          innerRadius={60}
-                          outerRadius={100}
-                          paddingAngle={3}
-                          label
-                        >
-                          {pieData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </Grid>
-
-                  <Grid item xs={12} md={6}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center' }}>
-                      <Typography variant="h6" sx={{ mb: 2 }}>
-                        Total Groups: {pieData.reduce((acc, cur) => acc + cur.value, 0)}
-                      </Typography>
-                      {pieData.map((item, index) => (
-                        <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                  >
+                    <CardHeader
+                      title={
+                        <Box>
+                          <Box display="flex" alignItems="center">
+                            <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />
+                            <Typography variant="h6" component="div" fontWeight="bold">
+                              Group Distribution
+                            </Typography>
+                          </Box>
                           <Box
                             sx={{
-                              width: 16,
-                              height: 16,
-                              borderRadius: '50%',
-                              backgroundColor: pieColors[index % pieColors.length],
-                              mr: 1.5,
+                              height: '2px',
+                              mt: 0.5,
+                              background: 'linear-gradient(to right, #1976d2, #42a5f5)'
                             }}
                           />
-                          <Typography variant="body1">
-                            {item.name}: <strong>{item.value}</strong>
-                          </Typography>
                         </Box>
-                      ))}
-                    </Box>
-                  </Grid>
+                      }
+                      action={
+                        <Chip
+                          label="View All Groups"
+                          onClick={handleViewAllGroups}
+                          icon={<GroupIcon />}
+                          sx={{
+                            background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                            color: 'white',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            '&:hover': { opacity: 0.85 }
+                          }}
+                        />
+                      }
+                      sx={{ pb: 0 }}
+                    />
+                    <CardContent sx={{ pt: 0 }}>
+                      <Grid container spacing={2}>
+                        <Grid item xs={12} md={6}>
+                          <ResponsiveContainer width="100%" height={250}>
+                            <PieChart>
+                              <Pie
+                                data={pieData}
+                                dataKey="value"
+                                nameKey="name"
+                                innerRadius={60}
+                                outerRadius={100}
+                                paddingAngle={3}
+                                label
+                              >
+                                {pieData.map((entry, index) => (
+                                  <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
+                                ))}
+                              </Pie>
+                              <Tooltip />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </Grid>
+                        <Grid item xs={12} md={6}>
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              height: '100%',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <Typography variant="h6" sx={{ mb: 2 }}>
+                              Total Groups: {pieData.reduce((acc, cur) => acc + cur.value, 0)}
+                            </Typography>
+                            {pieData.map((item, index) => (
+                              <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                                <Box
+                                  sx={{
+                                    width: 16,
+                                    height: 16,
+                                    borderRadius: '50%',
+                                    backgroundColor: pieColors[index % pieColors.length],
+                                    mr: 1.5
+                                  }}
+                                />
+                                <Typography variant="body1">
+                                  {item.name}: <strong>{item.value}</strong>
+                                </Typography>
+                              </Box>
+                            ))}
+                          </Box>
+                        </Grid>
+                      </Grid>
+                    </CardContent>
+                  </Card>
                 </Grid>
-              </CardContent>
-            </Card>
-          </Grid>
+
+                <Grid item xs={12} md={6}>
+
+                  {/* Render TotalAssetsSummary inside this card for consistent styling */}
+                  <Box sx={{ justifyContent: 'center' }}>
+                    <TotalAssetsSummary />
+                  </Box>
+
+                </Grid>
+              </Grid>
+            </Grid>
+          ) : (
+            // If user is only system admin (no auction role), show Group Distribution on its own
+            <Grid item xs={12} md={6}>
+              <Card
+                sx={{
+                  borderRadius: 2,
+                  boxShadow: 3,
+                  overflow: 'visible',
+                  paddingBottom: 2
+                }}
+              >
+                <CardHeader
+                  title={
+                    <Box>
+                      <Box display="flex" alignItems="center">
+                        <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />
+                        <Typography variant="h6" component="div" fontWeight="bold">
+                          Group Distribution
+                        </Typography>
+                      </Box>
+                      <Box
+                        sx={{
+                          height: '2px',
+                          mt: 0.5,
+                          background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+                        }}
+                      />
+                    </Box>
+                  }
+                  action={
+                    <Chip
+                      label="View All Groups"
+                      onClick={handleViewAllGroups}
+                      icon={<GroupIcon />}
+                      sx={{
+                        background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                        color: 'white',
+                        fontWeight: 'bold',
+                        cursor: 'pointer',
+                        '&:hover': { opacity: 0.85 }
+                      }}
+                    />
+                  }
+                  sx={{ pb: 0 }}
+                />
+                <CardContent sx={{ pt: 0 }}>
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} md={6}>
+                      <ResponsiveContainer width="100%" height={250}>
+                        <PieChart>
+                          <Pie
+                            data={pieData}
+                            dataKey="value"
+                            nameKey="name"
+                            innerRadius={60}
+                            outerRadius={100}
+                            paddingAngle={3}
+                            label
+                          >
+                            {pieData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </Grid>
+                    <Grid item xs={12} md={6}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center' }}>
+                        <Typography variant="h6" sx={{ mb: 2 }}>
+                          Total Groups: {pieData.reduce((acc, cur) => acc + cur.value, 0)}
+                        </Typography>
+                        {pieData.map((item, index) => (
+                          <Box key={item.name} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                            <Box
+                              sx={{
+                                width: 16,
+                                height: 16,
+                                borderRadius: '50%',
+                                backgroundColor: pieColors[index % pieColors.length],
+                                mr: 1.5
+                              }}
+                            />
+                            <Typography variant="body1">
+                              {item.name}: <strong>{item.value}</strong>
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+            </Grid>
+          )}
         </>
       )}
 
       {/* Auction User Section (for users without system_admin OR system_admin with additional roles) */}
       {showAuctionUserSection && (
         <>
+          {/* Action Cards Row */}
           <Grid item xs={12}>
             <Box sx={{ p: 2 }}>
               <Grid container spacing={4}>
@@ -344,7 +461,7 @@ const DashboardAnalytics = () => {
                         boxShadow: '0px 4px 15px rgba(0, 0, 0, 0.15)',
                         borderRadius: '12px',
                         transition: 'transform 0.3s, box-shadow 0.3s',
-                        p: 2,
+                        p: 2
                       }}
                       onClick={() => handleCardClick(card.link)}
                     >
@@ -354,15 +471,26 @@ const DashboardAnalytics = () => {
                           color: 'white',
                           width: 56,
                           height: 56,
-                          mb: 2,
+                          mb: 2
                         }}
                       >
                         {card.icon}
                       </Avatar>
-                      <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary', textAlign: 'center', mb: 1 }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontWeight: 600,
+                          color: 'text.primary',
+                          textAlign: 'center',
+                          mb: 1
+                        }}
+                      >
                         {card.title}
                       </Typography>
-                      <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', mb: 2 }}>
+                      <Typography
+                        variant="body2"
+                        sx={{ color: 'text.secondary', textAlign: 'center', mb: 2 }}
+                      >
                         {card.description}
                       </Typography>
                       <Button
@@ -374,8 +502,8 @@ const DashboardAnalytics = () => {
                           borderRadius: '8px',
                           px: 4,
                           '&:hover': {
-                            background: 'linear-gradient(45deg, #0066ff, #00e5ff)',
-                          },
+                            background: 'linear-gradient(45deg, #0066ff, #00e5ff)'
+                          }
                         }}
                       >
                         Go to {card.title}
@@ -386,15 +514,19 @@ const DashboardAnalytics = () => {
               </Grid>
             </Box>
           </Grid>
-          <Grid item xs={12}>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
-                <Box justifyContent="center">
-                  <TotalAssetsSummary />
-                </Box>
+
+          {/* If user is ONLY Auction user (not system admin), show the TotalAssetsSummary below the cards */}
+          {!isSystemAdmin && (
+            <Grid item xs={12}>
+              <Grid container spacing={3}>
+                <Grid item xs={12} md={6}>
+                  <Box justifyContent="center">
+                    <TotalAssetsSummary />
+                  </Box>
+                </Grid>
               </Grid>
             </Grid>
-          </Grid>
+          )}
         </>
       )}
     </Grid>

@@ -8,6 +8,7 @@ import { Paper } from '@mui/material';
 export default function WelcomeBanner() {
   return (
     <>
+      <br />
       <Paper
         elevation={2}
         sx={{
@@ -22,14 +23,14 @@ export default function WelcomeBanner() {
           background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
           transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-          // Slight hover effect for a dynamic feel
+
           '&:hover': {
             transform: 'scale(1.02)',
             boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
           }
         }}
       >
-        {/* Left Side Content */}
+
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 600 }}>
             URA Assets Disposal Dashboard
@@ -43,13 +44,13 @@ export default function WelcomeBanner() {
         {/* Right Side Image or Icon */}
         <Box
           sx={{
-            width: '40%',
+            width: '5%',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center'
           }}
         >
-          <img src={URALogo} alt="URA Logo" width="90" />
+          <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
     </>

@@ -26,7 +26,7 @@ export default function App() {
   }, 1200000);
 
   const handleReLogin = () => {
-    logout({ returnTo: window.location.origin });
+    logout({ returnTo: `${window.location.origin}/dashboard` });
   };
 
   return (

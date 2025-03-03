@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { AssetsData } from '../data/AssetsData';
 import ApprovalTable from '../tables/ApprovalTable';
+import TaskAlt from '@mui/icons-material/TaskAlt';
 import { Box, Paper, Typography, CircularProgress } from '@mui/material';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
@@ -70,6 +71,7 @@ const AssetsApprovalPage = () => {
             >
                 <Box>
                     <Typography variant="h4" sx={{ fontWeight: 600 }}>
+                        <TaskAlt sx={{ mr: 1, color: 'primary.main' }} />
                         Approvals Management
                     </Typography>
                     <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
@@ -78,13 +80,13 @@ const AssetsApprovalPage = () => {
                 </Box>
                 <Box
                     sx={{
-                        width: '40%',
+                        width: '5%',
                         display: 'flex',
                         justifyContent: 'center',
                         alignItems: 'center'
                     }}
                 >
-                    <img src={URALogo} alt="URA Logo" width="90" />
+                    <img src={URALogo} alt="URA Logo" width="70" />
                 </Box>
             </Paper>
             <br />

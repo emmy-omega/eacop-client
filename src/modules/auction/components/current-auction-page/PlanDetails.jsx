@@ -172,7 +172,7 @@ const PlanDetails = ({
         <Tooltip title="The earliest date from which the auction is considered active" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="primary" />
-            <Typography variant="body1" color="text.primary">
+            <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
               Start Date: {formatDisplayDate(startDate)}
             </Typography>
           </Box>
@@ -183,7 +183,7 @@ const PlanDetails = ({
         <Tooltip title="Period when the items can be inspected" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="info" />
-            <Typography variant="body1" color="text.primary">
+            <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
               Inspection Date: {formatDisplayDate(viewDate)}
             </Typography>
           </Box>
@@ -194,7 +194,7 @@ const PlanDetails = ({
         <Tooltip title="The date on which actual bidding begins" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="success" />
-            <Typography variant="body1" color="text.primary">
+            <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
               Auction Date: {formatDisplayDate(bidDate)}
             </Typography>
           </Box>
@@ -205,7 +205,7 @@ const PlanDetails = ({
         <Tooltip title="Final day/time the auction will be closed" arrow>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
             <EventIcon sx={{ mr: 1 }} color="error" />
-            <Typography variant="body1" color="text.primary">
+            <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
               Close Date: {formatDisplayDate(closeDate)}
             </Typography>
           </Box>

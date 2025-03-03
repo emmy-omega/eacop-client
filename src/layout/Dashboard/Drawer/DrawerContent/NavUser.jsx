@@ -10,7 +10,7 @@ import useAuth from 'hooks/useAuth';
 import { useGetMenuMaster } from 'api/menu';
 
 // assets
-import avatar1 from 'assets/images/users/avatar-1.png';
+import gender1 from 'assets/images/users/gender1.png'
 
 // ==============================|| DRAWER - USER ||============================== //
 
@@ -54,7 +54,7 @@ export default function NavUser() {
           <ListItemAvatar>
             <Avatar
               alt="Avatar"
-              src={avatar1}
+              src={gender1}
               sx={{ ...(drawerOpen && { width: 46, height: 46 }) }}
             />
           </ListItemAvatar>

@@ -237,14 +237,17 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
         elevation={2}
         sx={{
           p: { xs: 3, md: 2 },
-          mb: 2,
+
+          mb: 1,
           borderRadius: '4px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: 'linear-gradient(135deg, #e3f2fd 0%, #90caf9 100%)',
+
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-          transition: 'transform 0.3s ease, boxShadow 0.3s ease',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+
           '&:hover': {
             transform: 'scale(1.02)',
             boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
@@ -266,13 +269,13 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
 
         <Box
           sx={{
-            width: '40%',
+            width: '5%',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center'
           }}
         >
-          <img src={URALogo} alt="Auction Logo" width="90" />
+          <img src={URALogo} alt="Auction Logo" width="70" />
         </Box>
       </Paper>
       <Box mb={2} display="flex" alignItems="center" gap={2}>
