@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import { Link, useLocation, matchPath } from 'react-router-dom';
 
 // material-ui
-import { useTheme } from '@mui/material/styles';
+import { useTheme, styled } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
@@ -20,15 +20,36 @@ import { MenuOrientation, ThemeMode, NavActionType } from 'config';
 import useConfig from 'hooks/useConfig';
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 
+// Create a styled version of ListItemButton with smooth transitions and hover effects
+const StyledListItemButton = styled(ListItemButton, {
+  shouldForwardProp: (prop) => prop !== 'draweropen' && prop !== 'mode' && prop !== 'level'
+})(({ theme, draweropen, mode, level }) => ({
+  transition: 'all 0.3s ease',
+  paddingLeft: draweropen ? `${level * 28}px` : 16,
+  paddingTop: draweropen && level === 1 ? 12 : 8,
+  paddingBottom: draweropen && level === 1 ? 12 : 8,
+  '&:hover': {
+    backgroundColor: mode === ThemeMode.DARK ? theme.palette.divider : theme.palette.primary.lighter,
+    transform: 'scale(1.02)'
+  },
+  '&.Mui-selected': {
+    backgroundColor: mode === ThemeMode.DARK ? theme.palette.divider : theme.palette.primary.lighter,
+    borderRight: '2px solid',
+    borderColor: theme.palette.primary.main,
+    boxShadow: `0px 4px 10px ${theme.palette.primary.main}`,
+    '&:hover': {
+      backgroundColor: mode === ThemeMode.DARK ? theme.palette.divider : theme.palette.primary.lighter
+    }
+  }
+}));
+
 export default function NavItem({ item, level, isParents = false }) {
   const theme = useTheme();
-
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
-
   const downLG = useMediaQuery(theme.breakpoints.down('lg'));
-
   const { mode, menuOrientation } = useConfig();
+
   let itemTarget = '_self';
   if (item.target) {
     itemTarget = '_blank';
@@ -42,9 +63,7 @@ export default function NavItem({ item, level, isParents = false }) {
         ...(menuOrientation === MenuOrientation.HORIZONTAL && isParents && { fontSize: 20, stroke: '1.5' })
       }}
     />
-  ) : (
-    false
-  );
+  ) : false;
 
   const { pathname } = useLocation();
   const isSelected = !!matchPath({ path: item?.link ? item.link : item.url, end: false }, pathname);
@@ -56,34 +75,16 @@ export default function NavItem({ item, level, isParents = false }) {
     <>
       {menuOrientation === MenuOrientation.VERTICAL || downLG ? (
         <Box sx={{ position: 'relative' }}>
-          <ListItemButton
+          <StyledListItemButton
             component={Link}
             to={item.url}
             target={itemTarget}
             disabled={item.disabled}
             selected={isSelected}
-            sx={{
-              zIndex: 1201,
-              pl: drawerOpen ? `${level * 28}px` : 1.5,
-              py: !drawerOpen && level === 1 ? 1.25 : 1,
-              ...(drawerOpen && {
-                '&:hover': { bgcolor: mode === ThemeMode.DARK ? 'divider' : 'primary.lighter' },
-                '&.Mui-selected': {
-                  bgcolor: mode === ThemeMode.DARK ? 'divider' : 'primary.lighter',
-                  borderRight: '2px solid',
-                  borderColor: 'primary.main',
-                  color: iconSelectedColor,
-                  '&:hover': { color: iconSelectedColor, bgcolor: mode === ThemeMode.DARK ? 'divider' : 'primary.lighter' }
-                }
-              }),
-              ...(!drawerOpen && {
-                '&:hover': { bgcolor: 'transparent' },
-                '&.Mui-selected': { '&:hover': { bgcolor: 'transparent' }, bgcolor: 'transparent' }
-              })
-            }}
-            {...(downLG && {
-              onClick: () => handlerDrawerOpen(false)
-            })}
+            draweropen={drawerOpen ? 1 : 0}
+            mode={mode}
+            level={level}
+            {...(downLG && { onClick: () => handlerDrawerOpen(false) })}
           >
             {itemIcon && (
               <ListItemIcon
@@ -94,6 +95,7 @@ export default function NavItem({ item, level, isParents = false }) {
                     borderRadius: 1.5,
                     width: 36,
                     height: 36,
+                    display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     '&:hover': {
@@ -130,7 +132,7 @@ export default function NavItem({ item, level, isParents = false }) {
                 avatar={item.chip.avatar && <Avatar>{item.chip.avatar}</Avatar>}
               />
             )}
-          </ListItemButton>
+          </StyledListItemButton>
           {(drawerOpen || (!drawerOpen && level !== 1)) &&
             item?.actions &&
             item?.actions.map((action, index) => {
@@ -172,14 +174,16 @@ export default function NavItem({ item, level, isParents = false }) {
             })}
         </Box>
       ) : (
-        <ListItemButton
+        <StyledListItemButton
           component={Link}
           to={item.url}
           target={itemTarget}
           disabled={item.disabled}
           selected={isSelected}
+          draweropen={drawerOpen ? 1 : 0}
+          mode={mode}
+          level={level}
           sx={{
-            zIndex: 1201,
             '&:hover': { bgcolor: 'transparent' },
             ...(isParents && { p: 1, mr: 1 }),
             '&.Mui-selected': { bgcolor: 'transparent', '&:hover': { bgcolor: 'transparent' } }
@@ -193,6 +197,7 @@ export default function NavItem({ item, level, isParents = false }) {
                   borderRadius: 1.5,
                   width: 28,
                   height: 28,
+                  display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'flex-start',
                   '&:hover': { bgcolor: 'transparent' }
@@ -203,13 +208,13 @@ export default function NavItem({ item, level, isParents = false }) {
               {itemIcon}
             </ListItemIcon>
           )}
-
           {!itemIcon && (
             <ListItemIcon
               sx={{
                 color: isSelected ? 'primary.main' : 'secondary.dark',
                 ...(!drawerOpen && {
                   borderRadius: 1.5,
+                  display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'flex-start',
                   '&:hover': { bgcolor: 'transparent' }
@@ -236,7 +241,7 @@ export default function NavItem({ item, level, isParents = false }) {
               avatar={item.chip.avatar && <Avatar>{item.chip.avatar}</Avatar>}
             />
           )}
-        </ListItemButton>
+        </StyledListItemButton>
       )}
     </>
   );

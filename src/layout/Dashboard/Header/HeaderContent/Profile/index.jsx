@@ -43,7 +43,16 @@ export default function Profile() {
   const theme = useTheme();
   const { state, dispatch } = useAuth();
   const user = state.user;
+  const defaultRoles = ["offline_access", "uma_authorization", "default-roles-pdu-auction"];
+  const roleMapping = {
+    auction_manager: "Auction Manager",
+    handling_officer: "Handling Officer",
+    system_admin: "PDU Administrator"
+  };
 
+  const filteredRoles = user.roles
+    .filter(role => !defaultRoles.includes(role))
+    .map(role => roleMapping[role] || role);
   const handleLogout = async () => {
     try {
       // Use keycloak to logout
@@ -78,11 +87,18 @@ export default function Profile() {
     <Box sx={{ flexShrink: 0, ml: 0.75 }}>
       <ButtonBase
         sx={{
-          p: 0.25,
+          p: 1,
           bgcolor: open ? iconBackColorOpen : 'transparent',
-          borderRadius: 1,
-          '&:hover': { bgcolor: theme.palette.mode === ThemeMode.DARK ? 'secondary.light' : 'secondary.lighter' },
-          '&:focus-visible': { outline: `2px solid ${theme.palette.secondary.dark}`, outlineOffset: 2 }
+          borderRadius: 2,
+          transition: 'background-color 0.3s ease, transform 0.3s ease',
+          '&:hover': {
+            bgcolor: theme.palette.mode === ThemeMode.DARK ? 'secondary.light' : 'secondary.lighter',
+            transform: 'scale(1.02)'
+          },
+          '&:focus-visible': {
+            outline: `2px solid ${theme.palette.secondary.dark}`,
+            outlineOffset: 2
+          }
         }}
         aria-label="open profile"
         ref={anchorRef}
@@ -90,14 +106,27 @@ export default function Profile() {
         aria-haspopup="true"
         onClick={handleToggle}
       >
-        <Stack direction="row" spacing={1.25} alignItems="center" sx={{ p: 0.5 }}>
-          <Avatar alt="profile user" src={avatar1} size="sm" />
-          <Typography variant="subtitle1" sx={{ textTransform: 'capitalize' }}>
-            {user.firstName} {''}
-            {user.lastName}
-          </Typography>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ p: 1 }}>
+          <Avatar
+            alt="profile user"
+            src={avatar1}
+            sx={{ width: 40, height: 40 }}
+          />
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <Typography
+              variant="subtitle1"
+              sx={{ textTransform: 'capitalize', color: 'black', fontWeight: 600 }}
+            >
+              {user.firstName} {user.lastName}
+            </Typography>
+            <Typography variant="body2" sx={{ color: 'black' }}>
+              {filteredRoles.join(', ')}
+            </Typography>
+          </Box>
         </Stack>
       </ButtonBase>
+
+
       <Popper
         placement="bottom-end"
         open={open}
@@ -130,10 +159,10 @@ export default function Profile() {
                             <Typography variant="h6">
                               {user.firstName} {''}
                               {user.lastName}
+
                             </Typography>
-                            {/* <Typography variant="body2" color="text.secondary">
-                              UI/UX Designer
-                            </Typography> */}
+
+
                           </Stack>
                         </Stack>
                       </Grid>
