@@ -217,7 +217,7 @@ const AssetsDashboardView = () => {
         }
     };
 
-    // Modified PDF download function with logo, title, formatted table and footer fields.
+
     const handleDownloadPdf = () => {
         try {
             const doc = new jsPDF('p', 'pt');
@@ -301,7 +301,7 @@ const AssetsDashboardView = () => {
 
     return (
         <Box sx={{ p: 3 }}>
-            {/* Banner with enhanced description */}
+
             <Paper
                 elevation={2}
                 sx={{
@@ -342,7 +342,7 @@ const AssetsDashboardView = () => {
                 </Box>
             </Paper>
 
-            {/* Top cards row */}
+
             <Grid container spacing={3} sx={{ mb: 3 }}>
                 <Grid item xs={12} md={4}>
                     <Card

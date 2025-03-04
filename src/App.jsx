@@ -23,7 +23,7 @@ export default function App() {
 
   useIdleLogout(() => {
     setSessionExpired(true);
-  }, 1200000);
+  }, 12000000);
 
   const handleReLogin = () => {
     logout({ returnTo: `${window.location.origin}/dashboard` });

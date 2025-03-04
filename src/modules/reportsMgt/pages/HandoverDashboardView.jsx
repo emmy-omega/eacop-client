@@ -37,9 +37,8 @@ import AttachMoneyOutlinedIcon from '@mui/icons-material/AttachMoneyOutlined';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import ImageIcon from '@mui/icons-material/Image';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import AssessmentIcon from '@mui/icons-material/Assessment';
 
 // For PDF & Excel downloads
 import { jsPDF } from 'jspdf';
@@ -59,7 +58,7 @@ import {
     Cell
 } from 'recharts';
 
-// URA logo sample (optional)
+// URA logo
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 // Simulated API
@@ -163,7 +162,6 @@ const HandoverDashboardView = () => {
     }, []);
 
     // ------------------- Utility Functions -------------------
-
     // Show a Snackbar
     const showSnackbar = (message, severity = 'success') => {
         setSnackbarMessage(message);
@@ -183,7 +181,6 @@ const HandoverDashboardView = () => {
     };
 
     // -------------- Dashboard Calculations --------------
-
     // 1. Total Handovers
     const totalHandovers = handovers.length;
 
@@ -202,23 +199,7 @@ const HandoverDashboardView = () => {
         return total / prices.length;
     }, [handovers]);
 
-    // 4. Auction Lot Status Distribution
-    const auctionLotStatusCounts = useMemo(() => {
-        return handovers.reduce((acc, h) => {
-            const st = h.auctionLot?.status || 'Unknown';
-            acc[st] = (acc[st] || 0) + 1;
-            return acc;
-        }, {});
-    }, [handovers]);
-
-    const auctionLotStatusData = useMemo(() => {
-        return Object.entries(auctionLotStatusCounts).map(([status, count]) => ({
-            status,
-            count
-        }));
-    }, [auctionLotStatusCounts]);
-
-    // 5. Handover Status Distribution
+    // 4. Handover Status Distribution
     const handoverStatusCounts = useMemo(() => {
         return handovers.reduce((acc, h) => {
             const st = h.status || 'Unknown';
@@ -234,7 +215,7 @@ const HandoverDashboardView = () => {
         }));
     }, [handoverStatusCounts]);
 
-    // 6. Handover Author Distribution
+    // 5. Handover Author Distribution (smaller chart)
     const authorCounts = useMemo(() => {
         return handovers.reduce((acc, h) => {
             const author = h.comments?.[0]?.author || 'Unknown';
@@ -250,7 +231,7 @@ const HandoverDashboardView = () => {
         }));
     }, [authorCounts]);
 
-    // 7. Net Gain (sum of (amountPaid - reservePrice))
+    // 6. Net Gain (sum of (amountPaid - reservePrice))
     const totalGain = useMemo(() => {
         return handovers.reduce((acc, h) => acc + getGainValue(h), 0);
     }, [handovers]);
@@ -264,22 +245,22 @@ const HandoverDashboardView = () => {
     }, [handovers]);
 
     // -------------- Filtering Logic --------------
-    // If user clicks a status bar, set statusFilter
-    const handleStatusBarClick = useCallback((data) => {
+    // If user clicks a Gains bar, filter by that instanceId
+    const handleGainsBarClickFn = useCallback((data) => {
         if (data?.activeLabel) {
-            // data.activeLabel is typically the 'status' from handoverStatusData
-            setLotFilter(null); // reset any lot filter
-            setStatusFilter(data.activeLabel);
+            const instanceId = Number(data.activeLabel);
+            setLotFilter(instanceId);
+            setStatusFilter('ALL');
+            setStatusTabValue('ALL');
         }
     }, []);
 
-    // If user clicks a Gains bar, filter by that instanceId
-    const handleGainsBarClick = useCallback((data) => {
+    // If user clicks a Handover Status bar
+    const handleHandoverStatusBarClick = useCallback((data) => {
         if (data?.activeLabel) {
-            // data.activeLabel is typically the instanceId from gainChartData
-            const instanceId = data.activeLabel;
-            setLotFilter(Number(instanceId));
-            setStatusFilter('ALL'); // reset status filter
+            setStatusFilter(data.activeLabel);
+            setStatusTabValue(data.activeLabel);
+            setLotFilter(null);
         }
     }, []);
 
@@ -313,69 +294,131 @@ const HandoverDashboardView = () => {
 
     // ------------------ Exports: PDF/Excel (All / Single) ------------------
 
-    // All (PDF)
+    // ============= All (PDF) =============
     const handleDownloadAllPDF = () => {
         try {
-            const doc = new jsPDF('l', 'pt', 'a4'); // landscape
-            doc.setFontSize(14);
-            doc.text('Full Handover Report', 40, 80);
+            const doc = new jsPDF('p', 'pt'); // portrait
+            const marginLeft = 30;
+            const imgWidth = 100;
+            const imgHeight = 40;
+
+            // Add URA Logo
+            doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
+
+            // Title
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('URA Handover Report', marginLeft + 120, 50);
 
             // Prepare data
             const rows = filteredHandovers.map((h, idx) => {
                 const r = getAuctionReportRow(h, idx);
                 return [
-                    r.serialNumber,
+
+                    r.lotNumber,
                     r.assetType,
                     r.assetCode,
                     r.assetDescription,
-                    r.quantity.toLocaleString(), // comma separated
-                    r.currency,
+
                     r.reservePrice.toLocaleString(),
-                    r.location,
-                    r.lotNumber,
-                    r.nameOfBuyer,
-                    r.buyerAddress,
-                    r.buyerContact,
                     r.prn,
                     r.prnStatus,
                     r.amountPaid.toLocaleString(),
                     r.paymentDate,
-                    r.handoverApprovalDate
+                    r.handoverApprovalDate,
+
+
+                    r.nameOfBuyer,
+                    r.buyerContact,
+
+
                 ];
             });
 
             const headers = [
                 [
-                    'Serial Number',
+
+                    'Lot#',
                     'Asset Type',
                     'Asset Code',
-                    'Asset Description',
-                    'Quantity',
-                    'Currency',
-                    'Reserve Price',
-                    'Location',
-                    'LOT Number',
-                    'Name of Buyer',
-                    'Buyer Address',
-                    'Buyer Contact',
+                    'Description',
+                    'Reserve (UGX)',
                     'PRN',
                     'PRN Status',
                     'Amount Paid',
-                    'Payment date',
-                    'Handover Approval Date'
+                    'Payment Date',
+                    'Approval Date',
+                    'Buyer Name',
+                    'Buyer Contact',
+
                 ]
             ];
 
             doc.autoTable({
                 head: headers,
                 body: rows,
-                startY: 100,
-                styles: { fontSize: 8 },
-                headStyles: { fillColor: [52, 58, 64], textColor: [255, 255, 255] },
-                theme: 'grid'
+                startY: 80,
+                // Make the table width wrap to content, with horizontal overflow if needed
+                tableWidth: 'wrap',
+                // Basic cell styling
+                styles: {
+                    fontSize: 10,
+                    halign: 'left',
+                    valign: 'middle',
+                    overflow: 'linebreak', // wrap text onto the next line if it exceeds cell width
+                    cellPadding: 4,
+                    lineColor: [220, 220, 220],
+                    lineWidth: 0.5
+                },
+                // Header row styling
+                headStyles: {
+                    fillColor: [173, 216, 230],
+                    textColor: [0, 0, 0],
+                    fontSize: 12,
+                    fontStyle: 'bold'
+                },
+                // Alternate row background
+                alternateRowStyles: { fillColor: [240, 248, 255] },
+                // Additional styling for individual columns
+                columnStyles: {
+                    0: { cellWidth: 30 },  // S/N
+                    1: { cellWidth: 60 },  // Asset Type
+                    2: { cellWidth: 60 },  // Asset Code
+                    3: { cellWidth: 80 },  // Description
+                    4: { cellWidth: 30 },  // Qty
+                    5: { cellWidth: 40 },  // Currency
+                    6: { cellWidth: 50 },  // Reserve Price
+                    7: { cellWidth: 60 },  // Location
+                    8: { cellWidth: 40 },  // Lot#
+                    9: { cellWidth: 60 },  // Buyer Name
+                    10: { cellWidth: 60 }, // Buyer Contact
+                    11: { cellWidth: 40 }, // PRN
+                    12: { cellWidth: 50 }, // PRN Status
+                    13: { cellWidth: 50 }, // Amount Paid
+                    14: { cellWidth: 60 }, // Payment Date
+                    15: { cellWidth: 70 }  // Handover Approval
+                },
+                theme: 'grid',
+                margin: { left: marginLeft, right: marginLeft },
+                didDrawPage: (data) => {
+                    const pageSize = doc.internal.pageSize;
+                    const pageHeight = pageSize.height || pageSize.getHeight();
+                    doc.setFontSize(10);
+                    doc.text(
+                        `Generated on: ${new Date().toLocaleDateString()} | Page ${doc.internal.getNumberOfPages()}`,
+                        data.settings.margin.left,
+                        pageHeight - 10
+                    );
+                }
             });
 
-            doc.save('handover_report.pdf');
+            const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+            doc.setFontSize(12);
+            doc.text('Releasing Officer Signature: ___________________________', marginLeft, finalY + 30);
+            doc.text('Approved by: ___________________________', marginLeft, finalY + 50);
+            doc.text('Date: ___________________________', marginLeft, finalY + 70);
+
+            doc.save('URA_Handover_Report.pdf');
             showSnackbar('Filtered PDF downloaded!', 'success');
         } catch (error) {
             console.error('Error downloading PDF:', error);
@@ -383,36 +426,38 @@ const HandoverDashboardView = () => {
         }
     };
 
-    // All (Excel)
+
+    // ============= All (Excel) =============
     const handleDownloadAllExcel = () => {
         try {
             const rows = filteredHandovers.map((h, idx) => {
                 const r = getAuctionReportRow(h, idx);
                 return {
-                    'Serial Number': r.serialNumber,
+                    'S/N': r.serialNumber,
+                    'Lot#': r.lotNumber,
                     'Asset Type': r.assetType,
                     'Asset Code': r.assetCode,
-                    'Asset Description': r.assetDescription,
-                    Quantity: r.quantity.toLocaleString(),
-                    Currency: r.currency,
-                    'Reserve Price': r.reservePrice.toLocaleString(),
-                    Location: r.location,
-                    'LOT Number': r.lotNumber,
-                    'Name of Buyer': r.nameOfBuyer,
-                    "Buyer's Address": r.buyerAddress,
-                    "Buyer's Contact": r.buyerContact,
+                    'Description': r.assetDescription,
+                    'Reserve Price(UGX)': r.reservePrice.toLocaleString(),
                     PRN: r.prn,
                     'PRN Status': r.prnStatus,
                     'Amount Paid': r.amountPaid.toLocaleString(),
                     'Payment Date': r.paymentDate,
-                    'Handover Approval Date': r.handoverApprovalDate
+                    'Handover Approval': r.handoverApprovalDate,
+                    'Location': r.location,
+
+                    'Buyer Name': r.nameOfBuyer,
+                    'Buyer Contact': r.buyerContact
+
+
+
                 };
             });
 
             const worksheet = utils.json_to_sheet(rows);
             const workbook = utils.book_new();
             utils.book_append_sheet(workbook, worksheet, 'HandoverReport');
-            writeFile(workbook, 'handover_report.xlsx');
+            writeFile(workbook, 'URA_Handover_Report.xlsx');
             showSnackbar('Filtered Excel downloaded!', 'success');
         } catch (error) {
             console.error('Error downloading Excel:', error);
@@ -420,35 +465,46 @@ const HandoverDashboardView = () => {
         }
     };
 
-    // Single (PDF)
+    // ============= Single (PDF) =============
     const handleDownloadSinglePDF = (handover) => {
         try {
-            const doc = new jsPDF('p', 'pt', 'a4');
-            doc.setFontSize(14);
-            doc.text('Handover Detailed Report', 40, 80);
+            const doc = new jsPDF('p', 'pt');
+            const marginLeft = 30;
+            const imgWidth = 100;
+            const imgHeight = 40;
+
+            // Add URA Logo
+            doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
+
+            // Title
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text('Handover Detailed Report', marginLeft + 120, 50);
 
             const rowData = getAuctionReportRow(handover, 0);
             const singleRow = [
-                ['Serial Number', rowData.serialNumber, 'Asset Type', rowData.assetType],
-                ['Asset Code', rowData.assetCode, 'Asset Description', rowData.assetDescription],
-                ['Quantity', rowData.quantity.toLocaleString(), 'Currency', rowData.currency],
+                ['S/N', rowData.serialNumber, 'Asset Type', rowData.assetType],
+                ['Asset Code', rowData.assetCode, 'Description', rowData.assetDescription],
+                ['Qty', rowData.quantity.toLocaleString(), 'Currency', rowData.currency],
                 ['Reserve Price', rowData.reservePrice.toLocaleString(), 'Location', rowData.location],
-                ['LOT Number', rowData.lotNumber, 'Name of Buyer', rowData.nameOfBuyer],
-                ["Buyer's Address", rowData.buyerAddress, "Buyer's Contact", rowData.buyerContact],
-                ['PRN', rowData.prn, 'PRN Status', rowData.prnStatus],
-                ['Amount Paid', rowData.amountPaid.toLocaleString(), 'Payment date', rowData.paymentDate],
-                ['Handover Approval Date', rowData.handoverApprovalDate, '', '']
+                ['Lot#', rowData.lotNumber, 'Buyer Name', rowData.nameOfBuyer],
+                ["Buyer's Contact", rowData.buyerContact, 'PRN', rowData.prn],
+                ['PRN Status', rowData.prnStatus, 'Amount Paid', rowData.amountPaid.toLocaleString()],
+                ['Payment Date', rowData.paymentDate, 'Handover Approval', rowData.handoverApprovalDate]
             ];
 
             doc.autoTable({
-                startY: 100,
+                startY: 80,
                 body: singleRow,
                 styles: { fontSize: 10 },
                 theme: 'striped'
             });
 
-            // Add signature line
-            doc.text('Releasing Officer Signature: ________________________', 40, doc.lastAutoTable.finalY + 50);
+            const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+            doc.setFontSize(12);
+            doc.text('Releasing Officer Signature: ___________________________', marginLeft, finalY + 30);
+            doc.text('Approved by: ___________________________', marginLeft, finalY + 50);
+            doc.text('Date: ___________________________', marginLeft, finalY + 70);
 
             doc.save(`handover_${handover.instanceId}.pdf`);
             showSnackbar('Single PDF downloaded!', 'success');
@@ -458,28 +514,27 @@ const HandoverDashboardView = () => {
         }
     };
 
-    // Single (Excel)
+    // ============= Single (Excel) =============
     const handleDownloadSingleExcel = (handover) => {
         try {
             const r = getAuctionReportRow(handover, 0);
             const row = {
-                'Serial Number': r.serialNumber,
+                'S/N': r.serialNumber,
                 'Asset Type': r.assetType,
                 'Asset Code': r.assetCode,
-                'Asset Description': r.assetDescription,
-                Quantity: r.quantity.toLocaleString(),
-                Currency: r.currency,
+                'Description': r.assetDescription,
+                'Qty': r.quantity.toLocaleString(),
+                'Currency': r.currency,
                 'Reserve Price': r.reservePrice.toLocaleString(),
-                Location: r.location,
-                'LOT Number': r.lotNumber,
-                'Name of Buyer': r.nameOfBuyer,
-                "Buyer's Address": r.buyerAddress,
+                'Location': r.location,
+                'Lot#': r.lotNumber,
+                'Buyer Name': r.nameOfBuyer,
                 "Buyer's Contact": r.buyerContact,
                 PRN: r.prn,
                 'PRN Status': r.prnStatus,
                 'Amount Paid': r.amountPaid.toLocaleString(),
                 'Payment Date': r.paymentDate,
-                'Handover Approval Date': r.handoverApprovalDate
+                'Handover Approval': r.handoverApprovalDate
             };
 
             const worksheet = utils.json_to_sheet([row]);
@@ -493,27 +548,7 @@ const HandoverDashboardView = () => {
         }
     };
 
-    // ------------------ Chart Click Handlers ------------------
-    // For Handover Status distribution bar
-    const handleHandoverStatusBarClick = (chartData, index) => {
-        if (chartData && chartData.activeLabel) {
-            setStatusFilter(chartData.activeLabel);
-            setStatusTabValue(chartData.activeLabel);
-            setLotFilter(null);
-        }
-    };
-
-    // For Gains bar
-    const handleGainsBarClickFn = (chartData, index) => {
-        if (chartData && chartData.activeLabel) {
-            const instanceId = Number(chartData.activeLabel);
-            setLotFilter(instanceId);
-            setStatusFilter('ALL');
-            setStatusTabValue('ALL');
-        }
-    };
-
-    // Card View: each handover is displayed as a Card
+    // ------------------ Rendering the Card/Table Views ------------------
     const renderCardView = () => (
         <Grid container spacing={2}>
             {filteredHandovers.map((handover, idx) => {
@@ -585,7 +620,6 @@ const HandoverDashboardView = () => {
         </Grid>
     );
 
-    // Table View
     const renderTableView = () => (
         <Card sx={{ p: 2, mb: 2 }}>
             <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2, textDecoration: 'underline' }}>
@@ -600,23 +634,22 @@ const HandoverDashboardView = () => {
                     >
                         <TableRow>
                             {[
-                                'Serial Number',
+                                'S/N',
                                 'Asset Type',
                                 'Asset Code',
-                                'Asset Description',
-                                'Quantity',
+                                'Description',
+                                'Qty',
                                 'Currency',
                                 'Reserve Price',
                                 'Location',
-                                'LOT Number',
-                                'Name of Buyer',
-                                'Buyer Address',
+                                'Lot#',
+                                'Buyer Name',
                                 'Buyer Contact',
                                 'PRN',
                                 'PRN Status',
                                 'Amount Paid',
-                                'Payment date',
-                                'Handover Approval Date',
+                                'Payment Date',
+                                'Handover Approval',
                                 'Details'
                             ].map((header) => (
                                 <TableCell
@@ -650,7 +683,6 @@ const HandoverDashboardView = () => {
                                     <TableCell>{row.location}</TableCell>
                                     <TableCell>{row.lotNumber}</TableCell>
                                     <TableCell>{row.nameOfBuyer}</TableCell>
-                                    <TableCell>{row.buyerAddress}</TableCell>
                                     <TableCell>{row.buyerContact}</TableCell>
                                     <TableCell>{row.prn}</TableCell>
                                     <TableCell>{row.prnStatus}</TableCell>
@@ -731,7 +763,6 @@ const HandoverDashboardView = () => {
                             label={
                                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                                     <Typography sx={{ mr: 1, fontWeight: 'bold' }}>{tab.label}</Typography>
-                                    {/* A small color chip or box to represent color */}
                                     <Box sx={{ width: 12, height: 12, backgroundColor: tab.color, borderRadius: '50%' }} />
                                 </Box>
                             }
@@ -749,155 +780,51 @@ const HandoverDashboardView = () => {
                 </Tabs>
             </Paper>
 
-            {/* Summary Cards */}
-            <Grid container spacing={3} sx={{ mb: 3 }}>
-                {/* Total Handovers */}
-                <Grid item xs={12} md={3}>
-                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
-                        <CardHeader
-                            title={
-                                <Box>
-                                    <Box display="flex" alignItems="center">
-                                        <AssignmentOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                        <Typography variant="h6" fontWeight="bold">
-                                            Total Handovers
-                                        </Typography>
-                                    </Box>
-                                    <Box
-                                        sx={{
-                                            height: '2px',
-                                            mt: 0.5,
-                                            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
-                                        }}
-                                    />
-                                </Box>
-                            }
-                        />
-                        <CardContent>
-                            <Typography variant="h4" color="primary">
-                                {totalHandovers}
-                            </Typography>
-                        </CardContent>
-                    </Card>
-                </Grid>
+            {/* Single Informative Card with: 
+                Total Handovers, Total Attachments, Avg. Reserve Price 
+            */}
+            <Card sx={{ borderRadius: 2, boxShadow: 3, mb: 3 }}>
 
-                {/* Total Attachments */}
-                <Grid item xs={12} md={3}>
-                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
-                        <CardHeader
-                            title={
-                                <Box>
-                                    <Box display="flex" alignItems="center">
-                                        <FileDownloadIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                        <Typography variant="h6" fontWeight="bold">
-                                            Total Attachments
-                                        </Typography>
-                                    </Box>
-                                    <Box
-                                        sx={{
-                                            height: '2px',
-                                            mt: 0.5,
-                                            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
-                                        }}
-                                    />
-                                </Box>
-                            }
-                        />
-                        <CardContent>
-                            <Typography variant="h4" color="primary">
-                                {totalAttachments}
-                            </Typography>
-                        </CardContent>
-                    </Card>
-                </Grid>
+                <CardContent>
+                    <Grid container spacing={2}>
+                        <Grid item xs={12} md={4}>
+                            <Box>
+                                <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                                    <AssignmentOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
+                                    <strong>Total Handovers</strong>
+                                </Typography>
+                                <Typography variant="h5" color="primary">
+                                    {totalHandovers}
+                                </Typography>
+                            </Box>
+                        </Grid>
+                        <Grid item xs={12} md={4}>
+                            <Box>
+                                <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                                    <FileDownloadIcon sx={{ color: '#1976d2', mr: 1 }} />
+                                    <strong>Total Attachments</strong>
+                                </Typography>
+                                <Typography variant="h5" color="primary">
+                                    {totalAttachments}
+                                </Typography>
+                            </Box>
+                        </Grid>
+                        <Grid item xs={12} md={4}>
+                            <Box>
+                                <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                                    <AttachMoneyOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
+                                    <strong>Avg. Reserve Price</strong>
+                                </Typography>
+                                <Typography variant="h5" color="primary">
+                                    {new Intl.NumberFormat('en-UG').format(Math.round(averageReservePrice))}
+                                </Typography>
+                            </Box>
+                        </Grid>
+                    </Grid>
+                </CardContent>
+            </Card>
 
-                {/* Average Reserve Price */}
-                <Grid item xs={12} md={3}>
-                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
-                        <CardHeader
-                            title={
-                                <Box>
-                                    <Box display="flex" alignItems="center">
-                                        <AttachMoneyOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                        <Typography variant="h6" fontWeight="bold">
-                                            Avg. Reserve Price
-                                        </Typography>
-                                    </Box>
-                                    <Box
-                                        sx={{
-                                            height: '2px',
-                                            mt: 0.5,
-                                            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
-                                        }}
-                                    />
-                                </Box>
-                            }
-                        />
-                        <CardContent>
-                            <Typography variant="h4" color="primary">
-                                {new Intl.NumberFormat('en-UG').format(Math.round(averageReservePrice))}
-                            </Typography>
-                        </CardContent>
-                    </Card>
-                </Grid>
-
-                {/* Auction Lot Distribution */}
-                <Grid item xs={12} md={3}>
-                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
-                        <CardHeader
-                            title={
-                                <Box display="flex" alignItems="center" justifyContent="space-between">
-                                    <Box display="flex" alignItems="center">
-                                        <BarChartOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                        <Typography variant="h6" fontWeight="bold">
-                                            Lot Status
-                                        </Typography>
-                                    </Box>
-                                    {/* Legend for auction lot statuses */}
-                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                        {auctionLotStatusData.map((item, index) => (
-                                            <Box key={item.status} sx={{ display: 'flex', alignItems: 'center' }}>
-                                                <Box
-                                                    sx={{
-                                                        width: 12,
-                                                        height: 12,
-                                                        backgroundColor: pieColors[index % pieColors.length],
-                                                        mr: 0.5
-                                                    }}
-                                                />
-                                                <Typography variant="caption">{item.status}</Typography>
-                                            </Box>
-                                        ))}
-                                    </Box>
-                                </Box>
-                            }
-                        />
-                        <CardContent>
-                            <ResponsiveContainer width="100%" height={200}>
-                                <PieChart>
-                                    <Pie
-                                        data={auctionLotStatusData}
-                                        dataKey="count"
-                                        nameKey="status"
-                                        cx="50%"
-                                        cy="50%"
-                                        outerRadius={60}
-                                        label
-                                        cursor="pointer"
-                                    >
-                                        {auctionLotStatusData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
-                                        ))}
-                                    </Pie>
-                                    <ReTooltip />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </CardContent>
-                    </Card>
-                </Grid>
-            </Grid>
-
-            {/* Gains & Distribution Charts */}
+            {/* Gains & Handover Status Charts in one row */}
             <Grid container spacing={3} sx={{ mb: 3 }}>
                 {/* Gains Chart (Bar) */}
                 <Grid item xs={12} md={6}>
@@ -917,7 +844,7 @@ const HandoverDashboardView = () => {
                                 <BarChart
                                     data={gainChartData}
                                     cursor="pointer"
-                                    onClick={handleGainsBarClickFn} // handle click
+                                    onClick={handleGainsBarClickFn}
                                 >
                                     <XAxis dataKey="instanceId" stroke="#8884d8" />
                                     <YAxis />
@@ -947,7 +874,7 @@ const HandoverDashboardView = () => {
                                 <BarChart
                                     data={handoverStatusData}
                                     cursor="pointer"
-                                    onClick={handleHandoverStatusBarClick} // handle click
+                                    onClick={handleHandoverStatusBarClick}
                                 >
                                     <XAxis dataKey="status" stroke="#8884d8" />
                                     <YAxis />
@@ -960,14 +887,15 @@ const HandoverDashboardView = () => {
                 </Grid>
             </Grid>
 
-            {/* Author Distribution */}
+            {/* Smaller Author Distribution Card */}
             <Card sx={{ borderRadius: 2, boxShadow: 3, mb: 3 }}>
                 <CardHeader
                     title={
                         <Box display="flex" alignItems="center" justifyContent="space-between">
-                            <PeopleAltOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
-                            <Typography variant="h6" fontWeight="bold">
-                                Author Distribution
+                            <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                                <PeopleAltOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
+
+                                <strong>Author Distribution</strong>
                             </Typography>
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                                 {authorData.map((item, index) => (
@@ -981,7 +909,7 @@ const HandoverDashboardView = () => {
                     }
                 />
                 <CardContent>
-                    <ResponsiveContainer width="100%" height={250}>
+                    <ResponsiveContainer width="100%" height={220}>
                         <PieChart>
                             <Pie
                                 data={authorData}

@@ -346,12 +346,12 @@ const AuctionLotForm = () => {
               </Typography>
             </Stack>
             <Stack direction="row" alignItems="center" spacing={1}>
-              <AttachMoneyIcon sx={{ color: '#004d40' }} />
+
               <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
                 Reserve Price:
               </Typography>
               <Typography variant="body1">
-                {reservePrice > 0 ? reservePrice.toLocaleString() : '0'}
+                <strong>UGX</strong> {reservePrice > 0 ? reservePrice.toLocaleString() : '0'}
               </Typography>
             </Stack>
           </Stack>
@@ -407,7 +407,7 @@ const AuctionLotForm = () => {
                     multiline
                     rows={2}
                     InputProps={{
-                      startAdornment: <DescriptionIcon sx={{ mr: 1, color: 'text.secondary' }} />
+                      startAdornment: <DescriptionIcon sx={{ mr: 1, color: 'blue' }} />
                     }}
                   />
                 </Tooltip>

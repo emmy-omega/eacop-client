@@ -233,7 +233,7 @@ function AuctionPlanForm() {
               <Tooltip title="Select the department responsible for the auction plan">
                 <FormControl fullWidth>
                   <InputLabel id="department-label" sx={{ fontWeight: 'bold' }}>
-                    <BusinessIcon sx={{ mr: 1, verticalAlign: 'middle', color: 'secondary.main' }} />
+
                     Department
                   </InputLabel>
                   <Select
@@ -256,11 +256,11 @@ function AuctionPlanForm() {
                 </FormControl>
               </Tooltip>
 
-              {/* If tenderFees is no longer needed in the payload, you can remove this field */}
+
               <Tooltip title="Enter the participation fee for the auction (must be a positive number)">
                 <Stack spacing={1}>
                   <InputLabel htmlFor="tenderFees" sx={{ fontWeight: 'bold' }}>
-                    <AttachMoneyIcon sx={{ mr: 1, verticalAlign: 'middle', color: 'success.main' }} />
+
                     Tender Fee
                   </InputLabel>
                   <TextField

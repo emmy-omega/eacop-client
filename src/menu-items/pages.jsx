@@ -19,7 +19,7 @@ import {
   AssignmentTurnedIn as AssignmentTurnedInIcon,
   VerifiedUser as VerifiedUserIcon,
   Assignment as AssetIcon,
-  Search as SearchIcon // New import to represent search functionality
+  Search as SearchIcon
 } from '@mui/icons-material';
 
 const icons = {
@@ -67,14 +67,6 @@ const pages = {
           icon: icons.SearchIcon,
           permission: ['handling_officer']
         },
-        // {
-        //   id: 'assets-list',
-        //   title: 'Asset Bulk Upload',
-        //   type: 'item',
-        //   url: '/assets-management/bulk-upload-form',
-        //   icon: icons.BulkUploadIcon,
-        //   permission: ['system_admin', 'handling_officer']
-        // },
         {
           id: 'asset-records',
           title: 'Asset Records',
@@ -96,8 +88,8 @@ const pages = {
           title: 'Initiate Handover',
           type: 'item',
           url: '/assets-management/asset-handover',
-          permission: ['handling_officer'],
-          icon: icons.AssetHandoverIcon
+          icon: icons.AssetHandoverIcon,
+          permission: ['handling_officer']
         },
         {
           id: 'handover-review',
@@ -107,14 +99,6 @@ const pages = {
           icon: icons.AssignmentTurnedInIcon,
           permission: ['auction_manager', 'handling_officer']
         }
-        // ,
-        // {
-        //   id: 'assets-dashboard',
-        //   title: 'Asset Dashboard',
-        //   type: 'item',
-        //   url: '/assets-management/asset-dashboard',
-        //   icon: icons.AssetIcon
-        // }
       ]
     },
     {
@@ -132,20 +116,6 @@ const pages = {
           icon: icons.CreateAuctionPlanIcon,
           permission: ['auction_manager', 'handling_officer']
         }
-        // {
-        //   id: 'past-auctions',
-        //   title: 'Past Auctions',
-        //   type: 'item',
-        //   url: '/auction-management/past-auctions',
-        //   icon: icons.PastAuctionsIcon
-        // }
-        // {
-        //   id: 'auction-dashboard',
-        //   title: 'Auction Dashboard',
-        //   type: 'item',
-        //   url: '/auction-management/auction-dashboard',
-        //   icon: icons.PastAuctionsIcon
-        // }
       ]
     },
     {
@@ -172,6 +142,7 @@ const pages = {
       type: 'collapse',
       icon: icons.ReportsIcon,
       path: '/reports',
+      permission: ['auction_manager', 'handling_officer', 'system_admin'],
       children: [
         {
           id: 'auction_report',
@@ -181,44 +152,46 @@ const pages = {
           icon: icons.AuctionReportIcon,
           permission: ['auction_manager', 'handling_officer', 'system_admin']
         },
+        // {
+        //   id: 'disposal_report',
+        //   title: 'Disposal Report',
+        //   type: 'item',
+        //   url: '/reports/disposal_report',
+        //   icon: icons.DisposalReportIcon,
+        //   permission: ['auction_manager', 'handling_officer', 'system_admin']
+        // },
         {
-          id: 'disposal_report',
-          title: 'Disposal Report',
-          type: 'item',
-          url: '/reports/disposal_report',
-          icon: icons.DisposalReportIcon,
-          permission: ['auction_manager', 'handling_officer', 'system_admin']
-        },
-        {
-          id: 'disposal_report',
+          id: 'assets_report',
           title: 'Assets Report',
           type: 'item',
           url: '/reports/assets_reports',
-          icon: icons.DisposalReportIcon,
+          icon: icons.AssetIcon,
+          permission: ['auction_manager', 'handling_officer', 'system_admin']
+        },
+        {
+          id: 'handover_reports',
+          title: 'Handover Report',
+          type: 'item',
+          url: '/reports/handover_reports',
+          icon: icons.AssetHandoverIcon,
+          permission: ['auction_manager', 'handling_officer', 'system_admin']
+        },
+        // {
+        //   id: 'financial_reports',
+        //   title: 'Financial Report',
+        //   type: 'item',
+        //   url: '/reports/financial_reports',
+        //   icon: icons.VerifiedUserIcon,
+        //   permission: ['auction_manager', 'handling_officer', 'system_admin']
+        // },
+        {
+          id: 'bidder_reports',
+          title: 'Bidder Report',
+          type: 'item',
+          url: '/reports/bidder_reports',
+          icon: icons.ThumbUpIcon,
           permission: ['auction_manager', 'handling_officer', 'system_admin']
         }
-        // ,
-        // {
-        //   id: 'disposal_report',
-        //   title: 'Assets Report',
-        //   type: 'item',
-        //   url: '/reports/assets_reports',
-        //   icon: icons.DisposalReportIcon
-        // },
-        // {
-        //   id: 'disposal_report',
-        //   title: 'Handover Report',
-        //   type: 'item',
-        //   url: '/reports/handover_reports',
-        //   icon: icons.DisposalReportIcon
-        // },
-        // {
-        //   id: 'all_reports',
-        //   title: 'All Reports',
-        //   type: 'item',
-        //   url: '/reports/all_reports',
-        //   icon: icons.AuctionReportIcon
-        // }
       ]
     }
   ]
