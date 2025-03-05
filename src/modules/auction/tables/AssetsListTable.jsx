@@ -70,7 +70,7 @@ const statusColors = {
 const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
   const [rows, setRows] = useState([]);
   const [displayedAssets, setDisplayedAssets] = useState([]);
-  const [tabValue, setTabValue] = useState('all');
+  const [tabValue, setTabValue] = useState('drafted');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(20);
