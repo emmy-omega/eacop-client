@@ -40,6 +40,7 @@ import {
 } from '@mui/icons-material';
 import SearchIcon from '@mui/icons-material/Search';
 import InputAdornment from '@mui/material/InputAdornment';
+import { LocationOn } from '@mui/icons-material';
 import { DescriptionOutlined } from '@mui/icons-material';
 import { utils, writeFile } from 'xlsx';
 import { jsPDF } from 'jspdf';
@@ -70,7 +71,7 @@ const statusColors = {
 const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
   const [rows, setRows] = useState([]);
   const [displayedAssets, setDisplayedAssets] = useState([]);
-  const [tabValue, setTabValue] = useState('all');
+  const [tabValue, setTabValue] = useState('drafted');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(20);

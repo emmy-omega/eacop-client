@@ -35,18 +35,17 @@ import AuctionPlanApis from '../apis/AuctionPlanApis';
 import MainCard from 'components/MainCard';
 import AssetSelector from '../components/auction-lot-form/AssetSelector';
 
-// Basic required message
-const requiredMsg = 'This field is required';
 
-/**
- * Validation schema:
- * 1) description: required
- * 2) assets: must have at least 1 item
- *    and total > 0 (reserve price cannot be zero).
- * 3) images: must have at least 1 item
- */
+const requiredMsg = 'This field is required';
+const CHAR_LIMIT = 250;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const TOTAL_IMAGE_LIMIT = 15 * 1024 * 1024;
+
+
 const validationSchema = Yup.object({
-  description: Yup.string().required(requiredMsg),
+  description: Yup.string()
+    .required(requiredMsg)
+    .max(CHAR_LIMIT, `Description cannot exceed ${CHAR_LIMIT} characters.`),
   assets: Yup.array()
     .min(1, 'You must select at least one asset.')
     .test(
@@ -57,13 +56,13 @@ const validationSchema = Yup.object({
         const total = assets.reduce((acc, asset) => {
           return acc + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0);
         }, 0);
-        return total > 0; // Must be greater than 0
+        return total > 0;
       }
     ),
   images: Yup.array().min(1, 'You must upload at least one image.')
 });
 
-/** Utility class for file -> base64 conversion */
+
 class LotUpload {
   #file;
   constructor(file) {
@@ -104,7 +103,10 @@ const AuctionLotForm = () => {
   const [isAssetSelectorOpen, setIsAssetSelectorOpen] = useState(false);
   const [openImageErrorDialog, setOpenImageErrorDialog] = useState(false);
 
-  // Success dialog state
+
+  const [descCharCount, setDescCharCount] = useState(0);
+
+
   const [openSuccessDialog, setOpenSuccessDialog] = useState(false);
 
   const navigate = useNavigate();
@@ -112,8 +114,11 @@ const AuctionLotForm = () => {
   const state = location.state;
   const formRef = useRef(null);
 
-  // Next lot reference
+
   const nextLotRef = useRef(state?.nextLot || 30);
+
+
+  const [isRouting, setIsRouting] = useState(false);
 
   useEffect(() => {
     async function fetchPlan() {
@@ -134,7 +139,7 @@ const AuctionLotForm = () => {
   };
   const handleCloseSnackbar = () => setOpenSnackbar(false);
 
-  // Focus the first field with an error
+
   const focusFirstErrorField = (errors = {}) => {
     if (!formRef.current) return;
     const errorFields = Object.keys(errors);
@@ -147,28 +152,35 @@ const AuctionLotForm = () => {
     }
   };
 
-  // Sum up cost/reserve from the selected assets
+
   const calculateReservePrice = (assets) =>
     assets.reduce(
       (total, asset) => total + (parseFloat(asset.costValue) || parseFloat(asset.reservePrice) || 0),
       0
     );
 
-  // Reserve price computed from selected assets
+
   const reservePrice = calculateReservePrice(selectedAssets);
 
-  // 20 MB limit (adjust as needed)
-  const MAX_IMAGE_SIZE = 20 * 1024 * 1024;
 
   const handleImageChange = (e, setFieldValue, currentImages) => {
     const files = Array.from(e.target.files || []);
     const validImages = files.filter((f) => f.type.startsWith('image/') && f.size <= MAX_IMAGE_SIZE);
     const oversizedImages = files.filter((f) => f.size > MAX_IMAGE_SIZE);
 
+
     if (oversizedImages.length > 0) {
       setOpenImageErrorDialog(true);
+      return;
     }
-    if (validImages.length === 0) return;
+
+
+    const currentTotalSize = currentImages.reduce((acc, file) => acc + file.size, 0);
+    const newFilesTotalSize = validImages.reduce((acc, file) => acc + file.size, 0);
+    if (currentTotalSize + newFilesTotalSize > TOTAL_IMAGE_LIMIT) {
+      handleShowSnackbar('Total image size exceeds 20 MB. Please choose smaller images.', 'error');
+      return;
+    }
 
     const updated = [...currentImages, ...validImages];
     setFieldValue('images', updated);
@@ -188,12 +200,18 @@ const AuctionLotForm = () => {
   const handleSubmit = async (values, { resetForm, setSubmitting }) => {
     console.log('handleSubmit -> raw form values:\n', JSON.stringify(values, null, 2));
     try {
+
+      const totalImageSize = values.images.reduce((acc, file) => acc + file.size, 0);
+      if (totalImageSize > TOTAL_IMAGE_LIMIT) {
+        throw new Error('Total image size exceeds 15 MB. Please remove some images or choose smaller files.');
+      }
+
       setUploading(true);
 
       const lotNumber = nextLotRef.current;
       nextLotRef.current += 1;
 
-      // Convert images to base64
+
       const convertedImages = [];
       for (let file of values.images) {
         const attachment = new LotUpload(file);
@@ -244,8 +262,14 @@ const AuctionLotForm = () => {
     } catch (error) {
       console.error('API Error =>', error);
       let message = 'An error occurred creating the lot.';
-      if (error?.response?.data?.message) {
-        message = error.response.data.message;
+      if (error.response) {
+        if (error.response.status === 500) {
+          message = 'Network error, contact system admin';
+        } else if (error.response.status === 413) {
+          message = 'Image size too large, reduce images to maximum of 15MBs and try again';
+        } else if (error.response.data?.message) {
+          message = error.response.data.message;
+        }
       } else if (error.message) {
         message = error.message;
       }
@@ -260,7 +284,7 @@ const AuctionLotForm = () => {
     navigate('/auction-management/running-auction-plan');
   };
 
-  // After success, show spinner and navigate
+
   const handleSuccessDialogOk = () => {
     setOpenSuccessDialog(false);
     setIsRouting(true);
@@ -269,8 +293,6 @@ const AuctionLotForm = () => {
       navigate('/auction-management/running-auction-plan');
     }, 1000);
   };
-
-  const [isRouting, setIsRouting] = useState(false);
 
   return (
     <MainCard sx={{ p: 3 }}>
@@ -293,7 +315,7 @@ const AuctionLotForm = () => {
         </Box>
       )}
 
-      {/* Gradient Paper: Disposal Reference, Auction Lot Number, Reserve Price, and Back button */}
+
       <Paper
         elevation={2}
         sx={{
@@ -323,7 +345,7 @@ const AuctionLotForm = () => {
             >
               Back
             </Button>
-            <Typography variant="h5" sx={{ fontWeight: 600 }}>
+            <Typography variant="h5" sx={{ fontWeight: '600' }}>
               Create Auction Lot
             </Typography>
           </Stack>
@@ -346,7 +368,6 @@ const AuctionLotForm = () => {
               </Typography>
             </Stack>
             <Stack direction="row" alignItems="center" spacing={1}>
-
               <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
                 Reserve Price:
               </Typography>
@@ -365,7 +386,7 @@ const AuctionLotForm = () => {
             alignItems: 'center'
           }}
         >
-          {/* Optionally, add a logo or image here */}
+
         </Box>
       </Paper>
 
@@ -390,180 +411,202 @@ const AuctionLotForm = () => {
           await handleSubmit(values, formikHelpers);
         }}
       >
-        {({ values, errors, touched, handleChange, setFieldValue, isSubmitting }) => (
-          <Form noValidate>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
-                <Tooltip title="Provide a brief description of the auction lot.">
-                  <TextField
-                    fullWidth
-                    label="Description"
-                    name="description"
-                    placeholder="e.g., 'A set of items for auction...'"
-                    value={values.description}
-                    onChange={handleChange}
-                    error={touched.description && Boolean(errors.description)}
-                    helperText={touched.description && errors.description}
-                    multiline
-                    rows={2}
-                    InputProps={{
-                      startAdornment: <DescriptionIcon sx={{ mr: 1, color: 'blue' }} />
-                    }}
-                  />
-                </Tooltip>
-              </Grid>
+        {({ values, errors, touched, handleChange, setFieldValue, isSubmitting }) => {
+
+          const handleDescriptionChange = (e) => {
+            const text = e.target.value;
+            if (text.length > CHAR_LIMIT) {
+              handleShowSnackbar(`Description cannot exceed ${CHAR_LIMIT} characters. Please delete some text.`, 'error');
+              return;
+            }
+            setDescCharCount(text.length);
+            handleChange(e);
+          };
+
+          return (
+            <Form noValidate>
+              <Grid container spacing={3}>
+
+                <Grid item xs={12} md={6}>
+                  <Tooltip title={`Character limit: ${CHAR_LIMIT}`}>
+                    <TextField
+                      fullWidth
+                      label="Description"
+                      name="description"
+                      placeholder="e.g., 'A set of items for auction...'"
+                      value={values.description}
+                      onChange={handleDescriptionChange}
+                      error={touched.description && Boolean(errors.description)}
+                      helperText={
+                        touched.description && errors.description
+                          ? errors.description
+                          : `${descCharCount}/${CHAR_LIMIT} characters`
+                      }
+                      multiline
+                      rows={2}
+                      InputProps={{
+                        startAdornment: <DescriptionIcon sx={{ mr: 1, color: 'blue' }} />
+                      }}
+                    />
+                  </Tooltip>
+                </Grid>
 
 
-              <Grid item xs={12}>
-                <Typography
-                  variant="subtitle2"
-                  sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
-                >
-                  <GavelIcon color="primary" />
-                  Selected Assets
-                </Typography>
-                {values.assets.length > 0 ? (
-                  <Box component="ul" sx={{ listStyleType: 'none', m: 0, p: 0 }}>
-                    {values.assets.map((asset, idx) => (
-                      <Box component="li" key={idx}>
-                        {`${asset.assetNumber} - ${asset.assetDescription}`}
-                        <strong> (Reserve: {asset.reservePrice?.toLocaleString() ?? "0"})</strong>
+                <Grid item xs={12}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
+                  >
+                    <GavelIcon color="primary" />
+                    Selected Assets
+                  </Typography>
+                  {values.assets.length > 0 ? (
+                    <Box component="ul" sx={{ listStyleType: 'none', m: 0, p: 0 }}>
+                      {values.assets.map((asset, idx) => (
+                        <Box component="li" key={idx}>
+                          {`${asset.assetNumber} - ${asset.assetDescription}`}
+                          <strong> (Reserve: {asset.reservePrice?.toLocaleString() ?? '0'})</strong>
+                        </Box>
+                      ))}
+                    </Box>
+                  ) : (
+                    <Typography variant="body2" color="text.secondary">
+                      No assets selected.
+                    </Typography>
+                  )}
 
+                  {touched.assets && errors.assets && (
+                    <Box sx={{ color: 'error.main', display: 'flex', alignItems: 'center', mt: 1 }}>
+                      <ErrorOutlineIcon fontSize="small" sx={{ mr: 0.5 }} />
+                      {errors.assets}
+                    </Box>
+                  )}
+
+                  <Box sx={{ mt: 1 }}>
+                    <Tooltip title="Select assets you wish to include in this auction lot.">
+                      <Button
+                        variant="contained"
+                        color="secondary"
+                        onClick={() => setIsAssetSelectorOpen(true)}
+                      >
+                        Add Assets
+                      </Button>
+                    </Tooltip>
+                  </Box>
+                </Grid>
+
+                {/* Images */}
+                <Grid item xs={12}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
+                  >
+                    <CollectionsIcon color="primary" />
+                    Images
+                  </Typography>
+                  <Tooltip title="Select one or more images (each ≤5MB and total ≤9MB) to showcase your auction lot.">
+                    <Box>
+                      <Button
+                        variant="outlined"
+                        component="label"
+                        startIcon={<AddPhotoAlternateIcon sx={{ color: 'primary.main' }} />}
+                        sx={{ '&:hover': { backgroundColor: '#f5f5f5' } }}
+                      >
+                        Choose Files
+                        <Input
+                          type="file"
+                          sx={{ display: 'none' }}
+                          inputProps={{ accept: 'image/*', multiple: true }}
+                          onChange={(e) => handleImageChange(e, setFieldValue, values.images)}
+                        />
+                      </Button>
+                    </Box>
+                  </Tooltip>
+                  {touched.images && errors.images && (
+                    <Box sx={{ color: 'error.main', display: 'flex', alignItems: 'center', mt: 1 }}>
+                      <ErrorOutlineIcon fontSize="small" sx={{ mr: 0.5 }} />
+                      {errors.images}
+                    </Box>
+                  )}
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', mt: 2 }}>
+                    {imagePreviews.map((preview, index) => (
+                      <Box key={index} sx={{ position: 'relative', margin: 1 }}>
+                        <img
+                          src={preview}
+                          alt={`Preview ${index}`}
+                          style={{
+                            width: 100,
+                            height: 100,
+                            objectFit: 'cover',
+                            borderRadius: '8px',
+                            border: '1px solid #ccc'
+                          }}
+                        />
+                        <Box
+                          onClick={() => handleRemoveImage(index, setFieldValue, values)}
+                          sx={{
+                            position: 'absolute',
+                            top: 5,
+                            right: 5,
+                            backgroundColor: 'black',
+                            color: 'white',
+                            width: 20,
+                            height: 20,
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            fontSize: '12px',
+                            fontWeight: 'bold'
+                          }}
+                        >
+                          X
+                        </Box>
                       </Box>
                     ))}
                   </Box>
-                ) : (
-                  <Typography variant="body2" color="text.secondary">
-                    No assets selected.
-                  </Typography>
-                )}
+                </Grid>
 
-                {touched.assets && errors.assets && (
-                  <Box sx={{ color: 'error.main', display: 'flex', alignItems: 'center', mt: 1 }}>
-                    <ErrorOutlineIcon fontSize="small" sx={{ mr: 0.5 }} />
-                    {errors.assets}
-                  </Box>
-                )}
-
-                <Box sx={{ mt: 1 }}>
-                  <Tooltip title="Select assets you wish to include in this auction lot.">
-                    <Button variant="contained" color="secondary" onClick={() => setIsAssetSelectorOpen(true)}>
-                      Add Assets
-                    </Button>
-                  </Tooltip>
-                </Box>
+                <Grid item xs={12}>
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    color="primary"
+                    fullWidth
+                    disabled={isSubmitting || uploading}
+                    sx={{
+                      mt: 2,
+                      fontWeight: 'bold',
+                      '&:hover': { backgroundColor: '#1976d2' }
+                    }}
+                  >
+                    {isSubmitting || uploading ? 'Submitting...' : 'Create Lot'}
+                  </Button>
+                </Grid>
               </Grid>
 
-              {/* Images */}
-              <Grid item xs={12}>
-                <Typography
-                  variant="subtitle2"
-                  sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
-                >
-                  <CollectionsIcon color="primary" />
-                  Images
-                </Typography>
-                <Tooltip title="Select one or more images to showcase your auction lot (max 20MB each).">
-                  <Box>
-                    <Button
-                      variant="outlined"
-                      component="label"
-                      startIcon={<AddPhotoAlternateIcon sx={{ color: 'primary.main' }} />}
-                      sx={{ '&:hover': { backgroundColor: '#f5f5f5' } }}
-                    >
-                      Choose Files
-                      <Input
-                        type="file"
-                        sx={{ display: 'none' }}
-                        inputProps={{ accept: 'image/*', multiple: true }}
-                        onChange={(e) => handleImageChange(e, setFieldValue, values.images)}
-                      />
-                    </Button>
-                  </Box>
-                </Tooltip>
-                {touched.images && errors.images && (
-                  <Box sx={{ color: 'error.main', display: 'flex', alignItems: 'center', mt: 1 }}>
-                    <ErrorOutlineIcon fontSize="small" sx={{ mr: 0.5 }} />
-                    {errors.images}
-                  </Box>
-                )}
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', mt: 2 }}>
-                  {imagePreviews.map((preview, index) => (
-                    <Box key={index} sx={{ position: 'relative', margin: 1 }}>
-                      <img
-                        src={preview}
-                        alt={`Preview ${index}`}
-                        style={{
-                          width: 100,
-                          height: 100,
-                          objectFit: 'cover',
-                          borderRadius: '8px',
-                          border: '1px solid #ccc'
-                        }}
-                      />
-                      <Box
-                        onClick={() => handleRemoveImage(index, setFieldValue, values)}
-                        sx={{
-                          position: 'absolute',
-                          top: 5,
-                          right: 5,
-                          backgroundColor: 'black',
-                          color: 'white',
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          fontSize: '12px',
-                          fontWeight: 'bold'
-                        }}
-                      >
-                        X
-                      </Box>
-                    </Box>
-                  ))}
-                </Box>
-              </Grid>
-
-              <Grid item xs={12}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="primary"
-                  fullWidth
-                  disabled={isSubmitting || uploading}
-                  sx={{
-                    mt: 2,
-                    fontWeight: 'bold',
-                    '&:hover': { backgroundColor: '#1976d2' }
+              {isAssetSelectorOpen && (
+                <AssetSelector
+                  selectedAssets={selectedAssets}
+                  onSelectionChange={(assets) => {
+                    setSelectedAssets(assets);
+                    setFieldValue('assets', assets);
                   }}
-                >
-                  {isSubmitting || uploading ? 'Submitting...' : 'Create Lot'}
-                </Button>
-              </Grid>
-            </Grid>
-
-            {isAssetSelectorOpen && (
-              <AssetSelector
-                selectedAssets={selectedAssets}
-                onSelectionChange={(assets) => {
-                  setSelectedAssets(assets);
-                  setFieldValue('assets', assets);
-                }}
-                onSubmit={(assets) => {
-                  setSelectedAssets(assets);
-                  setFieldValue('assets', assets);
-                  setFieldValue('startingBid', calculateReservePrice(assets));
-                  setIsAssetSelectorOpen(false);
-                }}
-                onClose={() => setIsAssetSelectorOpen(false)}
-              />
-            )}
-          </Form>
-        )}
+                  onSubmit={(assets) => {
+                    setSelectedAssets(assets);
+                    setFieldValue('assets', assets);
+                    setFieldValue('startingBid', calculateReservePrice(assets));
+                    setIsAssetSelectorOpen(false);
+                  }}
+                  onClose={() => setIsAssetSelectorOpen(false)}
+                />
+              )}
+            </Form>
+          );
+        }}
       </Formik>
+
 
       <Snackbar
         open={openSnackbar}
@@ -576,10 +619,14 @@ const AuctionLotForm = () => {
         </Alert>
       </Snackbar>
 
+
       <Dialog open={openImageErrorDialog} onClose={() => setOpenImageErrorDialog(false)}>
         <DialogTitle>Image Size Error</DialogTitle>
         <DialogContent>
-          <Typography>One or more selected images exceed 20 MB. Please choose another image(s).</Typography>
+          <Typography>
+            One or more selected images exceed 5 MB, or the total image size exceeds 9 MB.
+            Please choose smaller images or reduce the resolution.
+          </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpenImageErrorDialog(false)} color="primary">
@@ -587,6 +634,7 @@ const AuctionLotForm = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
 
       <Dialog open={openSuccessDialog} onClose={() => { }}>
         <DialogTitle>Success!</DialogTitle>

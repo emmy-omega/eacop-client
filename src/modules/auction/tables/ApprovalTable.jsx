@@ -61,7 +61,7 @@ const ApprovalTable = () => {
     // State for asset data, filtering, and UI controls
     const [rows, setRows] = useState([]);
     const [displayedAssets, setDisplayedAssets] = useState([]);
-    const [tabValue, setTabValue] = useState('all');
+    const [tabValue, setTabValue] = useState('submitted');
     const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(false);
     const [selectedRows, setSelectedRows] = useState([]);

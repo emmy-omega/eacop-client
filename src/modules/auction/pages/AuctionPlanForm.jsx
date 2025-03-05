@@ -88,7 +88,8 @@ const validationSchema = yup.object({
     .nullable()
     .required('Close date is required')
     .min(yup.ref('bidDate'), 'Close date must be same or after auction date'),
-  departmentCode: yup.string().required('Department is required')
+  departmentCode: yup.string().required('Department is required'),
+  tenderFees: yup.string().required('Tender fees/ Participation Fees for an auction plan are required to be configured')
 });
 
 function AuctionPlanForm() {
@@ -114,6 +115,7 @@ function AuctionPlanForm() {
       viewDate: '',
       bidDate: '',
       closeDate: '',
+      tenderFees: '',
       departmentCode: ''
     },
     validationSchema,
@@ -139,6 +141,7 @@ function AuctionPlanForm() {
           description: data.description,
           departmentCode: data.departmentCode,
           department: selectedDepartment ? selectedDepartment.label : '',
+          tenderFees: data.tenderFees,
           financialYear: data.financialYear
         }
       };
@@ -257,7 +260,7 @@ function AuctionPlanForm() {
               </Tooltip>
 
 
-              <Tooltip title="Enter the participation fee for the auction (must be a positive number)">
+              <Tooltip title="Enter the participation fee for the auction.This will be the amount Bidders will be required to pay inorder to participate in the auction (must be a positive number)">
                 <Stack spacing={1}>
                   <InputLabel htmlFor="tenderFees" sx={{ fontWeight: 'bold' }}>
 
@@ -467,6 +470,7 @@ function AuctionPlanForm() {
                   description: true,
                   financialYear: true,
                   startDate: true,
+                  tenderFees: true,
                   viewDate: true,
                   bidDate: true,
                   closeDate: true,

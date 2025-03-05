@@ -67,6 +67,7 @@ const CurrentAuctionPage = () => {
       department: plan.department,
       year: plan.year,
       financialYear: plan.financialYear,
+      tenderFees: plan.tenderFees,
       startDate: plan.startDate,
       viewDate: plan.viewDate,
       nextLot: lots.length + 1
@@ -199,6 +200,7 @@ const CurrentAuctionPage = () => {
         <Grid item xs={12} md={12}>
           <PlanDetails
             financialYear={plan.financialYear}
+            tenderFees={plan.tenderFees}
             startDate={plan.startDate}
             viewDate={plan.viewDate}
             bidDate={plan.bidDate}
