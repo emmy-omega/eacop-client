@@ -8,6 +8,7 @@ const PlanDetails = ({
   year,
   serialNbr,
   financialYear,
+  tenderFees,
   startDate,
   description,
   viewDate,
@@ -33,6 +34,7 @@ const PlanDetails = ({
       year,
       serialNbr,
       financialYear,
+      tenderFees,
       startDate,
       description,
       viewDate,
@@ -114,15 +116,23 @@ const PlanDetails = ({
               >
                 {status}
               </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                 Department:
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary' }}>
                 {department}
               </Typography>
+            </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+
+              <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                Auction Participation Fee:
+              </Typography>
+              <Typography variant="h5" sx={{ color: 'text.secondary' }}>
+                UGX:{Number(tenderFees).toLocaleString('en-US')}/=
+              </Typography>
+
             </Box>
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
