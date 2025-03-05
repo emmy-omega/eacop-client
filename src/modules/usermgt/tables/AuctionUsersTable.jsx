@@ -36,7 +36,7 @@ import {
 } from '@tanstack/react-table';
 import ScrollX from 'components/ScrollX';
 import MainCard from 'components/MainCard';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import { DeleteFilled, UserAddOutlined } from '@ant-design/icons';
@@ -63,7 +63,6 @@ export default function AuctionUsersTable() {
   const [snackMessage, setSnackMessage] = useState('');
   const [snackSeverity, setSnackSeverity] = useState('success');
   const [selectedRow, setSelectedRow] = useState(null);
-  const navigate = useNavigate();
   const handleDisableUser = (user) => {
     setSelectedRow(user);
     setConfirmSubmissionModal(true);
