@@ -501,10 +501,10 @@ export default function AuctionUsersTable() {
             </Stack>
 
             <DialogActions sx={{ justifyContent: 'center', gap: 2 }}>
-              <Button onClick={handleConfirmSubmission} color="error" variant="contained">
+              <Button onClick={handleConfirmSubmission} color="success" variant="contained">
                 Yes, Proceed
               </Button>
-              <Button onClick={() => setConfirmSubmissionModal(false)} color="warning" variant="outlined">
+              <Button onClick={() => setConfirmSubmissionModal(false)} color="error" variant="contained">
                 Cancel
               </Button>
             </DialogActions>
