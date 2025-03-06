@@ -243,15 +243,17 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
     setLoading(true);
     try {
       const payload = { data: highlightedAssets };
+      console.log('Payload being submitted:', JSON.stringify(payload, null, 2));
       await AuctionPlanApis.submitForApproval(payload);
       showSnackbar('Assets submitted successfully to Auction Manager!', 'success');
 
-
+      console.error('payload being submitted', payload);
       await fetchAllAssets();
 
 
       setHighlightedAssets([]);
     } catch (err) {
+
       console.error('Error submitting assets =>', err);
       showSnackbar('Failed to submit assets.', 'error');
     } finally {
@@ -759,6 +761,11 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
                   <strong>Asset Number:</strong> {currentAsset.assetNumber}
                 </Typography>
               </Box>
+              {/* <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+                <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
+                  {JSON.stringify(currentAsset, null, 2)}
+                </pre>
+              </Box> */}
               <Box sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
                 <CategoryIcon sx={{ mr: 1, color: 'warning.main' }} />
                 <Typography variant="body1" sx={{ color: 'text.secondary' }}>

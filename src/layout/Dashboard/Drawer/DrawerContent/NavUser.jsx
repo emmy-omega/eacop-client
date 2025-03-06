@@ -3,14 +3,12 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemAvatar from '@mui/material/ListItemAvatar';
 import ListItemText from '@mui/material/ListItemText';
-
-// project import
 import Avatar from 'components/@extended/Avatar';
 import useAuth from 'hooks/useAuth';
 import { useGetMenuMaster } from 'api/menu';
 
 // assets
-import gender1 from 'assets/images/users/gender1.png'
+import gender1 from 'assets/images/users/gender1.png';
 
 // ==============================|| DRAWER - USER ||============================== //
 
@@ -23,7 +21,7 @@ export default function NavUser() {
 
   // Define default system roles that should be excluded
   const defaultRoles = ["offline_access", "uma_authorization", "default-roles-pdu-auction"];
-  // Define a mapping for specific role values to friendly names
+  // Map specific role values to friendly names
   const roleMapping = {
     auction_manager: "Auction Manager",
     handling_officer: "Handling Officer",
@@ -38,29 +36,63 @@ export default function NavUser() {
   return (
     <Box
       sx={{
-        p: 1.25,
-        px: !drawerOpen ? 1.25 : 3,
-        borderTop: '2px solid',
-        borderTopColor: 'divider'
+        p: { xs: 2, md: 2 },
+        mb: 1,
+        borderRadius: '4px',
+        border: '1px solid',
+        borderColor: 'divider',
+        display: 'flex',
+        alignItems: 'center',
+        background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+        transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+        '&:hover': {
+          transform: 'scale(1.02)',
+          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+        }
       }}
     >
-      <List disablePadding>
+      <List disablePadding sx={{ width: '100%' }}>
         <ListItem
           disablePadding
           sx={{
-            '& .MuiListItemSecondaryAction-root': { right: !drawerOpen ? -20 : -16 }
+            width: '100%',
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'flex-start', sm: 'center' }
           }}
         >
-          <ListItemAvatar>
+          <ListItemAvatar sx={{ minWidth: 'auto', mr: { xs: 0, sm: 2 } }}>
             <Avatar
               alt="Avatar"
               src={gender1}
-              sx={{ ...(drawerOpen && { width: 46, height: 46 }) }}
+              sx={{ width: { xs: 50, sm: 46 }, height: { xs: 50, sm: 46 } }}
             />
           </ListItemAvatar>
           <ListItemText
             primary={`${user.firstName} ${user.lastName}`}
-            secondary={filteredRoles.join(', ')}
+            primaryTypographyProps={{
+              variant: 'h6',
+              fontWeight: 'bold',
+              color: 'text.primary'
+            }}
+            secondary={
+              <Box sx={{ mt: { xs: 1, sm: 0 } }}>
+                {filteredRoles.map((role, index) => (
+                  <Box
+                    key={index}
+                    component="span"
+                    sx={{
+                      display: 'block',
+                      fontSize: '0.8rem',
+                      color: 'text.secondary'
+                    }}
+                  >
+                    {role}
+                  </Box>
+                ))}
+              </Box>
+            }
           />
         </ListItem>
       </List>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Grid, Card, Box, CardContent, Typography } from '@mui/material';
 import PropTypes from 'prop-types';
+import ImageIcon from '@mui/icons-material/Image';
 
 const ImageGallery = ({ images, descriptions }) => {
   if (!images?.length) {
@@ -10,8 +11,16 @@ const ImageGallery = ({ images, descriptions }) => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2, color: 'primary.main' }}>
+      <Typography variant="h5" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+        <ImageIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
         Lot Images
+        <Box
+          sx={{
+            height: '2px',
+            mt: 0.5,
+            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+          }}
+        />
       </Typography>
       <Grid container spacing={3} sx={{ marginBottom: '20px' }}>
         {images.map((src, index) => (

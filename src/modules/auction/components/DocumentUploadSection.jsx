@@ -3,13 +3,22 @@ import PropTypes from 'prop-types';
 import { Box, Typography, Button, TextField, MenuItem } from '@mui/material';
 import { UploadFile } from '@mui/icons-material';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 
 const DOCUMENT_TYPES = ['Handover Certificate', 'Exit Note', 'Others'];
 
 const DocumentUploadSection = ({ documentManagement, currentFile, selectedDocumentType }) => (
   <Box sx={{ marginTop: '10px' }}>
-    <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2, color: 'primary.main' }}>
+    <Typography variant="h5" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+      <UploadFileIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
       Upload Documents
+      <Box
+        sx={{
+          height: '2px',
+          mt: 0.5,
+          background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+        }}
+      />
     </Typography>
     <Button
       variant="contained"

@@ -67,14 +67,14 @@ const pages = {
           icon: icons.SearchIcon,
           permission: ['handling_officer']
         },
-        {
-          id: 'bulk-upload',
-          title: 'Bulk Upload',
-          type: 'item',
-          url: '/assets-management/bulk-upload-form',
-          icon: icons.AssetIcon,
-          permission: ['handling_officer']
-        },
+        // {
+        //   id: 'bulk-upload',
+        //   title: 'Bulk Upload',
+        //   type: 'item',
+        //   url: '/assets-management/bulk-upload-form',
+        //   icon: icons.AssetIcon,
+        //   permission: ['handling_officer']
+        // },
         {
           id: 'asset-records',
           title: 'Asset Records',
