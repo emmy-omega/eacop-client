@@ -15,7 +15,7 @@ const BidderDetailsCard = ({ taxpayerInfo, auctionLot }) => {
         <Grid container spacing={2}>
           <DetailRow label="Name" value={taxpayerInfo?.taxpayerName} />
           <DetailRow label="TIN Number" value={winningBid?.tin} />
-          <DetailRow label="Bid Amount" value={winningBid?.amountPaid} />
+          <DetailRow label="Bid Amount(UGX)" value={winningBid?.amountPaid.toLocaleString('en-UG')} />
           <DetailRow label="PRN" value={paidPRN?.prn} />
           <DetailRow
             label="PRN Status"
