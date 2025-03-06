@@ -68,6 +68,14 @@ const pages = {
           permission: ['handling_officer']
         },
         {
+          id: 'bulk-upload',
+          title: 'Bulk Upload',
+          type: 'item',
+          url: '/assets-management/bulk-upload-form',
+          icon: icons.AssetIcon,
+          permission: ['handling_officer']
+        },
+        {
           id: 'asset-records',
           title: 'Asset Records',
           type: 'item',
@@ -75,6 +83,7 @@ const pages = {
           icon: icons.AssetIcon,
           permission: ['handling_officer']
         },
+
         {
           id: 'assets-approvals',
           title: 'Asset Approvals',

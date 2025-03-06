@@ -366,27 +366,6 @@ const SearchComponent = ({ onAssetsRegistered }) => {
             You are about to add <b>{selectedAssets.length} asset(s)</b> to the Assets table.
             Do you wish to continue?
           </DialogContentText>
-          <Box
-            sx={{
-              mt: 2,
-              maxHeight: 200,
-              overflowY: 'auto',
-              border: '1px solid #e0e0e0',
-              borderRadius: 1,
-              p: 1
-            }}
-          >
-            {selectedAssets.map((asset, index) => (
-              <Box key={index} sx={{ mb: 1 }}>
-                <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                  Asset Number: {asset.assetNumber}
-                </Typography>
-                <Typography variant="body2" sx={{ ml: 1 }}>
-                  Description: {asset.assetDescription}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
         </DialogContent>
         <DialogActions>
           <Button

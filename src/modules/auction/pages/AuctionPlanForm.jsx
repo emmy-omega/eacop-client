@@ -51,7 +51,7 @@ const validationSchema = yup.object({
     .required('Financial year is required')
     .matches(
       /^\d{4}-\d{4}$/,
-      'Financial year must be in the format YYYY-YYYY (e.g. 2024-2025)'
+      'Financial year must be in the format MM/YYYY-MM/YYYY (e.g. 01/2024-04/2025)'
     )
     .test(
       'first-year',

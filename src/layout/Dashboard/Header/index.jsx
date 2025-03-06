@@ -76,7 +76,7 @@ export default function Header() {
             whiteSpace: 'nowrap'
           }}
         >
-          URA PDU ASSETS MANAGEMENT SYSTEM
+          URA PDU ASSETS DISPOSAL SYSTEM
         </Typography>
       </Box>
 
