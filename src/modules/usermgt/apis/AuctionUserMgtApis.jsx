@@ -116,6 +116,25 @@ const fetchGroupedUsers = async (data, signal) => {
     throw error;
   }
 };
+const enableUser = async (username, signal) => {
+  try {
+    const response = await axiosInstance.put('/v1.0/users/enable-user?username=' + username, { signal: signal });
+    return response.data;
+  } catch (error) {
+    console.error('User Activation Failed', error);
+    throw error;
+  }
+};
+const disableUser = async (username, signal) => {
+  try {
+    const response = await axiosInstance.put('/v1.0/users/disable-user?username=' + username, { signal: signal });
+    return response.data;
+  } catch (error) {
+    console.error('User Deactivation Failed', error);
+    throw error;
+  }
+};
+
 const AuctionUserMgtApis = {
   fetchAllUsers,
   assignRole,
@@ -126,7 +145,9 @@ const AuctionUserMgtApis = {
   fetchGroupsByUsername,
   updateUserGroups,
   removeUserFromAGroup,
-  fetchGroupedUsers
+  fetchGroupedUsers,
+  enableUser,
+  disableUser
 };
 
 export default AuctionUserMgtApis;

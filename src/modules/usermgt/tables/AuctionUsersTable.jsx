@@ -3,13 +3,7 @@ import {
   Box,
   Button,
   Chip,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Divider,
-  FormControlLabel,
   Snackbar,
   Stack,
   Tab,
@@ -22,7 +16,11 @@ import {
   Tabs,
   Alert,
   Paper,
-  Typography
+  Typography,
+  Dialog,
+  DialogContent,
+  DialogActions,
+  Avatar
 } from '@mui/material';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
@@ -41,19 +39,21 @@ import MainCard from 'components/MainCard';
 import { Link } from 'react-router-dom';
 
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
-import { UserAddOutlined } from '@ant-design/icons';
+import { DeleteFilled, UserAddOutlined } from '@ant-design/icons';
 import CreateNewUserModal from '../modals/CreateNewUserModal';
-
+import SuccessMessageModal from '../modals/SuccessMessageModal';
 export default function AuctionUsersTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
   const [activeTab, setActiveTab] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [successmodalOpen, setSuccessModalOpen] = useState(false);
+  const handleSuccessModalClose = () => setSuccessModalOpen(false);
   const handleModalOpen = () => setModalOpen(true);
   const handleModalClose = () => setModalOpen(false);
+  const [confirmSubmissionModal, setConfirmSubmissionModal] = useState(false);
   const [users, setUsers] = useState([]);
-
-
+  const [disabledUsers, setDisabledUsers] = useState([]);
   const [allRoles, setAllRoles] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [userRoles, setUserRoles] = useState([]);
@@ -62,10 +62,36 @@ export default function AuctionUsersTable() {
   const [snackOpen, setSnackOpen] = useState(false);
   const [snackMessage, setSnackMessage] = useState('');
   const [snackSeverity, setSnackSeverity] = useState('success');
+  const [selectedRow, setSelectedRow] = useState(null);
+  const handleDisableUser = (user) => {
+    setSelectedRow(user);
+    setConfirmSubmissionModal(true);
+  };
+  const handleEnableUser = async (user) => {
+    try {
+      setSelectedRow(user);
+      await AuctionUserMgtApis.enableUser(user?.username);
+      setSuccessModalOpen(true);
+    } catch (error) {
+      console.error('Error Activating  User:', error);
+    }
+  };
 
+  const handleConfirmSubmission = async () => {
+    setConfirmSubmissionModal(false);
+    try {
+      await AuctionUserMgtApis.disableUser(selectedRow.username);
+      setSnackMessage('User Disabled Successfully');
+      setSnackSeverity('success');
+      setSnackOpen(true);
+      window.location.reload();
+    } catch (error) {
+      console.error('Error disabling User:', error);
+    }
+  };
   const reloadUsers = useCallback(async () => {
     try {
-      const result = await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 10000 });
+      const result = await AuctionUserMgtApis.fetchGroupedUsers();
       const filteredUsers = Array.from(
         result.data
           .reduce((map, user) => {
@@ -78,7 +104,10 @@ export default function AuctionUsersTable() {
           }, new Map())
           .values()
       );
-      setUsers(filteredUsers);
+      let enabledUsers = filteredUsers.filter((user) => user.enabled === true);
+      let disabledUsers = filteredUsers.filter((user) => user.enabled === false);
+      setUsers(enabledUsers);
+      setDisabledUsers(disabledUsers);
     } catch (error) {
       console.error('Failed to fetch users:', error);
     }
@@ -129,6 +158,16 @@ export default function AuctionUsersTable() {
                   Manage
                 </Button>
               </Link>
+              {user.enabled === true ? (
+                <Button variant="outlined" size="small" color="error" onClick={() => handleDisableUser(user)}>
+                  Disable User
+                </Button>
+              ) : (
+                <Button variant="contained" size="small" color="primary" onClick={() => handleEnableUser(user)}>
+                  Enable User
+                  <UserAddOutlined />
+                </Button>
+              )}
             </Stack>
           );
         }
@@ -139,6 +178,21 @@ export default function AuctionUsersTable() {
 
   const table = useReactTable({
     data: users,
+    columns,
+    state: {
+      globalFilter,
+      sorting
+    },
+    onGlobalFilterChange: setGlobalFilter,
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel()
+  });
+
+  const disabledUserTable = useReactTable({
+    data: disabledUsers,
     columns,
     state: {
       globalFilter,
@@ -176,10 +230,8 @@ export default function AuctionUsersTable() {
 
   const handleToggleRole = (role, checked) => {
     if (checked) {
-
       setUserRoles((prev) => [...prev, role]);
     } else {
-
       setUserRoles((prev) => prev.filter((r) => r !== role));
     }
   };
@@ -209,7 +261,6 @@ export default function AuctionUsersTable() {
     }
   };
 
-
   const handleCloseSnack = () => {
     setSnackOpen(false);
   };
@@ -237,7 +288,6 @@ export default function AuctionUsersTable() {
           }
         }}
       >
-
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 600 }}>
             User Management Dashboard
@@ -246,7 +296,6 @@ export default function AuctionUsersTable() {
             Manage Users. Simplify Access. Strengthen Security.
           </Typography>
         </Box>
-
 
         <Box
           sx={{
@@ -271,112 +320,188 @@ export default function AuctionUsersTable() {
                 </Stack>
               }
             />
-            {/* <Tab
+            <Tab
               label={
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <span>Deactivated Users</span>
-                  <Chip label="0" color="info" size="small" />
+                  <span>Disabled Users</span>
+                  <Chip label={disabledUsers.length} color="info" size="small" />
                 </Stack>
               }
-              disabled // Placeholder tab; implement if needed
-            /> */}
+            />
           </Tabs>
         </Stack>
 
         <br />
-
-        <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
-          <DebouncedInput
-            value={globalFilter ?? ''}
-            onFilterChange={(value) => setGlobalFilter(String(value))}
-            placeholder={`Search ${users.length} Users...`}
-          />
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
-            <Button variant="contained" color="success" size="small" startIcon={<UserAddOutlined />} onClick={handleModalOpen}>
-              Create New User
-            </Button>
-            <Button variant="contained" color="primary" onClick={handleCsvExport}>
-              Download
-              <Download sx={{ ml: 1 }} />
-            </Button>
-          </Box>
-        </Stack>
-
-        <Stack spacing={2}>
-          <ScrollX>
-            <Stack>
-              <TableContainer>
-                <Table>
-                  <TableHead>
-                    {table.getHeaderGroups().map((headerGroup) => (
-                      <TableRow key={headerGroup.id}>
-                        {headerGroup.headers.map((header) => (
-                          <TableCell
-                            key={header.id}
-                            onClick={header.column.getToggleSortingHandler()}
-                            style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
-                          >
-                            {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                            {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableHead>
-                  <TableBody>
-                    {table.getRowModel().rows.map((row) => (
-                      <TableRow key={row.id}>
-                        {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-
-              <Divider />
-              <Box sx={{ p: 2 }}>
-                <TablePagination
-                  {...{
-                    setPageSize: table.setPageSize,
-                    setPageIndex: table.setPageIndex,
-                    getState: table.getState,
-                    getPageCount: table.getPageCount
-                  }}
-                />
+        {activeTab === 0 && (
+          <>
+            <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
+              <DebouncedInput
+                value={globalFilter ?? ''}
+                onFilterChange={(value) => setGlobalFilter(String(value))}
+                placeholder={`Search ${users.length} Users...`}
+              />
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+                <Button variant="contained" color="success" size="small" startIcon={<UserAddOutlined />} onClick={handleModalOpen}>
+                  Create New User
+                </Button>
+                <Button variant="contained" color="primary" onClick={handleCsvExport}>
+                  Download
+                  <Download sx={{ ml: 1 }} />
+                </Button>
               </Box>
             </Stack>
-          </ScrollX>
-        </Stack>
+          </>
+        )}
+        {activeTab === 1 && (
+          <>
+            <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
+              <DebouncedInput
+                value={globalFilter ?? ''}
+                onFilterChange={(value) => setGlobalFilter(String(value))}
+                placeholder={`Search ${disabledUsers.length} Users...`}
+              />
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+                <Button variant="contained" color="primary" onClick={handleCsvExport}>
+                  Download
+                  <Download sx={{ ml: 1 }} />
+                </Button>
+              </Box>
+            </Stack>
+          </>
+        )}
+
+        {activeTab === 0 && (
+          <>
+            <Stack spacing={2}>
+              <ScrollX>
+                <Stack>
+                  <TableContainer>
+                    <Table>
+                      <TableHead>
+                        {table.getHeaderGroups().map((headerGroup) => (
+                          <TableRow key={headerGroup.id}>
+                            {headerGroup.headers.map((header) => (
+                              <TableCell
+                                key={header.id}
+                                onClick={header.column.getToggleSortingHandler()}
+                                style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+                              >
+                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableHead>
+                      <TableBody>
+                        {table.getRowModel().rows.map((row) => (
+                          <TableRow key={row.id}>
+                            {row.getVisibleCells().map((cell) => (
+                              <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+
+                  <Divider />
+                  <Box sx={{ p: 2 }}>
+                    <TablePagination
+                      {...{
+                        setPageSize: table.setPageSize,
+                        setPageIndex: table.setPageIndex,
+                        getState: table.getState,
+                        getPageCount: table.getPageCount
+                      }}
+                    />
+                  </Box>
+                </Stack>
+              </ScrollX>
+            </Stack>
+          </>
+        )}
+        {activeTab === 1 && (
+          <>
+            <Stack spacing={2}>
+              <ScrollX>
+                <Stack>
+                  <TableContainer>
+                    <Table>
+                      <TableHead>
+                        {disabledUserTable.getHeaderGroups().map((headerGroup) => (
+                          <TableRow key={headerGroup.id}>
+                            {headerGroup.headers.map((header) => (
+                              <TableCell
+                                key={header.id}
+                                onClick={header.column.getToggleSortingHandler()}
+                                style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+                              >
+                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableHead>
+                      <TableBody>
+                        {disabledUserTable.getRowModel().rows.map((row) => (
+                          <TableRow key={row.id}>
+                            {row.getVisibleCells().map((cell) => (
+                              <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+
+                  <Divider />
+                  <Box sx={{ p: 2 }}>
+                    <TablePagination
+                      {...{
+                        setPageSize: disabledUserTable.setPageSize,
+                        setPageIndex: disabledUserTable.setPageIndex,
+                        getState: disabledUserTable.getState,
+                        getPageCount: disabledUserTable.getPageCount
+                      }}
+                    />
+                  </Box>
+                </Stack>
+              </ScrollX>
+            </Stack>
+          </>
+        )}
       </MainCard>
 
       {/* -------------------- Manage Roles Modal -------------------- */}
       <CreateNewUserModal open={modalOpen} handleClose={handleModalClose} />
-      {/* <Dialog open={openRoleModal} onClose={handleCloseRoleModal} maxWidth="sm" fullWidth>
-        <DialogTitle>Manage Roles for {selectedUser?.username}</DialogTitle>
-        <DialogContent dividers>
-          {allRoles?.length === 0 && <p style={{ fontStyle: 'italic' }}>No available roles found.</p>}
-
-          {allRoles?.map((role) => {
-            const checked = userRoles.includes(role);
-            return (
-              <FormControlLabel
-                key={role}
-                control={<Checkbox checked={checked} onChange={(e) => handleToggleRole(role, e.target.checked)} color="primary" />}
-                label={role}
-              />
-            );
-          })}
+      <Dialog open={confirmSubmissionModal} onClose={() => setConfirmSubmissionModal(false)} maxWidth="lg">
+        <DialogContent sx={{ mt: 2, my: 1 }}>
+          <Stack alignItems="center" spacing={3.5}>
+            <Avatar sx={{ width: 72, height: 72, fontSize: '1.75rem', bgcolor: 'error.main' }}>
+              <DeleteFilled />
+            </Avatar>
+          </Stack>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseRoleModal}>Cancel</Button>
-          <Button variant="contained" onClick={handleSaveRoles}>
-            Save
+        <DialogContent sx={{ textAlign: 'center' }}>
+          You Are About To Disable
+          <Typography component="span" fontWeight="bold">
+            &nbsp;{selectedRow?.firstName} {selectedRow?.lastName}&nbsp;
+          </Typography>
+          From The System. Are you sure you want to proceed?
+        </DialogContent>
+
+        {/* Action Buttons */}
+        <DialogActions sx={{ justifyContent: 'center', gap: 2 }}>
+          <Button onClick={handleConfirmSubmission} color="primary" variant="contained">
+            Yes, Proceed
+          </Button>
+          <Button onClick={() => setConfirmSubmissionModal(false)} color="error" variant="outlined">
+            Cancel
           </Button>
         </DialogActions>
-      </Dialog> */}
+      </Dialog>
 
       {/* -------------------- Snackbar for Alerts -------------------- */}
       <Snackbar open={snackOpen} autoHideDuration={3000} onClose={handleCloseSnack} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
@@ -384,6 +509,12 @@ export default function AuctionUsersTable() {
           {snackMessage}
         </Alert>
       </Snackbar>
+      <SuccessMessageModal
+        open={successmodalOpen}
+        handleClose={handleSuccessModalClose}
+        message="User Activated Successfully"
+        btnLabel="Ok"
+      />
     </>
   );
 }

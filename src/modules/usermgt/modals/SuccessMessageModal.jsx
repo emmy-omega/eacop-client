@@ -27,7 +27,7 @@ export default function SuccessMessageModal({ open, handleClose, message, btnLab
         color: 'success'
       }
     });
-
+    window.location.reload();
     handleClose();
   };
 
