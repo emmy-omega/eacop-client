@@ -13,11 +13,12 @@ import {
   TablePagination,
   Typography,
   Tooltip,
-  Snackbar, Chip,
+  Snackbar,
+  Chip,
   Alert
 } from '@mui/material';
 import { format } from 'date-fns';
-import { FileDownload, Download as DownloadIcon } from '@mui/icons-material';
+import { Download as DownloadIcon } from '@mui/icons-material';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { useNavigate } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
@@ -99,7 +100,6 @@ const AssetsHandover = () => {
     },
     [navigate]
   );
-
 
   const handleDownloadExcel = () => {
     try {
@@ -183,9 +183,9 @@ const AssetsHandover = () => {
 
       const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
       doc.setFontSize(12);
-      doc.text("Reviewed by: ___________________________", marginLeft, finalY + 30);
-      doc.text("Approved by: ___________________________", marginLeft, finalY + 50);
-      doc.text("Date: ___________________________", marginLeft, finalY + 70);
+      doc.text('Reviewed by: ___________________________', marginLeft, finalY + 30);
+      doc.text('Approved by: ___________________________', marginLeft, finalY + 50);
+      doc.text('Date: ___________________________', marginLeft, finalY + 70);
 
       doc.save('URA_PDU_Handover.pdf');
       showSnackbar('PDF downloaded!', 'success');
@@ -195,7 +195,7 @@ const AssetsHandover = () => {
     }
   }, [fullyPaidLots]);
 
-  if (isLoading) return <LoadingScreen />;
+  // if (isLoading) return <LoadingScreen />;
   if (error) return <ErrorScreen error={error} />;
 
   return (
@@ -239,138 +239,120 @@ const AssetsHandover = () => {
           <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
-      <Box
-        sx={{
-          p: { xs: 2, md: 3 },
-          backgroundColor: '#f5f5f5',
-          borderRadius: 0,
-          position: 'relative',
-          '&::after': {
-            content: '""',
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            width: '100%',
-            height: '5px',
-            backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
-          }
-        }}
-      >
-        <Box sx={{ mb: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h4" component="div" fontWeight="bold" sx={{ color: 'primary.main' }}>
-              Assets Handover Table
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Tooltip title="Download Excel" arrow>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleDownloadExcel}
-                  disabled={fullyPaidLots.length === 0}
-                  startIcon={<DownloadIcon />}
-                  sx={{
-                    borderRadius: '50px',
-                    textTransform: 'none',
-                    '&:hover': { backgroundColor: '#1e88e5' }
-                  }}
-                >
-                  Excel
-                </Button>
-              </Tooltip>
-              <Tooltip title="Download PDF" arrow>
-                <Button
-                  variant="contained"
-                  color="error"
-                  onClick={handleDownloadPdf}
-                  disabled={fullyPaidLots.length === 0}
-                  startIcon={<PictureAsPdfIcon />}
-                  sx={{
-                    borderRadius: '500px',
-                    textTransform: 'none',
-                    '&:hover': { backgroundColor: '#d32f2f' }
-                  }}
-                >
-                  PDF
-                </Button>
-              </Tooltip>
+      {isLoading ? (
+        <LoadingScreen />
+      ) : (
+        <Box sx={{ padding: '20px' }}>
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="h4" component="div" fontWeight="bold" sx={{ color: 'primary.main' }}>
+                Assets Handover Table
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Tooltip title="Download Excel" arrow>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={handleDownloadExcel}
+                    disabled={fullyPaidLots.length === 0}
+                    startIcon={<DownloadIcon />}
+                    sx={{
+                      borderRadius: '50px',
+                      textTransform: 'none',
+                      '&:hover': { backgroundColor: '#1e88e5' }
+                    }}
+                  >
+                    Excel
+                  </Button>
+                </Tooltip>
+                <Tooltip title="Download PDF" arrow>
+                  <Button
+                    variant="contained"
+                    color="error"
+                    onClick={handleDownloadPdf}
+                    disabled={fullyPaidLots.length === 0}
+                    startIcon={<PictureAsPdfIcon />}
+                    sx={{
+                      borderRadius: '500px',
+                      textTransform: 'none',
+                      '&:hover': { backgroundColor: '#d32f2f' }
+                    }}
+                  >
+                    PDF
+                  </Button>
+                </Tooltip>
+              </Box>
             </Box>
+            <Box
+              sx={{
+                height: '2px',
+                mt: 1,
+                background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                width: '100%'
+              }}
+            />
           </Box>
-          <Box
-            sx={{
-              height: '2px',
-              mt: 1,
-              background: 'linear-gradient(to right, #1976d2, #42a5f5)',
-              width: '100%'
-            }}
-          />
+
+          {/* Assets Table */}
+          <Card sx={{ padding: '20px', mb: 2 }}>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Lot Number</TableCell>
+                    <TableCell>Bidder TIN</TableCell>
+                    <TableCell>Status</TableCell>
+                    <TableCell>Date Paid</TableCell>
+
+                    <TableCell>Year</TableCell>
+                    <TableCell>Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {fullyPaidLots.map((lot) => {
+                    const winningBid = lot.bids.find((bid) => bid.currentHighest === 'Y');
+                    return (
+                      <TableRow key={lot.instanceId}>
+                        <TableCell>{lot.lotNumber}</TableCell>
+                        <TableCell>{winningBid?.tin || 'N/A'}</TableCell>
+                        <TableCell>
+                          {winningBid?.fullyPaid === 'Y' ? (
+                            <Chip label="Fully Paid" color="success" sx={{ borderRadius: '50px' }} />
+                          ) : (
+                            <Chip label="Not Paid" color="error" sx={{ borderRadius: '9999px' }} />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {winningBid?.fullyPaidDate
+                            ? format(new Date(winningBid.fullyPaidDate), 'EEE do MMM yyyy hh.mma').replace('AM', 'am').replace('PM', 'pm')
+                            : 'N/A'}
+                        </TableCell>
+
+                        <TableCell>{winningBid?.year || 'N/A'}</TableCell>
+                        <TableCell>
+                          <Button onClick={() => handleViewLotDetails(lot)} variant="contained" color="primary">
+                            Initiate Handover
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+
+            <TablePagination
+              rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+              component="div"
+              count={fullyPaidLots.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handlePageChange}
+              onRowsPerPageChange={handleRowsPerPageChange}
+            />
+          </Card>
         </Box>
-
-
-
-        {/* Assets Table */}
-        <Card sx={{ padding: '20px', mb: 2 }}>
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-
-                  <TableCell>Lot Number</TableCell>
-                  <TableCell>Bidder TIN</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Date Paid</TableCell>
-
-                  <TableCell>Year</TableCell>
-                  <TableCell>Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {fullyPaidLots.map((lot, index) => {
-                  const winningBid = lot.bids.find((bid) => bid.currentHighest === 'Y');
-                  return (
-                    <TableRow key={lot.instanceId}>
-
-                      <TableCell>{lot.lotNumber}</TableCell>
-                      <TableCell>{winningBid?.tin || 'N/A'}</TableCell>
-                      <TableCell>
-                        {winningBid?.fullyPaid === "Y" ? (
-                          <Chip label="Fully Paid" color="success" sx={{ borderRadius: '50px' }} />
-                        ) : (
-                          <Chip label="Not Paid" color="error" sx={{ borderRadius: '9999px' }} />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {winningBid?.fullyPaidDate
-                          ? format(new Date(winningBid.fullyPaidDate), "EEE do MMM yyyy hh.mma")
-                            .replace("AM", "am")
-                            .replace("PM", "pm")
-                          : 'N/A'}
-                      </TableCell>
-
-                      <TableCell>{winningBid?.year || 'N/A'}</TableCell>
-                      <TableCell>
-                        <Button onClick={() => handleViewLotDetails(lot)} variant="contained" color="primary">
-                          Initiate Handover
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-
-          <TablePagination
-            rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-            component="div"
-            count={fullyPaidLots.length}
-            rowsPerPage={rowsPerPage}
-            page={page}
-            onPageChange={handlePageChange}
-            onRowsPerPageChange={handleRowsPerPageChange}
-          />
-        </Card>
-      </Box>
+      )}
       <Snackbar
         open={snackbar.open}
         autoHideDuration={4000}
