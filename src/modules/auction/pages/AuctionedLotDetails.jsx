@@ -11,6 +11,7 @@ import BidderDetailsCard from '../components/BidderDetailsCard';
 import ReviewSection from '../components/ReviewSection';
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 
 const AuctionedLotDetails = () => {
   const { lotID } = useParams();
@@ -66,13 +67,21 @@ const AuctionedLotDetails = () => {
 
   return (
     <Box sx={{ padding: '20px' }}>
-      <Typography variant="h4" sx={{ fontWeight: '600', mb: 4 }}>
+      <Typography variant="h4" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+        <LocalOfferIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
         Lot Details - Lot ID: {auctionLot.instanceId}
+        <Box
+          sx={{
+            height: '2px',
+            mt: 0.5,
+            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+          }}
+        />
       </Typography>
 
-      <ImageGallery images={imageUrls} descriptions={auctionLot.images?.map((img) => img.fileName) || []} />
-
       <Paper sx={{ padding: 4 }}>
+        <ImageGallery images={imageUrls} descriptions={auctionLot.images?.map((img) => img.fileName) || []} />
+
         <BidderDetailsCard taxpayerInfo={taxpayerInfo} auctionLot={auctionLot} />
 
         <ReviewSection

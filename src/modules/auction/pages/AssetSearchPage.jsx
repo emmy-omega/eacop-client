@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   Box,
@@ -22,10 +21,19 @@ import {
   DialogActions,
   TablePagination,
   IconButton,
-  Modal,
-  Typography, Divider
+  Modal, Tooltip,
+  Typography,
+  Divider,
+  Stepper,
+  Step, FormControlLabel,
+  StepLabel
 } from '@mui/material';
 
+import InfoIcon from '@mui/icons-material/Info';
+import CloseIcon from '@mui/icons-material/Close';
+import CancelIcon from '@mui/icons-material/Cancel';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import InputAdornment from '@mui/material/InputAdornment';
 import {
   Search as SearchIcon,
   Visibility as VisibilityIcon,
@@ -34,8 +42,8 @@ import {
   AttachMoney as AttachMoneyIcon,
   Inventory2 as AssetNumberIcon,
   Business as DepartmentIcon
-
 } from '@mui/icons-material';
+
 import {
   CalendarTodayOutlined,
   ConfirmationNumberOutlined,
@@ -46,17 +54,28 @@ import {
 
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+
+const steps = [
+  { label: 'Search & Select Assets', description: 'search ERP data by asset number to confirm the asset exists.' },
+  { label: 'Edit Reserve Prices', description: 'Set the reserve price as per the PPDU valuer report.' },
+  { label: 'Preview & Submit', description: 'Confirm assets and submit for drafting.' },
+];
+
+
 const AssetSearchPage = ({ onAssetsRegistered }) => {
 
+  const [activeStep, setActiveStep] = useState(0);
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedAssets, setSelectedAssets] = useState([]);
   const [submissionLoading, setSubmissionLoading] = useState(false);
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [warningDialogOpen, setWarningDialogOpen] = useState(false);
   const [conflictAssets, setConflictAssets] = useState([]);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [submitConfirmDialogOpen, setSubmitConfirmDialogOpen] = useState(false);
   const [successSnackbarOpen, setSuccessSnackbarOpen] = useState(false);
+  const [reservePriceError, setReservePriceError] = useState('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [assetDetailsOpen, setAssetDetailsOpen] = useState(false);
@@ -69,7 +88,7 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
     try {
       const controller = new AbortController();
       const results = await AuctionPlanApis.searchERPAsset(query, controller.signal);
-      console.log('Search API response:', JSON.stringify(results, null, 2));
+      //console.log('Search API response:', JSON.stringify(results, null, 2));
       setSearchResults(results);
       setPage(0);
     } catch (error) {
@@ -78,7 +97,9 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
       setIsLoading(false);
     }
   };
-
+  const handleCheckboxChange = (event) => {
+    setAcknowledged(event.target.checked);
+  };
 
   const handleSelectAsset = (asset) => {
     const alreadySelected = selectedAssets.find((a) => a.assetNumber === asset.assetNumber);
@@ -86,18 +107,17 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
     if (alreadySelected) {
       newSelection = selectedAssets.filter((a) => a.assetNumber !== asset.assetNumber);
     } else {
-      newSelection = [...selectedAssets, asset];
+      newSelection = [...selectedAssets, { ...asset, reservePrice: asset.assetCost, edited: false }];
     }
     setSelectedAssets(newSelection);
-    console.log('Assets selected:', JSON.stringify(newSelection, null, 2));
+    //console.log('Assets selected:', JSON.stringify(newSelection, null, 2));
   };
 
   const isAssetSelected = (assetNumber) =>
     selectedAssets.some((a) => a.assetNumber === assetNumber);
 
-
   const handleShowDetails = (asset) => {
-    console.log('Showing details for asset:', JSON.stringify(asset, null, 2));
+    //console.log('Showing details for asset:', JSON.stringify(asset, null, 2));
     setCurrentAsset(asset);
     setAssetDetailsOpen(true);
   };
@@ -107,37 +127,47 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
     setCurrentAsset(null);
   };
 
-
-  const handleAdd = () => {
-    if (selectedAssets.length > 0) {
-      setConfirmDialogOpen(true);
-    }
-  };
-
-
-  const handleConfirmAdd = async () => {
-    setConfirmDialogOpen(false);
-    setSubmissionLoading(true);
+  const handleNextFromStep0 = async () => {
+    if (selectedAssets.length === 0) return;
     try {
-
       const existingAssets = await AuctionPlanApis.getAllAssetsBatch();
-      console.log('Existing assets from getAllAssetsBatch:', existingAssets);
-
-
       const existingAssetNumbers = new Set(existingAssets.map((asset) => asset.assetNumber));
       const conflicts = selectedAssets.filter((asset) =>
         existingAssetNumbers.has(asset.assetNumber)
       );
-
       if (conflicts.length > 0) {
-
         setConflictAssets(conflicts);
         setWarningDialogOpen(true);
-        setSubmissionLoading(false);
         return;
+      } else {
+        setActiveStep(1);
       }
+    } catch (error) {
+      console.error('Error during conflict check:', error);
+    }
+  };
 
 
+  const handleNextFromStep1 = () => {
+    const notEdited = selectedAssets.filter(
+      (asset) => !asset.edited || asset.reservePrice === '' || asset.reservePrice === null
+    );
+    if (notEdited.length > 0) {
+      setReservePriceError('* Please update the reserve price for every asset.');
+      return;
+    }
+    setReservePriceError('');
+    setActiveStep(2);
+  };
+
+  const handleBack = () => {
+    setActiveStep((prev) => prev - 1);
+  };
+
+
+  const handleSubmit = async () => {
+    setSubmissionLoading(true);
+    try {
       await submitSelectedAssets(selectedAssets);
     } catch (error) {
       console.error('Error during asset submission:', error);
@@ -145,7 +175,6 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
       setSubmissionLoading(false);
     }
   };
-
 
   const submitSelectedAssets = async (assetsToSubmit) => {
     const payloadAssets = assetsToSubmit.map((asset) => ({
@@ -155,58 +184,34 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
       assetCategory: asset.assetCategory,
       assetType: asset.assetType || '',
       serialNumber: asset.serialNumber || '',
-      assetCost: asset.assetCost,
-      reservePrice: Number(asset.assetCost) || 0,
+      // assetCost: Number (asset.assetCost)
+      assetCost: Number(asset.reservePrice) || 0,
+      reservePrice: Number(asset.reservePrice) || 0,
       engravementNumber: asset.engravementNumber || '',
       acquisitionDate: asset.acquisitionDate || '',
       assetCondition: asset.assetCondition || '',
       department: asset.department || '',
       location: asset.location
     }));
-
     const payload = { data: payloadAssets };
-    console.log('Submitting payload:', JSON.stringify(payload, null, 2));
-
+    //console.log('Submitting payload:', JSON.stringify(payload, null, 2));
     await AuctionPlanApis.submitAssets(payload);
-    console.log('Submission successful:', JSON.stringify(payload, null, 2));
-
-
+    //console.log('Submission successful:', JSON.stringify(payload, null, 2));
     setSuccessSnackbarOpen(true);
+
     setSelectedAssets([]);
-
-
+    setSearchResults([]);
+    setQuery('');
+    setActiveStep(0);
     if (onAssetsRegistered) {
       onAssetsRegistered();
     }
   };
 
 
-  const handleProceedWithoutConflicts = async () => {
-
-    const filteredSelection = selectedAssets.filter(
-      (asset) => !conflictAssets.some((conflict) => conflict.assetNumber === asset.assetNumber)
-    );
-    console.log('Proceeding with assets (no conflicts):', JSON.stringify(filteredSelection, null, 2));
-
-    setSelectedAssets(filteredSelection);
-    setWarningDialogOpen(false);
-    setSubmissionLoading(true);
-
-    try {
-      await submitSelectedAssets(filteredSelection);
-    } catch (error) {
-      console.error('Error during submission after conflict removal:', error);
-    } finally {
-      setSubmissionLoading(false);
-    }
-  };
-
   const handleCancelWarning = () => {
     setWarningDialogOpen(false);
-  };
-
-  const handleCancelConfirm = () => {
-    setConfirmDialogOpen(false);
+    setConflictAssets([]);
   };
 
 
@@ -227,27 +232,37 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
     setPage(0);
   };
 
+  const handleCloseSnackbar = () => {
+    setSuccessSnackbarOpen(false);
+    setReservePriceError('');
+  };
 
-  const handleCloseSnackbar = () => setSuccessSnackbarOpen(false);
 
+  const formatNumber = (value) => {
+
+    const numericValue = value.replace(/[^0-9.]/g, '');
+    if (numericValue === '') return '';
+
+    const parts = numericValue.split('.');
+    parts[0] = Number(parts[0]).toLocaleString('en-UG');
+    return parts.join('.');
+  };
 
   return (
     <Box p={2}>
+
       <Paper
         elevation={2}
         sx={{
           p: { xs: 3, md: 2 },
-
           mb: 1,
           borderRadius: '4px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-
           background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
           transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-
           '&:hover': {
             transform: 'scale(1.02)',
             boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
@@ -255,18 +270,14 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
         }}
       >
         <Box>
-          <Typography
-            variant="h4"
-            sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}
-          >
+          <Typography variant="h4" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center' }}>
             <SearchIcon sx={{ mr: 1, color: 'primary.main' }} />
             Search &amp; Update Auction Assets
           </Typography>
           <Typography variant="subtitle1" sx={{ marginTop: '8px' }}>
-            Use the search bar below to find assets from the ERP system. Select assets to add them to your assets table.
+            Use the process below to search, edit reserve prices, preview and submit assets.
           </Typography>
         </Box>
-
         <Box
           sx={{
             width: '5%',
@@ -278,175 +289,314 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
           <img src={URALogo} alt="Auction Logo" width="70" />
         </Box>
       </Paper>
-      <Box mb={2} display="flex" alignItems="center" gap={2}>
-        <TextField
-          label="Search Assets by Asset Number"
-          variant="outlined"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyPress={(e) => {
-            if (e.key === 'Enter') handleSearch();
-          }}
-          fullWidth
-        />
-        <Button variant="contained" color="primary" onClick={handleSearch} disabled={isLoading}>
-          <SearchIcon sx={{ mr: 0.5 }} />
-          Search
-        </Button>
-
-        <Button
-          variant="contained"
-          color="primary"
-          sx={{
-            mr: 2,
-            fontWeight: 'bold',
-            textTransform: 'none',
-            '&:hover': { backgroundColor: '#45a049' }
-          }}
-          onClick={handleAdd}
-          disabled={selectedAssets.length === 0 || submissionLoading}
-        >
-          Add Selected Assets
-        </Button>
-      </Box>
 
 
-      {isLoading ? (
-        <Box display="flex" justifyContent="center" my={2}>
-          <CircularProgress />
+      <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 3 }}>
+        {steps.map((step, index) => (
+          <Step key={index}>
+            <Tooltip title={step.description} arrow>
+              <StepLabel><b>{step.label}</b></StepLabel>
+            </Tooltip>
+          </Step>
+        ))}
+      </Stepper>
+
+
+
+      <Snackbar
+        open={reservePriceError !== ''}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert onClose={handleCloseSnackbar} severity="error" variant="filled">
+          {reservePriceError}
+        </Alert>
+      </Snackbar>
+
+
+      {activeStep === 0 && (
+        <Box>
+
+          <Box mb={2} display="flex" alignItems="center" gap={2}>
+            <TextField
+              label="Search Assets by Asset Number"
+              variant="outlined"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') handleSearch();
+              }}
+              helperText="Search ERP assets here by Asset Number"
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" sx={{ color: 'blue' }} />
+                  </InputAdornment>
+                )
+              }}
+              sx={{
+                width: 400,
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: '8px',
+                  transition: 'all 0.3s ease-in-out',
+                  '& fieldset': {
+                    borderColor: 'grey.400'
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'primary.main'
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: 'primary.main',
+                    boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                  }
+                },
+                '& .MuiInputLabel-root': {
+                  color: 'grey.600'
+                },
+                '& .MuiFormHelperText-root': {
+                  color: 'grey.500'
+                }
+              }}
+            />
+            <Button variant="contained" color="primary" onClick={handleSearch} disabled={isLoading} sx={{ height: '40%' }} >
+              <SearchIcon sx={{ mr: 0.5 }} />
+              Search
+            </Button>
+          </Box>
+          {isLoading ? (
+            <Box display="flex" justifyContent="center" my={2}>
+              <CircularProgress />
+            </Box>
+          ) : (
+            <>
+              <TableContainer component={Paper} sx={{ mb: 2 }}>
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Select</TableCell>
+                      <TableCell>Asset Number</TableCell>
+                      <TableCell>Asset Description</TableCell>
+                      <TableCell>Category</TableCell>
+                      <TableCell>Location</TableCell>
+                      <TableCell>Reserve Price</TableCell>
+                      <TableCell>Details</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {displayedResults.length > 0 ? (
+                      displayedResults.map((asset) => {
+                        const selected = isAssetSelected(asset.assetNumber);
+                        return (
+                          <TableRow
+                            key={asset.assetNumber}
+                            hover
+                            sx={selected ? { backgroundColor: 'rgb(161, 223, 242)' } : {}}
+                          >
+                            <TableCell>
+                              <Checkbox
+                                checked={selected}
+                                onChange={() => handleSelectAsset(asset)}
+                              />
+                            </TableCell>
+                            <TableCell>{asset.assetNumber}</TableCell>
+                            <TableCell>{asset.assetDescription}</TableCell>
+                            <TableCell>{asset.assetCategory}</TableCell>
+                            <TableCell>{asset.location}</TableCell>
+                            <TableCell>
+                              UGX {Number(asset.assetCost).toLocaleString('en-UG')}
+                            </TableCell>
+                            <TableCell>
+                              <IconButton
+                                color="primary"
+                                onClick={() => handleShowDetails(asset)}
+                                title="Click here to View Asset Details"
+                              >
+                                <VisibilityIcon />
+                              </IconButton>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={7} align="center">
+                          No results found.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              <TablePagination
+                component="div"
+                count={searchResults.length}
+                page={page}
+                rowsPerPage={rowsPerPage}
+                onPageChange={handleChangePage}
+                onRowsPerPageChange={handleChangeRowsPerPage}
+              />
+            </>
+          )}
+          <Box display="flex" justifyContent="flex-end" mt={2}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handleNextFromStep0}
+              disabled={selectedAssets.length === 0 || isLoading}
+              sx={{ textTransform: 'none', fontWeight: 'bold' }}
+            >
+              Next
+            </Button>
+          </Box>
         </Box>
-      ) : (
-        <>
+      )}
+
+      {activeStep === 1 && (
+        <Box>
+
+          <Typography variant="h6" sx={{ mb: 2 }}>
+            Edit Reserve Prices for Selected Assets
+          </Typography>
+          <TableContainer component={Paper}>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Asset Number</TableCell>
+                  <TableCell>Description</TableCell>
+                  <TableCell>Category</TableCell>
+                  <TableCell>Location</TableCell>
+                  <TableCell>Current Cost</TableCell>
+                  <TableCell>Reserve Price as per valuer report*</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {selectedAssets.map((asset, index) => (
+                  <>
+
+                    <TableRow key={asset.assetNumber}>
+                      <TableCell>{asset.assetNumber}</TableCell>
+                      <TableCell>{asset.assetDescription}</TableCell>
+                      <TableCell>{asset.assetCategory}</TableCell>
+                      <TableCell>{asset.location}</TableCell>
+                      <TableCell>
+                        UGX {Number(asset.assetCost).toLocaleString('en-UG')}
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          type="text"
+                          value={
+                            asset.reservePrice !== ''
+                              ? formatNumber(String(asset.reservePrice))
+                              : ''
+                          }
+                          onChange={(e) => {
+                            const rawValue = e.target.value;
+                            // Remove commas from the input
+                            const valueWithoutCommas = rawValue.replace(/,/g, '');
+                            const updatedAssets = [...selectedAssets];
+                            updatedAssets[index] = {
+                              ...asset,
+                              reservePrice: valueWithoutCommas,
+                              edited: true
+                            };
+                            setSelectedAssets(updatedAssets);
+                          }}
+                          required
+                          error={!asset.edited || asset.reservePrice === '' || asset.reservePrice == null}
+                          fullWidth
+                        />
+                      </TableCell>
+                    </TableRow>
+                  </>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <Typography variant="caption" color="red" >
+            <h3> <b>* Please update the reserve price for every asset.</b></h3>
+          </Typography>
+
+          <Box display="flex" justifyContent="space-between" mt={2}>
+            <Button variant="outlined" onClick={handleBack} sx={{ textTransform: 'none', fontWeight: 'bold' }}>
+              Back
+            </Button>
+            <Button variant="contained" color="primary" onClick={handleNextFromStep1} sx={{ textTransform: 'none', fontWeight: 'bold' }}>
+              Next
+            </Button>
+          </Box>
+        </Box>
+      )}
+
+      {activeStep === 2 && (
+        <Box>
+          {/* Step 2: Preview & Submit */}
+          <Typography variant="h6" sx={{ mb: 2 }}>
+            Preview Selected Assets
+          </Typography>
 
           <TableContainer component={Paper} sx={{ mb: 2 }}>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Select</TableCell>
                   <TableCell>Asset Number</TableCell>
-                  <TableCell>Asset Description</TableCell>
+                  <TableCell>Description</TableCell>
                   <TableCell>Category</TableCell>
                   <TableCell>Location</TableCell>
                   <TableCell>Reserve Price</TableCell>
-                  <TableCell>Details</TableCell>
+                  <TableCell>View</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {displayedResults.length > 0 ? (
-                  displayedResults.map((asset) => {
-                    const selected = isAssetSelected(asset.assetNumber);
-                    return (
-                      <TableRow
-                        key={asset.assetNumber}
-                        hover
-                        sx={
-                          selected
-                            ? { backgroundColor: 'rgb(161, 223, 242)' }
-                            : {}
-                        }
-                      >
-                        <TableCell>
-                          <Checkbox
-                            checked={selected}
-                            onChange={() => handleSelectAsset(asset)}
-                          />
-                        </TableCell>
-                        <TableCell>{asset.assetNumber}</TableCell>
-                        <TableCell>{asset.assetDescription}</TableCell>
-                        <TableCell>{asset.assetCategory}</TableCell>
-                        <TableCell>{asset.location}</TableCell>
-                        <TableCell>UGX {Number(asset.assetCost).toLocaleString('en-UG')}</TableCell>
-                        <TableCell>
-                          <IconButton
-                            color="primary"
-                            onClick={() => handleShowDetails(asset)}
-                            title="Click here to View Asset Details"
-                          >
-                            <VisibilityIcon />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
+                {selectedAssets.length > 0 ? (
+                  selectedAssets.map((asset) => (
+                    <TableRow key={asset.assetNumber}>
+                      <TableCell>{asset.assetNumber}</TableCell>
+                      <TableCell>{asset.assetDescription}</TableCell>
+                      <TableCell>{asset.assetCategory}</TableCell>
+                      <TableCell>{asset.location}</TableCell>
+                      <TableCell>
+                        UGX {Number(asset.reservePrice).toLocaleString('en-UG')}
+                      </TableCell>
+                      <TableCell>
+                        <IconButton
+                          color="primary"
+                          onClick={() => handleShowDetails(asset)}
+                          title="View Details"
+                        >
+                          <VisibilityIcon />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                  ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} align="center">
-                      No results found.
+                    <TableCell colSpan={6} align="center">
+                      No assets selected.
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </TableContainer>
-
-
-          <TablePagination
-            component="div"
-            count={searchResults.length}
-            page={page}
-            rowsPerPage={rowsPerPage}
-            onPageChange={handleChangePage}
-            onRowsPerPageChange={handleChangeRowsPerPage}
-          />
-        </>
-      )}
-
-
-      {submissionLoading && (
-        <Box display="flex" justifyContent="center" my={2}>
-          <CircularProgress />
+          <Box display="flex" justifyContent="space-between">
+            <Button variant="outlined" onClick={handleBack} sx={{ textTransform: 'none', fontWeight: 'bold' }}>
+              Back
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => setSubmitConfirmDialogOpen(true)}
+              disabled={submissionLoading}
+              sx={{ textTransform: 'none', fontWeight: 'bold' }}
+            >
+              {submissionLoading ? <CircularProgress size={24} /> : 'Submit'}
+            </Button>
+          </Box>
         </Box>
       )}
 
-
-      <Dialog open={confirmDialogOpen} onClose={handleCancelConfirm}>
-        <DialogTitle
-          sx={{
-            fontWeight: 'bold',
-            textDecoration: 'underline',
-            textDecorationColor: '#1976d2',
-            textDecorationThickness: '3px',
-            fontSize: '1.25rem'
-          }}
-        >
-          Confirm Draft Assets
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            You are about to add <b>{selectedAssets.length} asset(s)</b> to the Assets table.
-            Do you wish to continue?
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={handleCancelConfirm}
-            color="inherit"
-            variant="outlined"
-            sx={{
-              textTransform: 'none',
-              fontWeight: 'bold',
-              backgroundColor: '#f1f1f1',
-              '&:hover': { backgroundColor: '#e0e0e0' }
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleConfirmAdd}
-            color="primary"
-            variant="contained"
-            sx={{
-              textTransform: 'none',
-              fontWeight: 'bold'
-            }}
-            autoFocus
-          >
-            Continue
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-
+      {/* Conflict Warning Dialog (from Step 0) */}
       <Dialog open={warningDialogOpen} onClose={handleCancelWarning}>
         <DialogTitle
           sx={{
@@ -461,7 +611,7 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
         </DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
-            The following asset(s) already exist in the system:
+            The following asset(s) already exist in the system. Please deselect them to proceed:
           </DialogContentText>
           <Box component="ul" sx={{ pl: 2, color: 'red', mb: 2 }}>
             {conflictAssets.map((asset) => (
@@ -470,57 +620,90 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
               </li>
             ))}
           </Box>
-          <DialogContentText>
-            Please deselect these conflicting asset(s) from your selection to proceed with the remaining.
-          </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button
-            onClick={handleCancelWarning}
-            color="inherit"
-            variant="outlined"
+          <Button onClick={handleCancelWarning} color="inherit" variant="outlined" sx={{ textTransform: 'none', fontWeight: 'bold', backgroundColor: '#f1f1f1', '&:hover': { backgroundColor: '#e0e0e0' } }}>
+            Cancel
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={submitConfirmDialogOpen} onClose={() => setSubmitConfirmDialogOpen(false)}>
+        <DialogTitle sx={{ m: 0, p: 2, display: 'flex', alignItems: 'center' }}>
+          <InfoIcon sx={{ mr: 1, color: 'primary.main' }} />
+          Confirm Submission
+          <IconButton
+            aria-label="close"
+            onClick={() => setSubmitConfirmDialogOpen(false)}
             sx={{
-              textTransform: 'none',
-              fontWeight: 'bold',
-              backgroundColor: '#f1f1f1',
-              '&:hover': { backgroundColor: '#e0e0e0' }
+              position: 'absolute',
+              right: 8,
+              top: 8,
             }}
+          >
+            <CloseIcon sx={{ color: 'error.main' }} />
+          </IconButton>
+        </DialogTitle>
+
+        <DialogContent dividers>
+          <DialogContentText>
+            You are about to submit <strong>{selectedAssets.length}</strong> asset(s) for drafting. Please review your submission carefully. Once confirmed, this action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+
+        <Box mt={3} ml={2}>
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={acknowledged}
+                onChange={handleCheckboxChange}
+                name="acknowledge"
+                color="primary"
+              />
+            }
+            label="I confirm that the updated prices align with the PPDU valuer costs, and I understand that this action is irreversible."
+          />
+        </Box>
+
+        <DialogActions>
+          <Button
+            onClick={() => setSubmitConfirmDialogOpen(false)}
+            variant="outlined"
+            color="inherit"
+            startIcon={<CancelIcon sx={{ color: 'error.main' }} />}
           >
             Cancel
           </Button>
           <Button
-            onClick={handleProceedWithoutConflicts}
-            color="warning"
-            variant="contained"
-            sx={{
-              textTransform: 'none',
-              fontWeight: 'bold'
+            onClick={() => {
+              setSubmitConfirmDialogOpen(false);
+              handleSubmit();
             }}
-            autoFocus
+            variant="contained"
+            color="primary"
+            sx={{ textTransform: 'none', fontWeight: 'bold' }}
+            disabled={!acknowledged}
+            startIcon={<CheckCircleIcon sx={{ color: 'success.main' }} />}
           >
-            Deselect &amp; Proceed
+            Continue
           </Button>
         </DialogActions>
       </Dialog>
 
 
+      {/* Success Snackbar */}
       <Snackbar
         open={successSnackbarOpen}
         autoHideDuration={4000}
         onClose={handleCloseSnackbar}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert
-          onClose={handleCloseSnackbar}
-          severity="success"
-          variant="filled"
-          sx={{ width: '100%' }}
-        >
+        <Alert onClose={handleCloseSnackbar} severity="success" variant="filled" sx={{ width: '100%' }}>
           Assets drafted successfully!
         </Alert>
       </Snackbar>
 
-
+      {/* Asset Details Modal */}
       <Modal open={assetDetailsOpen} onClose={handleCloseDetails}>
         <Box
           sx={{
@@ -550,18 +733,14 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
           >
             Asset Details
           </Typography>
-
           {currentAsset && (
             <>
-
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <AssetNumberIcon sx={{ mr: 1, color: 'primary.main' }} />
                 <Typography variant="body1">
                   <strong>Asset Number:</strong> {currentAsset.assetNumber}
                 </Typography>
               </Box>
-
-
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <CategoryIcon sx={{ mr: 1, color: 'warning.main' }} />
                 <Typography variant="body1">
@@ -573,25 +752,24 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
                   <strong>Description:</strong> {currentAsset.assetDescription}
                 </Typography>
               </Box>
-
-
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <LocationIcon sx={{ mr: 1, color: 'info.main' }} />
                 <Typography variant="body1">
                   <strong>Location:</strong> {currentAsset.location}
                 </Typography>
               </Box>
-
-
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <AttachMoneyIcon sx={{ mr: 1, color: 'success.main' }} />
                 <Typography variant="body1">
-                  <strong>Reserve Price:</strong>{' '}
-                  UGX {new Intl.NumberFormat('en-US').format(currentAsset.assetCost)}
+                  <strong>ERP Reserve Price:</strong> UGX {new Intl.NumberFormat('en-US').format(currentAsset.assetCost)}
                 </Typography>
               </Box>
-
-
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <AttachMoneyIcon sx={{ mr: 1, color: 'success.main' }} />
+                <Typography variant="body1">
+                  <strong>New edited Reserve Price:</strong> UGX {new Intl.NumberFormat('en-US').format(currentAsset.reservePrice)}
+                </Typography>
+              </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <DepartmentIcon sx={{ mr: 1, color: 'secondary.main' }} />
                 <Typography variant="body1">
@@ -602,29 +780,23 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
               <Divider sx={{ my: 0 }} />
               <Typography variant="h6">Additional Information</Typography>
               <Divider sx={{ my: 0 }} />
-
-
               <Box sx={{ ml: 4 }}>
                 <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
                   <CalendarTodayOutlined color="primary" sx={{ mr: 1 }} />
                   <strong>Acquisition Date:</strong> {currentAsset.acquisitionDate || 'N/A'}
                 </Typography>
-
                 <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
                   <ConfirmationNumberOutlined color="secondary" sx={{ mr: 1 }} />
                   <strong>Tag Number:</strong> {currentAsset.tagNumber || 'N/A'}
                 </Typography>
-
                 <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
                   <CategoryOutlined color="success" sx={{ mr: 1 }} />
                   <strong>Asset Type:</strong> {currentAsset.assetType || 'N/A'}
                 </Typography>
-
                 <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
                   <LocalOfferOutlined color="warning" sx={{ mr: 1 }} />
                   <strong>Engravement Number:</strong> {currentAsset.engravementNumber || 'N/A'}
                 </Typography>
-
                 <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center' }}>
                   <CheckCircleOutlineOutlined color="error" sx={{ mr: 1 }} />
                   <strong>Asset Condition:</strong> {currentAsset.assetCondition || 'N/A'}
@@ -632,13 +804,8 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
               </Box>
             </>
           )}
-
           <Box mt={3} textAlign="right">
-            <Button
-              variant="outlined"
-              onClick={handleCloseDetails}
-              sx={{ textTransform: 'none', fontWeight: 'bold' }}
-            >
+            <Button variant="outlined" onClick={handleCloseDetails} sx={{ textTransform: 'none', fontWeight: 'bold' }}>
               Close
             </Button>
           </Box>

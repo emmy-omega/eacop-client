@@ -181,8 +181,16 @@ const HandoverReview = () => {
         </Box>
       </Paper>
       <Box sx={{ padding: '20px' }}>
-        <Typography variant="h4" sx={{ mb: 3 }}>
-          Handover Review
+
+        <Typography variant="h4" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+          Handover Review Table
+          <Box
+            sx={{
+              height: '2px',
+              mt: 0.5,
+              background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+            }}
+          />
         </Typography>
         <Card sx={{ padding: '20px', mb: 2 }}>
           <TableContainer>

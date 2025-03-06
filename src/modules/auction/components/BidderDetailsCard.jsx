@@ -1,5 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import PersonIcon from '@mui/icons-material/Person';
 import { Box, Typography, Grid, Paper, Chip } from '@mui/material';
 
 const BidderDetailsCard = ({ taxpayerInfo, auctionLot }) => {
@@ -8,13 +9,21 @@ const BidderDetailsCard = ({ taxpayerInfo, auctionLot }) => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2, color: 'primary.main' }}>
+      <Typography variant="h5" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+        <PersonIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
         Bidder Details
+        <Box
+          sx={{
+            height: '2px',
+            mt: 0.5,
+            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+          }}
+        />
       </Typography>
       <Paper sx={{ padding: '20px', mb: 3 }}>
         <Grid container spacing={2}>
           <DetailRow label="Name" value={taxpayerInfo?.taxpayerName} />
-          <DetailRow label="TIN Number" value={winningBid?.tin} />
+          <DetailRow label="Bidder's TIN " value={winningBid?.tin} />
           <DetailRow label="Bid Amount(UGX)" value={winningBid?.amountPaid.toLocaleString('en-UG')} />
           <DetailRow label="PRN" value={paidPRN?.prn} />
           <DetailRow
@@ -25,6 +34,7 @@ const BidderDetailsCard = ({ taxpayerInfo, auctionLot }) => {
           <DetailRow label="Contact Number" value={taxpayerInfo?.mobileNumber} />
           <DetailRow label="Email Address" value={taxpayerInfo?.taxpayerEmail} />
         </Grid>
+
       </Paper>
     </Box>
   );

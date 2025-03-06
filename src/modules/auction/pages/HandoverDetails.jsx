@@ -14,6 +14,8 @@ import PaymentSummaryTable from '../components/PaymentSummaryTable';
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
 import DocumentTable from '../components/DocumentTable';
+import RateReviewIcon from '@mui/icons-material/RateReview';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 
 const HandoverDetails = () => {
   const navigate = useNavigate();
@@ -82,8 +84,17 @@ const HandoverDetails = () => {
 
   return (
     <Box sx={{ padding: '20px' }}>
-      <Typography variant="h4" sx={{ fontWeight: '600', mb: 4 }}>
+
+      <Typography variant="h3" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+        <SwapHorizIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
         Handover Details - ID: {handoverID}
+        <Box
+          sx={{
+            height: '2px',
+            mt: 0.5,
+            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+          }}
+        />
       </Typography>
 
       <Paper sx={{ padding: 4 }}>
@@ -122,8 +133,16 @@ const HandoverDetails = () => {
 
         {
           <Box>
-            <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2, color: 'primary.main' }}>
+            <Typography variant="h5" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+              <RateReviewIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
               Review Section
+              <Box
+                sx={{
+                  height: '2px',
+                  mt: 0.5,
+                  background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+                }}
+              />
             </Typography>
             <TextField
               label="Enter comments"
