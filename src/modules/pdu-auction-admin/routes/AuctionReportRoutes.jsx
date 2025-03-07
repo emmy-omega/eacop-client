@@ -11,6 +11,7 @@ const AssetsDashboardView = Loadable(lazy(() => import('modules/reportsMgt/pages
 const HandoverDashboardView = Loadable(lazy(() => import('modules/reportsMgt/pages/HandoverDashboardView')));
 const AuctionFinancialReport = Loadable(lazy(() => import('modules/reportsMgt/tables/AuctionFinancialReport')));
 const BidderReport = Loadable(lazy(() => import('modules/reportsMgt/tables/CustomerReport')));
+//const BidReport = Loadable(lazy(() => import('modules/reportsMgt/tables/BidDetailsTable')));
 
 const AuctionReportRoutes = {
   path: '/',
@@ -43,7 +44,7 @@ const AuctionReportRoutes = {
 
         },
         {
-          path: 'financial_reports',
+          path: 'client_reports',
           element: <AuctionFinancialReport />
 
         },
@@ -52,6 +53,12 @@ const AuctionReportRoutes = {
           element: <BidderReport />
 
         }
+        // ,
+        // {
+        //   path: 'biddetails_reports',
+        //   element: <BidReport />
+
+        // }
       ]
     }
   ]
