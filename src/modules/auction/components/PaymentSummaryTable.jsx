@@ -41,12 +41,12 @@ const PaymentSummaryTable = ({ items, reservePrice, winningBid }) => (
               <TableCell>{item.assetCode ?? 'N/A'}</TableCell>
               <TableCell>{item.description || 'N/A'}</TableCell>
               <TableCell>{item.quantity ?? 'N/A'}</TableCell>
-              <TableCell>{item.costValue || 'N/A'}</TableCell>
+              <TableCell>{item.costValue?.toLocaleString() || 'N/A'}</TableCell>
               {index === 0 && (
                 <>
-                  <TableCell rowSpan={items.length}>{reservePrice}</TableCell>
-                  <TableCell rowSpan={items.length}>{winningBid.amountPaid}</TableCell>
-                  <TableCell rowSpan={items.length}>{winningBid.amountPaid - reservePrice}</TableCell>
+                  <TableCell rowSpan={items.length}>{reservePrice.toLocaleString()}</TableCell>
+                  <TableCell rowSpan={items.length}>{winningBid.amountPaid.toLocaleString()}</TableCell>
+                  <TableCell rowSpan={items.length}>{(winningBid.amountPaid - reservePrice).toLocaleString()}</TableCell>
                 </>
               )}
             </TableRow>

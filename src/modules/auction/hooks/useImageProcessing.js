@@ -5,7 +5,6 @@ const useImageProcessing = (images) => {
 
   useEffect(() => {
     if (!images?.length) {
-      console.log('No images provided');
       return;
     }
 

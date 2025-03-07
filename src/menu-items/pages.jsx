@@ -21,6 +21,7 @@ import {
   Assignment as AssetIcon,
   Search as SearchIcon
 } from '@mui/icons-material';
+import SettingsIcon from '@mui/icons-material/Settings';
 
 const icons = {
   AssetsIcon,
@@ -143,6 +144,15 @@ const pages = {
           icon: icons.AssignRoleIcon,
           permission: ['system_admin']
         }
+        // ,
+        // {
+        //   id: 'auction_config',
+        //   title: 'Configurations',
+        //   type: 'item',
+        //   url: '/usermgt/auction_configs',
+        //   icon: SettingsIcon,
+        //   permission: ['system_admin']
+        // }
       ]
     },
     {

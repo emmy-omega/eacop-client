@@ -16,6 +16,8 @@ import ErrorScreen from 'components/ErrorScreen';
 import DocumentTable from '../components/DocumentTable';
 import RateReviewIcon from '@mui/icons-material/RateReview';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import ReceiptIcon from '@mui/icons-material/Receipt';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const HandoverDetails = () => {
   const navigate = useNavigate();
@@ -35,6 +37,8 @@ const HandoverDetails = () => {
     handoverId: handoverID
   });
   const [handover, setHandover] = useState();
+  const [isRemarksEmpty, setIsRemarksEmpty] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   // Retrieve Handover by ID
   useEffect(() => {
@@ -51,9 +55,31 @@ const HandoverDetails = () => {
     fetchHandover();
   }, [handoverID]);
 
+  const handleCancelConfirm = () => {
+    setConfirmDialogOpen(false);
+  };
+
+  const handleSubmit = () => {
+    if (handoverInfo.remarks === '') {
+      setIsRemarksEmpty(true);
+      return;
+    }
+    setConfirmDialogOpen(true);
+  };
+
+  const handleConfirmAdd = () => {
+    setConfirmDialogOpen(false);
+    handleHandoverAction(true);
+  };
+
   // Approve or Reject Handover
   const handleHandoverAction = async (isApproval) => {
     try {
+      if (handoverInfo.remarks === '') {
+        setIsRemarksEmpty(true);
+        return;
+      }
+
       const response = await (isApproval
         ? AuctionPlanApis.approveHandover({ data: handoverInfo })
         : AuctionPlanApis.rejectHandover({ data: handoverInfo }));
@@ -84,7 +110,6 @@ const HandoverDetails = () => {
 
   return (
     <Box sx={{ padding: '20px' }}>
-
       <Typography variant="h3" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
         <SwapHorizIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
         Handover Details - ID: {handoverID}
@@ -97,9 +122,11 @@ const HandoverDetails = () => {
         />
       </Typography>
 
-      <Paper sx={{ padding: 4 }}>
-        {user.roles.includes('handling_officer') && handover?.status === 'APPROVED' && handover.attachments.length <= 3 && (
-          <>
+      {isLoading ? (
+        <LoadingScreen />
+      ) : (
+        <Paper sx={{ padding: 4 }}>
+          {user.roles.includes('handling_officer') && handover?.status === 'APPROVED' && handover.attachments.length <= 3 && (
             <DocumentUploadSection
               documentManagement={documentManagement}
               currentFile={documentManagement.currentFile}
@@ -112,62 +139,89 @@ const HandoverDetails = () => {
               lotId={lotID}
               handoverId={handoverID}
             />
+          )}
+          {handover?.attachments.length > 0 && (
             <DocumentTable
               documentManagement={documentManagement}
               apiDocuments={handover.attachments}
               attachmentInfo={{ handoverId: handoverID, id: lotID }}
+              user={user}
             />
-          </>
-        )}
-
-        <ImageGallery images={galleryImages} descriptions={imageDescriptions} />
-        <BidderDetailsCard taxpayerInfo={taxpayerInfo} auctionLot={auctionLot} />
-
-        {user.roles.includes('auction_manager') && (
+          )}
+          <ImageGallery images={galleryImages} descriptions={imageDescriptions} />
+          <BidderDetailsCard taxpayerInfo={taxpayerInfo} auctionLot={auctionLot} />
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <ReceiptIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
+              <Typography variant="h5" fontWeight="bold" color="primary.main">
+                Payment Summary
+              </Typography>
+            </Box>
+            <Box
+              sx={{
+                height: '2px',
+                mt: 0.5,
+                background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+              }}
+            />
+          </Box>
           <PaymentSummaryTable
             items={auctionLot.items || []}
             reservePrice={auctionLot.reservePrice}
             winningBid={auctionLot.bids?.find((bid) => bid.currentHighest === 'Y')}
           />
-        )}
+          {
+            <Box>
+              <Box sx={{ mb: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <RateReviewIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
+                  <Typography variant="h5" fontWeight="bold" color="primary.main">
+                    Review Section
+                  </Typography>
+                </Box>
+                <Box
+                  sx={{
+                    height: '2px',
+                    mt: 0.5,
+                    background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+                  }}
+                />
+              </Box>
 
-        {
-          <Box>
-            <Typography variant="h5" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
-              <RateReviewIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
-              Review Section
-              <Box
-                sx={{
-                  height: '2px',
-                  mt: 0.5,
-                  background: 'linear-gradient(to right, #1976d2, #42a5f5)'
-                }}
+              <TextField
+                label="Enter comments"
+                multiline
+                rows={4}
+                fullWidth
+                error={isRemarksEmpty}
+                helperText="Please enter comments to proceed"
+                disabled={handover?.status === 'REJECTED' || handover?.status === 'APPROVED' || user.roles.includes('handling_officer')}
+                value={handoverInfo.remarks}
+                onChange={(e) => setHandoverInfo((prev) => ({ ...prev, remarks: e.target.value }))}
+                sx={{ mb: 3 }}
               />
-            </Typography>
-            <TextField
-              label="Enter comments"
-              multiline
-              rows={4}
-              fullWidth
-              disabled={handover?.status === 'REJECTED' || handover?.status === 'APPROVED' || user.roles.includes('handling_officer')}
-              value={handoverInfo.remarks}
-              onChange={(e) => setHandoverInfo((prev) => ({ ...prev, remarks: e.target.value }))}
-              sx={{ mb: 3 }}
-            />
-          </Box>
-        }
-
-        {handover?.status === 'REVIEW' && user.roles.includes('auction_manager') && (
-          <Box sx={{ display: 'flex', gap: 2, mt: 4 }}>
-            <Button onClick={() => handleHandoverAction(true)} variant="contained" color="success">
-              Approve Handover
-            </Button>
-            {/* <Button onClick={() => handleHandoverAction(false)} variant="contained" color="error">
+            </Box>
+          }
+          {handover?.status === 'REVIEW' && user.roles.includes('auction_manager') && (
+            <Box sx={{ display: 'flex', gap: 2, mt: 4 }}>
+              <Button onClick={() => handleSubmit()} variant="contained" color="success">
+                Approve Handover
+              </Button>
+              {/* <Button onClick={() => handleHandoverAction(false)} variant="contained" color="error">
               Reject Handover
             </Button> */}
-          </Box>
-        )}
-      </Paper>
+            </Box>
+          )}
+
+          <ConfirmDialog
+            title="Approve Handover"
+            message="⚠️ Once you approve this handover, you will **not** be able to edit or change it."
+            open={confirmDialogOpen}
+            handleCancelConfirm={handleCancelConfirm}
+            handleConfirmAdd={handleConfirmAdd}
+          />
+        </Paper>
+      )}
     </Box>
   );
 };

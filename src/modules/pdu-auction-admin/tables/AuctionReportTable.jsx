@@ -17,6 +17,17 @@ import {
 } from '@mui/material';
 import InfoIcon from '@mui/icons-material/Info';
 import DownloadIcon from '@mui/icons-material/Download';
+
+
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CancelIcon from '@mui/icons-material/Cancel';
+import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
+import GavelIcon from '@mui/icons-material/Gavel';
+import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
+import AttachFileIcon from '@mui/icons-material/AttachFile';
+import CommentIcon from '@mui/icons-material/Comment';
+
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -39,7 +50,7 @@ const HandoverList = ({ data, onViewDetails }) => {
             <TableCell>Status</TableCell>
             <TableCell>Lot Number</TableCell>
             <TableCell>Lot Description</TableCell>
-            <TableCell>Reserve Price</TableCell>
+            <TableCell>Reserve Price(UGX)</TableCell>
             <TableCell>Actions</TableCell>
           </TableRow>
         </TableHead>
@@ -53,7 +64,7 @@ const HandoverList = ({ data, onViewDetails }) => {
               <TableCell>{handover.auctionLot?.lotNumber}</TableCell>
               <TableCell>{handover.auctionLot?.description}</TableCell>
               <TableCell>
-                {handover.auctionLot?.reservePrice} {handover.auctionLot?.currency}
+                {handover.auctionLot?.reservePrice.toLocaleString('en-UG')}
               </TableCell>
               <TableCell>
                 <Button
@@ -244,43 +255,42 @@ const AuctionReportTable = () => {
       const doc = new jsPDF('p', 'pt');
       const marginLeft = 30;
 
-
+      // Add URA Logo
       const imgWidth = 100;
       const imgHeight = 40;
       doc.addImage(URALogo, 'PNG', marginLeft, 20, imgWidth, imgHeight);
 
-
+      // Title
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(18);
       doc.text('Detailed Auction Handover Report', marginLeft + 120, 50);
 
-
+      // Table Columns
       const columns = [
-        'Serial Number',
-        'Asset Type',
-        'Asset Code',
-        'Asset Description',
-        'Quantity',
-        'Currency',
-        'Reserve Price',
-        'Location',
-        'LOT Number',
-        'Name of Buyer',
-        "Buyer's Address",
-        "Buyer's Contact",
-        'PRN',
-        'PRN Status',
-        'Amount Paid',
-        'Payment date',
-        'Handover Approval Date'
+        { header: 'Serial Number', dataKey: 'serial' },
+        { header: 'Asset Type', dataKey: 'assetType' },
+        { header: 'Asset Code', dataKey: 'assetCode' },
+        { header: 'Asset Description', dataKey: 'description' },
+        { header: 'Quantity', dataKey: 'quantity' },
+        { header: 'Currency', dataKey: 'currency' },
+        { header: 'Reserve Price', dataKey: 'reservePrice' },
+        { header: 'Location', dataKey: 'location' },
+        { header: 'LOT Number', dataKey: 'lotNumber' },
+        { header: 'Name of Buyer', dataKey: 'nameOfBuyer' },
+        { header: "Buyer's Address", dataKey: 'buyerAddress' },
+        { header: "Buyer's Contact", dataKey: 'buyerContact' },
+        { header: 'PRN', dataKey: 'prn' },
+        { header: 'PRN Status', dataKey: 'prnStatus' },
+        { header: 'Amount Paid', dataKey: 'amountPaid' },
+        { header: 'Payment Date', dataKey: 'paymentDate' },
+        { header: 'Handover Approval Date', dataKey: 'approvalDate' }
       ];
 
+      // Table Data
       let serial = 1;
-      const tableData = [];
-
-      handoverData.forEach((handover) => {
+      const tableData = handoverData.flatMap((handover) => {
         const lot = handover.auctionLot;
-        if (!lot || !lot.items) return;
+        if (!lot || !lot.items) return [];
 
         const nameOfBuyer = handover.recipientName || 'N/A';
         const buyerAddress = 'N/A';
@@ -296,7 +306,6 @@ const AuctionReportTable = () => {
         let amountPaid = '';
         let paymentDate = '';
 
-
         if (lot.bids && lot.bids.length > 0) {
           const bid = lot.bids[0];
           amountPaid = bid.amountPaid ? bid.amountPaid.toString() : '';
@@ -305,33 +314,32 @@ const AuctionReportTable = () => {
             : '';
         }
 
-        lot.items.forEach((item) => {
-          tableData.push([
-            serial++,
-            item.assetType || '',
-            item.assetCode || '',
-            item.description || '',
-            item.quantity || '',
-            currency,
-            reservePrice,
-            item.location || '',
-            lotNumber.toString(),
-            nameOfBuyer,
-            buyerAddress,
-            buyerContact,
-            prn,
-            prnStatus,
-            amountPaid,
-            paymentDate,
-            approvalDate
-          ]);
-        });
+        return lot.items.map((item) => ({
+          serial: serial++,
+          assetType: item.assetType || '',
+          assetCode: item.assetCode || '',
+          description: item.description || '',
+          quantity: item.quantity || '',
+          currency,
+          reservePrice,
+          location: item.location || '',
+          lotNumber: lotNumber.toString(),
+          nameOfBuyer,
+          buyerAddress,
+          buyerContact,
+          prn,
+          prnStatus,
+          amountPaid,
+          paymentDate,
+          approvalDate
+        }));
       });
 
+      // AutoTable Settings
       doc.autoTable({
         startY: 80,
-        head: [columns],
-        body: tableData,
+        head: [columns.map(col => col.header)],
+        body: tableData.map(row => columns.map(col => row[col.dataKey])),
         styles: { fontSize: 10, halign: 'left', valign: 'middle' },
         headStyles: {
           fillColor: [173, 216, 230],
@@ -342,6 +350,12 @@ const AuctionReportTable = () => {
         alternateRowStyles: { fillColor: [240, 248, 255] },
         theme: 'grid',
         margin: { left: marginLeft, right: marginLeft },
+        columnStyles: {
+          description: { cellWidth: 'wrap' },
+          nameOfBuyer: { cellWidth: 'wrap' },
+          buyerAddress: { cellWidth: 'wrap' },
+          buyerContact: { cellWidth: 'wrap' }
+        },
         didDrawPage: (data) => {
           const pageSize = doc.internal.pageSize;
           const pageHeight = pageSize.height || pageSize.getHeight();
@@ -354,18 +368,21 @@ const AuctionReportTable = () => {
         }
       });
 
-      const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
+      // Signatures
+      const finalY = doc.lastAutoTable.finalY || 80;
       doc.setFontSize(12);
       doc.text('Reviewed by: ___________________________', marginLeft, finalY + 30);
       doc.text('Approved by: ___________________________', marginLeft, finalY + 50);
       doc.text('Date: ___________________________', marginLeft, finalY + 70);
 
+      // Save PDF
       doc.save('Detailed_Auction_Handover_Report.pdf');
       console.log('AuctionReportTable: Detailed PDF downloaded');
     } catch (error) {
       console.error('Error downloading Detailed PDF:', error);
     }
   };
+
 
 
   const handleDownloadExcel = () => {
@@ -457,14 +474,8 @@ const AuctionReportTable = () => {
   };
 
   return (
-    <Box
-      sx={{
-        p: 3,
-        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
-        minHeight: '100vh'
-      }}
-    >
-
+    <>
+      <br />
       <Paper
         elevation={2}
         sx={{
@@ -505,173 +516,170 @@ const AuctionReportTable = () => {
           <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
+      <Box
+        sx={{
+          p: { xs: 2, md: 3 },
+          backgroundColor: '#f5f5f5',
+          borderRadius: 0,
+          position: 'relative',
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            width: '100%',
+            height: '5px',
+            backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+          }
+        }}
+      >
 
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, gap: 2 }}>
-        <Button
-          variant="contained"
-          color="primary"
-          startIcon={<DownloadIcon />}
-          onClick={handleDownloadPdf}
-        >
-          Download PDF
-        </Button>
-        <Button
-          variant="contained"
-          color="secondary"
-          startIcon={<DownloadIcon />}
-          onClick={handleDownloadExcel}
-        >
-          Download Excel
-        </Button>
-
-        <Button
-          variant="outlined"
-          color="primary"
-          startIcon={<DownloadIcon />}
-          onClick={handleDownloadDetailedPdf}
-        >
-          Download Detailed PDF
-        </Button>
-
-        <Button
-          variant="outlined"
-          color="secondary"
-          startIcon={<DownloadIcon />}
-          onClick={handleDownloadDetailedExcel}
-        >
-          Download Detailed Excel
-        </Button>
-      </Box>
 
 
-      <Grid container spacing={2} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Total Handovers"
-            value={total}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Total Handovers clicked')}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Approved"
-            value={approvedCount}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Approved clicked')}
-            color="#0088FE"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Rejected"
-            value={rejectedCount}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Rejected clicked')}
-            color="#FF8042"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Under Review"
-            value={reviewCount}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Under Review clicked')}
-            color="#00C49F"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Total Bids"
-            value={totalBids}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Total Bids clicked')}
-            color="#673ab7"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Total Reserve Price"
-            value={totalReservePrice.toLocaleString('en-UG')}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Total Reserve Price clicked')}
-            color="#e91e63"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Attachments"
-            value={totalAttachments}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Attachments clicked')}
-            color="#009688"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <AnalyticsCard
-            title="Comments"
-            value={totalComments}
-            icon={<InfoIcon />}
-            onClick={() => console.log('Comments clicked')}
-            color="#ffc107"
-          />
-        </Grid>
-      </Grid>
-
-
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} md={6}>
-          <Paper elevation={3} sx={{ p: 2, height: 300 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  label
-                >
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend verticalAlign="bottom" height={36} />
-              </PieChart>
-            </ResponsiveContainer>
-          </Paper>
-        </Grid>
-        <Grid item xs={12} md={6}>
-          <Paper
-            elevation={3}
-            sx={{
-              p: 2,
-              height: 300,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Typography variant="body1">
-              Additional chart
+        <Box sx={{ mb: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography variant="h4" component="div" fontWeight="bold" sx={{ color: 'primary.main' }}>
+              Handover Reports
             </Typography>
-          </Paper>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+
+              <Button
+                variant="contained"
+                color="primary"
+                startIcon={<DownloadIcon />}
+                onClick={handleDownloadPdf}
+              >
+                Download PDF
+              </Button>
+              <Button
+                variant="contained"
+                color="secondary"
+                startIcon={<DownloadIcon />}
+                onClick={handleDownloadExcel}
+              >
+                Download Excel
+              </Button>
+
+              <Button
+                variant="outlined"
+                color="primary"
+                startIcon={<DownloadIcon />}
+                onClick={handleDownloadDetailedPdf}
+              >
+                Download Detailed PDF
+              </Button>
+
+              <Button
+                variant="outlined"
+                color="secondary"
+                startIcon={<DownloadIcon />}
+                onClick={handleDownloadDetailedExcel}
+              >
+                Download Detailed Excel
+              </Button>
+            </Box>
+          </Box>
+          <Box
+            sx={{
+              height: '2px',
+              mt: 1,
+              background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+              width: '100%'
+            }}
+          />
+        </Box>
+
+
+        <Grid container spacing={2} sx={{ mb: 4 }}>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Total Handovers"
+              value={total}
+              icon={<InfoIcon />}
+              onClick={() => console.log('Total Handovers clicked')}
+              color="#2196f3" // Blue
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Approved"
+              value={approvedCount}
+              icon={<CheckCircleIcon />}
+              onClick={() => console.log('Approved clicked')}
+              color="#4caf50" // Green
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Rejected"
+              value={rejectedCount}
+              icon={<CancelIcon />}
+              onClick={() => console.log('Rejected clicked')}
+              color="#f44336" // Red
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Under Review"
+              value={reviewCount}
+              icon={<HourglassEmptyIcon />}
+              onClick={() => console.log('Under Review clicked')}
+              color="#ff9800" // Orange
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Total Bids"
+              value={totalBids}
+              icon={<GavelIcon />}
+              onClick={() => console.log('Total Bids clicked')}
+              color="#673ab7" // Deep Purple
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Total Reserve Price"
+              value={totalReservePrice.toLocaleString('en-UG')}
+              icon={<MonetizationOnIcon />}
+              onClick={() => console.log('Total Reserve Price clicked')}
+              color="#e91e63" // Pink
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Attachments"
+              value={totalAttachments}
+              icon={<AttachFileIcon />}
+              onClick={() => console.log('Attachments clicked')}
+              color="#009688" // Teal
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <AnalyticsCard
+              title="Comments"
+              value={totalComments}
+              icon={<CommentIcon />}
+              onClick={() => console.log('Comments clicked')}
+              color="#ffc107" // Amber
+            />
+          </Grid>
         </Grid>
-      </Grid>
 
 
-      <HandoverList data={handoverData} onViewDetails={handleViewDetails} />
 
 
-      <HandoverDetailsModal
-        open={modalOpen}
-        handover={selectedHandover}
-        onClose={handleCloseModal}
-      />
-    </Box>
+
+        <HandoverList data={handoverData} onViewDetails={handleViewDetails} />
+
+
+        <HandoverDetailsModal
+          open={modalOpen}
+          handover={selectedHandover}
+          onClose={handleCloseModal}
+        />
+      </Box>
+    </>
   );
 };
 
