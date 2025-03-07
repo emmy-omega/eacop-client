@@ -21,16 +21,16 @@ const PaymentSummaryTable = ({ items, reservePrice, winningBid }) => (
               <strong>Quantity</strong>
             </TableCell>
             <TableCell>
-              <strong>Cost Value</strong>
+              <strong>Cost Value(UGX)</strong>
             </TableCell>
             <TableCell>
-              <strong>Reserve Price</strong>
+              <strong>Reserve Price(UGX)</strong>
             </TableCell>
             <TableCell>
-              <strong>Amount Paid</strong>
+              <strong>Amount Paid(UGX)</strong>
             </TableCell>
             <TableCell>
-              <strong>Gain</strong>
+              <strong>Gain(UGX)</strong>
             </TableCell>
           </TableRow>
         </TableHead>
@@ -41,12 +41,16 @@ const PaymentSummaryTable = ({ items, reservePrice, winningBid }) => (
               <TableCell>{item.assetCode ?? 'N/A'}</TableCell>
               <TableCell>{item.description || 'N/A'}</TableCell>
               <TableCell>{item.quantity ?? 'N/A'}</TableCell>
-              <TableCell>{item.costValue || 'N/A'}</TableCell>
+              <TableCell>{item.costValue.toLocaleString('en-UG') || 'N/A'}</TableCell>
               {index === 0 && (
                 <>
-                  <TableCell rowSpan={items.length}>{reservePrice}</TableCell>
-                  <TableCell rowSpan={items.length}>{winningBid.amountPaid}</TableCell>
-                  <TableCell rowSpan={items.length}>{winningBid.amountPaid - reservePrice}</TableCell>
+                  <TableCell rowSpan={items.length}>{reservePrice.toLocaleString('en-UG') || 'N/A'}</TableCell>
+                  <TableCell rowSpan={items.length}>{winningBid.amountPaid.toLocaleString('en-UG') || 'N/A'}</TableCell>
+                  <TableCell rowSpan={items.length}>
+                    {winningBid?.amountPaid != null && reservePrice != null
+                      ? (winningBid.amountPaid - reservePrice).toLocaleString('en-UG')
+                      : 'N/A'}
+                  </TableCell>
                 </>
               )}
             </TableRow>

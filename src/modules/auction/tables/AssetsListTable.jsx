@@ -386,108 +386,115 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
   return (
     <Box sx={{ p: 3 }}>
 
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          mb: 2
-        }}
-      >
-        <TextField
-          label="Search"
-          variant="outlined"
-          size="small"
-          value={searchTerm}
-          onChange={handleSearch}
-          placeholder="Type to filter assets"
-          helperText="Filter by asset number, category, location, or description"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" sx={{ color: 'blue' }} />
-              </InputAdornment>
-            )
-          }}
-          sx={{
-            width: 400,
-            '& .MuiOutlinedInput-root': {
-              borderRadius: '8px',
-              transition: 'all 0.3s ease-in-out',
-              '& fieldset': {
-                borderColor: 'grey.400'
+
+      <Box sx={{ mb: 2 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+          <Typography variant="h4" fontWeight="bold" sx={{ color: 'primary.main' }}>
+            Assets  Table
+          </Typography>
+          <TextField
+            label="Search"
+            variant="outlined"
+            size="small"
+            value={searchTerm}
+            onChange={handleSearch}
+            placeholder="Search by asset number, category, location, or description"
+            //helperText="Filter by asset number, category, location, or description"
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon color="action" sx={{ color: 'blue' }} />
+                </InputAdornment>
+              )
+            }}
+            sx={{
+              width: 400,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '8px',
+                transition: 'all 0.3s ease-in-out',
+                '& fieldset': {
+                  borderColor: 'grey.400'
+                },
+                '&:hover fieldset': {
+                  borderColor: 'primary.main'
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: 'primary.main',
+                  boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                }
               },
-              '&:hover fieldset': {
-                borderColor: 'primary.main'
+              '& .MuiInputLabel-root': {
+                color: 'grey.600'
               },
-              '&.Mui-focused fieldset': {
-                borderColor: 'primary.main',
-                boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+              '& .MuiFormHelperText-root': {
+                color: 'grey.500'
               }
-            },
-            '& .MuiInputLabel-root': {
-              color: 'grey.600'
-            },
-            '& .MuiFormHelperText-root': {
-              color: 'grey.500'
-            }
+            }}
+          />
+          <Button
+            variant="contained"
+            color="success"
+            disabled={highlightedAssets.length === 0 || loading}
+            onClick={handleOpenSubmitModal}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 'bold',
+              '&:hover': {
+                backgroundColor: '#45a049'
+              }
+            }}
+          >
+            Submit to Auction Manager for Approval
+          </Button>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'right' }}>
+            <Tooltip title="Download Excel" arrow>
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={handleDownloadExcel}
+                disabled={loading}
+                startIcon={<DownloadIcon />}
+                sx={{
+                  borderRadius: '50px',
+                  textTransform: 'none',
+                  '&:hover': {
+                    backgroundColor: '#1e88e5'
+                  }
+                }}
+              >
+                Excel
+              </Button>
+            </Tooltip>
+            <Tooltip title="Download PDF" arrow>
+              <Button
+                variant="contained"
+                color="error"
+                onClick={handleDownloadPdf}
+                disabled={loading}
+                startIcon={<PdfIcon />}
+                sx={{
+                  borderRadius: '500px',
+                  textTransform: 'none',
+                  '&:hover': {
+                    backgroundColor: '#d32f2f'
+                  }
+                }}
+              >
+                PDF
+              </Button>
+            </Tooltip>
+          </Box>
+
+        </Box>
+        <Box
+          sx={{
+            height: '2px',
+            mt: 1,
+            background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+            width: '100%'
           }}
         />
-        <Button
-          variant="contained"
-          color="success"
-          disabled={highlightedAssets.length === 0 || loading}
-          onClick={handleOpenSubmitModal}
-          sx={{
-            textTransform: 'none',
-            fontWeight: 'bold',
-            '&:hover': {
-              backgroundColor: '#45a049'
-            }
-          }}
-        >
-          Submit to Auction Manager for Approval
-        </Button>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Tooltip title="Download Excel" arrow>
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleDownloadExcel}
-              disabled={loading}
-              startIcon={<DownloadIcon />}
-              sx={{
-                borderRadius: '50px',
-                textTransform: 'none',
-                '&:hover': {
-                  backgroundColor: '#1e88e5'
-                }
-              }}
-            >
-              Excel
-            </Button>
-          </Tooltip>
-          <Tooltip title="Download PDF" arrow>
-            <Button
-              variant="contained"
-              color="error"
-              onClick={handleDownloadPdf}
-              disabled={loading}
-              startIcon={<PdfIcon />}
-              sx={{
-                borderRadius: '500px',
-                textTransform: 'none',
-                '&:hover': {
-                  backgroundColor: '#d32f2f'
-                }
-              }}
-            >
-              PDF
-            </Button>
-          </Tooltip>
-        </Box>
       </Box>
-
       {/* Tabs */}
       <Paper
         elevation={1}
@@ -693,14 +700,11 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
           <Button
             onClick={handleCloseSubmitModal}
             variant="outlined"
-            color="inherit"
+
             sx={{
               textTransform: 'none',
               fontWeight: 'bold',
-              borderRadius: '8px',
-              backgroundColor: '#f1f1f1',
               '&:hover': { backgroundColor: '#e0e0e0' },
-              mr: 2
             }}
           >
             Cancel
@@ -712,9 +716,7 @@ const AssetsListTable = ({ AuctionUserMgtApis, AuctionPlanApis }) => {
             sx={{
               textTransform: 'none',
               fontWeight: 'bold',
-              borderRadius: '8px',
-              backgroundColor: '#4caf50',
-              '&:hover': { backgroundColor: '#45a049' }
+              '&:hover': { backgroundColor: '#45a049' },
             }}
           >
             Submit

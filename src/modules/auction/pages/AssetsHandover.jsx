@@ -239,7 +239,23 @@ const AssetsHandover = () => {
           <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
-      <Box sx={{ padding: '20px' }}>
+      <Box
+        sx={{
+          p: { xs: 2, md: 3 },
+          backgroundColor: '#f5f5f5',
+          borderRadius: 0,
+          position: 'relative',
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            width: '100%',
+            height: '5px',
+            backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+          }
+        }}
+      >
         <Box sx={{ mb: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h4" component="div" fontWeight="bold" sx={{ color: 'primary.main' }}>

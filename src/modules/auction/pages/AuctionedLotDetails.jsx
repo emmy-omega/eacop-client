@@ -66,7 +66,23 @@ const AuctionedLotDetails = () => {
   if (error) return <ErrorScreen error={error} />;
 
   return (
-    <Box sx={{ padding: '20px' }}>
+    <Box
+      sx={{
+        p: { xs: 2, md: 3 },
+        backgroundColor: '#f5f5f5',
+        borderRadius: 0,
+        position: 'relative',
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          width: '100%',
+          height: '5px',
+          backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+        }
+      }}
+    >
       <Typography variant="h4" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
         <LocalOfferIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
         Lot Details - Lot ID: {auctionLot.instanceId}

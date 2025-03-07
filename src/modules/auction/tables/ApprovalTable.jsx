@@ -25,7 +25,8 @@ import {
     DialogContent,
     DialogActions,
     Tooltip,
-    Checkbox
+    Checkbox,
+    TablePagination
 } from '@mui/material';
 import { DescriptionOutlined } from '@mui/icons-material';
 import {
@@ -36,12 +37,10 @@ import {
     BarChart as StatusIcon,
     Visibility
 } from '@mui/icons-material';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import SearchIcon from '@mui/icons-material/Search';
 import InputAdornment from '@mui/material/InputAdornment';
-import {
-    AddCircleOutline as AddIcon,
-    RemoveCircleOutline as RemoveIcon
-} from '@mui/icons-material';
+
 import {
     GetApp as DownloadIcon,
     PictureAsPdf as PdfIcon
@@ -58,7 +57,6 @@ const statusColors = {
 };
 
 const ApprovalTable = () => {
-    // State for asset data, filtering, and UI controls
     const [rows, setRows] = useState([]);
     const [displayedAssets, setDisplayedAssets] = useState([]);
     const [tabValue, setTabValue] = useState('submitted');
@@ -74,11 +72,13 @@ const ApprovalTable = () => {
     const [lottingModalMessage, setLottingModalMessage] = useState('');
     const [confirmationModalOpen, setConfirmationModalOpen] = useState(false);
 
-    // Fetch all assets using the getAllAssetsBatch API
+
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(20);
+
     const fetchAllAssets = useCallback(async () => {
         setLoading(true);
         try {
-            // Fetch all assets (sorted with newest first)
             const allAssets = await AuctionPlanApis.getAllAssetsBatch();
             setRows(allAssets);
             setDisplayedAssets(allAssets);
@@ -94,7 +94,6 @@ const ApprovalTable = () => {
         fetchAllAssets();
     }, [fetchAllAssets]);
 
-    // Filter assets by selected tab and search term
     useEffect(() => {
         let filtered = [...rows];
         switch (tabValue) {
@@ -118,6 +117,8 @@ const ApprovalTable = () => {
             );
         }
         setDisplayedAssets(filtered);
+
+        setPage(0);
     }, [rows, tabValue, searchTerm]);
 
     const submittedCount = rows.filter((r) => r.status === 'SUBMITTED').length;
@@ -132,11 +133,9 @@ const ApprovalTable = () => {
         setSearchTerm(e.target.value);
     };
 
-    // Determine if a row is selected
     const isRowSelected = (asset) =>
         selectedRows.some((row) => row.assetNumber === asset.assetNumber);
 
-    // Toggle selection for an individual asset
     const handleToggleSelection = (asset) => {
         if (isRowSelected(asset)) {
             setSelectedRows((prev) =>
@@ -149,10 +148,6 @@ const ApprovalTable = () => {
         }
     };
 
-    // -------------------------
-    // "Select All" Functionality
-    // -------------------------
-    // Compute selectable assets: only those with SUBMITTED status are selectable
     const selectableAssets = useMemo(
         () => displayedAssets.filter((asset) => asset.status === 'SUBMITTED'),
         [displayedAssets]
@@ -164,7 +159,6 @@ const ApprovalTable = () => {
 
     const handleSelectAllClick = (event) => {
         if (event.target.checked) {
-            // Add all selectable assets that are not already selected
             const newSelected = [...selectedRows];
             selectableAssets.forEach((asset) => {
                 if (!newSelected.some((item) => item.assetNumber === asset.assetNumber)) {
@@ -173,7 +167,6 @@ const ApprovalTable = () => {
             });
             setSelectedRows(newSelected);
         } else {
-            // Remove all selectable assets from selection
             const newSelected = selectedRows.filter(
                 (asset) =>
                     !selectableAssets.some(
@@ -184,13 +177,12 @@ const ApprovalTable = () => {
         }
     };
 
-    // Submit selected assets for lotting approval
     const handleSubmitForLotting = async () => {
         if (!selectedRows.length) return;
         try {
             const payload = { data: selectedRows };
             await AuctionPlanApis.approveAssetForLotting(payload);
-            // Update local state: mark selected assets as APPROVED
+
             const updated = rows.map((a) =>
                 selectedRows.some((sel) => sel.assetNumber === a.assetNumber)
                     ? { ...a, status: 'APPROVED' }
@@ -208,7 +200,6 @@ const ApprovalTable = () => {
         }
     };
 
-    // Confirmation modal handlers for "Submit for Lotting"
     const handleOpenConfirmationModal = () => {
         if (!selectedRows.length) return;
         setConfirmationModalOpen(true);
@@ -228,7 +219,6 @@ const ApprovalTable = () => {
         setConfirmationModalOpen(false);
     };
 
-    // Asset preview modal handlers
     const handleViewDetails = (asset) => {
         setCurrentAsset(asset);
         setPreviewOpen(true);
@@ -239,7 +229,6 @@ const ApprovalTable = () => {
         setCurrentAsset(null);
     };
 
-    // Download Excel function with similar styling
     const handleDownloadExcel = () => {
         try {
             const worksheetData = displayedAssets.map((asset) => ({
@@ -261,20 +250,19 @@ const ApprovalTable = () => {
         }
     };
 
-    // Download PDF function with URA Logo added
     const handleDownloadPdf = () => {
         try {
             const doc = new jsPDF('p', 'pt');
             const marginLeft = 30;
             const imgWidth = 100;
             const imgHeight = 40;
-            // Add URA Logo
+
             doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
-            // Title
+
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(18);
             doc.text('URA PDU Assets List', marginLeft + 120, 50);
-            // Define columns
+
             const columns = [
                 { header: 'Asset Number', dataKey: 'assetNumber' },
                 { header: 'Category', dataKey: 'assetCategory' },
@@ -283,7 +271,7 @@ const ApprovalTable = () => {
                 { header: 'Reserve Price (UGX)', dataKey: 'reservePrice' },
                 { header: 'Status', dataKey: 'status' }
             ];
-            // Prepare table data with formatted reserve price
+
             const tableData = displayedAssets.map((asset) => [
                 asset.assetNumber,
                 asset.assetCategory,
@@ -330,7 +318,6 @@ const ApprovalTable = () => {
         }
     };
 
-    // Snackbar handler
     const handleCloseSnackbar = () => setSnackbarOpen(false);
     const showSnackbar = (message, severity = 'info') => {
         setSnackbarMessage(message);
@@ -338,110 +325,133 @@ const ApprovalTable = () => {
         setSnackbarOpen(true);
     };
 
+    // Pagination handlers
+    const handleChangePage = (event, newPage) => {
+        setPage(newPage);
+    };
+
+    const handleChangeRowsPerPage = (event) => {
+        setRowsPerPage(parseInt(event.target.value, 10));
+        setPage(0);
+    };
+
+
+    const paginatedAssets = useMemo(
+        () => displayedAssets.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
+        [displayedAssets, page, rowsPerPage]
+    );
+
     return (
         <Box sx={{ p: 3 }}>
-            {/* Search and Action Buttons */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    mb: 2
-                }}
-            >
-                <TextField
-                    label="Search"
-                    variant="outlined"
-                    size="small"
-                    value={searchTerm}
-                    onChange={handleSearch}
-                    placeholder="Type to filter assets"
-                    helperText="Filter by asset number, category, location, or description"
-                    InputProps={{
-                        startAdornment: (
-                            <InputAdornment position="start">
-                                <SearchIcon color="action" sx={{ color: 'blue' }} />
-                            </InputAdornment>
-                        )
-                    }}
-                    sx={{
-                        width: 400,
-                        '& .MuiOutlinedInput-root': {
-                            borderRadius: '8px',
-                            transition: 'all 0.3s ease-in-out',
-                            '& fieldset': {
-                                borderColor: 'grey.400'
+            <Box sx={{ mb: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Typography variant="h4" fontWeight="bold" sx={{ color: 'primary.main' }}>
+                        Approvals Table
+                    </Typography>
+                    <TextField
+                        label="Search"
+                        variant="outlined"
+                        size="small"
+                        value={searchTerm}
+                        onChange={handleSearch}
+                        placeholder="Search by asset number, category, location, or description"
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <SearchIcon color="action" sx={{ color: 'blue' }} />
+                                </InputAdornment>
+                            )
+                        }}
+                        sx={{
+                            width: 400,
+                            '& .MuiOutlinedInput-root': {
+                                borderRadius: '8px',
+                                transition: 'all 0.3s ease-in-out',
+                                '& fieldset': {
+                                    borderColor: 'grey.400'
+                                },
+                                '&:hover fieldset': {
+                                    borderColor: 'primary.main'
+                                },
+                                '&.Mui-focused fieldset': {
+                                    borderColor: 'primary.main',
+                                    boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                                }
                             },
-                            '&:hover fieldset': {
-                                borderColor: 'primary.main'
+                            '& .MuiInputLabel-root': {
+                                color: 'grey.600'
                             },
-                            '&.Mui-focused fieldset': {
-                                borderColor: 'primary.main',
-                                boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                            '& .MuiFormHelperText-root': {
+                                color: 'grey.500'
                             }
-                        },
-                        '& .MuiInputLabel-root': {
-                            color: 'grey.600'
-                        },
-                        '& .MuiFormHelperText-root': {
-                            color: 'grey.500'
-                        }
+                        }}
+                    />
+                    <Button
+                        variant="contained"
+                        color="success"
+                        sx={{
+                            textTransform: 'none',
+                            fontWeight: 'bold',
+                            '&:hover': {
+                                backgroundColor: '#45a049'
+                            }
+                        }}
+                        disabled={selectedRows.length === 0 || loading}
+                        onClick={handleOpenConfirmationModal}
+                    >
+                        Submit for Lotting
+                    </Button>
+                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'right' }}>
+                        <Tooltip title="Download Excel" arrow>
+                            <Button
+                                variant="contained"
+                                color="primary"
+                                onClick={handleDownloadExcel}
+                                disabled={loading}
+                                startIcon={<DownloadIcon />}
+                                sx={{
+                                    borderRadius: '50px',
+                                    textTransform: 'none',
+                                    '&:hover': {
+                                        backgroundColor: '#1e88e5'
+                                    }
+                                }}
+                            >
+                                Excel
+                            </Button>
+                        </Tooltip>
+                        <Tooltip title="Download PDF" arrow>
+                            <Button
+                                variant="contained"
+                                color="error"
+                                onClick={handleDownloadPdf}
+                                disabled={loading}
+                                startIcon={<PdfIcon />}
+                                sx={{
+                                    borderRadius: '500px',
+                                    textTransform: 'none',
+                                    '&:hover': {
+                                        backgroundColor: '#d32f2f'
+                                    }
+                                }}
+                            >
+                                PDF
+                            </Button>
+                        </Tooltip>
+                    </Box>
+                </Box>
+                <Box
+                    sx={{
+                        height: '2px',
+                        mt: 1,
+                        background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                        width: '100%'
                     }}
                 />
-                <Button
-                    variant="contained"
-                    color="success"
-                    sx={{
-                        textTransform: 'none',
-                        fontWeight: 'bold',
-                        '&:hover': { backgroundColor: '#45a049' }
-                    }}
-                    disabled={selectedRows.length === 0 || loading}
-                    onClick={handleOpenConfirmationModal}
-                >
-                    Submit for Lotting
-                </Button>
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                    <Tooltip title="Download Excel" arrow>
-                        <Button
-                            variant="contained"
-                            color="primary"
-                            onClick={handleDownloadExcel}
-                            disabled={loading}
-                            startIcon={<DownloadIcon />}
-                            sx={{
-                                borderRadius: '50px',
-                                textTransform: 'none',
-                                '&:hover': { backgroundColor: '#1e88e5' }
-                            }}
-                        >
-                            Excel
-                        </Button>
-                    </Tooltip>
-                    <Tooltip title="Download PDF" arrow>
-                        <Button
-                            variant="contained"
-                            color="error"
-                            onClick={handleDownloadPdf}
-                            disabled={loading}
-                            startIcon={<PdfIcon />}
-                            sx={{
-                                borderRadius: '500px',
-                                textTransform: 'none',
-                                '&:hover': { backgroundColor: '#d32f2f' }
-                            }}
-                        >
-                            PDF
-                        </Button>
-                    </Tooltip>
-                </Box>
             </Box>
 
-            {/* Tabs */}
-            <Paper
-                elevation={1}
-                sx={{ p: { xs: 1, md: 2 }, borderRadius: 1, mb: 0 }}
-            >
+
+            <Paper elevation={1} sx={{ p: { xs: 1, md: 2 }, borderRadius: 1, mb: 0 }}>
                 <Stack spacing={2} sx={{ mb: 1, p: 0, borderRadius: 2, backgroundColor: '#f4f6f8' }}>
                     <Tabs
                         value={tabValue}
@@ -489,107 +499,115 @@ const ApprovalTable = () => {
                     </Tabs>
                 </Stack>
 
-                {/* Loading Indicator */}
                 {loading && (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
                         <CircularProgress />
                     </Box>
                 )}
 
-                {/* Assets Table */}
                 {!loading && (
-                    <TableContainer component={Paper}>
-                        <Table>
-                            <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
-                                <TableRow>
-                                    {/* "Select All" Checkbox Column with Label & Tooltip */}
-                                    <TableCell sx={{ fontWeight: 'bold' }}>
-                                        <Tooltip title="Select all assets" arrow>
-                                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                                <Checkbox
-                                                    indeterminate={numSelected > 0 && numSelected < numSelectable}
-                                                    checked={numSelectable > 0 && numSelected === numSelectable}
-                                                    onChange={handleSelectAllClick}
-                                                    inputProps={{ 'aria-label': 'select all assets' }}
-                                                />
-                                                <Typography variant="body2" sx={{ ml: 0.5 }}>
-                                                    Select All
-                                                </Typography>
-                                            </Box>
-                                        </Tooltip>
-                                    </TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price (UGX)</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {displayedAssets.length === 0 ? (
+                    <>
+                        <TableContainer component={Paper}>
+                            <Table>
+                                <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
                                     <TableRow>
-                                        <TableCell colSpan={8} align="center">
-                                            No assets found for this tab/search.
-                                        </TableCell>
-                                    </TableRow>
-                                ) : (
-                                    displayedAssets.map((asset) => {
-                                        const selected = isRowSelected(asset);
-                                        return (
-                                            <TableRow
-                                                key={asset.assetNumber}
-                                                sx={{
-                                                    backgroundColor: selected ? 'rgb(161, 223, 242)' : 'inherit',
-                                                    '&:hover': { backgroundColor: '#fafafa' }
-                                                }}
-                                            >
-                                                {/* Checkbox Column (only for SUBMITTED assets) */}
-                                                <TableCell>
-                                                    {asset.status === 'SUBMITTED' && (
-                                                        <Checkbox
-                                                            checked={selected}
-                                                            onChange={() => handleToggleSelection(asset)}
-                                                        />
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>{asset.assetNumber}</TableCell>
-                                                <TableCell>{asset.assetCategory}</TableCell>
-                                                <TableCell>{asset.assetDescription}</TableCell>
-                                                <TableCell>{asset.location}</TableCell>
-                                                <TableCell>
-                                                    {new Intl.NumberFormat('en-US').format(asset.reservePrice)}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Chip
-                                                        label={asset.status}
-                                                        color={statusColors[asset.status] || 'default'}
-                                                        variant="outlined"
+                                        <TableCell sx={{ fontWeight: 'bold' }}>
+                                            <Tooltip title="Select all assets" arrow>
+                                                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                                    <Checkbox
+                                                        indeterminate={numSelected > 0 && numSelected < numSelectable}
+                                                        checked={numSelectable > 0 && numSelected === numSelectable}
+                                                        onChange={handleSelectAllClick}
+                                                        inputProps={{ 'aria-label': 'select all assets' }}
                                                     />
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Tooltip title="View Details">
-                                                        <IconButton
-                                                            color="primary"
-                                                            onClick={() => handleViewDetails(asset)}
-                                                            sx={{ mr: 1 }}
-                                                        >
-                                                            <Visibility />
-                                                        </IconButton>
-                                                    </Tooltip>
-                                                </TableCell>
-                                            </TableRow>
-                                        );
-                                    })
-                                )}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                                                    <Typography variant="body2" sx={{ ml: 0.5 }}>
+                                                        Select All
+                                                    </Typography>
+                                                </Box>
+                                            </Tooltip>
+                                        </TableCell>
+                                        <TableCell sx={{ fontWeight: 'bold' }}>Asset Number</TableCell>
+                                        <TableCell sx={{ fontWeight: 'bold' }}>Category</TableCell>
+                                        <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
+                                        <TableCell sx={{ fontWeight: 'bold' }}>Location</TableCell>
+                                        <TableCell sx={{ fontWeight: 'bold' }}>Reserve Price (UGX)</TableCell>
+                                        <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
+                                        <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {paginatedAssets.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={8} align="center">
+                                                No assets found for this tab/search.
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        paginatedAssets.map((asset) => {
+                                            const selected = isRowSelected(asset);
+                                            return (
+                                                <TableRow
+                                                    key={asset.assetNumber}
+                                                    sx={{
+                                                        backgroundColor: selected ? 'rgb(161, 223, 242)' : 'inherit',
+                                                        '&:hover': { backgroundColor: '#fafafa' }
+                                                    }}
+                                                >
+                                                    <TableCell>
+                                                        {asset.status === 'SUBMITTED' && (
+                                                            <Checkbox
+                                                                checked={selected}
+                                                                onChange={() => handleToggleSelection(asset)}
+                                                            />
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>{asset.assetNumber}</TableCell>
+                                                    <TableCell>{asset.assetCategory}</TableCell>
+                                                    <TableCell>{asset.assetDescription}</TableCell>
+                                                    <TableCell>{asset.location}</TableCell>
+                                                    <TableCell>
+                                                        {new Intl.NumberFormat('en-US').format(asset.reservePrice)}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Chip
+                                                            label={asset.status}
+                                                            color={statusColors[asset.status] || 'default'}
+                                                            variant="outlined"
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Tooltip title="View Details">
+                                                            <IconButton
+                                                                color="primary"
+                                                                onClick={() => handleViewDetails(asset)}
+                                                                sx={{ mr: 1 }}
+                                                            >
+                                                                <Visibility />
+                                                            </IconButton>
+                                                        </Tooltip>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+
+                        <TablePagination
+                            rowsPerPageOptions={[5, 10, 20, 50]}
+                            component="div"
+                            count={displayedAssets.length}
+                            rowsPerPage={rowsPerPage}
+                            page={page}
+                            onPageChange={handleChangePage}
+                            onRowsPerPageChange={handleChangeRowsPerPage}
+                        />
+                    </>
                 )}
             </Paper>
 
-            {/* Snackbar Notification */}
+
             <Snackbar
                 open={snackbarOpen}
                 autoHideDuration={4000}
@@ -601,20 +619,33 @@ const ApprovalTable = () => {
                 </Alert>
             </Snackbar>
 
-            {/* Confirmation Modal for "Submit for Lotting" */}
+
             <Dialog
                 open={confirmationModalOpen}
                 onClose={handleCancelSubmission}
                 maxWidth="sm"
                 fullWidth
+                PaperProps={{
+                    sx: {
+                        p: 3,
+                        borderRadius: 2,
+                        boxShadow: 3,
+                    },
+                }}
             >
-                <DialogTitle sx={{ fontWeight: 'bold', textAlign: 'center' }}>
-                    Confirm Lotting Approval
+                <DialogTitle
+                    sx={{
+                        fontWeight: 'bold',
+                        fontSize: '1.5rem',
+                        textAlign: 'center',
+                        mb: 2,
+                    }}
+                >
+                    Confirm Submission
                 </DialogTitle>
                 <DialogContent>
                     <Typography variant="body1" sx={{ mb: 2, textAlign: 'center' }}>
-                        You are about to approve {selectedRows.length} asset(s) for lotting.
-                        Once approved, they will be available for selection in the lotting process. Are you sure?
+                        You are about to approve <b>{selectedRows.length}</b> asset(s) for lotting. Once approved, they will be available for selection in the lotting process. Please confirm to proceed.
                     </Typography>
                 </DialogContent>
                 <DialogActions sx={{ justifyContent: 'center' }}>
@@ -624,7 +655,7 @@ const ApprovalTable = () => {
                         sx={{
                             textTransform: 'none',
                             fontWeight: 'bold',
-                            '&:hover': { backgroundColor: '#e0e0e0' }
+                            '&:hover': { backgroundColor: '#e0e0e0' },
                         }}
                     >
                         Cancel
@@ -636,45 +667,62 @@ const ApprovalTable = () => {
                         sx={{
                             textTransform: 'none',
                             fontWeight: 'bold',
-                            '&:hover': { backgroundColor: '#45a049' }
+                            '&:hover': { backgroundColor: '#45a049' },
                         }}
                     >
-                        Confirm
+                        Submit
                     </Button>
                 </DialogActions>
             </Dialog>
 
-            {/* Lotting Approval Confirmation Modal */}
             <Dialog
                 open={lottingModalOpen}
                 onClose={() => setLottingModalOpen(false)}
                 maxWidth="sm"
                 fullWidth
+                PaperProps={{
+                    sx: {
+                        p: 3,
+                        borderRadius: 2,
+                        boxShadow: 3,
+                    },
+                }}
             >
-                <DialogTitle sx={{ fontWeight: 'bold', textAlign: 'center' }}>
-                    Approval Confirmation
-                </DialogTitle>
-                <DialogContent>
-                    <Typography variant="body1" sx={{ mb: 2, textAlign: 'center' }}>
-                        {lottingModalMessage}
-                    </Typography>
-                </DialogContent>
-                <DialogActions sx={{ justifyContent: 'center' }}>
-                    <Button
-                        variant="outlined"
-                        onClick={() => setLottingModalOpen(false)}
+                <Box sx={{ textAlign: 'center' }}>
+                    <CheckCircleOutlineIcon sx={{ fontSize: 60, color: 'success.main', mb: 2 }} />
+                    <DialogTitle
                         sx={{
-                            textTransform: 'none',
                             fontWeight: 'bold',
-                            '&:hover': { backgroundColor: '#e0e0e0' }
+                            fontSize: '1.5rem',
+                            textAlign: 'center',
+                            mb: 2,
                         }}
                     >
-                        Close
-                    </Button>
-                </DialogActions>
+                        Approval Confirmation
+                    </DialogTitle>
+                    <DialogContent>
+                        <Typography variant="body1" sx={{ mb: 2, textAlign: 'center' }}>
+                            {lottingModalMessage}
+                        </Typography>
+                    </DialogContent>
+                    <DialogActions sx={{ justifyContent: 'center' }}>
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            onClick={() => setLottingModalOpen(false)}
+                            sx={{
+                                textTransform: 'none',
+                                fontWeight: 'bold',
+                                '&:hover': { backgroundColor: 'primary.dark' },
+                            }}
+                        >
+                            Close
+                        </Button>
+                    </DialogActions>
+                </Box>
             </Dialog>
 
-            {/* Asset Preview Modal */}
+
             <Modal open={previewOpen} onClose={handleClosePreview}>
                 <Box
                     sx={{

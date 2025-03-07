@@ -887,48 +887,7 @@ const HandoverDashboardView = () => {
                 </Grid>
             </Grid>
 
-            {/* Smaller Author Distribution Card */}
-            <Card sx={{ borderRadius: 2, boxShadow: 3, mb: 3 }}>
-                <CardHeader
-                    title={
-                        <Box display="flex" alignItems="center" justifyContent="space-between">
-                            <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                                <PeopleAltOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
 
-                                <strong>Author Distribution</strong>
-                            </Typography>
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                {authorData.map((item, index) => (
-                                    <Box key={item.author} sx={{ display: 'flex', alignItems: 'center' }}>
-                                        <Box sx={{ width: 12, height: 12, backgroundColor: pieColors[index % pieColors.length], mr: 0.5 }} />
-                                        <Typography variant="caption">{item.author}</Typography>
-                                    </Box>
-                                ))}
-                            </Box>
-                        </Box>
-                    }
-                />
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={220}>
-                        <PieChart>
-                            <Pie
-                                data={authorData}
-                                dataKey="count"
-                                nameKey="author"
-                                cx="50%"
-                                cy="50%"
-                                outerRadius={60}
-                                label
-                            >
-                                {authorData.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
-                                ))}
-                            </Pie>
-                            <ReTooltip />
-                        </PieChart>
-                    </ResponsiveContainer>
-                </CardContent>
-            </Card>
 
             {/* View Mode Toggle & Download Buttons */}
             <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

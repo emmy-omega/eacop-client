@@ -27,9 +27,9 @@ export default function Navigation({ searchValue }) {
         }
       });
 
-      const parent = filteredMenuItems.filter((xx) => xx === parentMenu); // get the parent menu item/header
+      const parent = filteredMenuItems.filter((xx) => xx === parentMenu);
       if (parent.length === 0 && matchedChildren.length > 0) {
-        const clonedParent = { ...parentMenu }; // clone children as we dont want entire children but just filtered
+        const clonedParent = { ...parentMenu };
         clonedParent.children = matchedChildren;
         filteredMenuItems.push(clonedParent);
       }
