@@ -5,7 +5,6 @@ import ImageIcon from '@mui/icons-material/Image';
 
 const ImageGallery = ({ images, descriptions }) => {
   if (!images?.length) {
-    console.log('No images to display');
     return null;
   }
 

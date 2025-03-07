@@ -9,9 +9,13 @@ const DOCUMENT_TYPES = ['Handover Certificate', 'Exit Note', 'Others'];
 
 const DocumentUploadSection = ({ documentManagement, currentFile, selectedDocumentType }) => (
   <Box sx={{ marginTop: '10px' }}>
-    <Typography variant="h5" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
-      <UploadFileIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
-      Upload Documents
+    <Box sx={{ mb: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <UploadFileIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
+        <Typography variant="h5" fontWeight="bold" color="primary.main">
+          Documents
+        </Typography>
+      </Box>
       <Box
         sx={{
           height: '2px',
@@ -19,7 +23,7 @@ const DocumentUploadSection = ({ documentManagement, currentFile, selectedDocume
           background: 'linear-gradient(to right, #1976d2, #42a5f5)'
         }}
       />
-    </Typography>
+    </Box>
     <Button
       variant="contained"
       component="label"
@@ -55,7 +59,7 @@ const DocumentUploadSection = ({ documentManagement, currentFile, selectedDocume
       onClick={documentManagement.handleAddDocument}
       disabled={currentFile === null || selectedDocumentType === ''}
     >
-      Add Document
+      Upload Document
     </Button>
 
     {/* Delete Confirmation Modal */}

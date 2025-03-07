@@ -12,6 +12,7 @@ import ReviewSection from '../components/ReviewSection';
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const AuctionedLotDetails = () => {
   const { lotID } = useParams();
@@ -21,12 +22,32 @@ const AuctionedLotDetails = () => {
   } = useAuth();
   const { auctionLot, taxpayerInfo, isLoading, error } = useAuctionLot(lotID);
   const imageUrls = useImageProcessing(auctionLot?.images);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   const [handoverInfo, setHandoverInfo] = useState({
     remarks: '',
     author: user.username,
     auctionLotId: lotID
   });
+
+  const [isRemarksEmpty, setIsRemarksEmpty] = useState(false);
+
+  const handleCancelConfirm = () => {
+    setConfirmDialogOpen(false);
+  };
+
+  const HandleValidation = () => {
+    if (handoverInfo.remarks === '') {
+      setIsRemarksEmpty(true);
+      return;
+    }
+    setConfirmDialogOpen(true);
+  };
+
+  const handleConfirmAdd = () => {
+    setConfirmDialogOpen(false);
+    handleSubmit();
+  };
 
   const handleSubmit = async () => {
     try {
@@ -44,7 +65,7 @@ const AuctionedLotDetails = () => {
 
       if (response?.header?.response_code === 200) {
         openSnackbar({
-          message: 'Handover initiated Successfully and sent to the supervisor for Review',
+          message: 'Handover initiated Successfully and sent to the auction manager for Review',
           variant: 'alert',
           open: true,
           alert: { severity: 'success', color: 'success' }
@@ -103,7 +124,15 @@ const AuctionedLotDetails = () => {
         <ReviewSection
           value={handoverInfo.remarks}
           onChange={(e) => setHandoverInfo((prev) => ({ ...prev, remarks: e.target.value }))}
-          onSubmit={handleSubmit}
+          onSubmit={HandleValidation}
+          isRemarksEmpty={isRemarksEmpty}
+        />
+        <ConfirmDialog
+          title="Initiate Handover"
+          message="Are you sure you want to initiate this handover?"
+          open={confirmDialogOpen}
+          handleCancelConfirm={handleCancelConfirm}
+          handleConfirmAdd={handleConfirmAdd}
         />
       </Paper>
     </Box>

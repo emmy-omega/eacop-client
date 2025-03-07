@@ -21,16 +21,16 @@ const PaymentSummaryTable = ({ items, reservePrice, winningBid }) => (
               <strong>Quantity</strong>
             </TableCell>
             <TableCell>
-              <strong>Cost Value(UGX)</strong>
+              <strong>Cost Value</strong>
             </TableCell>
             <TableCell>
-              <strong>Reserve Price(UGX)</strong>
+              <strong>Reserve Price</strong>
             </TableCell>
             <TableCell>
-              <strong>Amount Paid(UGX)</strong>
+              <strong>Amount Paid</strong>
             </TableCell>
             <TableCell>
-              <strong>Gain(UGX)</strong>
+              <strong>Gain</strong>
             </TableCell>
           </TableRow>
         </TableHead>
@@ -41,16 +41,12 @@ const PaymentSummaryTable = ({ items, reservePrice, winningBid }) => (
               <TableCell>{item.assetCode ?? 'N/A'}</TableCell>
               <TableCell>{item.description || 'N/A'}</TableCell>
               <TableCell>{item.quantity ?? 'N/A'}</TableCell>
-              <TableCell>{item.costValue || 'N/A'}</TableCell>
+              <TableCell>{item.costValue?.toLocaleString() || 'N/A'}</TableCell>
               {index === 0 && (
                 <>
-                  <TableCell rowSpan={items.length}>{reservePrice.toLocaleString('en-UG') || 'N/A'}</TableCell>
-                  <TableCell rowSpan={items.length}>{winningBid.amountPaid.toLocaleString('en-UG') || 'N/A'}</TableCell>
-                  <TableCell rowSpan={items.length}>
-                    {winningBid?.amountPaid != null && reservePrice != null
-                      ? (winningBid.amountPaid - reservePrice).toLocaleString('en-UG')
-                      : 'N/A'}
-                  </TableCell>
+                  <TableCell rowSpan={items.length}>{reservePrice.toLocaleString()}</TableCell>
+                  <TableCell rowSpan={items.length}>{winningBid.amountPaid.toLocaleString()}</TableCell>
+                  <TableCell rowSpan={items.length}>{(winningBid.amountPaid - reservePrice).toLocaleString()}</TableCell>
                 </>
               )}
             </TableRow>
