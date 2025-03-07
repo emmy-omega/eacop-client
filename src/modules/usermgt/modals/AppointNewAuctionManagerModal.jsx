@@ -272,9 +272,9 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
         </DialogContent>
 
         <DialogActions>
-          {/* <Button onClick={handleCloseModal} color="secondary">
+          <Button onClick={handleCloseModal} color="secondary">
             Cancel
-          </Button> */}
+          </Button>
           <Button
             variant="contained"
             type="button"

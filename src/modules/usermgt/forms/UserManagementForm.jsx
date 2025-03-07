@@ -18,6 +18,8 @@ function UserManagementForm() {
   const [userData] = useState(user || {});
   const [roles, setRoles] = useState([]);
   const [groupedUsers, setGroupedUsers] = useState([]);
+  const [noOfChangesInUserGroups, setNoOfChangesInUserGroups] = useState(0);
+  const [fetchingGroupedUsers, setFetchingGroupedUsers] = useState(false);
   const [groups, setUserGroups] = useState([]);
   const [userGroups, setGroups] = useState([]);
   const [userRoles, setUserRoles] = useState([]);
@@ -58,6 +60,7 @@ function UserManagementForm() {
       try {
         await AuctionUserMgtApis.fetchAvailableGroups({ pageSize: 1000 }).then((result) => {
           setUserGroups(result.data);
+          setNoOfNewUpdates((_prev) => _prev + 1);
         });
       } catch (err) {
         setError(err.message);
@@ -75,6 +78,7 @@ function UserManagementForm() {
       try {
         await AuctionUserMgtApis.fetchGroupsByUsername(user?.username).then((result) => {
           setGroups(result.data);
+          setNoOfNewUpdates((_prev) => _prev + 1);
         });
       } catch (error) {
         setError(error.message);
@@ -87,12 +91,15 @@ function UserManagementForm() {
 
   useEffect(() => {
     const fetchGroupedUsers = async () => {
-      setLoading(true);
       try {
-        await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 1000 }).then((result) => {
+        setFetchingGroupedUsers(true);
+        await AuctionUserMgtApis.fetchGroupedUsers().then((result) => {
           setGroupedUsers(result.data);
+          setFetchingGroupedUsers(false);
+          setNoOfNewUpdates((_prev) => _prev + 1);
         });
       } catch (err) {
+        setFetchingGroupedUsers(false);
         setError(err.message);
       } finally {
         setLoading(false);
@@ -100,7 +107,15 @@ function UserManagementForm() {
     };
 
     fetchGroupedUsers();
-  }, [user, noOfNewUpdates]);
+  }, [user, noOfChangesInUserGroups]);
+
+  useEffect(() => {
+    if (fetchingGroupedUsers || !groupedUsers.length) return;
+    const auctionManager = groupedUsers.some((user) => user.groups.includes('Auction Managers'));
+    if (!auctionManager) {
+      setModalOpen(true);
+    }
+  }, [groupedUsers, fetchingGroupedUsers]);
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -132,10 +147,7 @@ function UserManagementForm() {
             }
           });
           setNoOfNewUpdates((_prev) => _prev + 1);
-          const auctionManager = groupedUsers.find((user) => user.groups.includes('Auction Managers'));
-          if (auctionManager) {
-            setModalOpen(true);
-          }
+          setNoOfChangesInUserGroups((_prev) => _prev + 1);
         } else if (response.header.response_code === 403) {
           const auctionManager = groupedUsers.find((user) => user.groups.includes('Auction Managers'));
           openSnackbar({
