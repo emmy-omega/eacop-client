@@ -201,7 +201,9 @@ const AssetsDashboardView = () => {
                 'Asset Number': asset.assetNumber,
                 Category: asset.assetCategory,
                 Description: asset.assetDescription,
+                Quantity: asset.Quantity ?? 1, // Defaults to 1 if asset.Quantity is null or undefined
                 Location: asset.location,
+                Currency: asset.currency ?? 'UGX', // Defaults to 'UGX' if asset.currency is null or undefined
                 'Reserve Price': asset.reservePrice,
                 Status: asset.status
             }));
@@ -216,6 +218,7 @@ const AssetsDashboardView = () => {
             showSnackbar('Failed to download Excel.', 'error');
         }
     };
+
 
 
     const handleDownloadPdf = () => {
@@ -233,22 +236,26 @@ const AssetsDashboardView = () => {
             doc.setFontSize(18);
             doc.text('URA PDU Assets List', marginLeft + 120, 50);
 
-            // Column Definitions
+            // Column Definitions (including Quantity and Currency)
             const columns = [
                 { header: 'Asset Number', dataKey: 'assetNumber' },
                 { header: 'Category', dataKey: 'assetCategory' },
                 { header: 'Description', dataKey: 'assetDescription' },
                 { header: 'Location', dataKey: 'location' },
+                { header: 'Quantity', dataKey: 'quantity' },
+                { header: 'Currency', dataKey: 'currency' },
                 { header: 'Reserve Price (UGX)', dataKey: 'reservePrice' },
                 { header: 'Status', dataKey: 'status' }
             ];
 
-            // Table Data with formatted Reserve Price
+            // Table Data with default values for Quantity and Currency
             const tableData = filteredAssets.map((asset) => [
                 asset.assetNumber,
                 asset.assetCategory,
                 asset.assetDescription,
                 asset.location,
+                asset.Quantity ?? 1,       // Defaults to 1 if missing
+                asset.currency ?? 'UGX',   // Defaults to 'UGX' if missing
                 asset.reservePrice
                     ? Number(asset.reservePrice).toLocaleString('en-UG')
                     : '0',
@@ -296,6 +303,7 @@ const AssetsDashboardView = () => {
             showSnackbar('Failed to download PDF.', 'error');
         }
     };
+
 
     const pieColors = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#8dd1e1', '#a4de6c'];
 

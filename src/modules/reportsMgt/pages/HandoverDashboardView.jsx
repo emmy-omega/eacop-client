@@ -824,68 +824,7 @@ const HandoverDashboardView = () => {
                 </CardContent>
             </Card>
 
-            {/* Gains & Handover Status Charts in one row */}
-            <Grid container spacing={3} sx={{ mb: 3 }}>
-                {/* Gains Chart (Bar) */}
-                <Grid item xs={12} md={6}>
-                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
-                        <CardHeader
-                            title={
-                                <Box display="flex" alignItems="center">
-                                    <TrendingUpIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                    <Typography variant="h6" fontWeight="bold">
-                                        Gain (Paid - Reserve) by Handover
-                                    </Typography>
-                                </Box>
-                            }
-                        />
-                        <CardContent>
-                            <ResponsiveContainer width="100%" height={250}>
-                                <BarChart
-                                    data={gainChartData}
-                                    cursor="pointer"
-                                    onClick={handleGainsBarClickFn}
-                                >
-                                    <XAxis dataKey="instanceId" stroke="#8884d8" />
-                                    <YAxis />
-                                    <ReTooltip />
-                                    <Bar dataKey="gain" fill="#1976d2" />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </CardContent>
-                    </Card>
-                </Grid>
 
-                {/* Handover Status Distribution */}
-                <Grid item xs={12} md={6}>
-                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
-                        <CardHeader
-                            title={
-                                <Box display="flex" alignItems="center">
-                                    <BarChartOutlinedIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                    <Typography variant="h6" fontWeight="bold">
-                                        Handover Status
-                                    </Typography>
-                                </Box>
-                            }
-                        />
-                        <CardContent>
-                            <ResponsiveContainer width="100%" height={250}>
-                                <BarChart
-                                    data={handoverStatusData}
-                                    cursor="pointer"
-                                    onClick={handleHandoverStatusBarClick}
-                                >
-                                    <XAxis dataKey="status" stroke="#8884d8" />
-                                    <YAxis />
-                                    <ReTooltip />
-                                    <Bar dataKey="count" fill="#82ca9d" />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </CardContent>
-                    </Card>
-                </Grid>
-            </Grid>
 
 
 
