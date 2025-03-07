@@ -1,10 +1,9 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
     Box,
     Button,
     Card,
     CardContent,
-    IconButton,
     Paper,
     Table,
     TableBody,
@@ -18,8 +17,6 @@ import {
     Grid,
     Snackbar,
     Alert,
-    ToggleButton,
-    ToggleButtonGroup,
     Tabs,
     Tab
 } from '@mui/material';
@@ -115,11 +112,9 @@ const getBidReportRow = (handover, bid, index) => {
 /**
  * Component: BidDetailsModal
  * Displays the details of a selected bid along with the associated lot details.
- * Also provides options to download the bid summary as PDF or Excel.
  */
 const BidDetailsModal = ({ open, handleClose, handover, bid, showSnackbar }) => {
     if (!handover || !bid) return null;
-
 
     const handleDownloadBidPDF = () => {
         try {
@@ -131,7 +126,6 @@ const BidDetailsModal = ({ open, handleClose, handover, bid, showSnackbar }) => 
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(18);
             doc.text(`Bid Details for Bid ${bid.instanceId}`, marginLeft + 120, 50);
-
 
             const bidSummary = [
                 ['Bid Amount', bid.bidAmount ? bid.bidAmount.toLocaleString() : 'N/A'],
@@ -162,11 +156,10 @@ const BidDetailsModal = ({ open, handleClose, handover, bid, showSnackbar }) => 
         }
     };
 
-
     const handleDownloadBidExcel = () => {
         try {
             const row = {
-                'Bid Amount': bid.bidAmount.toLocaleDateString() || 'N/A',
+                'Bid Amount': bid.bidAmount || 'N/A',
                 'Current Highest': bid.currentHighest || 'N/A',
                 'TIN': bid.tin || 'N/A',
                 'Lot Price': bid.lotPrice || 'N/A',
@@ -285,17 +278,266 @@ const BidDetailsModal = ({ open, handleClose, handover, bid, showSnackbar }) => 
     );
 };
 
+/**
+ * New Component: LotBidDetailsModal
+ * Displays the collective bid details for an entire lot.
+ * Provides options to download the entire bid details for that lot.
+ */
+const LotBidDetailsModal = ({ open, handleClose, handover, showSnackbar }) => {
+    if (!handover) return null;
+    const bids = handover.auctionLot?.bids || [];
 
-const BidDetailsTable = ({ handovers, onViewBidDetails }) => {
+    const handleDownloadLotBidsPDF = () => {
+        try {
+            const doc = new jsPDF('p', 'pt');
+            const marginLeft = 30;
+            const imgWidth = 100;
+            const imgHeight = 40;
+            doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.text(`Bid Details for Lot ${handover.auctionLot?.lotNumber || 'N/A'}`, marginLeft + 120, 50);
+            let currentY = 80;
+            // Lot basic details
+            const lotDetails = [
+                ['Asset Type', handover.auctionLot?.items?.[0]?.assetType || 'N/A'],
+                ['Asset Code', handover.auctionLot?.items?.[0]?.assetCode || 'N/A'],
+                ['Description', handover.auctionLot?.items?.[0]?.description || 'N/A'],
+                ['Location', handover.auctionLot?.items?.[0]?.location || 'N/A'],
+                ['Reserve Price (UGX)', handover.auctionLot?.reservePrice ? handover.auctionLot.reservePrice.toLocaleString() : 'N/A']
+            ];
+            doc.autoTable({
+                startY: currentY,
+                body: lotDetails,
+                theme: 'grid',
+                styles: { fontSize: 8 },
+                margin: { left: marginLeft, right: marginLeft }
+            });
+            currentY = doc.lastAutoTable.finalY + 10;
+            // Bids table
+            if (bids.length > 0) {
+                const bidHeaders = [
+                    'S/N',
+                    'Bid Amount',
+                    'Current Highest',
+                    'TIN',
+                    'Lot Price',
+                    'Year',
+                    'Buyer Name',
+                    'Buyer Address',
+                    'Buyer Contact',
+                    'PRN',
+                    'PRN Status'
+                ];
+                const bidRows = bids.map((bid, idx) => {
+                    const bidRow = getBidReportRow(handover, bid, idx);
+                    return [
+                        bidRow.serialNumber,
+                        bid.bidAmount ? bid.bidAmount.toLocaleString() : 'N/A',
+                        bidRow.currentHighest,
+                        bidRow.tin,
+                        bid.lotPrice ? bid.lotPrice.toLocaleString() : 'N/A',
+                        bidRow.year,
+                        bidRow.nameOfBuyer,
+                        bidRow.buyerAddress,
+                        bidRow.buyerContact,
+                        bidRow.prn,
+                        bidRow.prnStatus
+                    ];
+                });
+                doc.autoTable({
+                    startY: currentY,
+                    head: [bidHeaders],
+                    body: bidRows,
+                    theme: 'striped',
+                    styles: { fontSize: 8 },
+                    margin: { left: marginLeft, right: marginLeft }
+                });
+            } else {
+                doc.text('No bids available for this lot', marginLeft, currentY);
+            }
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                const pageHeight = doc.internal.pageSize.getHeight();
+                doc.setFontSize(8);
+                doc.text(`Generated on: ${new Date().toLocaleDateString()} | Page ${i} of ${pageCount}`, marginLeft, pageHeight - 10);
+            }
+            doc.save(`Lot_${handover.auctionLot?.lotNumber || 'N_A'}_Bid_Details.pdf`);
+            showSnackbar('Lot bid summary PDF downloaded!', 'success');
+        } catch (error) {
+            console.error('Error downloading lot bids PDF:', error);
+            showSnackbar('Failed to download lot bids PDF.', 'error');
+        }
+    };
+
+    const handleDownloadLotBidsExcel = () => {
+        try {
+            const lotDetails = {
+                'Lot Number': handover.auctionLot?.lotNumber || 'N/A',
+                'Asset Type': handover.auctionLot?.items?.[0]?.assetType || 'N/A',
+                'Asset Code': handover.auctionLot?.items?.[0]?.assetCode || 'N/A',
+                'Description': handover.auctionLot?.items?.[0]?.description || 'N/A',
+                'Location': handover.auctionLot?.items?.[0]?.location || 'N/A',
+                'Reserve Price (UGX)': handover.auctionLot?.reservePrice ? handover.auctionLot.reservePrice.toLocaleString() : 'N/A'
+            };
+            let rows = [];
+            if (bids.length > 0) {
+                bids.forEach((bid, idx) => {
+                    const bidRow = getBidReportRow(handover, bid, idx);
+                    rows.push({
+                        ...lotDetails,
+                        'S/N': bidRow.serialNumber,
+                        'Bid Amount': bid.bidAmount ? bid.bidAmount.toLocaleString() : 'N/A',
+                        'Current Highest': bidRow.currentHighest,
+                        'TIN': bidRow.tin,
+                        'Lot Price (Bid)': bid.lotPrice ? bid.lotPrice.toLocaleString() : 'N/A',
+                        'Year': bidRow.year,
+                        'Bid Buyer Name': bidRow.nameOfBuyer,
+                        'Bid Buyer Address': bidRow.buyerAddress,
+                        'Bid Buyer Contact': bidRow.buyerContact,
+                        'PRN': bidRow.prn,
+                        'PRN Status': bidRow.prnStatus
+                    });
+                });
+            } else {
+                rows.push({
+                    ...lotDetails,
+                    'S/N': 'N/A',
+                    'Bid Amount': 'N/A',
+                    'Current Highest': 'N/A',
+                    'TIN': 'N/A',
+                    'Lot Price (Bid)': 'N/A',
+                    'Year': 'N/A',
+                    'Bid Buyer Name': 'N/A',
+                    'Bid Buyer Address': 'N/A',
+                    'Bid Buyer Contact': 'N/A',
+                    'PRN': 'N/A',
+                    'PRN Status': 'N/A'
+                });
+            }
+            const worksheet = utils.json_to_sheet(rows);
+            const workbook = utils.book_new();
+            utils.book_append_sheet(workbook, worksheet, 'LotBidDetails');
+            writeFile(workbook, `Lot_${handover.auctionLot?.lotNumber || 'N_A'}_Bid_Details.xlsx`);
+            showSnackbar('Lot bid detailed Excel downloaded!', 'success');
+        } catch (error) {
+            console.error('Error downloading lot bids Excel:', error);
+            showSnackbar('Failed to download lot bids Excel.', 'error');
+        }
+    };
+
+    return (
+        <Modal open={open} onClose={handleClose}>
+            <Box
+                sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    width: { xs: 320, md: 600 },
+                    bgcolor: 'background.paper',
+                    borderRadius: '12px',
+                    boxShadow: 24,
+                    p: 4,
+                    maxHeight: '80vh',
+                    overflowY: 'auto'
+                }}
+            >
+                <Typography variant="h5" sx={{ mb: 2, textAlign: 'center', textDecoration: 'underline' }}>
+                    Bid Details for Lot {handover.auctionLot?.lotNumber || 'N/A'}
+                </Typography>
+                <TableContainer component={Paper}>
+                    <Table>
+                        <TableHead sx={{ backgroundColor: '#f5f5f5' }}>
+                            <TableRow>
+                                {[
+                                    'S/N',
+                                    'Bid Amount',
+                                    'Current Highest',
+                                    'TIN',
+                                    'Lot Price',
+                                    'Year',
+                                    'Buyer Name',
+                                    'Buyer Address',
+                                    'Buyer Contact',
+                                    'PRN',
+                                    'PRN Status'
+                                ].map((header) => (
+                                    <TableCell key={header} sx={{ fontWeight: 'bold' }}>
+                                        {header}
+                                    </TableCell>
+                                ))}
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {bids.map((bid, idx) => {
+                                const bidRow = getBidReportRow(handover, bid, idx);
+                                return (
+                                    <TableRow key={bid.instanceId}>
+                                        <TableCell>{bidRow.serialNumber}</TableCell>
+                                        <TableCell>{bid.bidAmount ? bid.bidAmount.toLocaleString() : 'N/A'}</TableCell>
+                                        <TableCell>{bidRow.currentHighest}</TableCell>
+                                        <TableCell>{bidRow.tin}</TableCell>
+                                        <TableCell>{bid.lotPrice ? bid.lotPrice.toLocaleString() : 'N/A'}</TableCell>
+                                        <TableCell>{bidRow.year}</TableCell>
+                                        <TableCell>{bidRow.nameOfBuyer}</TableCell>
+                                        <TableCell>{bidRow.buyerAddress}</TableCell>
+                                        <TableCell>{bidRow.buyerContact}</TableCell>
+                                        <TableCell>{bidRow.prn}</TableCell>
+                                        <TableCell>{bidRow.prnStatus}</TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+                <Box sx={{ textAlign: 'right', mt: 2 }}>
+                    <Button
+                        variant="contained"
+                        color="error"
+                        startIcon={<PictureAsPdfIcon />}
+                        sx={{ mr: 2 }}
+                        onClick={handleDownloadLotBidsPDF}
+                    >
+                        Download PDF
+                    </Button>
+                    <Button
+                        variant="contained"
+                        color="success"
+                        startIcon={<GridOnIcon />}
+                        sx={{ mr: 2 }}
+                        onClick={handleDownloadLotBidsExcel}
+                    >
+                        Download Excel
+                    </Button>
+                    <Button variant="outlined" onClick={handleClose}>
+                        Close
+                    </Button>
+                </Box>
+            </Box>
+        </Modal>
+    );
+};
+
+/**
+ * Component: BidDetailsTable
+ * (Existing) Displays bid details for each handover.
+ * This remains for viewing individual bid details.
+ */
+const BidDetailsTable = ({ handovers, onViewBidDetails, onViewLotBidDetails }) => {
     return (
         <Box sx={{ mt: 4 }}>
             <Typography variant="h5" sx={{ mb: 2, textDecoration: 'underline' }}>
-                Bid Details
+                Bid Details (Individual & Collective per Lot)
             </Typography>
             {handovers.map((handover) => (
                 <Box key={`bid-details-${handover.instanceId}`} sx={{ mb: 3 }}>
                     <Typography variant="h6" sx={{ mb: 1 }}>
-                        Bid Details for Lot {handover.auctionLot?.lotNumber || 'N/A'}
+                        Lot {handover.auctionLot?.lotNumber || 'N/A'} Bid Activity{' '}
+                        <Button variant="text" color="primary" onClick={() => onViewLotBidDetails(handover)}>
+                            (Click here to view details)
+                        </Button>
                     </Typography>
                     <TableContainer component={Paper}>
                         <Table>
@@ -355,31 +597,30 @@ const BidDetailsTable = ({ handovers, onViewBidDetails }) => {
 };
 
 const AuctionFinancialReport = () => {
-
     const [handovers, setHandovers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
 
-
     const [previewModalOpen, setPreviewModalOpen] = useState(false);
     const [currentHandover, setCurrentHandover] = useState(null);
 
-
+    // For individual bid details (existing)
     const [bidModalOpen, setBidModalOpen] = useState(false);
     const [selectedHandoverForBid, setSelectedHandoverForBid] = useState(null);
     const [selectedBid, setSelectedBid] = useState(null);
 
+    // New state for collective bid details per lot
+    const [lotBidModalOpen, setLotBidModalOpen] = useState(false);
+    const [selectedHandoverForLotBids, setSelectedHandoverForLotBids] = useState(null);
 
     const [snackbarOpen, setSnackbarOpen] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState('');
     const [snackbarSeverity, setSnackbarSeverity] = useState('success');
 
-
     const [viewMode, setViewMode] = useState('table');
 
     const [statusFilter, setStatusFilter] = useState('ALL');
     const [lotFilter, setLotFilter] = useState(null);
-
 
     const statusTabOptions = [
         { label: 'ALL', value: 'ALL', color: '#1E88E5' },
@@ -387,7 +628,6 @@ const AuctionFinancialReport = () => {
         { label: 'REJECTED', value: 'REJECTED', color: '#E53935' },
         { label: 'REVIEW', value: 'REVIEW', color: '#FB8C00' }
     ];
-
 
     useEffect(() => {
         const fetchHandovers = async () => {
@@ -426,7 +666,7 @@ const AuctionFinancialReport = () => {
         setPreviewModalOpen(true);
     };
 
-    // Function to open bid details modal
+    // Function to open individual bid details modal
     const handleViewBidDetails = (handover, bid) => {
         setSelectedHandoverForBid(handover);
         setSelectedBid(bid);
@@ -437,6 +677,17 @@ const AuctionFinancialReport = () => {
         setBidModalOpen(false);
         setSelectedHandoverForBid(null);
         setSelectedBid(null);
+    };
+
+    // Function to open collective lot bid details modal
+    const handleViewLotBidDetails = (handover) => {
+        setSelectedHandoverForLotBids(handover);
+        setLotBidModalOpen(true);
+    };
+
+    const handleCloseLotBidModal = () => {
+        setLotBidModalOpen(false);
+        setSelectedHandoverForLotBids(null);
     };
 
     // Dashboard Calculations
@@ -475,7 +726,7 @@ const AuctionFinancialReport = () => {
         return result;
     }, [handovers, lotFilter, statusFilter]);
 
-    // ------------------ Exports for Main Auction Report ------------------
+    // ------------------ Consolidated Report Exports ------------------
     const handleDownloadAllPDF = () => {
         try {
             const doc = new jsPDF('p', 'pt');
@@ -485,56 +736,94 @@ const AuctionFinancialReport = () => {
             doc.addImage(URALogo, 'JPEG', marginLeft, 20, imgWidth, imgHeight);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(18);
-            doc.text('URA Auction Summary Report ', marginLeft + 120, 50);
-            const rows = filteredHandovers.map((h, idx) => {
-                const r = getAuctionReportRow(h, idx);
-                return [
-                    r.lotNumber,
-                    r.assetType,
-                    r.assetCode,
-                    r.assetDescription,
-                    r.reservePrice.toLocaleString(),
-                    r.prn,
-                    r.prnStatus,
-                    r.amountPaid.toLocaleString(),
-                    r.paymentDate,
-                    r.nameOfBuyer,
-                    r.buyerContact,
+            doc.text('URA Auction Full Detailed Report', marginLeft + 120, 50);
+            let currentY = 80;
+            filteredHandovers.forEach((handover, lotIndex) => {
+                // Lot header and details
+                doc.setFontSize(14);
+                doc.text(
+                    `Lot ${handover.auctionLot?.lotNumber || 'N/A'} - ${handover.auctionLot?.items?.[0]?.description || 'N/A'}`,
+                    marginLeft,
+                    currentY
+                );
+                currentY += 20;
+                doc.setFontSize(10);
+                const lotDetails = [
+                    ['Asset Type', handover.auctionLot?.items?.[0]?.assetType || 'N/A'],
+                    ['Asset Code', handover.auctionLot?.items?.[0]?.assetCode || 'N/A'],
+                    ['Location', handover.auctionLot?.items?.[0]?.location || 'N/A'],
+                    ['Reserve Price (UGX)', handover.auctionLot?.reservePrice ? handover.auctionLot.reservePrice.toLocaleString() : 'N/A'],
+                    ['Currency', handover.auctionLot?.currency || 'N/A'],
+                    ['Buyer Name', handover.recipientName || 'N/A']
                 ];
-            });
-            const headers = [[
-                'Lot',
-                'Asset Type',
-                'Code',
-                'Description',
-                'Reserve (UGX)',
-                'PRN',
-                'PRN Status',
-                'Amount Paid',
-                'Payment Date',
-                'Buyer Name',
-                'Buyer Contact',
-            ]];
-            doc.autoTable({
-                head: headers,
-                body: rows,
-                startY: 80,
-                tableWidth: 'wrap',
-                styles: { fontSize: 8, halign: 'left', valign: 'middle', cellPadding: 4 },
-                headStyles: { fillColor: [173, 216, 230], textColor: [0, 0, 0], fontSize: 9, fontStyle: 'bold' },
-                alternateRowStyles: { fillColor: [240, 248, 255] },
-                margin: { left: marginLeft, right: marginLeft },
-                didDrawPage: (data) => {
-                    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
-                    doc.setFontSize(10);
-                    doc.text(`Generated on: ${new Date().toLocaleDateString()} | Page ${doc.internal.getNumberOfPages()}`, data.settings.margin.left, pageHeight - 10);
+                doc.autoTable({
+                    startY: currentY,
+                    body: lotDetails,
+                    theme: 'grid',
+                    styles: { fontSize: 8 },
+                    margin: { left: marginLeft, right: marginLeft }
+                });
+                currentY = doc.lastAutoTable.finalY + 10;
+                // Bids table for the lot
+                const bids = handover.auctionLot?.bids || [];
+                if (bids.length > 0) {
+                    const bidHeaders = [
+                        'S/N',
+                        'Bid Amount',
+                        'Current Highest',
+                        'TIN',
+                        'Lot Price',
+                        'Year',
+                        'Buyer Name',
+                        'Buyer Address',
+                        'Buyer Contact',
+                        'PRN',
+                        'PRN Status'
+                    ];
+                    const bidRows = bids.map((bid, idx) => {
+                        const bidRow = getBidReportRow(handover, bid, idx);
+                        return [
+                            bidRow.serialNumber,
+                            bid.bidAmount ? bid.bidAmount.toLocaleString() : 'N/A',
+                            bidRow.currentHighest,
+                            bidRow.tin,
+                            bid.lotPrice ? bid.lotPrice.toLocaleString() : 'N/A',
+                            bidRow.year,
+                            bidRow.nameOfBuyer,
+                            bidRow.buyerAddress,
+                            bidRow.buyerContact,
+                            bidRow.prn,
+                            bidRow.prnStatus
+                        ];
+                    });
+                    doc.autoTable({
+                        startY: currentY,
+                        head: [bidHeaders],
+                        body: bidRows,
+                        theme: 'striped',
+                        styles: { fontSize: 8 },
+                        margin: { left: marginLeft, right: marginLeft }
+                    });
+                    currentY = doc.lastAutoTable.finalY + 20;
+                } else {
+                    doc.text('No bids available for this lot', marginLeft, currentY);
+                    currentY += 20;
+                }
+                // Add a page break if needed
+                if (currentY > doc.internal.pageSize.getHeight() - 50) {
+                    doc.addPage();
+                    currentY = marginLeft;
                 }
             });
-            const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 80;
-            doc.setFontSize(12);
-            doc.text('Releasing Officer Signature: ___________________________', marginLeft, finalY + 30);
-            doc.save('URA_Auction_Summary_Report.pdf');
-            showSnackbar('Filtered PDF downloaded!', 'success');
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                const pageHeight = doc.internal.pageSize.getHeight();
+                doc.setFontSize(8);
+                doc.text(`Generated on: ${new Date().toLocaleDateString()} | Page ${i} of ${pageCount}`, marginLeft, pageHeight - 10);
+            }
+            doc.save('URA_Auction_Full_Detailed_Report.pdf');
+            showSnackbar('Full detailed PDF downloaded!', 'success');
         } catch (error) {
             console.error('Error downloading PDF:', error);
             showSnackbar('Failed to download PDF.', 'error');
@@ -543,32 +832,60 @@ const AuctionFinancialReport = () => {
 
     const handleDownloadAllExcel = () => {
         try {
-            const rows = filteredHandovers.map((h, idx) => {
-                const r = getAuctionReportRow(h, idx);
-                return {
-                    'S/N': r.serialNumber,
-                    'Lot#': r.lotNumber,
-                    'Asset Type': r.assetType,
-                    'Asset Code': r.assetCode,
-                    'Description': r.assetDescription,
-                    'Qty': r.quantity.toLocaleString(),
-                    'Reserve Price(UGX)': r.reservePrice.toLocaleString(),
-                    PRN: r.prn,
-                    'PRN Status': r.prnStatus,
-                    'Amount Paid': r.amountPaid.toLocaleString(),
-                    'Payment Date': r.paymentDate,
-                    'Handover Approval': r.handoverApprovalDate,
-                    'Location': r.location,
-                    'Buyer Name': r.nameOfBuyer,
-                    'Buyer Contact': r.buyerContact,
-                    'Buyer Address': r.buyerAddress,
+            let allRows = [];
+            filteredHandovers.forEach((handover) => {
+                const lotDetails = {
+                    'Lot Number': handover.auctionLot?.lotNumber || 'N/A',
+                    'Asset Type': handover.auctionLot?.items?.[0]?.assetType || 'N/A',
+                    'Asset Code': handover.auctionLot?.items?.[0]?.assetCode || 'N/A',
+                    'Description': handover.auctionLot?.items?.[0]?.description || 'N/A',
+                    'Reserve Price (UGX)': handover.auctionLot?.reservePrice ? handover.auctionLot.reservePrice.toLocaleString() : 'N/A',
+                    'Currency': handover.auctionLot?.currency || 'N/A',
+                    'Buyer Name': handover.recipientName || 'N/A',
+                    'Buyer Email': handover.recipientEmail || 'N/A',
+                    'Buyer Contact': handover.recipientNumber || 'N/A'
                 };
+                const bids = handover.auctionLot?.bids || [];
+                if (bids.length > 0) {
+                    bids.forEach((bid, idx) => {
+                        const bidRow = getBidReportRow(handover, bid, idx);
+                        allRows.push({
+                            ...lotDetails,
+                            'S/N': bidRow.serialNumber,
+                            'Bid Amount': bid.bidAmount ? bid.bidAmount.toLocaleString() : 'N/A',
+                            'Current Highest': bidRow.currentHighest,
+                            'TIN': bidRow.tin,
+                            'Lot Price (Bid)': bid.lotPrice ? bid.lotPrice.toLocaleString() : 'N/A',
+                            'Year': bidRow.year,
+                            'Bid Buyer Name': bidRow.nameOfBuyer,
+                            'Bid Buyer Address': bidRow.buyerAddress,
+                            'Bid Buyer Contact': bidRow.buyerContact,
+                            'PRN': bidRow.prn,
+                            'PRN Status': bidRow.prnStatus
+                        });
+                    });
+                } else {
+                    allRows.push({
+                        ...lotDetails,
+                        'S/N': 'N/A',
+                        'Bid Amount': 'N/A',
+                        'Current Highest': 'N/A',
+                        'TIN': 'N/A',
+                        'Lot Price (Bid)': 'N/A',
+                        'Year': 'N/A',
+                        'Bid Buyer Name': 'N/A',
+                        'Bid Buyer Address': 'N/A',
+                        'Bid Buyer Contact': 'N/A',
+                        'PRN': 'N/A',
+                        'PRN Status': 'N/A'
+                    });
+                }
             });
-            const worksheet = utils.json_to_sheet(rows);
+            const worksheet = utils.json_to_sheet(allRows);
             const workbook = utils.book_new();
-            utils.book_append_sheet(workbook, worksheet, 'HandoverReport');
-            writeFile(workbook, 'URA_Auction_Report.xlsx');
-            showSnackbar('Filtered Excel downloaded!', 'success');
+            utils.book_append_sheet(workbook, worksheet, 'FullDetailedReport');
+            writeFile(workbook, 'URA_Auction_Full_Detailed_Report.xlsx');
+            showSnackbar('Full detailed Excel downloaded!', 'success');
         } catch (error) {
             console.error('Error downloading Excel:', error);
             showSnackbar('Failed to download Excel.', 'error');
@@ -611,9 +928,12 @@ const AuctionFinancialReport = () => {
 
     const renderTableView = () => (
         <>
-
-            {/* Render separate Bid Details Table */}
-            <BidDetailsTable handovers={filteredHandovers} onViewBidDetails={handleViewBidDetails} />
+            {/* Render the Bid Details Table with a "click here to view details" link for each lot */}
+            <BidDetailsTable
+                handovers={filteredHandovers}
+                onViewBidDetails={handleViewBidDetails}
+                onViewLotBidDetails={handleViewLotBidDetails}
+            />
         </>
     );
 
@@ -632,7 +952,7 @@ const AuctionFinancialReport = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+                    background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)'
                 }}
             >
                 <Box>
@@ -644,10 +964,6 @@ const AuctionFinancialReport = () => {
                     </Typography>
                 </Box>
             </Paper>
-
-
-
-
 
             {/* View Mode Toggle & Download Buttons */}
             <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -661,7 +977,7 @@ const AuctionFinancialReport = () => {
                             startIcon={<GridOnIcon />}
                             sx={{ borderRadius: '50px', textTransform: 'none' }}
                         >
-                            Auction Report(Detail)
+                            Detailed Disposal Report
                         </Button>
                     </Tooltip>
                     <Tooltip title="Download Auction Report in Summarized Form (PDF)" arrow>
@@ -672,7 +988,7 @@ const AuctionFinancialReport = () => {
                             startIcon={<PictureAsPdfIcon />}
                             sx={{ borderRadius: '50px', textTransform: 'none' }}
                         >
-                            Summary Report
+                            Summary Disposal Report
                         </Button>
                     </Tooltip>
                 </Box>
@@ -747,7 +1063,7 @@ const AuctionFinancialReport = () => {
                                     color="error"
                                     startIcon={<PictureAsPdfIcon />}
                                     onClick={() => {
-                                        // Reuse single PDF download function or add new functionality here.
+                                        // You could add functionality for a lot-level PDF here if needed.
                                     }}
                                     sx={{ mr: 2 }}
                                 >
@@ -758,7 +1074,7 @@ const AuctionFinancialReport = () => {
                                     color="success"
                                     startIcon={<GridOnIcon />}
                                     onClick={() => {
-                                        // Reuse single Excel download function or add new functionality here.
+                                        // You could add functionality for a lot-level Excel here if needed.
                                     }}
                                     sx={{ mr: 2 }}
                                 >
@@ -773,12 +1089,20 @@ const AuctionFinancialReport = () => {
                 </Box>
             </Modal>
 
-            {/* Bid Details Modal */}
+            {/* Bid Details Modal (for individual bids) */}
             <BidDetailsModal
                 open={bidModalOpen}
                 handleClose={handleCloseBidModal}
                 handover={selectedHandoverForBid}
                 bid={selectedBid}
+                showSnackbar={showSnackbar}
+            />
+
+            {/* Lot Bid Details Modal (for collective bid details for each lot) */}
+            <LotBidDetailsModal
+                open={lotBidModalOpen}
+                handleClose={handleCloseLotBidModal}
+                handover={selectedHandoverForLotBids}
                 showSnackbar={showSnackbar}
             />
 

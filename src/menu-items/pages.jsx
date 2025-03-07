@@ -197,7 +197,7 @@ const pages = {
         },
         {
           id: 'client_reports',
-          title: 'Client Report',
+          title: 'Detailed Disposal Report',
           type: 'item',
           url: '/reports/client_reports',
           icon: icons.VerifiedUserIcon,
