@@ -316,53 +316,96 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
 
 
       {activeStep === 0 && (
-        <Box>
+        <Box
+          sx={{
+            p: { xs: 2, md: 4 },
+            backgroundColor: '#f5f5f5',
+            borderRadius: 0,
+            position: 'relative',
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+              width: '100%',
+              height: '5px',
+              backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
+            },
+          }}
+        >
 
-          <Box mb={2} display="flex" alignItems="center" gap={2}>
-            <TextField
-              label="Search Assets by Asset Number"
-              variant="outlined"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') handleSearch();
-              }}
-              helperText="Search ERP assets here by Asset Number"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon color="action" sx={{ color: 'blue' }} />
-                  </InputAdornment>
-                )
-              }}
-              sx={{
-                width: 400,
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: '8px',
-                  transition: 'all 0.3s ease-in-out',
-                  '& fieldset': {
-                    borderColor: 'grey.400'
+
+
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <TextField
+                label="Search Assets by Asset Number"
+                variant="outlined"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter') handleSearch();
+                }}
+                placeholder="Search ERP assets here by Asset Number"
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon color="action" sx={{ color: 'blue' }} />
+                    </InputAdornment>
+                  )
+                }}
+                sx={{
+                  width: 400,
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '8px',
+                    transition: 'all 0.3s ease-in-out',
+                    '& fieldset': {
+                      borderColor: 'grey.400'
+                    },
+                    '&:hover fieldset': {
+                      borderColor: 'primary.main'
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: 'primary.main',
+                      boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                    }
                   },
-                  '&:hover fieldset': {
-                    borderColor: 'primary.main'
+                  '& .MuiInputLabel-root': {
+                    color: 'grey.600'
                   },
-                  '&.Mui-focused fieldset': {
-                    borderColor: 'primary.main',
-                    boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.25)'
+                  '& .MuiFormHelperText-root': {
+                    color: 'grey.500'
                   }
-                },
-                '& .MuiInputLabel-root': {
-                  color: 'grey.600'
-                },
-                '& .MuiFormHelperText-root': {
-                  color: 'grey.500'
-                }
+                }}
+              />
+
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={handleSearch}
+                disabled={isLoading}
+                sx={{
+                  ml: 1, // adds a small space between the TextField and Button
+                  textTransform: 'none',
+                  fontWeight: 'bold',
+                  '&:hover': {
+                    backgroundColor: '#45a049'
+                  }
+                }}
+              >
+                <SearchIcon sx={{ mr: 0.5 }} />
+                Search
+              </Button>
+            </Box>
+            <Box
+              sx={{
+                height: '2px',
+                mt: 1,
+                background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                width: '100%'
               }}
             />
-            <Button variant="contained" color="primary" onClick={handleSearch} disabled={isLoading} sx={{ height: '40%' }} >
-              <SearchIcon sx={{ mr: 0.5 }} />
-              Search
-            </Button>
           </Box>
           {isLoading ? (
             <Box display="flex" justifyContent="center" my={2}>
@@ -453,11 +496,38 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
       )}
 
       {activeStep === 1 && (
-        <Box>
 
-          <Typography variant="h6" sx={{ mb: 2 }}>
-            Edit Reserve Prices for Selected Assets
-          </Typography>
+        <Box
+          sx={{
+            p: { xs: 2, md: 4 },
+            backgroundColor: '#f5f5f5',
+            borderRadius: 0,
+            position: 'relative',
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+              width: '100%',
+              height: '5px',
+              backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
+            },
+          }}
+        >
+
+          <Alert severity="warning">
+            <strong>Edit Reserve Prices for Selected Assets to match the prices by the Valuer</strong>
+          </Alert>
+          <Box
+            sx={{
+              height: '2px',
+              mt: 1,
+              background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+              width: '100%'
+            }}
+          />
+
           <TableContainer component={Paper}>
             <Table>
               <TableHead>
@@ -529,11 +599,36 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
       )}
 
       {activeStep === 2 && (
-        <Box>
+        <Box
+          sx={{
+            p: { xs: 2, md: 4 },
+            backgroundColor: '#f5f5f5',
+            borderRadius: 0,
+            position: 'relative',
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+              width: '100%',
+              height: '5px',
+              backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)',
+            },
+          }}
+        >
           {/* Step 2: Preview & Submit */}
-          <Typography variant="h6" sx={{ mb: 2 }}>
-            Preview Selected Assets
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            <b>Preview Selected Assets</b>
           </Typography>
+          <Box
+            sx={{
+              height: '2px',
+              mt: 1,
+              background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+              width: '100%'
+            }}
+          />
 
           <TableContainer component={Paper} sx={{ mb: 2 }}>
             <Table>
@@ -628,8 +723,28 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={submitConfirmDialogOpen} onClose={() => setSubmitConfirmDialogOpen(false)}>
-        <DialogTitle sx={{ m: 0, p: 2, display: 'flex', alignItems: 'center' }}>
+      <Dialog open={submitConfirmDialogOpen}
+        onClose={() => setSubmitConfirmDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        sx={{
+          '& .MuiDialog-paper': {
+            padding: '2rem',
+            borderRadius: '12px',
+            boxShadow: '0px 10px 15px rgba(0,0,0,0.1)'
+          }
+        }}>
+        <DialogTitle
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontWeight: 'bold',
+            fontSize: '1.25rem',
+            textAlign: 'center',
+            position: 'relative',
+          }}
+        >
           <InfoIcon sx={{ mr: 1, color: 'primary.main' }} />
           Confirm Submission
           <IconButton
@@ -641,7 +756,7 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
               top: 8,
             }}
           >
-            <CloseIcon sx={{ color: 'error.main' }} />
+
           </IconButton>
         </DialogTitle>
 
@@ -669,8 +784,13 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
           <Button
             onClick={() => setSubmitConfirmDialogOpen(false)}
             variant="outlined"
-            color="inherit"
-            startIcon={<CancelIcon sx={{ color: 'error.main' }} />}
+
+            startIcon={<CancelIcon sx={{
+              textTransform: 'none',
+              fontWeight: 'bold',
+              '&:hover': { backgroundColor: '#e0e0e0' },
+            }}
+            />}
           >
             Cancel
           </Button>
@@ -680,30 +800,34 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
               handleSubmit();
             }}
             variant="contained"
-            color="primary"
-            sx={{ textTransform: 'none', fontWeight: 'bold' }}
+            color="success"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 'bold',
+              '&:hover': { backgroundColor: '#45a049' },
+            }}
             disabled={!acknowledged}
             startIcon={<CheckCircleIcon sx={{ color: 'success.main' }} />}
           >
-            Continue
+            Submit
           </Button>
         </DialogActions>
       </Dialog>
 
 
-      {/* Success Snackbar */}
+
       <Snackbar
         open={successSnackbarOpen}
         autoHideDuration={4000}
         onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         <Alert onClose={handleCloseSnackbar} severity="success" variant="filled" sx={{ width: '100%' }}>
           Assets drafted successfully!
         </Alert>
       </Snackbar>
 
-      {/* Asset Details Modal */}
+
       <Modal open={assetDetailsOpen} onClose={handleCloseDetails}>
         <Box
           sx={{
@@ -783,7 +907,7 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
               <Box sx={{ ml: 4 }}>
                 <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
                   <CalendarTodayOutlined color="primary" sx={{ mr: 1 }} />
-                  <strong>Acquisition Date:</strong> {currentAsset.acquisitionDate || 'N/A'}
+                  <strong>Acquisition Date:</strong> {currentAsset.acquisitionDate.split('T')[0] || 'N/A'}
                 </Typography>
                 <Typography variant="body2" sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
                   <ConfirmationNumberOutlined color="secondary" sx={{ mr: 1 }} />
@@ -797,10 +921,7 @@ const AssetSearchPage = ({ onAssetsRegistered }) => {
                   <LocalOfferOutlined color="warning" sx={{ mr: 1 }} />
                   <strong>Engravement Number:</strong> {currentAsset.engravementNumber || 'N/A'}
                 </Typography>
-                <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center' }}>
-                  <CheckCircleOutlineOutlined color="error" sx={{ mr: 1 }} />
-                  <strong>Asset Condition:</strong> {currentAsset.assetCondition || 'N/A'}
-                </Typography>
+
               </Box>
             </>
           )}

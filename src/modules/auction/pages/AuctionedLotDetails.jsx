@@ -12,6 +12,7 @@ import ReviewSection from '../components/ReviewSection';
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const AuctionedLotDetails = () => {
   const { lotID } = useParams();
@@ -21,12 +22,32 @@ const AuctionedLotDetails = () => {
   } = useAuth();
   const { auctionLot, taxpayerInfo, isLoading, error } = useAuctionLot(lotID);
   const imageUrls = useImageProcessing(auctionLot?.images);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   const [handoverInfo, setHandoverInfo] = useState({
     remarks: '',
     author: user.username,
     auctionLotId: lotID
   });
+
+  const [isRemarksEmpty, setIsRemarksEmpty] = useState(false);
+
+  const handleCancelConfirm = () => {
+    setConfirmDialogOpen(false);
+  };
+
+  const HandleValidation = () => {
+    if (handoverInfo.remarks === '') {
+      setIsRemarksEmpty(true);
+      return;
+    }
+    setConfirmDialogOpen(true);
+  };
+
+  const handleConfirmAdd = () => {
+    setConfirmDialogOpen(false);
+    handleSubmit();
+  };
 
   const handleSubmit = async () => {
     try {
@@ -44,7 +65,7 @@ const AuctionedLotDetails = () => {
 
       if (response?.header?.response_code === 200) {
         openSnackbar({
-          message: 'Handover initiated Successfully and sent to the supervisor for Review',
+          message: 'Handover initiated Successfully and sent to the auction manager for Review',
           variant: 'alert',
           open: true,
           alert: { severity: 'success', color: 'success' }
@@ -66,7 +87,23 @@ const AuctionedLotDetails = () => {
   if (error) return <ErrorScreen error={error} />;
 
   return (
-    <Box sx={{ padding: '20px' }}>
+    <Box
+      sx={{
+        p: { xs: 2, md: 3 },
+        backgroundColor: '#f5f5f5',
+        borderRadius: 0,
+        position: 'relative',
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          width: '100%',
+          height: '5px',
+          backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+        }
+      }}
+    >
       <Typography variant="h4" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
         <LocalOfferIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
         Lot Details - Lot ID: {auctionLot.instanceId}
@@ -87,7 +124,15 @@ const AuctionedLotDetails = () => {
         <ReviewSection
           value={handoverInfo.remarks}
           onChange={(e) => setHandoverInfo((prev) => ({ ...prev, remarks: e.target.value }))}
-          onSubmit={handleSubmit}
+          onSubmit={HandleValidation}
+          isRemarksEmpty={isRemarksEmpty}
+        />
+        <ConfirmDialog
+          title="Initiate Handover"
+          message="Are you sure you want to initiate this handover?"
+          open={confirmDialogOpen}
+          handleCancelConfirm={handleCancelConfirm}
+          handleConfirmAdd={handleConfirmAdd}
         />
       </Paper>
     </Box>

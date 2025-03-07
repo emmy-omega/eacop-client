@@ -21,6 +21,7 @@ import {
   Assignment as AssetIcon,
   Search as SearchIcon
 } from '@mui/icons-material';
+import SettingsIcon from '@mui/icons-material/Settings';
 
 const icons = {
   AssetsIcon,
@@ -143,6 +144,15 @@ const pages = {
           icon: icons.AssignRoleIcon,
           permission: ['system_admin']
         }
+        // ,
+        // {
+        //   id: 'auction_config',
+        //   title: 'Configurations',
+        //   type: 'item',
+        //   url: '/usermgt/auction_configs',
+        //   icon: SettingsIcon,
+        //   permission: ['system_admin']
+        // }
       ]
     },
     {
@@ -153,14 +163,14 @@ const pages = {
       path: '/reports',
       permission: ['auction_manager', 'handling_officer', 'system_admin'],
       children: [
-        {
-          id: 'auction_report',
-          title: 'Auction Report',
-          type: 'item',
-          url: '/reports/auction_report',
-          icon: icons.AuctionReportIcon,
-          permission: ['auction_manager', 'handling_officer', 'system_admin']
-        },
+        // {
+        //   id: 'auction_report',
+        //   title: 'Auction Report',
+        //   type: 'item',
+        //   url: '/reports/auction_report',
+        //   icon: icons.AuctionReportIcon,
+        //   permission: ['auction_manager', 'handling_officer', 'system_admin']
+        // },
         // {
         //   id: 'disposal_report',
         //   title: 'Disposal Report',
@@ -179,20 +189,20 @@ const pages = {
         },
         {
           id: 'handover_reports',
-          title: 'Handover Report',
+          title: 'Auction Report',
           type: 'item',
           url: '/reports/handover_reports',
           icon: icons.AssetHandoverIcon,
           permission: ['auction_manager', 'handling_officer', 'system_admin']
         },
-        // {
-        //   id: 'financial_reports',
-        //   title: 'Financial Report',
-        //   type: 'item',
-        //   url: '/reports/financial_reports',
-        //   icon: icons.VerifiedUserIcon,
-        //   permission: ['auction_manager', 'handling_officer', 'system_admin']
-        // },
+        {
+          id: 'client_reports',
+          title: 'Detailed Disposal Report',
+          type: 'item',
+          url: '/reports/client_reports',
+          icon: icons.VerifiedUserIcon,
+          permission: ['auction_manager', 'handling_officer', 'system_admin']
+        },
         {
           id: 'bidder_reports',
           title: 'Bidder Report',
