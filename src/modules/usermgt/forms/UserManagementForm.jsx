@@ -4,7 +4,7 @@ import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import * as yup from 'yup';
 import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
-import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox, Box } from '@mui/material';
+import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox, Box, Tooltip } from '@mui/material';
 import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
 import useAuth from 'hooks/useAuth';
 import { UserAddOutlined } from '@ant-design/icons';
@@ -42,9 +42,9 @@ function UserManagementForm() {
           setUserRoles(user.roles || []);
         }
       } catch (err) {
-        setError(err.message); // Set error message if API call fails
+        setError(err.message);
       } finally {
-        setLoading(false); // Stop loading
+        setLoading(false);
       }
     };
 
@@ -130,19 +130,27 @@ function UserManagementForm() {
               sx: { padding: '30px' }
             }
           });
-        } else if (response.header.response_code === 500) {
+        } else if (response.header.response_code === 403) {
+          const auctionManager = groupedUsers.find((user) => user.groups.includes('Auction Managers'));
           openSnackbar({
             open: true,
-            message: 'Only one Auction Manager can be set up at a time.',
+            message: (
+              <>
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'red' }}>
+                  Only One Auction Manager Can be Set Up At a time.
+                  <br />
+                  Current Auction Manager is: {auctionManager ? `${auctionManager.firstName} ${auctionManager.lastName}` : 'Not Assigned'}
+                </Typography>
+              </>
+            ),
             variant: 'alert',
             alert: {
               severity: 'warning',
-              color: 'severity',
-              sx: { padding: '30px' }
+              sx: { padding: '30px', backgroundColor: '#FFF5F5' }
             }
           });
         } else {
-          throw new Error('Only one Auction Manager can be set up at a time.');
+          throw new Error();
         }
       } catch (error) {
         let message = '';
@@ -154,7 +162,7 @@ function UserManagementForm() {
         } else if (typeof error === 'string') {
           message = error;
         } else {
-          message = 'Only one Auction Manager can be set up at a time.';
+          // message = 'Only one Auction Manager can be set up at a time.';
         }
         openSnackbar({
           open: true,
@@ -364,15 +372,25 @@ function UserManagementForm() {
                   </div>
                   <br />
                   <p>
-                    <Button
-                      variant="contained"
-                      color="primary"
-                      type="submit"
-                      startIcon={<UserAddOutlined />}
-                      onClick={() => setIsUpdated(true)}
-                    >
-                      {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
-                    </Button>
+                    {loggedInUser.username === formik.values.username && userGroups.some((g) => g.name === 'Administrators') ? (
+                      <Tooltip title="Administrators cannot modify their own group assignments" arrow>
+                        <span>
+                          <Button variant="contained" color="primary" startIcon={<UserAddOutlined />} disabled>
+                            Update User Group
+                          </Button>
+                        </span>
+                      </Tooltip>
+                    ) : (
+                      <Button
+                        variant="contained"
+                        color="primary"
+                        type="submit"
+                        startIcon={<UserAddOutlined />}
+                        onClick={() => setIsUpdated(true)}
+                      >
+                        {formik.isSubmitting ? 'Submitting...' : 'Update User Group'}
+                      </Button>
+                    )}
                     &nbsp; &nbsp; &nbsp; &nbsp;
                     {showAppointButton && (
                       <>
@@ -387,32 +405,36 @@ function UserManagementForm() {
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            padding: '16px',
-                            backgroundColor: '#f5f5f5',
-                            borderRadius: '8px',
-                            boxShadow: 2
+                            padding: '24px',
+                            background: 'linear-gradient(135deg, #fff1f1 30%, #ffe3e3 90%)',
+                            borderRadius: '12px',
+                            boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
+                            width: '100%',
+                            maxWidth: '500px',
+                            textAlign: 'center'
                           }}
                         >
                           <Typography
                             variant="h5"
                             sx={{
-                              textAlign: 'center',
                               fontWeight: 'bold',
-                              color: '#d32f2f',
-                              marginBottom: '16px'
+                              color: '#b71c1c',
+                              marginBottom: '12px',
+                              letterSpacing: '0.5px'
                             }}
                           >
                             No Auction Manager Available
                           </Typography>
                           <Typography
-                            variant="h3"
+                            variant="body1"
                             sx={{
-                              textAlign: 'center',
-                              fontSize: '14px',
-                              color: 'black'
+                              fontSize: '16px',
+                              color: '#333',
+                              maxWidth: '80%',
+                              lineHeight: '1.5'
                             }}
                           >
-                            Update User Groups Then Appoint A New Auction Manager.
+                            Update User Groups, then appoint a new Auction Manager.
                           </Typography>
                         </Box>
                       </>

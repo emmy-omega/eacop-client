@@ -20,7 +20,8 @@ import {
   Dialog,
   DialogContent,
   DialogActions,
-  Avatar
+  Avatar,
+  DialogTitle
 } from '@mui/material';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
@@ -39,7 +40,7 @@ import MainCard from 'components/MainCard';
 import { Link } from 'react-router-dom';
 
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
-import { DeleteFilled, UserAddOutlined } from '@ant-design/icons';
+import { DeleteFilled, InfoCircleFilled, UserAddOutlined } from '@ant-design/icons';
 import CreateNewUserModal from '../modals/CreateNewUserModal';
 import SuccessMessageModal from '../modals/SuccessMessageModal';
 export default function AuctionUsersTable() {
@@ -48,6 +49,8 @@ export default function AuctionUsersTable() {
   const [activeTab, setActiveTab] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [successmodalOpen, setSuccessModalOpen] = useState(false);
+  const [disablemodalOpen, setDisableModalOpen] = useState(false);
+  const handleDisableFn = () => setDisableModalOpen(false);
   const handleSuccessModalClose = () => setSuccessModalOpen(false);
   const handleModalOpen = () => setModalOpen(true);
   const handleModalClose = () => setModalOpen(false);
@@ -84,7 +87,8 @@ export default function AuctionUsersTable() {
       setSnackMessage('User Disabled Successfully');
       setSnackSeverity('success');
       setSnackOpen(true);
-      window.location.reload();
+      setDisableModalOpen(true);
+      // window.location.reload();
     } catch (error) {
       console.error('Error disabling User:', error);
     }
@@ -476,31 +480,36 @@ export default function AuctionUsersTable() {
 
       {/* -------------------- Manage Roles Modal -------------------- */}
       <CreateNewUserModal open={modalOpen} handleClose={handleModalClose} />
-      <Dialog open={confirmSubmissionModal} onClose={() => setConfirmSubmissionModal(false)} maxWidth="lg">
+      <Dialog
+        open={confirmSubmissionModal}
+        onClose={() => setConfirmSubmissionModal(false)}
+        keepMounted
+        maxWidth="xs"
+        aria-labelledby="column-delete-title"
+        aria-describedby="column-delete-description"
+      >
         <DialogContent sx={{ mt: 2, my: 1 }}>
           <Stack alignItems="center" spacing={3.5}>
-            <Avatar sx={{ width: 72, height: 72, fontSize: '1.75rem', bgcolor: 'error.main' }}>
-              <DeleteFilled />
+            <Avatar color="error" sx={{ width: 100, height: 100, fontSize: '2rem' }}>
+              <InfoCircleFilled />
             </Avatar>
+
+            <Stack spacing={2}>
+              <Typography variant="h4" align="center" color="red">
+                You are about to disable {selectedRow?.firstName} {selectedRow?.lastName} from this system. This action cannot be undone!
+              </Typography>
+            </Stack>
+
+            <DialogActions sx={{ justifyContent: 'center', gap: 2 }}>
+              <Button onClick={handleConfirmSubmission} color="success" variant="contained">
+                Yes, Proceed
+              </Button>
+              <Button onClick={() => setConfirmSubmissionModal(false)} color="error" variant="contained">
+                Cancel
+              </Button>
+            </DialogActions>
           </Stack>
         </DialogContent>
-        <DialogContent sx={{ textAlign: 'center' }}>
-          You Are About To Disable
-          <Typography component="span" fontWeight="bold">
-            &nbsp;{selectedRow?.firstName} {selectedRow?.lastName}&nbsp;
-          </Typography>
-          From The System. Are you sure you want to proceed?
-        </DialogContent>
-
-        {/* Action Buttons */}
-        <DialogActions sx={{ justifyContent: 'center', gap: 2 }}>
-          <Button onClick={handleConfirmSubmission} color="primary" variant="contained">
-            Yes, Proceed
-          </Button>
-          <Button onClick={() => setConfirmSubmissionModal(false)} color="error" variant="outlined">
-            Cancel
-          </Button>
-        </DialogActions>
       </Dialog>
 
       {/* -------------------- Snackbar for Alerts -------------------- */}
@@ -515,6 +524,7 @@ export default function AuctionUsersTable() {
         message="User Activated Successfully"
         btnLabel="Ok"
       />
+      <SuccessMessageModal open={disablemodalOpen} handleClose={handleDisableFn} message="User Disabled Successfully" btnLabel="Ok" />
     </>
   );
 }
