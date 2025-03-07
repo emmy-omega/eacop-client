@@ -4,7 +4,7 @@ import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import * as yup from 'yup';
 import { useFormik } from 'formik';
 import { openSnackbar } from '../../../api/snackbar';
-import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox, Box, Tooltip } from '@mui/material';
+import { Paper, Typography, Grid, Divider, Button, FormControlLabel, Checkbox, Tooltip } from '@mui/material';
 import { AccountCircle, Email, VpnKey, ArrowBackIosNewOutlined } from '@mui/icons-material';
 import useAuth from 'hooks/useAuth';
 import { UserAddOutlined } from '@ant-design/icons';
@@ -27,6 +27,7 @@ function UserManagementForm() {
   const [modalOpen, setModalOpen] = useState(false);
   const handleModalClose = () => setModalOpen(false);
   const [isUpdated, setIsUpdated] = useState(false);
+  const [noOfNewUpdates, setNoOfNewUpdates] = useState(0);
   const validationSchema = yup.object({
     userRoles: yup.array().min(1, 'At least one role must be selected')
   });
@@ -99,7 +100,7 @@ function UserManagementForm() {
     };
 
     fetchGroupedUsers();
-  }, [user]);
+  }, [user, noOfNewUpdates]);
 
   const formik = useFormik({
     enableReinitialize: true,
@@ -130,6 +131,11 @@ function UserManagementForm() {
               sx: { padding: '30px' }
             }
           });
+          setNoOfNewUpdates((_prev) => _prev + 1);
+          const auctionManager = groupedUsers.find((user) => user.groups.includes('Auction Managers'));
+          if (auctionManager) {
+            setModalOpen(true);
+          }
         } else if (response.header.response_code === 403) {
           const auctionManager = groupedUsers.find((user) => user.groups.includes('Auction Managers'));
           openSnackbar({
@@ -196,15 +202,6 @@ function UserManagementForm() {
       </div>
     );
   }
-
-  const existingAuctionManager = groupedUsers?.some((user) => user.groups?.some((group) => group.name === 'Auction Managers'));
-
-  const isCurrentUserAuctionManager = formik.values.groups?.some(
-    (groupId) => groups?.find((g) => g.id === groupId)?.name === 'Auction Managers'
-  );
-  const userAuctionManager = userGroups?.some((g) => g.name === 'Auction Managers');
-
-  const showAppointButton = !existingAuctionManager && !isCurrentUserAuctionManager && userAuctionManager;
 
   return (
     <div>
@@ -392,53 +389,6 @@ function UserManagementForm() {
                       </Button>
                     )}
                     &nbsp; &nbsp; &nbsp; &nbsp;
-                    {showAppointButton && (
-                      <>
-                        <Button variant="contained" color="success" startIcon={<UserAddOutlined />} onClick={() => setModalOpen(true)}>
-                          Appoint New Auction Manager
-                        </Button>
-                        <br />
-                        <br />
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '24px',
-                            background: 'linear-gradient(135deg, #fff1f1 30%, #ffe3e3 90%)',
-                            borderRadius: '12px',
-                            boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
-                            width: '100%',
-                            maxWidth: '500px',
-                            textAlign: 'center'
-                          }}
-                        >
-                          <Typography
-                            variant="h5"
-                            sx={{
-                              fontWeight: 'bold',
-                              color: '#b71c1c',
-                              marginBottom: '12px',
-                              letterSpacing: '0.5px'
-                            }}
-                          >
-                            No Auction Manager Available
-                          </Typography>
-                          <Typography
-                            variant="body1"
-                            sx={{
-                              fontSize: '16px',
-                              color: '#333',
-                              maxWidth: '80%',
-                              lineHeight: '1.5'
-                            }}
-                          >
-                            Update User Groups, then appoint a new Auction Manager.
-                          </Typography>
-                        </Box>
-                      </>
-                    )}
                   </p>
                 </form>
                 <AppointNewAuctionManagerModal open={modalOpen} handleClose={handleModalClose} />

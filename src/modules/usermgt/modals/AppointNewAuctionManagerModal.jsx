@@ -36,6 +36,25 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
   const [adSearchIsLoading, setAdSearchIsLoading] = useState(false);
   const [successmodalOpen, setSuccessModalOpen] = useState(false);
   const handleAppointments = () => setSuccessModalOpen(false);
+  const [groupedUsers, setGroupedUsers] = useState([]);
+  const [noOfNewUpdates, setNoOfNewUpdates] = useState(0);
+
+  useEffect(() => {
+    const fetchGroupedUsers = async () => {
+      setLoading(true);
+      try {
+        await AuctionUserMgtApis.fetchGroupedUsers({ pageSize: 1000 }).then((result) => {
+          setGroupedUsers(result.data);
+        });
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchGroupedUsers();
+  }, [noOfNewUpdates]);
   const navigate = useNavigate();
 
   const formik = useFormik({
@@ -66,17 +85,26 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
               sx: { padding: '30px' }
             }
           });
+          setNoOfNewUpdates((_prev) => _prev + 1);
           setSuccessModalOpen(true);
           navigate(`/usermgt/users_list`);
         } else if (response.header.response_code === 403) {
+          const auctionManager = groupedUsers.find((user) => user.groups.includes('Auction Managers'));
           openSnackbar({
             open: true,
-            message: 'Only one Auction Manager can be set up at a time.',
+            message: (
+              <>
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'red' }}>
+                  Only One Auction Manager Can be Set Up At a time.
+                  <br />
+                  Current Auction Manager is: {auctionManager ? `${auctionManager.firstName} ${auctionManager.lastName}` : 'Not Assigned'}
+                </Typography>
+              </>
+            ),
             variant: 'alert',
             alert: {
               severity: 'warning',
-              color: 'severity',
-              sx: { padding: '30px' }
+              sx: { padding: '30px', backgroundColor: '#FFF5F5' }
             }
           });
         } else {
@@ -244,9 +272,9 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
         </DialogContent>
 
         <DialogActions>
-          <Button onClick={handleCloseModal} color="secondary">
+          {/* <Button onClick={handleCloseModal} color="secondary">
             Cancel
-          </Button>
+          </Button> */}
           <Button
             variant="contained"
             type="button"
