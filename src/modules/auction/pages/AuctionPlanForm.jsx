@@ -174,7 +174,8 @@ function AuctionPlanForm() {
               sx: { padding: '30px' }
             }
           });
-          navigate(`/auction-management/running-auction-plan`);
+          // Redirect to the running auction plan page and pass plan details
+          navigate('/auction-management/running-auction-plan', { state: { plan: response.data } });
         } else {
           throw new Error('Error occurred creating Auction Plan');
         }
@@ -201,6 +202,22 @@ function AuctionPlanForm() {
       }
     }
   });
+
+  // Custom onChange for description field to enforce character limit
+  const handleDescriptionChange = (event) => {
+    const newValue = event.target.value;
+    if (newValue.length > 200) {
+      // When trying to input beyond 200 characters, show snackbar and do not update the value.
+      openSnackbar({
+        open: true,
+        message: 'u have put maximum characters',
+        variant: 'alert',
+        alert: { severity: 'warning' }
+      });
+      return;
+    }
+    formik.handleChange(event);
+  };
 
   return (
     <>
@@ -344,10 +361,17 @@ function AuctionPlanForm() {
                     multiline
                     rows={4}
                     value={formik.values.description}
-                    onChange={formik.handleChange}
+                    onChange={handleDescriptionChange}
                     onBlur={formik.handleBlur}
                     error={formik.touched.description && Boolean(formik.errors.description)}
-                    helperText={formik.touched.description && formik.errors.description}
+                    helperText={
+                      <>
+                        {formik.touched.description && formik.errors.description ? formik.errors.description : ''}
+                        <div style={{ textAlign: 'right', fontSize: '0.75rem', color: 'rgba(0, 0, 0, 0.6)' }}>
+                          {formik.values.description ? formik.values.description.length : 0}/200
+                        </div>
+                      </>
+                    }
                     sx={{ flexGrow: 1 }}
                   />
                 </Stack>

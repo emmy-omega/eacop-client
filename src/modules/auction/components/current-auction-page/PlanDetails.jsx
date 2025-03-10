@@ -135,14 +135,23 @@ const PlanDetails = ({
 
             </Box>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                 Subject of Disposal:
               </Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary' }}>
+              <Typography
+                variant="body1"
+                sx={{
+                  color: 'text.secondary',
+                  whiteSpace: 'normal',
+                  maxWidth: '800px',
+                  wordBreak: 'break-word'
+                }}
+              >
                 {description}
               </Typography>
             </Box>
+
           </Box>
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
