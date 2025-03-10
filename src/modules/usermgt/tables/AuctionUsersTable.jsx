@@ -21,11 +21,15 @@ import {
   DialogContent,
   DialogActions,
   Avatar,
-  DialogTitle
+  DialogTitle,
+  CircularProgress
 } from '@mui/material';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import { Download } from '@mui/icons-material';
+import { red } from '@mui/material/colors';
+const redColor = red[500];
+
 import { DebouncedInput, TablePagination } from 'components/third-party/react-table';
 import {
   flexRender,
@@ -66,6 +70,7 @@ export default function AuctionUsersTable() {
   const [snackMessage, setSnackMessage] = useState('');
   const [snackSeverity, setSnackSeverity] = useState('success');
   const [selectedRow, setSelectedRow] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const handleDisableUser = (user) => {
     setSelectedRow(user);
     setConfirmSubmissionModal(true);
@@ -111,6 +116,7 @@ export default function AuctionUsersTable() {
       let enabledUsers = filteredUsers.filter((user) => user.enabled === true);
       let disabledUsers = filteredUsers.filter((user) => user.enabled === false);
       setUsers(enabledUsers);
+      setIsLoading(false);
       setDisabledUsers(disabledUsers);
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -268,6 +274,7 @@ export default function AuctionUsersTable() {
   const handleCloseSnack = () => {
     setSnackOpen(false);
   };
+  const auctionManager = users.find((user) => user.groups.includes('Auction Managers'));
   return (
     <>
       <br />
@@ -312,6 +319,20 @@ export default function AuctionUsersTable() {
           <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
+      {isLoading ? (
+        <Box display="flex" justifyContent="center" my={2}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <>
+          {!auctionManager && (
+            <Alert severity={'warning'} sx={{ background: redColor }}>
+              <Typography variant="subtitle1">{'Appoint New Auction Manager'}</Typography>
+            </Alert>
+          )}
+        </>
+      )}
+
       <MainCard content={false}>
         {/* Tabs Section */}
         <Stack spacing={1}>
