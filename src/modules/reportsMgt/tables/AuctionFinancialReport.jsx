@@ -21,7 +21,7 @@ import {
     Tab
 } from '@mui/material';
 
-// Icons
+
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import GridOnIcon from '@mui/icons-material/GridOn';
@@ -29,24 +29,22 @@ import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import AttachMoneyOutlinedIcon from '@mui/icons-material/AttachMoneyOutlined';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 
-// For PDF & Excel downloads
+
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import { utils, writeFile } from 'xlsx';
 
-// URA logo
+
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
-// Simulated API
+
 import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
 
-// Reusable loading/error placeholders
+
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
 
-/**
- * Helper function to gather fields for the main Auction Report table.
- */
+
 const getAuctionReportRow = (handover, index) => {
     const items = handover.auctionLot?.items || [];
     const firstItem = items[0] || {};
@@ -74,16 +72,13 @@ const getAuctionReportRow = (handover, index) => {
     };
 };
 
-/**
- * Helper function to build a bid details row.
- * For bids with fullyPaid === "Y", extra buyer/PRN details are added.
- */
+
 const getBidReportRow = (handover, bid, index) => {
     const buyerDetails = bid.fullyPaid === "Y" ? {
         nameOfBuyer: handover.recipientName || 'N/A',
         buyerAddress: handover.recipientEmail || 'N/A',
         buyerContact: handover.recipientNumber || 'N/A',
-        // Find matching PRN record based on bid.tin
+
         prn: handover.auctionLot?.prns?.find((p) => p.TIN === bid.tin)?.prn || 'N/A',
         prnStatus: handover.auctionLot?.prns?.find((p) => p.TIN === bid.tin)?.status || 'N/A'
     } : {
@@ -109,10 +104,6 @@ const getBidReportRow = (handover, bid, index) => {
     };
 };
 
-/**
- * Component: BidDetailsModal
- * Displays the details of a selected bid along with the associated lot details.
- */
 const BidDetailsModal = ({ open, handleClose, handover, bid, showSnackbar }) => {
     if (!handover || !bid) return null;
 
@@ -212,7 +203,7 @@ const BidDetailsModal = ({ open, handleClose, handover, bid, showSnackbar }) => 
                         <strong>Location:</strong> {handover.auctionLot?.items?.[0]?.location || 'N/A'}
                     </Typography>
                 </Box>
-                {/* Bid summary table */}
+
                 <Typography variant="h6" sx={{ mb: 1 }}>
                     Bid Summary
                 </Typography>
@@ -278,11 +269,7 @@ const BidDetailsModal = ({ open, handleClose, handover, bid, showSnackbar }) => 
     );
 };
 
-/**
- * New Component: LotBidDetailsModal
- * Displays the collective bid details for an entire lot.
- * Provides options to download the entire bid details for that lot.
- */
+
 const LotBidDetailsModal = ({ open, handleClose, handover, showSnackbar }) => {
     if (!handover) return null;
     const bids = handover.auctionLot?.bids || [];
@@ -298,7 +285,7 @@ const LotBidDetailsModal = ({ open, handleClose, handover, showSnackbar }) => {
             doc.setFontSize(18);
             doc.text(`Bid Details for Lot ${handover.auctionLot?.lotNumber || 'N/A'}`, marginLeft + 120, 50);
             let currentY = 80;
-            // Lot basic details
+
             const lotDetails = [
                 ['Asset Type', handover.auctionLot?.items?.[0]?.assetType || 'N/A'],
                 ['Asset Code', handover.auctionLot?.items?.[0]?.assetCode || 'N/A'],
@@ -314,7 +301,7 @@ const LotBidDetailsModal = ({ open, handleClose, handover, showSnackbar }) => {
                 margin: { left: marginLeft, right: marginLeft }
             });
             currentY = doc.lastAutoTable.finalY + 10;
-            // Bids table
+
             if (bids.length > 0) {
                 const bidHeaders = [
                     'S/N',
@@ -520,11 +507,7 @@ const LotBidDetailsModal = ({ open, handleClose, handover, showSnackbar }) => {
     );
 };
 
-/**
- * Component: BidDetailsTable
- * (Existing) Displays bid details for each handover.
- * This remains for viewing individual bid details.
- */
+
 const BidDetailsTable = ({ handovers, onViewBidDetails, onViewLotBidDetails }) => {
     return (
         <Box sx={{ mt: 4 }}>
@@ -604,12 +587,12 @@ const AuctionFinancialReport = () => {
     const [previewModalOpen, setPreviewModalOpen] = useState(false);
     const [currentHandover, setCurrentHandover] = useState(null);
 
-    // For individual bid details (existing)
+
     const [bidModalOpen, setBidModalOpen] = useState(false);
     const [selectedHandoverForBid, setSelectedHandoverForBid] = useState(null);
     const [selectedBid, setSelectedBid] = useState(null);
 
-    // New state for collective bid details per lot
+
     const [lotBidModalOpen, setLotBidModalOpen] = useState(false);
     const [selectedHandoverForLotBids, setSelectedHandoverForLotBids] = useState(null);
 
@@ -649,7 +632,7 @@ const AuctionFinancialReport = () => {
         fetchHandovers();
     }, []);
 
-    // -------------- Utility Functions --------------
+
     const showSnackbar = (message, severity = 'success') => {
         setSnackbarMessage(message);
         setSnackbarSeverity(severity);
@@ -666,7 +649,7 @@ const AuctionFinancialReport = () => {
         setPreviewModalOpen(true);
     };
 
-    // Function to open individual bid details modal
+
     const handleViewBidDetails = (handover, bid) => {
         setSelectedHandoverForBid(handover);
         setSelectedBid(bid);
@@ -679,7 +662,7 @@ const AuctionFinancialReport = () => {
         setSelectedBid(null);
     };
 
-    // Function to open collective lot bid details modal
+
     const handleViewLotBidDetails = (handover) => {
         setSelectedHandoverForLotBids(handover);
         setLotBidModalOpen(true);
@@ -690,7 +673,7 @@ const AuctionFinancialReport = () => {
         setSelectedHandoverForLotBids(null);
     };
 
-    // Dashboard Calculations
+
     const totalHandovers = handovers.length;
     const totalAttachments = useMemo(() => handovers.reduce((sum, h) => sum + (h.attachments?.length || 0), 0), [handovers]);
     const averageReservePrice = useMemo(() => {
@@ -715,7 +698,16 @@ const AuctionFinancialReport = () => {
         }
     };
 
-    // Filtered handovers based on status or lot filter
+    // Number of all bids
+    const totalSubmittedBids = useMemo(() => {
+        return handovers.reduce((acc, handover) => {
+            return acc + (handover.auctionLot?.bids?.length || 0);
+        }, 0);
+    }, [handovers]);
+
+    // Number of paid bids (but per your request, we are using the same value)
+    const totalPaidBids = totalSubmittedBids;
+
     const filteredHandovers = useMemo(() => {
         let result = [...handovers];
         if (lotFilter !== null) {
@@ -726,7 +718,7 @@ const AuctionFinancialReport = () => {
         return result;
     }, [handovers, lotFilter, statusFilter]);
 
-    // ------------------ Consolidated Report Exports ------------------
+
     const handleDownloadAllPDF = () => {
         try {
             const doc = new jsPDF('p', 'pt');
@@ -739,7 +731,7 @@ const AuctionFinancialReport = () => {
             doc.text('URA Auction Full Detailed Report', marginLeft + 120, 50);
             let currentY = 80;
             filteredHandovers.forEach((handover, lotIndex) => {
-                // Lot header and details
+
                 doc.setFontSize(14);
                 doc.text(
                     `Lot ${handover.auctionLot?.lotNumber || 'N/A'} - ${handover.auctionLot?.items?.[0]?.description || 'N/A'}`,
@@ -764,7 +756,7 @@ const AuctionFinancialReport = () => {
                     margin: { left: marginLeft, right: marginLeft }
                 });
                 currentY = doc.lastAutoTable.finalY + 10;
-                // Bids table for the lot
+
                 const bids = handover.auctionLot?.bids || [];
                 if (bids.length > 0) {
                     const bidHeaders = [
@@ -809,7 +801,7 @@ const AuctionFinancialReport = () => {
                     doc.text('No bids available for this lot', marginLeft, currentY);
                     currentY += 20;
                 }
-                // Add a page break if needed
+
                 if (currentY > doc.internal.pageSize.getHeight() - 50) {
                     doc.addPage();
                     currentY = marginLeft;
@@ -892,7 +884,7 @@ const AuctionFinancialReport = () => {
         }
     };
 
-    // ------------------ Rendering Views ------------------
+
     const renderCardView = () => (
         <Grid container spacing={2}>
             {filteredHandovers.map((handover, idx) => {
@@ -928,7 +920,7 @@ const AuctionFinancialReport = () => {
 
     const renderTableView = () => (
         <>
-            {/* Render the Bid Details Table with a "click here to view details" link for each lot */}
+
             <BidDetailsTable
                 handovers={filteredHandovers}
                 onViewBidDetails={handleViewBidDetails}
@@ -963,6 +955,7 @@ const AuctionFinancialReport = () => {
                         A comprehensive detail of each handover.
                     </Typography>
                 </Box>
+
             </Paper>
 
             {/* View Mode Toggle & Download Buttons */}
@@ -1003,11 +996,40 @@ const AuctionFinancialReport = () => {
                     width: '100%'
                 }}
             />
+            <br />
+            <Grid container spacing={2}>
 
-            {/* Render main table or card view */}
+                <Grid item xs={12} sm={6} md={3}>
+                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
+                        <CardContent>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                                Number of Submitted Offers
+                            </Typography>
+                            <Typography variant="h4" color="primary">
+                                {totalSubmittedBids}
+                            </Typography>
+                        </CardContent>
+                    </Card>
+                </Grid>
+
+
+                <Grid item xs={12} sm={6} md={3}>
+                    <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
+                        <CardContent>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                                Number of Paid Bidding Amount
+                            </Typography>
+                            <Typography variant="h4" color="primary">
+                                {totalPaidBids}
+                            </Typography>
+                        </CardContent>
+                    </Card>
+                </Grid>
+            </Grid>
+
             {viewMode === 'table' ? renderTableView() : renderCardView()}
 
-            {/* Handover Details Modal */}
+
             <Modal open={previewModalOpen} onClose={handleCloseModal}>
                 <Box
                     sx={{
