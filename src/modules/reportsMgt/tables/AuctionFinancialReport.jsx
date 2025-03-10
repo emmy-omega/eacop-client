@@ -534,7 +534,7 @@ const BidDetailsTable = ({ handovers, onViewBidDetails, onViewLotBidDetails }) =
             {handovers.map((handover) => (
                 <Box key={`bid-details-${handover.instanceId}`} sx={{ mb: 3 }}>
                     <Typography variant="h6" sx={{ mb: 1 }}>
-                        Lot {handover.auctionLot?.lotNumber || 'N/A'} Bid Activity{' '}
+                        <b>Lot {handover.auctionLot?.lotNumber || 'N/A'} Bid Activity{' '}</b>
                         <Button variant="text" color="primary" onClick={() => onViewLotBidDetails(handover)}>
                             (Click here to view details)
                         </Button>
@@ -967,7 +967,9 @@ const AuctionFinancialReport = () => {
 
             {/* View Mode Toggle & Download Buttons */}
             <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                Detailed Disposal Report
+                <Typography variant="h4" fontWeight="bold" sx={{ color: 'primary.main' }}>
+                    Detailed Disposal Report
+                </Typography>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                     <Tooltip title="Download Detailed Auction Report in Excel Format" arrow>
                         <Button
@@ -993,6 +995,14 @@ const AuctionFinancialReport = () => {
                     </Tooltip>
                 </Box>
             </Box>
+            <Box
+                sx={{
+                    height: '2px',
+                    mt: 1,
+                    background: 'linear-gradient(to right, #1976d2, #42a5f5)',
+                    width: '100%'
+                }}
+            />
 
             {/* Render main table or card view */}
             {viewMode === 'table' ? renderTableView() : renderCardView()}

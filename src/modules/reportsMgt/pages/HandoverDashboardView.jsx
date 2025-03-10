@@ -711,10 +711,10 @@ const HandoverDashboardView = () => {
             >
                 <Box>
                     <Typography variant="h4" sx={{ fontWeight: 600 }}>
-                        Handover Dashboard
+                        Auction Reports
                     </Typography>
                     <Typography variant="subtitle1" sx={{ mt: 1 }}>
-                        A comprehensive overview of asset handover reports.
+                        A comprehensive overview of auction handover reports.
                     </Typography>
                 </Box>
             </Paper>
