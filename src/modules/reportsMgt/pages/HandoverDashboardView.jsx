@@ -423,12 +423,13 @@ const HandoverDashboardView = () => {
     };
 
 
-    // ============= All (Excel) =============
     const handleDownloadAllExcel = () => {
         try {
+            // Main handover report rows with a unique handover instance ID added
             const rows = filteredHandovers.map((h, idx) => {
                 const r = getAuctionReportRow(h, idx);
                 return {
+                    'Handover Instance ID': h.instanceId, // New column for unique identification
                     'S/N': r.serialNumber,
                     'Lot#': r.lotNumber,
                     'Asset Type': r.assetType,
@@ -442,20 +443,39 @@ const HandoverDashboardView = () => {
                     'Payment Date': r.paymentDate,
                     'Handover Approval': r.handoverApprovalDate,
                     'Location': r.location,
-
                     'Buyer Name': r.nameOfBuyer,
                     'Buyer Contact': r.buyerContact,
-                    'Buyer Address': r.buyerAddress,
-
-
-
-
+                    'Buyer Address': r.buyerAddress
                 };
             });
 
+            // Create worksheet for main handover details
             const worksheet = utils.json_to_sheet(rows);
+
+            // Aggregate comments for each handover into a single array
+            const commentsRows = [];
+            filteredHandovers.forEach(h => {
+                if (h.comments && h.comments.length > 0) {
+                    h.comments.forEach(comment => {
+                        commentsRows.push({
+                            'Handover Instance ID': h.instanceId, // Matches with the main report
+                            'Comment Instance ID': comment.instanceId,
+                            'Author': comment.author,
+                            'Status': comment.status,
+                            'Remarks': comment.remarks
+                        });
+                    });
+                }
+            });
+
+            // Create worksheet for comments
+            const worksheetComments = utils.json_to_sheet(commentsRows);
+
+            // Create a new workbook and append both worksheets
             const workbook = utils.book_new();
             utils.book_append_sheet(workbook, worksheet, 'HandoverReport');
+            utils.book_append_sheet(workbook, worksheetComments, 'Comments');
+
             writeFile(workbook, 'URA_Auction_Report.xlsx');
             showSnackbar('Filtered Excel downloaded!', 'success');
         } catch (error) {
@@ -463,6 +483,8 @@ const HandoverDashboardView = () => {
             showSnackbar('Failed to download Excel.', 'error');
         }
     };
+
+
 
     // ============= Single (PDF) =============
     const handleDownloadSinglePDF = (handover) => {
