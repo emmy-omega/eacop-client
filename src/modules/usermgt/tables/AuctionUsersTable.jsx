@@ -47,6 +47,7 @@ import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 import { DeleteFilled, InfoCircleFilled, UserAddOutlined } from '@ant-design/icons';
 import CreateNewUserModal from '../modals/CreateNewUserModal';
 import SuccessMessageModal from '../modals/SuccessMessageModal';
+import LoadingScreen from 'components/LoadingScreen';
 export default function AuctionUsersTable() {
   const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState([]);
@@ -320,232 +321,236 @@ export default function AuctionUsersTable() {
         </Box>
       </Paper>
       {isLoading ? (
-        <Box display="flex" justifyContent="center" my={2}>
-          <CircularProgress />
-        </Box>
+        <LoadingScreen />
       ) : (
-        <>
+        <Box>
           {!auctionManager && (
             <Alert severity={'warning'} sx={{ background: redColor }}>
               <Typography variant="subtitle1">{'Appoint New Auction Manager'}</Typography>
             </Alert>
           )}
-        </>
+
+          <MainCard content={false}>
+            {/* Tabs Section */}
+            <Stack spacing={1}>
+              <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
+                <Tab
+                  label={
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <span>All Users</span>
+                      <Chip label={users.length} color="info" size="small" />
+                    </Stack>
+                  }
+                />
+                <Tab
+                  label={
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <span>Disabled Users</span>
+                      <Chip label={disabledUsers.length} color="info" size="small" />
+                    </Stack>
+                  }
+                />
+              </Tabs>
+            </Stack>
+
+            <br />
+            {activeTab === 0 && (
+              <>
+                <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
+                  <DebouncedInput
+                    value={globalFilter ?? ''}
+                    onFilterChange={(value) => setGlobalFilter(String(value))}
+                    placeholder={`Search ${users.length} Users...`}
+                  />
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+                    <Button variant="contained" color="success" size="small" startIcon={<UserAddOutlined />} onClick={handleModalOpen}>
+                      Create New User
+                    </Button>
+                    <Button variant="contained" color="primary" onClick={handleCsvExport}>
+                      Download
+                      <Download sx={{ ml: 1 }} />
+                    </Button>
+                  </Box>
+                </Stack>
+              </>
+            )}
+            {activeTab === 1 && (
+              <>
+                <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
+                  <DebouncedInput
+                    value={globalFilter ?? ''}
+                    onFilterChange={(value) => setGlobalFilter(String(value))}
+                    placeholder={`Search ${disabledUsers.length} Users...`}
+                  />
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+                    <Button variant="contained" color="primary" onClick={handleCsvExport}>
+                      Download
+                      <Download sx={{ ml: 1 }} />
+                    </Button>
+                  </Box>
+                </Stack>
+              </>
+            )}
+
+            {activeTab === 0 && (
+              <>
+                <Stack spacing={2}>
+                  <ScrollX>
+                    <Stack>
+                      <TableContainer>
+                        <Table>
+                          <TableHead>
+                            {table.getHeaderGroups().map((headerGroup) => (
+                              <TableRow key={headerGroup.id}>
+                                {headerGroup.headers.map((header) => (
+                                  <TableCell
+                                    key={header.id}
+                                    onClick={header.column.getToggleSortingHandler()}
+                                    style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                  >
+                                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                    {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
+                                  </TableCell>
+                                ))}
+                              </TableRow>
+                            ))}
+                          </TableHead>
+                          <TableBody>
+                            {table.getRowModel().rows.map((row) => (
+                              <TableRow key={row.id}>
+                                {row.getVisibleCells().map((cell) => (
+                                  <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                ))}
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
+
+                      <Divider />
+                      <Box sx={{ p: 2 }}>
+                        <TablePagination
+                          {...{
+                            setPageSize: table.setPageSize,
+                            setPageIndex: table.setPageIndex,
+                            getState: table.getState,
+                            getPageCount: table.getPageCount
+                          }}
+                        />
+                      </Box>
+                    </Stack>
+                  </ScrollX>
+                </Stack>
+              </>
+            )}
+            {activeTab === 1 && (
+              <>
+                <Stack spacing={2}>
+                  <ScrollX>
+                    <Stack>
+                      <TableContainer>
+                        <Table>
+                          <TableHead>
+                            {disabledUserTable.getHeaderGroups().map((headerGroup) => (
+                              <TableRow key={headerGroup.id}>
+                                {headerGroup.headers.map((header) => (
+                                  <TableCell
+                                    key={header.id}
+                                    onClick={header.column.getToggleSortingHandler()}
+                                    style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                  >
+                                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                    {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
+                                  </TableCell>
+                                ))}
+                              </TableRow>
+                            ))}
+                          </TableHead>
+                          <TableBody>
+                            {disabledUserTable.getRowModel().rows.map((row) => (
+                              <TableRow key={row.id}>
+                                {row.getVisibleCells().map((cell) => (
+                                  <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                                ))}
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
+
+                      <Divider />
+                      <Box sx={{ p: 2 }}>
+                        <TablePagination
+                          {...{
+                            setPageSize: disabledUserTable.setPageSize,
+                            setPageIndex: disabledUserTable.setPageIndex,
+                            getState: disabledUserTable.getState,
+                            getPageCount: disabledUserTable.getPageCount
+                          }}
+                        />
+                      </Box>
+                    </Stack>
+                  </ScrollX>
+                </Stack>
+              </>
+            )}
+          </MainCard>
+
+          {/* -------------------- Manage Roles Modal -------------------- */}
+          <CreateNewUserModal open={modalOpen} handleClose={handleModalClose} />
+          <Dialog
+            open={confirmSubmissionModal}
+            onClose={() => setConfirmSubmissionModal(false)}
+            keepMounted
+            maxWidth="xs"
+            aria-labelledby="column-delete-title"
+            aria-describedby="column-delete-description"
+          >
+            <DialogContent sx={{ mt: 2, my: 1 }}>
+              <Stack alignItems="center" spacing={3.5}>
+                <Avatar color="error" sx={{ width: 100, height: 100, fontSize: '2rem' }}>
+                  <InfoCircleFilled />
+                </Avatar>
+
+                <Stack spacing={2}>
+                  <Typography variant="h4" align="center" color="red">
+                    You are about to disable {selectedRow?.firstName} {selectedRow?.lastName} from this system. This action cannot be
+                    undone!
+                  </Typography>
+                </Stack>
+
+                <DialogActions sx={{ justifyContent: 'center', gap: 2 }}>
+                  <Button onClick={handleConfirmSubmission} color="success" variant="contained">
+                    Yes, Proceed
+                  </Button>
+                  <Button onClick={() => setConfirmSubmissionModal(false)} color="error" variant="contained">
+                    Cancel
+                  </Button>
+                </DialogActions>
+              </Stack>
+            </DialogContent>
+          </Dialog>
+
+          {/* -------------------- Snackbar for Alerts -------------------- */}
+          <Snackbar
+            open={snackOpen}
+            autoHideDuration={3000}
+            onClose={handleCloseSnack}
+            anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          >
+            <Alert onClose={handleCloseSnack} severity={snackSeverity} sx={{ width: '100%' }} variant="filled">
+              {snackMessage}
+            </Alert>
+          </Snackbar>
+          <SuccessMessageModal
+            open={successmodalOpen}
+            handleClose={handleSuccessModalClose}
+            message="User Activated Successfully"
+            btnLabel="Ok"
+          />
+          <SuccessMessageModal open={disablemodalOpen} handleClose={handleDisableFn} message="User Disabled Successfully" btnLabel="Ok" />
+        </Box>
       )}
-
-      <MainCard content={false}>
-        {/* Tabs Section */}
-        <Stack spacing={1}>
-          <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
-            <Tab
-              label={
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <span>All Users</span>
-                  <Chip label={users.length} color="info" size="small" />
-                </Stack>
-              }
-            />
-            <Tab
-              label={
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <span>Disabled Users</span>
-                  <Chip label={disabledUsers.length} color="info" size="small" />
-                </Stack>
-              }
-            />
-          </Tabs>
-        </Stack>
-
-        <br />
-        {activeTab === 0 && (
-          <>
-            <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
-              <DebouncedInput
-                value={globalFilter ?? ''}
-                onFilterChange={(value) => setGlobalFilter(String(value))}
-                placeholder={`Search ${users.length} Users...`}
-              />
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
-                <Button variant="contained" color="success" size="small" startIcon={<UserAddOutlined />} onClick={handleModalOpen}>
-                  Create New User
-                </Button>
-                <Button variant="contained" color="primary" onClick={handleCsvExport}>
-                  Download
-                  <Download sx={{ ml: 1 }} />
-                </Button>
-              </Box>
-            </Stack>
-          </>
-        )}
-        {activeTab === 1 && (
-          <>
-            <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
-              <DebouncedInput
-                value={globalFilter ?? ''}
-                onFilterChange={(value) => setGlobalFilter(String(value))}
-                placeholder={`Search ${disabledUsers.length} Users...`}
-              />
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
-                <Button variant="contained" color="primary" onClick={handleCsvExport}>
-                  Download
-                  <Download sx={{ ml: 1 }} />
-                </Button>
-              </Box>
-            </Stack>
-          </>
-        )}
-
-        {activeTab === 0 && (
-          <>
-            <Stack spacing={2}>
-              <ScrollX>
-                <Stack>
-                  <TableContainer>
-                    <Table>
-                      <TableHead>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                          <TableRow key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => (
-                              <TableCell
-                                key={header.id}
-                                onClick={header.column.getToggleSortingHandler()}
-                                style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
-                              >
-                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                      </TableHead>
-                      <TableBody>
-                        {table.getRowModel().rows.map((row) => (
-                          <TableRow key={row.id}>
-                            {row.getVisibleCells().map((cell) => (
-                              <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-
-                  <Divider />
-                  <Box sx={{ p: 2 }}>
-                    <TablePagination
-                      {...{
-                        setPageSize: table.setPageSize,
-                        setPageIndex: table.setPageIndex,
-                        getState: table.getState,
-                        getPageCount: table.getPageCount
-                      }}
-                    />
-                  </Box>
-                </Stack>
-              </ScrollX>
-            </Stack>
-          </>
-        )}
-        {activeTab === 1 && (
-          <>
-            <Stack spacing={2}>
-              <ScrollX>
-                <Stack>
-                  <TableContainer>
-                    <Table>
-                      <TableHead>
-                        {disabledUserTable.getHeaderGroups().map((headerGroup) => (
-                          <TableRow key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => (
-                              <TableCell
-                                key={header.id}
-                                onClick={header.column.getToggleSortingHandler()}
-                                style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}
-                              >
-                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                {header.column.getIsSorted() === 'asc' ? ' 🔼' : header.column.getIsSorted() === 'desc' ? ' 🔽' : ''}
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                      </TableHead>
-                      <TableBody>
-                        {disabledUserTable.getRowModel().rows.map((row) => (
-                          <TableRow key={row.id}>
-                            {row.getVisibleCells().map((cell) => (
-                              <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-
-                  <Divider />
-                  <Box sx={{ p: 2 }}>
-                    <TablePagination
-                      {...{
-                        setPageSize: disabledUserTable.setPageSize,
-                        setPageIndex: disabledUserTable.setPageIndex,
-                        getState: disabledUserTable.getState,
-                        getPageCount: disabledUserTable.getPageCount
-                      }}
-                    />
-                  </Box>
-                </Stack>
-              </ScrollX>
-            </Stack>
-          </>
-        )}
-      </MainCard>
-
-      {/* -------------------- Manage Roles Modal -------------------- */}
-      <CreateNewUserModal open={modalOpen} handleClose={handleModalClose} />
-      <Dialog
-        open={confirmSubmissionModal}
-        onClose={() => setConfirmSubmissionModal(false)}
-        keepMounted
-        maxWidth="xs"
-        aria-labelledby="column-delete-title"
-        aria-describedby="column-delete-description"
-      >
-        <DialogContent sx={{ mt: 2, my: 1 }}>
-          <Stack alignItems="center" spacing={3.5}>
-            <Avatar color="error" sx={{ width: 100, height: 100, fontSize: '2rem' }}>
-              <InfoCircleFilled />
-            </Avatar>
-
-            <Stack spacing={2}>
-              <Typography variant="h4" align="center" color="red">
-                You are about to disable {selectedRow?.firstName} {selectedRow?.lastName} from this system. This action cannot be undone!
-              </Typography>
-            </Stack>
-
-            <DialogActions sx={{ justifyContent: 'center', gap: 2 }}>
-              <Button onClick={handleConfirmSubmission} color="success" variant="contained">
-                Yes, Proceed
-              </Button>
-              <Button onClick={() => setConfirmSubmissionModal(false)} color="error" variant="contained">
-                Cancel
-              </Button>
-            </DialogActions>
-          </Stack>
-        </DialogContent>
-      </Dialog>
-
-      {/* -------------------- Snackbar for Alerts -------------------- */}
-      <Snackbar open={snackOpen} autoHideDuration={3000} onClose={handleCloseSnack} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <Alert onClose={handleCloseSnack} severity={snackSeverity} sx={{ width: '100%' }} variant="filled">
-          {snackMessage}
-        </Alert>
-      </Snackbar>
-      <SuccessMessageModal
-        open={successmodalOpen}
-        handleClose={handleSuccessModalClose}
-        message="User Activated Successfully"
-        btnLabel="Ok"
-      />
-      <SuccessMessageModal open={disablemodalOpen} handleClose={handleDisableFn} message="User Disabled Successfully" btnLabel="Ok" />
     </>
   );
 }

@@ -20,18 +20,16 @@ export default function NavUser() {
   const user = state.user;
 
   // Define default system roles that should be excluded
-  const defaultRoles = ["offline_access", "uma_authorization", "default-roles-pdu-auction"];
+  const defaultRoles = ['offline_access', 'uma_authorization', 'default-roles-pdu-auction'];
   // Map specific role values to friendly names
   const roleMapping = {
-    auction_manager: "Auction Manager",
-    handling_officer: "Handling Officer",
-    system_admin: "PDU Administrator"
+    auction_manager: 'Auction Manager',
+    handling_officer: 'Handling Officer',
+    system_admin: 'PDU Administrator'
   };
 
   // Filter the user's roles and map them to friendly names
-  const filteredRoles = user.roles
-    .filter(role => !defaultRoles.includes(role))
-    .map(role => roleMapping[role] || role);
+  const filteredRoles = user.roles.filter((role) => !defaultRoles.includes(role)).map((role) => roleMapping[role] || role);
 
   return (
     <Box
@@ -63,11 +61,7 @@ export default function NavUser() {
           }}
         >
           <ListItemAvatar sx={{ minWidth: 'auto', mr: { xs: 0, sm: 2 } }}>
-            <Avatar
-              alt="Avatar"
-              src={gender1}
-              sx={{ width: { xs: 50, sm: 46 }, height: { xs: 50, sm: 46 } }}
-            />
+            <Avatar alt="Avatar" src={gender1} sx={{ width: { xs: 50, sm: 46 }, height: { xs: 50, sm: 46 } }} />
           </ListItemAvatar>
           <ListItemText
             primary={`${user.firstName} ${user.lastName}`}
@@ -76,6 +70,7 @@ export default function NavUser() {
               fontWeight: 'bold',
               color: 'text.primary'
             }}
+            secondaryTypographyProps={{ component: 'div' }}
             secondary={
               <Box sx={{ mt: { xs: 1, sm: 0 } }}>
                 {filteredRoles.map((role, index) => (

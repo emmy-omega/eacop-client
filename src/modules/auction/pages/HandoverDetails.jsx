@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Button, Paper, TextField } from '@mui/material';
+import { Box, Typography, Button, Paper, TextField, IconButton } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAuth from 'hooks/useAuth';
 import { openSnackbar } from 'api/snackbar';
@@ -12,12 +12,14 @@ import BidderDetailsCard from '../components/BidderDetailsCard';
 import ImageGallery from '../components/ImageGallery';
 import PaymentSummaryTable from '../components/PaymentSummaryTable';
 import LoadingScreen from 'components/LoadingScreen';
-import ErrorScreen from 'components/ErrorScreen';
 import DocumentTable from '../components/DocumentTable';
 import RateReviewIcon from '@mui/icons-material/RateReview';
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import ConfirmDialog from '../components/ConfirmDialog';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import GenericError from 'pages/maintenance/GenericError';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 
 const HandoverDetails = () => {
   const navigate = useNavigate();
@@ -105,22 +107,61 @@ const HandoverDetails = () => {
     }
   };
 
-  if (isLoading) return <LoadingScreen />;
-  if (error) return <ErrorScreen error={error} />;
+  if (error) return <GenericError />;
 
   return (
     <Box sx={{ padding: '20px' }}>
-      <Typography variant="h3" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
-        <SwapHorizIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
-        Handover Details - ID: {handoverID}
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 3, md: 2 },
+          mb: 1,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
+        }}
+      >
+        <Box display="flex" alignItems="center" gap={1}>
+          <IconButton onClick={() => navigate(-1)} aria-label="Go back">
+            <ArrowBackIcon />
+          </IconButton>
+          <Box>
+            <Typography variant="h4" fontWeight={600} display="flex" alignItems="center">
+              <LocalOfferIcon sx={{ mr: 1, color: 'primary.main' }} />
+              Handover Details - ID: {handoverID}
+            </Typography>
+            {user.roles.includes('handling_officer') ? (
+              <Typography>
+                Upload the signed handover certificate along with any other required documents, then submit them to complete the handover
+                process.
+              </Typography>
+            ) : (
+              <Typography variant="subtitle1" mt={1}>
+                Review the payment summary to ensure it aligns with the reserve prices for all items in the lot. Upon approval, an email
+                will be sent automatically to the successful bidder.
+              </Typography>
+            )}
+          </Box>
+        </Box>
         <Box
           sx={{
-            height: '2px',
-            mt: 0.5,
-            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+            width: '5%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
           }}
-        />
-      </Typography>
+        >
+          <img src={URALogo} alt="URA Logo" width="70" />
+        </Box>
+      </Paper>
 
       {isLoading ? (
         <LoadingScreen />
@@ -176,7 +217,7 @@ const HandoverDetails = () => {
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <RateReviewIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
                   <Typography variant="h5" fontWeight="bold" color="primary.main">
-                    Review Section
+                    Approval Comments
                   </Typography>
                 </Box>
                 <Box

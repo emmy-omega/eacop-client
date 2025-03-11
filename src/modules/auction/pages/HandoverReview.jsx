@@ -8,7 +8,8 @@ import {
   TableContainer,
   TableHead,
   Card,
-  TableRow, Paper,
+  TableRow,
+  Paper,
   TablePagination,
   IconButton,
   Tooltip,
@@ -21,7 +22,7 @@ import useAuth from 'hooks/useAuth';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import RateReview from '@mui/icons-material/RateReview';
 import LoadingScreen from 'components/LoadingScreen';
-import ErrorScreen from 'components/ErrorScreen';
+import GenericError from 'pages/maintenance/GenericError';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 15];
 const INITIAL_PAGE = 0;
@@ -131,8 +132,7 @@ const HandoverReview = () => {
     [handleViewHandoverDetails, user.roles]
   );
 
-  if (isLoading) return <LoadingScreen />;
-  if (error) return <ErrorScreen error={error} />;
+  if (error) return <GenericError />;
 
   return (
     <>
@@ -168,7 +168,6 @@ const HandoverReview = () => {
           </Typography>
         </Box>
 
-
         <Box
           sx={{
             width: '5%',
@@ -180,79 +179,82 @@ const HandoverReview = () => {
           <img src={URALogo} alt="URA Logo" width="70" />
         </Box>
       </Paper>
-      <Box
-        sx={{
-          p: { xs: 2, md: 3 },
-          backgroundColor: '#f5f5f5',
-          borderRadius: 0,
-          position: 'relative',
-          '&::after': {
-            content: '""',
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            width: '100%',
-            height: '5px',
-            backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
-          }
-        }}
-      >
-
-        <Typography variant="h4" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
-          Handover Review Table
-          <Box
-            sx={{
-              height: '2px',
-              mt: 0.5,
-              background: 'linear-gradient(to right, #1976d2, #42a5f5)'
-            }}
-          />
-        </Typography>
-        <Card sx={{ padding: '20px', mb: 2 }}>
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Handover ID</TableCell>
-                  <TableCell>Lot Number</TableCell>
-                  <TableCell>Remarks</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Author</TableCell>
-                  <TableCell>Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {handovers.map((handover) => (
-                  <TableRow key={handover.instanceId}>
-                    <TableCell>{handover.instanceId}</TableCell>
-                    <TableCell>{handover.auctionLot.lotNumber}</TableCell>
-                    <TableCell>{handover.comments.findLast((comment) => comment.status === handover.status).remarks}</TableCell>
-                    <TableCell>{handover.status}</TableCell>
-                    <TableCell>{handover.comments[0]?.author}</TableCell>
-                    <TableCell>{getActionButton(handover)}</TableCell>
+      {isLoading ? (
+        <LoadingScreen />
+      ) : (
+        <Box
+          sx={{
+            p: { xs: 2, md: 3 },
+            backgroundColor: '#f5f5f5',
+            borderRadius: 0,
+            position: 'relative',
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              width: '100%',
+              height: '5px',
+              backgroundImage: 'linear-gradient(to right, #A2C2E1, #7EC8E2)'
+            }
+          }}
+        >
+          <Typography variant="h4" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
+            Handover Review Table
+            <Box
+              sx={{
+                height: '2px',
+                mt: 0.5,
+                background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+              }}
+            />
+          </Typography>
+          <Card sx={{ padding: '20px', mb: 2 }}>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Handover ID</TableCell>
+                    <TableCell>Lot Number</TableCell>
+                    <TableCell>Remarks</TableCell>
+                    <TableCell>Status</TableCell>
+                    <TableCell>Author</TableCell>
+                    <TableCell>Actions</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {handovers.map((handover) => (
+                    <TableRow key={handover.instanceId}>
+                      <TableCell>{handover.instanceId}</TableCell>
+                      <TableCell>{handover.auctionLot.lotNumber}</TableCell>
+                      <TableCell>{handover.comments.findLast((comment) => comment.status === handover.status).remarks}</TableCell>
+                      <TableCell>{handover.status}</TableCell>
+                      <TableCell>{handover.comments[0]?.author}</TableCell>
+                      <TableCell>{getActionButton(handover)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
 
-          <TablePagination
-            rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-            component="div"
-            count={handovers.length}
-            rowsPerPage={rowsPerPage}
-            page={page}
-            onPageChange={handlePageChange}
-            onRowsPerPageChange={handleRowsPerPageChange}
-          />
-        </Card>
+            <TablePagination
+              rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+              component="div"
+              count={handovers.length}
+              rowsPerPage={rowsPerPage}
+              page={page}
+              onPageChange={handlePageChange}
+              onRowsPerPageChange={handleRowsPerPageChange}
+            />
+          </Card>
 
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={handovers.length === 0}>
-            Export CSV
-          </Button>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Button variant="outlined" onClick={handleExport} startIcon={<FileDownload />} disabled={handovers.length === 0}>
+              Export CSV
+            </Button>
+          </Box>
         </Box>
-      </Box>
+      )}
     </>
   );
 };
