@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Typography, Paper } from '@mui/material';
+import { Box, Typography, Paper, IconButton } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import { openSnackbar } from 'api/snackbar';
 import useAuth from 'hooks/useAuth';
@@ -10,9 +10,11 @@ import ImageGallery from '../components/ImageGallery';
 import BidderDetailsCard from '../components/BidderDetailsCard';
 import ReviewSection from '../components/ReviewSection';
 import LoadingScreen from 'components/LoadingScreen';
-import ErrorScreen from 'components/ErrorScreen';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import ConfirmDialog from '../components/ConfirmDialog';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import GenericError from 'pages/maintenance/GenericError';
 
 const AuctionedLotDetails = () => {
   const { lotID } = useParams();
@@ -83,8 +85,7 @@ const AuctionedLotDetails = () => {
     }
   };
 
-  if (isLoading) return <LoadingScreen />;
-  if (error) return <ErrorScreen error={error} />;
+  if (error) return <GenericError />;
 
   return (
     <Box
@@ -104,37 +105,72 @@ const AuctionedLotDetails = () => {
         }
       }}
     >
-      <Typography variant="h4" component="div" fontWeight="bold" sx={{ mb: 2, color: 'primary.main' }}>
-        <LocalOfferIcon sx={{ fontSize: 25, color: 'primary.main', mr: 1 }} />
-        Lot Details - Lot ID: {auctionLot.instanceId}
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 3, md: 2 },
+          mb: 1,
+          borderRadius: '4px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          '&:hover': {
+            transform: 'scale(1.02)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
+          }
+        }}
+      >
+        <Box display="flex" alignItems="center" gap={1}>
+          <IconButton onClick={() => navigate(-1)} aria-label="Go back">
+            <ArrowBackIcon />
+          </IconButton>
+          <Box>
+            <Typography variant="h4" fontWeight={600} display="flex" alignItems="center">
+              <LocalOfferIcon sx={{ mr: 1, color: 'primary.main' }} />
+              Lot Details - Lot ID: {auctionLot.instanceId}
+            </Typography>
+            <Typography variant="subtitle1" mt={1}>
+              Review the lot details, record your observations in the review section, and submit them for auction manager approval.
+            </Typography>
+          </Box>
+        </Box>
         <Box
           sx={{
-            height: '2px',
-            mt: 0.5,
-            background: 'linear-gradient(to right, #1976d2, #42a5f5)'
+            width: '5%',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center'
           }}
-        />
-      </Typography>
-
-      <Paper sx={{ padding: 4 }}>
-        <ImageGallery images={imageUrls} descriptions={auctionLot.images?.map((img) => img.fileName) || []} />
-
-        <BidderDetailsCard taxpayerInfo={taxpayerInfo} auctionLot={auctionLot} />
-
-        <ReviewSection
-          value={handoverInfo.remarks}
-          onChange={(e) => setHandoverInfo((prev) => ({ ...prev, remarks: e.target.value }))}
-          onSubmit={HandleValidation}
-          isRemarksEmpty={isRemarksEmpty}
-        />
-        <ConfirmDialog
-          title="Initiate Handover"
-          message="Are you sure you want to initiate this handover?"
-          open={confirmDialogOpen}
-          handleCancelConfirm={handleCancelConfirm}
-          handleConfirmAdd={handleConfirmAdd}
-        />
+        >
+          <img src={URALogo} alt="URA Logo" width="70" />
+        </Box>
       </Paper>
+      {isLoading ? (
+        <LoadingScreen />
+      ) : (
+        <Paper sx={{ padding: 4 }}>
+          <ImageGallery images={imageUrls} descriptions={auctionLot.images?.map((img) => img.fileName) || []} />
+
+          <BidderDetailsCard taxpayerInfo={taxpayerInfo} auctionLot={auctionLot} />
+
+          <ReviewSection
+            value={handoverInfo.remarks}
+            onChange={(e) => setHandoverInfo((prev) => ({ ...prev, remarks: e.target.value }))}
+            onSubmit={HandleValidation}
+            isRemarksEmpty={isRemarksEmpty}
+          />
+          <ConfirmDialog
+            title="Initiate Handover"
+            message="Are you sure you want to initiate this handover?"
+            open={confirmDialogOpen}
+            handleCancelConfirm={handleCancelConfirm}
+            handleConfirmAdd={handleConfirmAdd}
+          />
+        </Paper>
+      )}
     </Box>
   );
 };

@@ -25,10 +25,10 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import AuctionPlanApis from '../apis/AuctionPlanApis';
 import LoadingScreen from 'components/LoadingScreen';
-import ErrorScreen from 'components/ErrorScreen';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import AssignmentTurnedIn from '@mui/icons-material/AssignmentTurnedIn';
 import { utils, writeFile } from 'xlsx';
+import GenericError from 'pages/maintenance/GenericError';
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 15];
 const INITIAL_PAGE = 0;
 const INITIAL_ROWS_PER_PAGE = 10;
@@ -195,8 +195,7 @@ const AssetsHandover = () => {
     }
   }, [fullyPaidLots]);
 
-  // if (isLoading) return <LoadingScreen />;
-  if (error) return <ErrorScreen error={error} />;
+  if (error) return <GenericError />;
 
   return (
     <>

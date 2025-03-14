@@ -242,16 +242,18 @@ function CreateNewUserModal({ open, handleClose }) {
         <Button onClick={handleCloseModal} color="secondary">
           Cancel
         </Button>
-        <Button
-          variant="contained"
-          type="button"
-          onClick={() => {
-            formik.handleSubmit();
-          }}
-          disabled={isSubmitting || !searchResult}
-        >
-          Create
-        </Button>
+        {searchResult?.[0]?.username && userGroups.length === 0 && (
+          <Button
+            variant="contained"
+            type="button"
+            onClick={() => {
+              formik.handleSubmit();
+            }}
+            disabled={isSubmitting || !searchResult}
+          >
+            Create
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );
