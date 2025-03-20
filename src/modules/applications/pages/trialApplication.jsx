@@ -110,7 +110,7 @@ const trialApplication = () => {
 
     const handleSubmit = () => {
         alert('Application Submitted Successfully!');
-        // Add further API calls or processing logic here.
+
     };
 
     const getStepContent = (step) => {

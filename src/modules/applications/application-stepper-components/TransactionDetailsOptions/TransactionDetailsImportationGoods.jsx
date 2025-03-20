@@ -27,7 +27,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 
-// Dropdown options for Duty on Good and Currency
+
 const dutyOptions = [
     "Import duty",
     "Excise duty",
@@ -46,10 +46,10 @@ const currencyOptions = [
 const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onBack }) => {
     const { transaction } = formData;
 
-    // Ensure goodsRecords exists
+
     const goodsRecords = transaction.goodsRecords || [];
 
-    // Local state for goods details form
+
     const [goodsForm, setGoodsForm] = useState({
         goodsQuantity: '',
         goodsUnitPrice: '',
@@ -58,23 +58,20 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         goodsDuty: ''
     });
 
-    // Track index of record being edited (-1 means new record)
+
     const [editingIndex, setEditingIndex] = useState(-1);
 
-    // State for delete confirmation dialog
     const [deleteIndex, setDeleteIndex] = useState(null);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
 
-    // Main fields validation: Start Date, End Date, Description, and at least one goods record.
     const isMainValid =
         transaction.durationStart !== '' &&
         transaction.durationEnd !== '' &&
         transaction.description.trim() !== '' &&
         goodsRecords.length > 0;
 
-    // Handler to add or update goods record
     const handleAddOrUpdateGoods = () => {
-        // Validate required goods fields
+
         if (
             goodsForm.goodsQuantity.trim() === '' ||
             goodsForm.goodsUnitPrice.trim() === '' ||
@@ -85,7 +82,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
             alert("Please fill in all goods details.");
             return;
         }
-        // (Additional validations can be added as needed)
+
 
         let newRecords = [...goodsRecords];
         if (editingIndex === -1) {
@@ -98,7 +95,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
             ...formData,
             transaction: { ...transaction, goodsRecords: newRecords }
         });
-        // Clear the goods form
+
         setGoodsForm({
             goodsQuantity: '',
             goodsUnitPrice: '',
@@ -108,20 +105,20 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         });
     };
 
-    // Handler to edit a goods record
+
     const handleEditGoods = (index) => {
         const record = goodsRecords[index];
         setGoodsForm({ ...record });
         setEditingIndex(index);
     };
 
-    // Handler to initiate deletion of a goods record
+
     const handleDeleteGoods = (index) => {
         setDeleteIndex(index);
         setOpenDeleteDialog(true);
     };
 
-    // Confirm deletion of a goods record
+
     const confirmDeleteGoods = () => {
         let newRecords = [...goodsRecords];
         newRecords.splice(deleteIndex, 1);
@@ -133,7 +130,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         setDeleteIndex(null);
     };
 
-    // Render preview table for goods records
+
     const renderGoodsTable = () => {
         if (goodsRecords.length === 0) return null;
         return (
@@ -203,7 +200,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
             <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
 
 
-            {/* Main Transaction Fields */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                     <TextField
@@ -252,7 +249,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </Grid>
             </Grid>
 
-            {/* Goods Details Form */}
+
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -338,10 +335,10 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </Box>
             </Box>
 
-            {/* Preview Table */}
+
             {renderGoodsTable()}
 
-            {/* Delete Confirmation Dialog */}
+
             <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -357,7 +354,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </DialogActions>
             </Dialog>
 
-            {/* Navigation Buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back

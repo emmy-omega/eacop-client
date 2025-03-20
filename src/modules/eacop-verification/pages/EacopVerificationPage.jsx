@@ -28,26 +28,26 @@ const EacopVerificationPage = () => {
     const [modalOpen, setModalOpen] = useState(false);
     const navigate = useNavigate();
 
-    // Filter applications based on search query (by ID or Type)
+
     const filteredApplications = applications.filter(
         (app) =>
             app.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
             app.type.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    // Summary statistics (excluding a dedicated new applications card)
+
     const totalApplications = applications.length;
     const pendingCount = applications.filter(app => app.status === 'Pending').length;
     const verifiedCount = applications.filter(app => app.status === 'Verified').length;
     const rejectedCount = applications.filter(app => app.status === 'Rejected').length;
 
     const handleView = (appId) => {
-        // Mark application as not new
+
         const updatedApps = applications.map((app) =>
             app.id === appId ? { ...app, isNew: false } : app
         );
         setApplications(updatedApps);
-        // Navigate to detail page (adjust your route as needed)
+
         navigate(`/verifications/verification/${appId}`);
 
     };
@@ -75,7 +75,7 @@ const EacopVerificationPage = () => {
                 </Box>
             </Box>
 
-            {/* Verification Process Modal */}
+
             <Modal open={modalOpen} onClose={handleCloseModal} aria-labelledby="verification-process-modal">
                 <Box sx={{
                     position: 'absolute',
@@ -106,7 +106,7 @@ const EacopVerificationPage = () => {
                 </Box>
             </Modal>
 
-            {/* Summary Statistics */}
+
             <Grid container spacing={2} sx={{ mb: 3 }}>
                 <Grid item xs={12} sm={4} md={3}>
                     <Paper sx={{ p: 2, textAlign: 'center' }}>
@@ -142,7 +142,6 @@ const EacopVerificationPage = () => {
                 </Grid>
             </Grid>
 
-            {/* Search Bar */}
             <Box sx={{ mb: 3 }}>
                 <TextField
                     label="Search by ID or Type"
@@ -153,7 +152,7 @@ const EacopVerificationPage = () => {
                 />
             </Box>
 
-            {/* Data Table Section */}
+
             <EacopVerificationTable data={filteredApplications} onView={handleView} />
         </Box>
     );

@@ -1,8 +1,8 @@
-// material-ui
+
 import { styled } from '@mui/material/styles';
 import AppBar from '@mui/material/AppBar';
 
-// project import
+
 import { DRAWER_WIDTH } from 'config';
 
 const AppBarStyled = styled(AppBar, { shouldForwardProp: (prop) => prop !== 'open' })(({ theme, open }) => ({

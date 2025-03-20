@@ -81,7 +81,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Vehicle Details */}
+
                 <Grid item xs={12}>
                     <Typography variant="subtitle1">Vehicle Details</Typography>
                 </Grid>

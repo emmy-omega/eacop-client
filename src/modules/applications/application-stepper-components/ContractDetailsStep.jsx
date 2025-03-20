@@ -23,16 +23,15 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
     const { contract, supplier } = formData;
     const [modalOpen, setModalOpen] = useState(false);
 
-    // Validate amount: should be numbers that may be comma separated (e.g., "1,000" or "1000")
     const amountRegex = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
     const amountIsValid = amountRegex.test(contract.amount);
 
-    // Determine contract category flags
+
     const isContract = contract.category === 'Contract';
     const isPurchaseOrder = contract.category === 'Purchase Order';
     const isOthers = contract.category === 'Others';
 
-    // Overall validation based on selected category
+
     let isValid = false;
     if (isContract) {
         isValid =
@@ -51,7 +50,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
             amountIsValid;
     }
 
-    // Currency options dropdown
+
     const currencyOptions = [
         { value: 'UGX', label: 'UGX' },
         { value: 'USD', label: 'USD' },
@@ -59,7 +58,6 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
         { value: 'EURO', label: 'EURO' }
     ];
 
-    // Modal handlers
     const handleOpenModal = () => {
         setModalOpen(true);
     };
@@ -69,7 +67,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
 
     return (
         <Box sx={{ p: 3 }}>
-            {/* Header with title and information icon */}
+
             <Box
                 sx={{
                     display: 'flex',
@@ -104,7 +102,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
             />
 
             <Grid container spacing={2}>
-                {/* Contract Category Dropdown */}
+
                 <Grid item xs={12} sm={6}>
                     <FormControl fullWidth>
                         <InputLabel id="contract-category-label" sx={{ fontWeight: 'bold' }}>
@@ -128,10 +126,9 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </FormControl>
                 </Grid>
 
-                {/* Conditional Fields Based on Contract Category */}
                 {isContract && (
                     <>
-                        {/* Contract Number */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Contract Number"
@@ -150,7 +147,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 InputLabelProps={{ style: { fontWeight: 'bold' } }}
                             />
                         </Grid>
-                        {/* Contract Description */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Contract Description"
@@ -169,7 +166,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 InputLabelProps={{ style: { fontWeight: 'bold' } }}
                             />
                         </Grid>
-                        {/* Call-off Order Number */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Call-off Order Number"
@@ -184,7 +181,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 InputLabelProps={{ style: { fontWeight: 'bold' } }}
                             />
                         </Grid>
-                        {/* Call-off Order Description */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Call-off Order Description"
@@ -204,7 +201,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
 
                 {isPurchaseOrder && (
                     <>
-                        {/* Purchase Order Number */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Purchase Order Number"
@@ -226,7 +223,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 InputLabelProps={{ style: { fontWeight: 'bold' } }}
                             />
                         </Grid>
-                        {/* Purchase Order Description */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Purchase Order Description"
@@ -253,7 +250,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
 
                 {isOthers && (
                     <>
-                        {/* Other Number */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Other Number"
@@ -272,7 +269,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 InputLabelProps={{ style: { fontWeight: 'bold' } }}
                             />
                         </Grid>
-                        {/* Other Description */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Other Description"
@@ -294,8 +291,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </>
                 )}
 
-                {/* Common Fields */}
-                {/* Currency */}
+
                 <Grid item xs={12} sm={6}>
                     <FormControl fullWidth>
                         <InputLabel id="currency-label" sx={{ fontWeight: 'bold' }}>
@@ -320,7 +316,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                         </Select>
                     </FormControl>
                 </Grid>
-                {/* Amount */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Amount"
@@ -339,7 +335,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                         InputLabelProps={{ style: { fontWeight: 'bold' } }}
                     />
                 </Grid>
-                {/* Conditional Field for Level 2 Contractor */}
+
                 {supplier.level === 'Level 2 Contractor' && (
                     <Grid item xs={12}>
                         <TextField
@@ -359,7 +355,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                         />
                     </Grid>
                 )}
-                {/* Contract Duration Start */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Contract Duration Start"
@@ -381,7 +377,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                         }
                     />
                 </Grid>
-                {/* Contract Duration End */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Contract Duration End"
@@ -413,7 +409,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 </Button>
             </Box>
 
-            {/* Information Modal */}
+
             <Dialog open={modalOpen} onClose={handleCloseModal}>
                 <DialogTitle sx={{ fontWeight: 'bold' }}>
                     Contract Details - Step 4 Information

@@ -30,7 +30,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
     const previewRef = useRef(null);
     const navigate = useNavigate();
 
-    // States for confirmation and success modals
+
     const [openConfirm, setOpenConfirm] = useState(false);
     const [openSuccess, setOpenSuccess] = useState(false);
 
@@ -40,9 +40,9 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
         const imgHeight = 20;
         const pdf = new jsPDF('p', 'mm', 'a4');
 
-        // Add URA Logo on the left side
+
         pdf.addImage(URALogo, 'JPEG', marginLeft, 10, imgWidth, imgHeight);
-        // Add title text on the right side of the header
+
         pdf.setFont('helvetica', 'bold');
         pdf.setFontSize(16);
         pdf.text(
@@ -50,17 +50,17 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
             marginLeft + imgWidth + 10,
             20
         );
-        // Draw a line below header
+
         pdf.setLineWidth(0.5);
         pdf.line(marginLeft, 30, pdf.internal.pageSize.getWidth() - marginLeft, 30);
 
-        // Capture the preview content using html2canvas
+
         html2canvas(previewRef.current, { scale: 2 }).then(canvas => {
             const imgData = canvas.toDataURL('image/png');
             const pdfWidth = pdf.internal.pageSize.getWidth() - 2 * marginLeft;
             const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
             pdf.addImage(imgData, 'PNG', marginLeft, 35, pdfWidth, pdfHeight);
-            // Add footer with generation date
+
             const pageHeight = pdf.internal.pageSize.getHeight();
             pdf.setFontSize(10);
             pdf.text(`Generated on: ${new Date().toLocaleDateString()}`, marginLeft, pageHeight - 10);
@@ -78,16 +78,15 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
         URL.revokeObjectURL(url);
     };
 
-    // When user clicks "Submit Application", open a confirmation dialog
     const handleSubmit = () => {
         setOpenConfirm(true);
     };
 
     const handleConfirmSubmit = () => {
         setOpenConfirm(false);
-        // Call the onSubmit prop if provided
+
         onSubmit();
-        // Show the success modal
+
         setOpenSuccess(true);
     };
 
@@ -96,7 +95,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
         navigate('/applications/new-application');
     };
 
-    // A small component to render an attachment item
+
     const AttachmentItem = ({ file, label }) => {
         if (!file) return null;
         return (
@@ -115,7 +114,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
             <Typography variant="h6" gutterBottom>
                 Step 7: Preview & Submit
             </Typography>
-            {/* Header with logo on left and header details on right */}
+
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                     <img src={URALogo} alt="URA Logo" style={{ width: '80px', marginRight: '16px' }} />
@@ -133,9 +132,9 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </Box>
             </Paper>
 
-            {/* Preview content to be captured in PDF */}
+
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }} ref={previewRef}>
-                {/* Section A: Application Purpose */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -151,7 +150,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </Accordion>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Sections B and C: Supplier and Client Details side by side */}
+
                 <Grid container spacing={2}>
                     <Grid item xs={12} md={6}>
                         <Accordion defaultExpanded>
@@ -256,7 +255,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </Grid>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Section D: Contract Details */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -310,7 +309,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </Accordion>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Section E: Transaction Details */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <TimelineIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -335,7 +334,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </Accordion>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Section F: Attachments */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <AttachFileIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -353,7 +352,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </Accordion>
             </Paper>
 
-            {/* Action Buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back
@@ -368,7 +367,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </Box>
             </Box>
 
-            {/* Confirmation Dialog */}
+
             <Dialog open={openConfirm} onClose={() => setOpenConfirm(false)}>
                 <DialogTitle>Confirm Submission</DialogTitle>
                 <DialogContent>
@@ -386,7 +385,7 @@ const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
                 </DialogActions>
             </Dialog>
 
-            {/* Success Submission Modal */}
+
             <SubmitApplicationModal open={openSuccess} onClose={handleCloseSuccess} />
         </Box>
     );

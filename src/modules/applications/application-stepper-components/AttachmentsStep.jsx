@@ -25,7 +25,6 @@ import {
 } from '@mui/material';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 
-// Define required document lists for different application purposes
 const localSuppliesDocs = [
     { type: "Local Purchase Order", mandatory: true },
     { type: "Contract", mandatory: true },
@@ -63,7 +62,6 @@ const importGoodsDocs = [
 const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
     const { attachments, purpose } = formData;
 
-    // Determine document options based on application purpose
     let docOptions = [];
     if (purpose.includes("Local Supplies")) {
         docOptions = localSuppliesDocs;
@@ -73,10 +71,8 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
         docOptions = importGoodsDocs;
     }
 
-    // Get existing records (or an empty array)
     const records = attachments.records || [];
 
-    // For mandatory types, remove those already attached
     const usedMandatoryDocTypes = records
         .filter(rec => docOptions.find(doc => doc.type === rec.docType && doc.mandatory))
         .map(rec => rec.docType);
@@ -88,24 +84,23 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
         return true;
     });
 
-    // Local state for an attachment record form
     const [attachmentForm, setAttachmentForm] = useState({
         docType: '',
         file: null,
         specification: ''
     });
-    // Track edit index (-1 means new record)
+
     const [editIndex, setEditIndex] = useState(-1);
-    // Delete confirmation dialog state
+
     const [deleteIndex, setDeleteIndex] = useState(null);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
 
-    // Overall validation: All mandatory document types must have at least one record.
+
     const isValid = docOptions
         .filter(doc => doc.mandatory)
         .every(mandDoc => records.some(rec => rec.docType === mandDoc.type));
 
-    // Handler to add or update an attachment record
+
     const handleAddOrUpdateAttachment = () => {
         if (attachmentForm.docType === '' || !attachmentForm.file) {
             alert("Please select a document type and upload a file.");
@@ -150,7 +145,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
         setDeleteIndex(null);
     };
 
-    // Render preview table of attachments with blue header styling
+
     const renderAttachmentsTable = () => {
         if (records.length === 0) return null;
         return (
@@ -203,7 +198,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
         );
     };
 
-    // Next click handler: If not valid, alert user which mandatory documents are missing.
+
     const handleNextClick = () => {
         if (!isValid) {
             const missing = docOptions
@@ -218,7 +213,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
 
     return (
         <Box>
-            {/* Header with icon and blue gradient */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <AttachFileIcon sx={{ color: '#1976d2', mr: 1 }} />
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>

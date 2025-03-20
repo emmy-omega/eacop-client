@@ -6,7 +6,7 @@ import Divider from '@mui/material/Divider';
 import List from '@mui/material/List';
 import Typography from '@mui/material/Typography';
 
-// project import
+
 import NavItem from './NavItem';
 import NavGroup from './NavGroup';
 import menuItem from 'menu-items';
@@ -17,7 +17,7 @@ import { HORIZONTAL_MAX_ITEM, MenuOrientation } from 'config';
 import { useGetMenuMaster } from 'api/menu';
 import useAuth from 'hooks/useAuth';
 
-// ==============================|| DRAWER CONTENT - NAVIGATION ||============================== //
+
 
 export default function Navigation() {
   const { menuOrientation } = useConfig();
@@ -33,43 +33,42 @@ export default function Navigation() {
   const { state } = useAuth();
   const user = state.user;
 
-  //i want remove fetching menu items from the api
+
   let dashboardMenu = DashBoardMenu();
 
-  // Function to filter menu items based on user's roles
+
   const filterMenuByPermissions = (menuItems) => {
     return menuItems
       .map((item) => {
-        let userRoles = user?.roles || []; // Ensure userRoles is always an array
+        let userRoles = user?.roles || [];
         const normalizedRoles = userRoles.map((role) => role.toLowerCase());
 
-        let permissions = item?.permission || []; // Ensure permissions is always an array
+        let permissions = item?.permission || [];
 
-        // Check if the user has access to this menu item
+
         const roleExists =
-          permissions.length === 0 || // If no permissions are defined, allow access
+          permissions.length === 0 ||
           permissions.some((permission) => normalizedRoles.includes(permission.toLowerCase()));
 
-        // If the menu item has children, recursively filter them
+
         const filteredChildren = item.children ? filterMenuByPermissions(item.children) : [];
 
-        // Return the item only if the user has access or if it has visible children
         if (roleExists || filteredChildren.length > 0) {
           return { ...item, children: filteredChildren };
         }
 
-        return null; // Exclude items the user doesn't have access to
+        return null;
       })
-      .filter(Boolean); // Remove `null` values (items without permission)
+      .filter(Boolean);
   };
 
   useLayoutEffect(() => {
     const items = filterMenuByPermissions(menuItem.items);
 
     setMenuItems({ items: [dashboardMenu, ...items] });
-    // eslint-disable-next-line
+
   }, []);
-  // }, [menuLoading]);
+
 
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
 
@@ -78,8 +77,7 @@ export default function Navigation() {
   let remItems = [];
   let lastItemId;
 
-  //  first it checks menu item is more than giving HORIZONTAL_MAX_ITEM after that get lastItemid by giving horizontal max
-  // item and it sets horizontal menu by giving horizontal max item lastly slice menuItem from array and set into remItems
+
 
   if (lastItem && lastItem < menuItems.items.length) {
     lastItemId = menuItems.items[lastItem - 1].id;

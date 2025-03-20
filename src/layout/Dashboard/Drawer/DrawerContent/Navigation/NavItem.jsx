@@ -18,7 +18,7 @@ import { MenuOrientation, ThemeMode, NavActionType } from 'config';
 import useConfig from 'hooks/useConfig';
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 
-// ====== NEW: Updated styled component with gradients & transitions ======
+
 const StyledListItemButton = styled(ListItemButton, {
   shouldForwardProp: (prop) => prop !== 'draweropen' && prop !== 'mode' && prop !== 'level'
 })(({ theme, draweropen, mode, level }) => ({
@@ -29,7 +29,7 @@ const StyledListItemButton = styled(ListItemButton, {
   paddingTop: draweropen && level === 1 ? 12 : 8,
   paddingBottom: draweropen && level === 1 ? 12 : 8,
 
-  // Hover styling
+
   '&:hover': {
     background:
       mode === ThemeMode.DARK
@@ -39,7 +39,7 @@ const StyledListItemButton = styled(ListItemButton, {
     transform: 'translateX(4px)'
   },
 
-  // Selected styling
+
   '&.Mui-selected': {
     background:
       mode === ThemeMode.DARK
@@ -65,17 +65,17 @@ export default function NavItem({ item, level, isParents = false }) {
   const downLG = useMediaQuery(theme.breakpoints.down('lg'));
   const { mode, menuOrientation } = useConfig();
 
-  // Determine link target
+
   let itemTarget = '_self';
   if (item.target) {
     itemTarget = '_blank';
   }
 
-  // Define a custom font family and red color for icons and text
+
   const customFont = 'Poppins, sans-serif';
   const redColor = '#003366';
 
-  // Icon logic: Increase font size and set color to red
+
   const Icon = item.icon;
   const itemIcon = item.icon ? (
     <Icon
@@ -88,7 +88,7 @@ export default function NavItem({ item, level, isParents = false }) {
     />
   ) : false;
 
-  // Check if current route is selected
+
   const { pathname } = useLocation();
   const isSelected = !!matchPath(
     { path: item?.link ? item.link : item.url, end: false },
@@ -98,7 +98,7 @@ export default function NavItem({ item, level, isParents = false }) {
   return (
     <>
       {menuOrientation === MenuOrientation.VERTICAL || downLG ? (
-        // ========== Vertical Nav or small screens ==========
+
         <Box sx={{ position: 'relative' }}>
           <StyledListItemButton
             component={Link}
@@ -109,7 +109,7 @@ export default function NavItem({ item, level, isParents = false }) {
             draweropen={drawerOpen ? 1 : 0}
             mode={mode}
             level={level}
-            // Close drawer on small screens after navigation
+
             {...(downLG && { onClick: () => handlerDrawerOpen(false) })}
           >
             {itemIcon && (
@@ -164,7 +164,7 @@ export default function NavItem({ item, level, isParents = false }) {
                 }
               />
             )}
-            {/* If there's a chip to display */}
+
             {(drawerOpen || (!drawerOpen && level !== 1)) && item.chip && (
               <Chip
                 color={item.chip.color}
@@ -176,7 +176,7 @@ export default function NavItem({ item, level, isParents = false }) {
             )}
           </StyledListItemButton>
 
-          {/* Action Icons (if any) */}
+
           {(drawerOpen || (!drawerOpen && level !== 1)) &&
             item?.actions &&
             item?.actions.map((action, index) => {
@@ -222,7 +222,7 @@ export default function NavItem({ item, level, isParents = false }) {
             })}
         </Box>
       ) : (
-        // ========== Horizontal Nav ==========
+
         <StyledListItemButton
           component={Link}
           to={item.url}

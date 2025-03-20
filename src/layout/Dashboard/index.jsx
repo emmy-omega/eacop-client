@@ -6,21 +6,21 @@ import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Toolbar from '@mui/material/Toolbar';
 
-// project import
+
 import Drawer from './Drawer';
 import Header from './Header';
 import Footer from './Footer';
 import HorizontalBar from './Drawer/HorizontalBar';
 import Loader from 'components/Loader';
 import Breadcrumbs from 'components/@extended/Breadcrumbs';
-// import AddCustomer from 'sections/apps/customer/AddCustomer';
+
 import AuthGuard from 'utils/route-guard/AuthGuard';
 
 import { MenuOrientation } from 'config';
 import useConfig from 'hooks/useConfig';
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 
-// ==============================|| MAIN LAYOUT ||============================== //
+
 
 export default function DashboardLayout() {
   const { menuMasterLoading } = useGetMenuMaster();
@@ -31,12 +31,12 @@ export default function DashboardLayout() {
 
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
 
-  // set media wise responsive drawer
+
   useEffect(() => {
     if (!miniDrawer) {
       handlerDrawerOpen(!downXL);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [downXL]);
 
   if (menuMasterLoading) return <Loader />;
@@ -64,7 +64,7 @@ export default function DashboardLayout() {
             <Footer />
           </Container>
         </Box>
-        {/* <AddCustomer /> */}
+
       </Box>
     </AuthGuard>
   );

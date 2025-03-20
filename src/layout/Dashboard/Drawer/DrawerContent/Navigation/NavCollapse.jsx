@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 
-// material-ui
+
 import { styled, useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
@@ -17,7 +17,7 @@ import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 import Typography from '@mui/material/Typography';
 
-// project import
+
 import NavItem from './NavItem';
 import Dot from 'components/@extended/Dot';
 import IconButton from 'components/@extended/IconButton';
@@ -28,13 +28,13 @@ import { MenuOrientation, ThemeMode } from 'config';
 import useConfig from 'hooks/useConfig';
 import { useGetMenuMaster } from 'api/menu';
 
-// assets
+
 import BorderOutlined from '@ant-design/icons/BorderOutlined';
 import DownOutlined from '@ant-design/icons/DownOutlined';
 import UpOutlined from '@ant-design/icons/UpOutlined';
 import RightOutlined from '@ant-design/icons/RightOutlined';
 
-// mini-menu - wrapper
+
 const PopperStyled = styled(Popper)(({ theme }) => ({
   overflow: 'visible',
   zIndex: 1202,
@@ -153,7 +153,7 @@ export default function NavCollapse({ menu, level, parentId, setSelectedItems, s
     if (pathname === menu.url) {
       setSelected(menu.id);
     }
-    // eslint-disable-next-line
+
   }, [pathname]);
 
   const checkOpenForParent = (child, id) => {
@@ -165,7 +165,7 @@ export default function NavCollapse({ menu, level, parentId, setSelectedItems, s
     });
   };
 
-  // menu collapse for sub-levels
+
   useEffect(() => {
     setOpen(false);
     !miniMenuOpened ? setSelected(null) : setAnchorEl(null);
@@ -187,7 +187,7 @@ export default function NavCollapse({ menu, level, parentId, setSelectedItems, s
       });
     }
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [pathname, menu.children]);
 
   useEffect(() => {
@@ -260,11 +260,11 @@ export default function NavCollapse({ menu, level, parentId, setSelectedItems, s
             }}
             {...(drawerOpen &&
               menu.isDropdown && {
-                'aria-controls': openCollapse ? `${menu.id}-menu` : undefined,
-                'aria-haspopup': true,
-                'aria-expanded': openCollapse ? 'true' : undefined,
-                onClick: handleClickCollapse
-              })}
+              'aria-controls': openCollapse ? `${menu.id}-menu` : undefined,
+              'aria-haspopup': true,
+              'aria-expanded': openCollapse ? 'true' : undefined,
+              onClick: handleClickCollapse
+            })}
           >
             {menuIcon && (
               <ListItemIcon
@@ -282,9 +282,9 @@ export default function NavCollapse({ menu, level, parentId, setSelectedItems, s
                   }),
                   ...(!drawerOpen &&
                     selected === menu.id && {
-                      bgcolor: mode === ThemeMode.DARK ? 'primary.900' : 'primary.lighter',
-                      '&:hover': { bgcolor: mode === ThemeMode.DARK ? 'primary.darker' : 'primary.lighter' }
-                    })
+                    bgcolor: mode === ThemeMode.DARK ? 'primary.900' : 'primary.lighter',
+                    '&:hover': { bgcolor: mode === ThemeMode.DARK ? 'primary.darker' : 'primary.lighter' }
+                  })
                 }}
               >
                 {menuIcon}

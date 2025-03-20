@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-// material-ui
+
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import AppBar from '@mui/material/AppBar';
@@ -8,7 +8,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
-import LogoutOutlined from '@ant-design/icons/LogoutOutlined';
+
 import AppBarStyled from './AppBarStyled';
 import HeaderContent from './HeaderContent';
 import IconButton from 'components/@extended/IconButton';
@@ -17,16 +17,13 @@ import useConfig from 'hooks/useConfig';
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 import { MenuOrientation, ThemeMode, DRAWER_WIDTH, MINI_DRAWER_WIDTH } from 'config';
 
-// assets
+
 import MenuFoldOutlined from '@ant-design/icons/MenuFoldOutlined';
 import MenuUnfoldOutlined from '@ant-design/icons/MenuUnfoldOutlined';
 
 import { LOGOUT } from 'contexts/auth-reducer/actions';
 import keycloak from 'keycloak';
-import Button from '@mui/material/Button';
-import { useNavigate } from 'react-router-dom';
-import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+
 
 export default function Header() {
   const theme = useTheme();
@@ -34,9 +31,9 @@ export default function Header() {
   const { mode, menuOrientation } = useConfig();
   const handleLogout = async () => {
     try {
-      // Clear the routing path by navigating to '/dashboard'
+
       navigate('/dashboard', { replace: true });
-      // Delay logout slightly to ensure the navigation occurs first
+
       setTimeout(() => {
         keycloak.logout();
         dispatch({
@@ -55,12 +52,12 @@ export default function Header() {
 
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
 
-  // Header content (if any additional header content is needed)
+
   const headerContent = useMemo(() => <HeaderContent />, []);
 
   const iconBackColor = mode === ThemeMode.DARK ? 'background.default' : 'grey.100';
 
-  // Main header with title spanning across and additional icons on the right
+
   const mainHeader = (
     <Toolbar
       sx={{
@@ -69,7 +66,7 @@ export default function Header() {
         transition: 'min-height 0.3s ease'
       }}
     >
-      {/* Drawer Toggle Button with tooltip */}
+
       {!isHorizontal && (
         <Tooltip title={drawerOpen ? 'Close Menu' : 'Open Menu'} arrow>
           <IconButton
@@ -92,7 +89,7 @@ export default function Header() {
         </Tooltip>
       )}
 
-      {/* Title Box */}
+
       <Box sx={{ flexGrow: 1, ml: { xs: 1, lg: -10 }, minWidth: { xs: 200, sm: 400, md: 600 } }}>
         <Typography
           variant="h5"
@@ -111,41 +108,16 @@ export default function Header() {
         </Typography>
       </Box>
 
-      {/* Right-side action icons */}
+
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        {/* <Tooltip title="Notifications" arrow>
-          <IconButton
-            sx={{
-              p: 1,
-              bgcolor: 'transparent',
-              transition: 'transform 0.3s ease',
-              '&:hover': { transform: 'scale(1.1)' }
-            }}
-            aria-label="show notifications"
-          >
-            <NotificationsNoneOutlinedIcon sx={{ fontSize: 28, color: 'white' }} />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="Settings" arrow>
-          <IconButton
-            sx={{
-              p: 1,
-              bgcolor: 'transparent',
-              transition: 'transform 0.3s ease',
-              '&:hover': { transform: 'scale(1.1)' }
-            }}
-            aria-label="open settings"
-          >
-            <SettingsOutlinedIcon sx={{ fontSize: 28, color: 'white' }} />
-          </IconButton>
-        </Tooltip> */}
+
 
         {headerContent}
       </Box>
     </Toolbar>
   );
 
-  // App-bar params
+
   const appBar = {
     position: 'fixed',
     color: 'inherit',

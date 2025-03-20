@@ -80,8 +80,8 @@ const AttachmentItem = ({ file, label }) => (
 );
 
 const EacopVerificationDetailPage = () => {
-    const { id } = useParams(); // In a real app, use this id to fetch details
-    const formData = dummyData; // Using dummy data for demonstration
+    const { id } = useParams();
+    const formData = dummyData;
     const [applicationStatus, setApplicationStatus] = useState("Under Review");
     const [approveModalOpen, setApproveModalOpen] = useState(false);
     const [rejectModalOpen, setRejectModalOpen] = useState(false);
@@ -90,9 +90,9 @@ const EacopVerificationDetailPage = () => {
     const [successMessage, setSuccessMessage] = useState("");
     const [rejectReason, setRejectReason] = useState("");
     const navigate = useNavigate();
-    const currentUser = { name: "John Doe" }; // Simulated logged-in user
+    const currentUser = { name: "John Doe" };
 
-    // Approve handlers
+
     const handleApproveClick = () => {
         setApproveModalOpen(true);
     };
@@ -104,7 +104,7 @@ const EacopVerificationDetailPage = () => {
     const handleApproveConfirm = () => {
         setApproveModalOpen(false);
         setLoading(true);
-        // Simulate async process (e.g., API call)
+
         setTimeout(() => {
             setLoading(false);
             setApplicationStatus("Pending EACOP Verification");
@@ -113,7 +113,7 @@ const EacopVerificationDetailPage = () => {
         }, 2000);
     };
 
-    // Reject handlers
+
     const handleRejectClick = () => {
         setRejectModalOpen(true);
     };
@@ -124,7 +124,7 @@ const EacopVerificationDetailPage = () => {
     };
 
     const handleRejectConfirm = () => {
-        if (rejectReason.trim() === "") return; // Optionally, add error handling here
+        if (rejectReason.trim() === "") return;
         setRejectModalOpen(false);
         setLoading(true);
         setTimeout(() => {
@@ -140,16 +140,15 @@ const EacopVerificationDetailPage = () => {
         navigate("/verifications/lvl1-verification");
     };
 
-    // Download handler using jsPDF
     const handleDownload = () => {
         const doc = new jsPDF();
-        // Header
+
         doc.setFontSize(16);
         doc.text("APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE", 20, 20);
         doc.setFontSize(12);
         doc.text(`Status: ${applicationStatus}`, 20, 30);
         doc.text(`Form Number: ${formData.contract.contractNumber}`, 20, 40);
-        // Add details (for demonstration, only a few fields are added)
+
         doc.text(`Purpose: ${formData.purpose}`, 20, 50);
         doc.text(`Supplier: ${formData.supplier.legalName}`, 20, 60);
         doc.text(`Contract: ${formData.contract.contractNumber}`, 20, 70);
@@ -163,7 +162,7 @@ const EacopVerificationDetailPage = () => {
 
     return (
         <Box sx={{ p: { xs: 2, md: 4 } }}>
-            {/* Header with Download Button */}
+
             <Paper variant="outlined" sx={{ p: 2, mb: 2, position: 'relative' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -186,9 +185,9 @@ const EacopVerificationDetailPage = () => {
                 </Box>
             </Paper>
 
-            {/* Preview Content */}
+
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-                {/* Section A: Application Purpose */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -202,9 +201,9 @@ const EacopVerificationDetailPage = () => {
                 </Accordion>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Section B & C: Supplier and Client Details */}
+
                 <Grid container spacing={2}>
-                    {/* Supplier/Importer Details */}
+
                     <Grid item xs={12} md={6}>
                         <Accordion defaultExpanded>
                             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -249,7 +248,7 @@ const EacopVerificationDetailPage = () => {
                             </AccordionDetails>
                         </Accordion>
                     </Grid>
-                    {/* Client/Customer Details */}
+
                     <Grid item xs={12} md={6}>
                         <Accordion defaultExpanded>
                             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -285,7 +284,7 @@ const EacopVerificationDetailPage = () => {
                 </Grid>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Section D: Contract Details */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -333,7 +332,7 @@ const EacopVerificationDetailPage = () => {
                 </Accordion>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Section E: Transaction Details */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <TimelineIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -358,7 +357,7 @@ const EacopVerificationDetailPage = () => {
                 </Accordion>
                 <Divider sx={{ my: 1 }} />
 
-                {/* Section F: Attachments */}
+
                 <Accordion defaultExpanded>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                         <AttachFileIcon sx={{ color: '#1976d2', mr: 1 }} />
@@ -376,7 +375,7 @@ const EacopVerificationDetailPage = () => {
                 </Accordion>
             </Paper>
 
-            {/* Approve and Reject Buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
                 <Button variant="contained" color="success" onClick={handleApproveClick}>
                     Approve
@@ -386,14 +385,14 @@ const EacopVerificationDetailPage = () => {
                 </Button>
             </Box>
 
-            {/* Loader / Spinner */}
+
             {loading && (
                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
                     <CircularProgress />
                 </Box>
             )}
 
-            {/* Approve Confirmation Modal */}
+
             <Modal open={approveModalOpen} onClose={handleApproveCancel}>
                 <Box
                     sx={{
@@ -425,7 +424,7 @@ const EacopVerificationDetailPage = () => {
                 </Box>
             </Modal>
 
-            {/* Reject Confirmation Modal */}
+
             <Modal open={rejectModalOpen} onClose={handleRejectCancel}>
                 <Box
                     sx={{
@@ -465,7 +464,7 @@ const EacopVerificationDetailPage = () => {
                 </Box>
             </Modal>
 
-            {/* Success Modal */}
+
             <Modal open={successModalOpen} onClose={handleSuccessClose}>
                 <Box
                     sx={{

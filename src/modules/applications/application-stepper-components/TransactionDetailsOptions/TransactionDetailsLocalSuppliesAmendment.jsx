@@ -27,7 +27,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 
-// Predefined options
+
 const performanceOptions = ["Uganda", "Tanzania", "Other"];
 const currencyOptions = [
     { value: "UGX", label: "UGX" },
@@ -43,7 +43,6 @@ const dutyOptions = [
 const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNext, onBack }) => {
     const { transaction } = formData;
 
-    // Main fields validation
     const isMainValid =
         transaction.durationStart !== '' &&
         transaction.durationEnd !== '' &&
@@ -53,7 +52,6 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         transaction.taxTypes.trim() !== '' &&
         transaction.blockFigure !== '';
 
-    // --- Services Records Section ---
     const servicesRecords = transaction.servicesRecords || [];
     const [serviceForm, setServiceForm] = useState({
         category: '',
@@ -67,7 +65,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
     const [serviceDeleteIndex, setServiceDeleteIndex] = useState(null);
 
     const handleAddOrUpdateService = () => {
-        // Basic validation: all fields required
+
         if (
             serviceForm.category.trim() === '' ||
             serviceForm.description.trim() === '' ||
@@ -175,7 +173,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         );
     };
 
-    // --- Goods Records Section ---
+
     const goodsRecords = transaction.goodsRecords || [];
     const [goodsForm, setGoodsForm] = useState({
         category: '',
@@ -205,7 +203,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
             alert("Please fill in all Goods details.");
             return;
         }
-        // Validate quantity and prices as numbers if needed
+
         const newRecords = [...goodsRecords];
         if (goodsEditIndex === -1) {
             newRecords.push({ ...goodsForm });
@@ -312,7 +310,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         );
     };
 
-    // Check overall step validity (main fields + at least one record from either section)
+
     const hasRecords = servicesRecords.length > 0 || goodsRecords.length > 0;
     const isStepValid = isMainValid && hasRecords;
 
@@ -329,7 +327,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
             <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
 
 
-            {/* Main Fields */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12}>
                     <TextField
@@ -471,7 +469,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                 </Grid>
             </Grid>
 
-            {/* Services Records Section */}
+
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -547,7 +545,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
             </Box>
             {renderServicesTable()}
 
-            {/* Goods Records Section */}
+
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -655,7 +653,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
             </Box>
             {renderGoodsTable()}
 
-            {/* Delete Confirmation Dialogs */}
+
             <Dialog open={openServiceDeleteDialog} onClose={() => setOpenServiceDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -682,7 +680,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                 </DialogActions>
             </Dialog>
 
-            {/* Navigation Buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" onClick={onNext} disabled={!isStepValid}>Next</Button>

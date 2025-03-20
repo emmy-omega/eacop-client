@@ -42,10 +42,10 @@ const currencyOptions = [
 
 const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onNext, onBack }) => {
     const { transaction } = formData;
-    // Ensure vehicleRecords array exists
+
     const vehicleRecords = transaction.vehicleRecords || [];
 
-    // Local state for vehicle details form
+
     const [vehicleForm, setVehicleForm] = useState({
         vehicleOwner: '',
         vehicleMake: '',
@@ -57,23 +57,23 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         vehicleDuty: ''
     });
 
-    // State to track which record (if any) is being edited; -1 means new record.
+
     const [editingIndex, setEditingIndex] = useState(-1);
 
-    // For deletion confirmation
+
     const [deleteIndex, setDeleteIndex] = useState(null);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
 
-    // Overall validation for this step:
+
     const stepValid =
         transaction.durationStart !== '' &&
         transaction.durationEnd !== '' &&
         transaction.description.trim() !== '' &&
         vehicleRecords.length > 0;
 
-    // Handler to add or update vehicle record
+
     const handleAddOrUpdateVehicle = () => {
-        // Simple validation for vehicleForm fields (all required)
+
         if (
             vehicleForm.vehicleOwner.trim() === '' ||
             vehicleForm.vehicleMake.trim() === '' ||
@@ -87,7 +87,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
             alert('Please fill in all vehicle details.');
             return;
         }
-        // Validate that year is a four-digit number (or at least a number)
+
         if (isNaN(vehicleForm.vehicleYear) || vehicleForm.vehicleYear.length < 4) {
             alert('Please enter a valid year.');
             return;
@@ -95,19 +95,19 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
 
         let newRecords = [...vehicleRecords];
         if (editingIndex === -1) {
-            // Add new record
+
             newRecords.push({ ...vehicleForm });
         } else {
-            // Update existing record
+
             newRecords[editingIndex] = { ...vehicleForm };
             setEditingIndex(-1);
         }
-        // Update transaction.vehicleRecords in formData
+
         setFormData({
             ...formData,
             transaction: { ...transaction, vehicleRecords: newRecords }
         });
-        // Clear vehicle form fields
+
         setVehicleForm({
             vehicleOwner: '',
             vehicleMake: '',
@@ -120,20 +120,20 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         });
     };
 
-    // Handler to edit a record
+
     const handleEditRecord = (index) => {
         const record = vehicleRecords[index];
         setVehicleForm({ ...record });
         setEditingIndex(index);
     };
 
-    // Handler to initiate deletion
+
     const handleDeleteRecord = (index) => {
         setDeleteIndex(index);
         setOpenDeleteDialog(true);
     };
 
-    // Confirm deletion
+
     const confirmDeleteRecord = () => {
         let newRecords = [...vehicleRecords];
         newRecords.splice(deleteIndex, 1);
@@ -145,7 +145,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         setDeleteIndex(null);
     };
 
-    // Render preview table for vehicle records
+
     const renderVehicleTable = () => {
         if (vehicleRecords.length === 0) return null;
         return (
@@ -220,7 +220,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
 
             <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
 
-            {/* Duration and Description fields */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                     <TextField
@@ -269,7 +269,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                 </Grid>
             </Grid>
 
-            {/* Vehicle Details Form */}
+
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
                     <DirectionsCarIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -385,10 +385,10 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                 </Box>
             </Box>
 
-            {/* Vehicle Records Preview Table */}
+
             {renderVehicleTable()}
 
-            {/* Delete Confirmation Dialog */}
+
             <Dialog
                 open={openDeleteDialog}
                 onClose={() => setOpenDeleteDialog(false)}
@@ -407,7 +407,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                 </DialogActions>
             </Dialog>
 
-            {/* Navigation Buttons for the Step */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back

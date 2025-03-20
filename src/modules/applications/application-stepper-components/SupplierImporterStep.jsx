@@ -32,23 +32,24 @@ const countryOptions = [
     "Tanzania"
 ];
 
-// Map for phone input country codes based on registration selection.
-// (Material UI Phone Number expects ISO country codes like 'us', 'ca', 'gb', 'ug', 'tz', etc.)
+
 const countryPhoneMap = {
     "Uganda": "ug",
-    "Tanzania": "tz"
+    "Tanzania": "tz",
+    "USA": "us"
+
 };
 
 const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
     const { supplier } = formData;
     const isValid = supplier.businessReg.trim() !== '' && supplier.tin.trim() !== '';
 
-    // Determine default country code for phone input:
-    let defaultCountryCode = 'ug'; // 'ug' for Uganda
+
+    let defaultCountryCode = 'ug';
     if (supplier.country === "Tanzania") {
         defaultCountryCode = 'tz';
     } else if (supplier.country === "Other" && supplier.otherCountry) {
-        // Optionally, map other country names to phone codes if available.
+
         defaultCountryCode = countryPhoneMap[supplier.otherCountry] || 'us';
     }
 

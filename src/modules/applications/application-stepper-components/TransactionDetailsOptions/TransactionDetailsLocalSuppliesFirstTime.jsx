@@ -5,7 +5,7 @@ import {
     Grid,
     TextField,
     Button,
-    Divider,
+
     MenuItem,
     Select,
     InputLabel,
@@ -27,7 +27,6 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 
-// Predefined options
 const performanceOptions = ["Uganda", "Tanzania", "Other"];
 const currencyOptions = [
     { value: "UGX", label: "UGX" },
@@ -35,17 +34,17 @@ const currencyOptions = [
     { value: "TZS", label: "TzShs" }
 ];
 
-// --- Main Component ---
+
 const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNext, onBack }) => {
     const { transaction } = formData;
 
-    // Main field validations: require duration dates and description.
+
     const isMainValid =
         transaction.durationStart !== '' &&
         transaction.durationEnd !== '' &&
         transaction.description.trim() !== '';
 
-    // --- Local Supplies, Payments Records ---
+
     const suppliesRecords = transaction.suppliesRecords || [];
     const [supplyForm, setSupplyForm] = useState({
         category: '',
@@ -166,7 +165,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
         );
     };
 
-    // --- Goods Records Section ---
+
     const goodsRecords = transaction.goodsRecords || [];
     const [goodsForm, setGoodsForm] = useState({
         category: '',
@@ -315,7 +314,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
             <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
 
 
-            {/* Main Transaction Fields */}
+
             <Grid container spacing={2}>
 
                 <Grid item xs={12} sm={4}>
@@ -443,7 +442,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
                 </Grid>
             </Grid>
 
-            {/* Supplies Records Section */}
+
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -519,7 +518,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
             </Box>
             {renderSuppliesTable()}
 
-            {/* Goods Records Section */}
+
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -627,7 +626,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
             </Box>
             {renderGoodsTable()}
 
-            {/* Delete Confirmation Dialogs */}
+
             <Dialog open={openSupplyDeleteDialog} onClose={() => setOpenSupplyDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -654,7 +653,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
                 </DialogActions>
             </Dialog>
 
-            {/* Navigation Buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" onClick={onNext} disabled={!isMainValid}>Next</Button>

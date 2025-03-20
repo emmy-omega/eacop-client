@@ -39,7 +39,7 @@ export default function WelcomeBanner() {
           </Typography>
         </Box>
 
-        {/* Right Side Image or Icon */}
+
         <Box
           sx={{
             width: '5%',

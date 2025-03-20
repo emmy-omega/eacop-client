@@ -18,13 +18,13 @@ import DescriptionIcon from '@mui/icons-material/Description';
 const ApplicationPurposeStepNonResident = ({ formData, setFormData, onNext }) => {
     const isValid = formData.purpose !== '';
 
-    // Provide short descriptions for each radio option
+
     const optionDescriptions = {
         'Local Supplies - First Time': 'Apply for local supplies and payments for the first time.',
         'Local Supplies - Amendment': 'Amend your local supplies and payments application.'
     };
 
-    // The selectable purposes for Non-Resident
+
     const options = [
         { value: 'Local Supplies - First Time', label: 'Local Supplies and Payments - First Time' },
         { value: 'Local Supplies - Amendment', label: 'Local Supplies and Payments - Amendment' }
@@ -32,7 +32,7 @@ const ApplicationPurposeStepNonResident = ({ formData, setFormData, onNext }) =>
 
     return (
         <Box sx={{ p: 3 }}>
-            {/* Step Title */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                 <DescriptionIcon sx={{ color: '#1976d2', mr: 1, fontSize: 32 }} />
                 <Typography variant="h5" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
@@ -40,7 +40,7 @@ const ApplicationPurposeStepNonResident = ({ formData, setFormData, onNext }) =>
                 </Typography>
             </Box>
 
-            {/* Horizontal gradient line */}
+
             <Box
                 sx={{
                     height: '4px',
@@ -50,7 +50,7 @@ const ApplicationPurposeStepNonResident = ({ formData, setFormData, onNext }) =>
                 }}
             />
 
-            {/* Important Note for Non-Resident Applications */}
+
             <Alert severity="info" sx={{ mb: 2 }}>
                 <Typography variant="body1">
                     <strong>Note:</strong> As this application is for a Non-Resident supplier (no TIN),
@@ -66,7 +66,7 @@ const ApplicationPurposeStepNonResident = ({ formData, setFormData, onNext }) =>
                 </Typography>
             </Alert>
 
-            {/* Card container for radio options */}
+
             <Card variant="outlined">
                 <CardContent>
                     <FormControl component="fieldset" sx={{ width: '100%' }}>
@@ -99,7 +99,7 @@ const ApplicationPurposeStepNonResident = ({ formData, setFormData, onNext }) =>
                 </CardContent>
             </Card>
 
-            {/* Next button */}
+
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
                 <Button
                     variant="contained"
