@@ -1,5 +1,5 @@
 import {
-  Inventory as AssetsIcon,
+  Inventory as AddCircleOutlineIcon,
   UploadFile as BulkUploadIcon,
   Gavel as AuctionIcon,
   History as PastAuctionsIcon,
@@ -24,7 +24,7 @@ import {
 import SettingsIcon from '@mui/icons-material/Settings';
 
 const icons = {
-  AssetsIcon,
+  AddCircleOutlineIcon,
   BulkUploadIcon,
   AuctionIcon,
   PastAuctionsIcon,
@@ -54,19 +54,102 @@ const pages = {
   type: 'group',
   children: [
     {
-      id: 'assets-management',
-      title: 'Asset Management',
+      id: 'applications',
+      title: 'Certificate Applications',
       type: 'collapse',
-      icon: icons.AssetsIcon,
-      permission: ['handling_officer', 'auction_manager'],
+      icon: icons.AddCircleOutlineIcon,
+      //permission: ['handling_officer', 'auction_manager'],
       children: [
+        {
+          id: 'new-application',
+          title: 'New Application',
+          type: 'item',
+          url: '/applications/new-application',
+          icon: icons.AssetIcon,
+          // permission: ['handling_officer']
+        },
+
+        {
+          id: 'trial-application',
+          title: 'Non Resident Application',
+          type: 'item',
+          url: '/applications/trial-application',
+          icon: icons.AssetIcon,
+          // permission: ['handling_officer']
+        },
+        {
+          id: 'lvl1-verification',
+          title: 'L1 Verification',
+          type: 'item',
+          url: '/verifications/lvl1-verification',
+          icon: icons.AssetIcon,
+          // permission: ['handling_officer']
+        },
+        {
+          id: 'eacop-verification',
+          title: 'EACOP Verification',
+          type: 'item',
+          url: '/verifications/eacop-verification',
+          icon: icons.AssetIcon,
+          // permission: ['handling_officer']
+        },
+        {
+          id: 'asset-records',
+          title: 'Asset Records',
+          type: 'item',
+          url: '/assets-management/assets-list',
+          icon: icons.AssetIcon,
+          // permission: ['handling_officer']
+        },
+
+        {
+          id: 'assets-approvals',
+          title: 'New Application',
+          type: 'item',
+          url: '/assets-management/asset-aprovals',
+          icon: icons.CheckCircleIcon,
+          // permission: ['auction_manager']
+        },
+        {
+          id: 'assets-handover',
+          title: 'Initiate Handover',
+          type: 'item',
+          url: '/assets-management/asset-handover',
+          icon: icons.AssetHandoverIcon,
+          // permission: ['handling_officer']
+        },
+        {
+          id: 'handover-review',
+          title: 'Handover Reviews',
+          type: 'item',
+          url: '/assets-management/handover-review',
+          icon: icons.AssignmentTurnedInIcon,
+          // permission: ['auction_manager', 'handling_officer']
+        }
+      ]
+    },
+    {
+      id: 'assets-management',
+      title: 'Certificate Applications',
+      type: 'collapse',
+      icon: icons.AddCircleOutlineIcon,
+      //permission: ['handling_officer', 'auction_manager'],
+      children: [
+        {
+          id: 'asset-records',
+          title: 'New Application',
+          type: 'item',
+          url: '/assets-management/assets-list',
+          icon: icons.AssetIcon,
+          // permission: ['handling_officer']
+        },
         {
           id: 'erp-list',
           title: 'Search ERP Table',
           type: 'item',
           url: '/assets-management/search-erp',
           icon: icons.SearchIcon,
-          permission: ['handling_officer']
+          // permission: ['handling_officer']
         },
         // {
         //   id: 'bulk-upload',
@@ -82,16 +165,16 @@ const pages = {
           type: 'item',
           url: '/assets-management/assets-list',
           icon: icons.AssetIcon,
-          permission: ['handling_officer']
+          // permission: ['handling_officer']
         },
 
         {
           id: 'assets-approvals',
-          title: 'Asset Approvals',
+          title: 'New Application',
           type: 'item',
           url: '/assets-management/asset-aprovals',
           icon: icons.CheckCircleIcon,
-          permission: ['auction_manager']
+          // permission: ['auction_manager']
         },
         {
           id: 'assets-handover',
@@ -99,7 +182,7 @@ const pages = {
           type: 'item',
           url: '/assets-management/asset-handover',
           icon: icons.AssetHandoverIcon,
-          permission: ['handling_officer']
+          // permission: ['handling_officer']
         },
         {
           id: 'handover-review',
@@ -107,7 +190,7 @@ const pages = {
           type: 'item',
           url: '/assets-management/handover-review',
           icon: icons.AssignmentTurnedInIcon,
-          permission: ['auction_manager', 'handling_officer']
+          // permission: ['auction_manager', 'handling_officer']
         }
       ]
     },
@@ -116,7 +199,7 @@ const pages = {
       title: 'Auction Management',
       type: 'collapse',
       icon: icons.AuctionIcon,
-      permission: ['handling_officer', 'auction_manager'],
+      //permission: ['handling_officer', 'auction_manager'],
       children: [
         {
           id: 'running-auction',
@@ -124,7 +207,7 @@ const pages = {
           type: 'item',
           url: '/auction-management/running-auction-plan',
           icon: icons.CreateAuctionPlanIcon,
-          permission: ['auction_manager', 'handling_officer']
+          //  permission: ['auction_manager', 'handling_officer']
         }
       ]
     },
@@ -133,7 +216,7 @@ const pages = {
       title: 'User Management',
       type: 'collapse',
       icon: icons.UsersIcon,
-      permission: ['system_admin'],
+      // permission: ['system_admin'],
       path: '/usermgt',
       children: [
         {
@@ -142,7 +225,7 @@ const pages = {
           type: 'item',
           url: '/usermgt/users_list',
           icon: icons.AssignRoleIcon,
-          permission: ['system_admin']
+          // permission: ['system_admin']
         }
         // ,
         // {
@@ -161,7 +244,7 @@ const pages = {
       type: 'collapse',
       icon: icons.ReportsIcon,
       path: '/reports',
-      permission: ['auction_manager', 'handling_officer', 'system_admin'],
+      // permission: ['auction_manager', 'handling_officer', 'system_admin'],
       children: [
         // {
         //   id: 'auction_report',
@@ -185,7 +268,7 @@ const pages = {
           type: 'item',
           url: '/reports/assets_reports',
           icon: icons.AssetIcon,
-          permission: ['auction_manager', 'handling_officer', 'system_admin']
+          // permission: ['auction_manager', 'handling_officer', 'system_admin']
         },
         {
           id: 'handover_reports',
@@ -193,7 +276,7 @@ const pages = {
           type: 'item',
           url: '/reports/handover_reports',
           icon: icons.AssetHandoverIcon,
-          permission: ['auction_manager', 'handling_officer', 'system_admin']
+          // permission: ['auction_manager', 'handling_officer', 'system_admin']
         },
         {
           id: 'client_reports',
@@ -201,7 +284,7 @@ const pages = {
           type: 'item',
           url: '/reports/client_reports',
           icon: icons.VerifiedUserIcon,
-          permission: ['auction_manager', 'handling_officer', 'system_admin']
+          //permission: ['auction_manager', 'handling_officer', 'system_admin']
         },
         {
           id: 'bidder_reports',
@@ -209,7 +292,7 @@ const pages = {
           type: 'item',
           url: '/reports/bidder_reports',
           icon: icons.ThumbUpIcon,
-          permission: ['auction_manager', 'handling_officer', 'system_admin']
+          // permission: ['auction_manager', 'handling_officer', 'system_admin']
         }
       ]
     }

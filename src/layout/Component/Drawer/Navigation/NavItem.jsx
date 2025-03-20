@@ -40,17 +40,17 @@ export default function NavItem({ item }) {
         py: 1,
         mb: 0.5,
         background: isSelectedItem
-          ? 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)'
+          ? 'linear-gradient(135deg,rgb(174, 229, 11) 0%,rgb(13, 214, 241) 100%)'
           : 'transparent',
         '&:hover': {
-          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          background: 'linear-gradient(135deg,rgb(152, 14, 162) 0%,rgb(45, 183, 20) 100%)',
         },
         '&.Mui-selected': {
-          background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+          background: 'linear-gradient(135deg,rgb(33, 2, 30) 0%,rgb(220, 175, 30) 100%)',
           borderRight: '2px solid',
           borderColor: 'primary.main',
           '&:hover': {
-            background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+            background: 'linear-gradient(135deg,rgb(2, 22, 25) 0%,rgb(112, 188, 19) 100%)',
           },
         },
       }}

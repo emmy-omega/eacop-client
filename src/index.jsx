@@ -33,8 +33,9 @@ import '@fontsource/public-sans/500.css';
 import '@fontsource/public-sans/600.css';
 import '@fontsource/public-sans/700.css';
 
-// project import
+
 import App from './App';
+import { BrowserRouter } from "react-router-dom";
 import { ConfigProvider } from 'contexts/ConfigContext';
 import reportWebVitals from './reportWebVitals';
 import { Auth0Provider as AuthProvider } from 'contexts/Auth0Context';
@@ -42,12 +43,14 @@ import { Auth0Provider as AuthProvider } from 'contexts/Auth0Context';
 const container = document.getElementById('root');
 const root = createRoot(container);
 
-// ==============================|| MAIN - REACT DOM RENDER ||============================== //
+
 
 root.render(
   <ConfigProvider>
     <AuthProvider>
+
       <App />
+
     </AuthProvider>
   </ConfigProvider>
 );

@@ -108,47 +108,28 @@ export default function Profile() {
 
   return (
     <Box sx={{ flexShrink: 0, ml: 0.75 }}>
-      <ButtonBase
-        sx={{
-          p: 1,
-          bgcolor: open ? iconBackColorOpen : 'transparent',
-          borderRadius: 2,
-          transition: 'background-color 0.3s ease, transform 0.3s ease',
-          '&:hover': {
-            bgcolor: theme.palette.mode === ThemeMode.DARK ? 'secondary.light' : 'secondary.lighter',
-            transform: 'scale(1.02)'
-          },
-          '&:focus-visible': {
-            outline: `2px solid ${theme.palette.secondary.dark}`,
-            outlineOffset: 2
-          }
-        }}
-        aria-label="open profile"
-        ref={anchorRef}
-        aria-controls={open ? 'profile-grow' : undefined}
-        aria-haspopup="true"
-        onClick={handleToggle}
-      >
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ p: 1 }}>
-          <Avatar
-            alt="profile user"
-            src={gender1}
-            sx={{ width: 40, height: 40 }}
-          />
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-            <Typography
-              variant="subtitle1"
-              sx={{ textTransform: 'capitalize', color: 'black', fontWeight: 600 }}
-            >
-              {user.firstName} {user.lastName}
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'black' }}>
-              {filteredRoles.join(', ')}
-            </Typography>
-          </Box>
-        </Stack>
-      </ButtonBase>
 
+
+      <Grid item>
+        <Tooltip title="Logout" arrow>
+          <Button
+            variant="contained"
+            size="small"
+            onClick={handleLogout}
+            startIcon={<LogoutOutlined />}
+            sx={{
+              backgroundColor: '#ff5252', // bright color for logout
+              color: '#ffffff',
+              textTransform: 'none',
+              '&:hover': {
+                backgroundColor: '#ff1744'
+              }
+            }}
+          >
+            Logout
+          </Button>
+        </Tooltip>
+      </Grid>
       <Popper
         placement="bottom-end"
         open={open}

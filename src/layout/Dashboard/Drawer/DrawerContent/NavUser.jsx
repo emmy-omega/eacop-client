@@ -1,14 +1,9 @@
 import Box from '@mui/material/Box';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
-import ListItemAvatar from '@mui/material/ListItemAvatar';
 import ListItemText from '@mui/material/ListItemText';
-import Avatar from 'components/@extended/Avatar';
 import useAuth from 'hooks/useAuth';
 import { useGetMenuMaster } from 'api/menu';
-
-// assets
-import gender1 from 'assets/images/users/gender1.png';
 
 // ==============================|| DRAWER - USER ||============================== //
 
@@ -23,25 +18,28 @@ export default function NavUser() {
   const defaultRoles = ['offline_access', 'uma_authorization', 'default-roles-pdu-auction'];
   // Map specific role values to friendly names
   const roleMapping = {
-    auction_manager: 'Auction Manager',
-    handling_officer: 'Handling Officer',
-    system_admin: 'PDU Administrator'
+    auction_manager: 'AUCTION MANAGER',
+    handling_officer: 'HANDLING OFFICER',
+    system_admin: 'PDU ADMINISTRATOR'
   };
 
-  // Filter the user's roles and map them to friendly names
-  const filteredRoles = user.roles.filter((role) => !defaultRoles.includes(role)).map((role) => roleMapping[role] || role);
+  // Filter the user's roles and map them to friendly names (converted to uppercase)
+  const filteredRoles = user.roles
+    .filter((role) => !defaultRoles.includes(role))
+    .map((role) => (roleMapping[role] ? roleMapping[role] : role.toUpperCase()));
+
+  // Helper to transform the entire name to uppercase
+  const fullName = `${user.firstName} ${user.lastName}`.toUpperCase();
 
   return (
     <Box
       sx={{
-        p: { xs: 2, md: 2 },
+        p: { xs: 1, md: 1 },
         mb: 1,
-        borderRadius: '4px',
+        borderRadius: '12px',
         border: '1px solid',
         borderColor: 'divider',
-        display: 'flex',
-        alignItems: 'center',
-        background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+        background: '#003366',
         boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
         transition: 'transform 0.3s ease, box-shadow 0.3s ease',
         '&:hover': {
@@ -54,23 +52,25 @@ export default function NavUser() {
         <ListItem
           disablePadding
           sx={{
-            width: '100%',
+            width: '40%',
             display: 'flex',
             flexDirection: { xs: 'column', sm: 'row' },
             alignItems: { xs: 'flex-start', sm: 'center' }
           }}
         >
-          <ListItemAvatar sx={{ minWidth: 'auto', mr: { xs: 0, sm: 2 } }}>
-            <Avatar alt="Avatar" src={gender1} sx={{ width: { xs: 50, sm: 46 }, height: { xs: 50, sm: 46 } }} />
-          </ListItemAvatar>
           <ListItemText
-            primary={`${user.firstName} ${user.lastName}`}
+            primary={fullName}
             primaryTypographyProps={{
               variant: 'h6',
               fontWeight: 'bold',
-              color: 'text.primary'
+              color: '#FFFFFF',
+              textTransform: 'uppercase'
             }}
-            secondaryTypographyProps={{ component: 'div' }}
+            secondaryTypographyProps={{
+              component: 'div',
+              color: 'rgba(255,255,255,0.75)',
+              textTransform: 'uppercase'
+            }}
             secondary={
               <Box sx={{ mt: { xs: 1, sm: 0 } }}>
                 {filteredRoles.map((role, index) => (
@@ -80,7 +80,8 @@ export default function NavUser() {
                     sx={{
                       display: 'block',
                       fontSize: '0.8rem',
-                      color: 'text.secondary'
+                      color: 'rgba(255,255,255,0.75)',
+                      textTransform: 'uppercase'
                     }}
                   >
                     {role}

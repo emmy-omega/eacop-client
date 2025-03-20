@@ -4,6 +4,8 @@ import MainRoutes from './MainRoutes';
 import AuctionRoutes from './AuctionRoutes';
 import AuctionReportRoutes from 'modules/pdu-auction-admin/routes/AuctionReportRoutes';
 import UserMgtRoutes from './UserMgtRoutes';
+import VerificationRoutes from './VerificationRoutes'
+import CertificateApplicationRoutes from './CertificateApplicationRoutes';
 import ErrorBoundary from './ErrorBoundary';
 
 // This component checks if the user is authorized.
@@ -29,6 +31,8 @@ const router = createBrowserRouter(
           children: [
             UserMgtRoutes,
             MainRoutes,
+            CertificateApplicationRoutes,
+            VerificationRoutes,
             AuctionReportRoutes,
             AuctionRoutes
           ]

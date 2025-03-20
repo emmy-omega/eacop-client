@@ -11,19 +11,23 @@ export default function Footer() {
       component="footer"
       sx={{
         mt: 'auto',
-        borderTop: '1px solid',
-        borderColor: 'divider',
-        background: 'linear-gradient(135deg, #e0f7fa 0%, #80deea 100%)',
+        background: '#003366',
+        boxShadow: '0 4px 100px rgba(0, 0, 0, 0.15)',
+        borderBottom: '5px solid',
+        borderBottomColor: 'divider',
         boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
         py: 3,
         textAlign: 'center',
-        // Slightly round the top corners for a modern look
+
         borderTopLeftRadius: 8,
         borderTopRightRadius: 8
       }}
     >
-      <Typography variant="body3" color="text.secondary" sx={{ fontWeight: 700 }}>
-        &copy; {currentYear} URA Assets Manager. All rights reserved.
+      <Typography variant="body3" color="text.secondary" sx={{
+        fontWeight: 700, background: 'linear-gradient(to right, rgb(225, 230, 170), rgb(255, 255, 255))',
+        WebkitBackgroundClip: 'text',
+      }}>
+        &copy; {currentYear} URA IT Devs.
       </Typography>
     </Box>
   );

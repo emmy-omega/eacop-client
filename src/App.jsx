@@ -23,7 +23,7 @@ export default function App() {
 
   useIdleLogout(() => {
     setSessionExpired(true);
-  }, 1800000);
+  }, 18000000);
   //3 minutes as advised by testing team
 
   const handleReLogin = () => {
