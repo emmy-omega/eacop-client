@@ -103,8 +103,8 @@ export default function Header() {
             WebkitTextFillColor: 'transparent',
             whiteSpace: 'nowrap'
           }}
-        >
-          EAST AFRICAN CRUDE OIL PIPELINE Management System
+        >URA EACOP CERTIFICATE APPLICATIONS
+          {/* EAST AFRICAN CRUDE OIL PIPELINE Management System */}
         </Typography>
       </Box>
 

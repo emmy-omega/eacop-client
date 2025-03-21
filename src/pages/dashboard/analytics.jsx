@@ -226,10 +226,10 @@ const DashboardAnalytics = () => {
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                       <PeopleAltOutlined sx={{ fontSize: 40, color: '#B5C25E', mr: 1 }} />
-                      <Typography variant="h5">EACOP Users</Typography>
+                      <Typography variant="h5">User Profile</Typography>
                     </Box>
                     <Typography variant="body2" color="text.secondary">
-                      Browse and manage all EACOP users.
+                      View User details and Manage Profile.
                     </Typography>
                   </CardContent>
                 </CardActionArea>
