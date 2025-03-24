@@ -29,12 +29,11 @@ const router = createBrowserRouter(
         {
           element: <RequireAuth isAuthorized={/* your auth logic here */ true} />,
           children: [
-            UserMgtRoutes,
+
             MainRoutes,
             CertificateApplicationRoutes,
             VerificationRoutes,
-            AuctionReportRoutes,
-            AuctionRoutes
+
           ]
         },
         // Catch-all route: if path not found, redirect to /dashboard
