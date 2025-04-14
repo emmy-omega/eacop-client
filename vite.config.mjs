@@ -26,9 +26,14 @@ export default defineConfig({
     ]
   },
   server: {
-    // this ensures that the browser opens upon server start
-    open: true,
-    // this sets a default port to 3000
+    proxy: {
+      '/api': {
+        target: 'http://10.1.70.219:9099',
+        changeOrigin: true,
+        secure: false, // in case the target uses self-signed certificates
+        rewrite: (path) => path.replace(/^\/api/, '')
+      }
+    },
     port: 3000
   },
   preview: {

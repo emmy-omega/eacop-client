@@ -6,11 +6,12 @@ import TransactionDetailsImportationGoods from './TransactionDetailsOptions/Tran
 import TransactionDetailsLocalSuppliesFirstTime from './TransactionDetailsOptions/TransactionDetailsLocalSuppliesFirstTime';
 import TransactionDetailsLocalSuppliesAmendment from './TransactionDetailsOptions/TransactionDetailsLocalSuppliesAmendment';
 
-const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
-    const purpose = formData.purpose;
+const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack, navigateToBulkUpload }) => {
+    // Get application purpose from the full form data (which includes the new keys)
+    const purpose = formData.applicationPurpose;
     let content = null;
 
-    if (purpose === "Temporary Importation - First Time") {
+    if (purpose === "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME") {
         content = (
             <TransactionDetailsTemporaryImportFirstTime
                 formData={formData}
@@ -19,7 +20,7 @@ const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 onBack={onBack}
             />
         );
-    } else if (purpose === "Temporary Importation - Renewal") {
+    } else if (purpose === "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL") {
         content = (
             <TransactionDetailsTemporaryImportRenewal
                 formData={formData}
@@ -28,7 +29,7 @@ const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 onBack={onBack}
             />
         );
-    } else if (purpose === "Importation of Goods") {
+    } else if (purpose === "IMPORTATION_OF_GOODS") {
         content = (
             <TransactionDetailsImportationGoods
                 formData={formData}
@@ -37,16 +38,18 @@ const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 onBack={onBack}
             />
         );
-    } else if (purpose === "Local Supplies - First Time") {
+    } else if (purpose === "LOCAL_SUPPLY_PAYMENT_FIRST_TIME") {
+        // Pass navigateToBulkUpload so that the child can trigger bulk upload mode.
         content = (
             <TransactionDetailsLocalSuppliesFirstTime
                 formData={formData}
                 setFormData={setFormData}
                 onNext={onNext}
                 onBack={onBack}
+                navigateToBulkUpload={navigateToBulkUpload}
             />
         );
-    } else if (purpose === "Local Supplies - Amendment") {
+    } else if (purpose === "LOCAL_SUPPLY_PAYMENT_AMENDMENT") {
         content = (
             <TransactionDetailsLocalSuppliesAmendment
                 formData={formData}

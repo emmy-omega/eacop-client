@@ -26,7 +26,7 @@ import {
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
-
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
 const dutyOptions = [
     "Import duty",
@@ -44,12 +44,12 @@ const currencyOptions = [
 ];
 
 const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onBack }) => {
-    const { transaction } = formData;
+    // Use transactionDetails from the overall formData
+    const { transactionDetails } = formData;
+    // Goods records are stored in transactionDetails.goodsRecords
+    const goodsRecords = transactionDetails.goodsRecords || [];
 
-
-    const goodsRecords = transaction.goodsRecords || [];
-
-
+    // Local state for the goods input form
     const [goodsForm, setGoodsForm] = useState({
         goodsQuantity: '',
         goodsUnitPrice: '',
@@ -58,20 +58,21 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         goodsDuty: ''
     });
 
-
     const [editingIndex, setEditingIndex] = useState(-1);
-
     const [deleteIndex, setDeleteIndex] = useState(null);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+    const [openInfoDialog, setOpenInfoDialog] = useState(false);
 
+    // Main step validity: requires start date, end date, description, plus at least one goods record
     const isMainValid =
-        transaction.durationStart !== '' &&
-        transaction.durationEnd !== '' &&
-        transaction.description.trim() !== '' &&
+        transactionDetails.transactionStartDate !== '' &&
+        transactionDetails.transactionEndDate !== '' &&
+        transactionDetails.description &&
+        transactionDetails.description.trim() !== '' &&
         goodsRecords.length > 0;
 
+    // Handler: add or update a goods record
     const handleAddOrUpdateGoods = () => {
-
         if (
             goodsForm.goodsQuantity.trim() === '' ||
             goodsForm.goodsUnitPrice.trim() === '' ||
@@ -82,8 +83,6 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
             alert("Please fill in all goods details.");
             return;
         }
-
-
         let newRecords = [...goodsRecords];
         if (editingIndex === -1) {
             newRecords.push({ ...goodsForm });
@@ -93,9 +92,8 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         }
         setFormData({
             ...formData,
-            transaction: { ...transaction, goodsRecords: newRecords }
+            transactionDetails: { ...transactionDetails, goodsRecords: newRecords }
         });
-
         setGoodsForm({
             goodsQuantity: '',
             goodsUnitPrice: '',
@@ -105,32 +103,32 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         });
     };
 
-
+    // Handler: edit an existing goods record
     const handleEditGoods = (index) => {
         const record = goodsRecords[index];
         setGoodsForm({ ...record });
         setEditingIndex(index);
     };
 
-
+    // Handler: open delete confirmation dialog
     const handleDeleteGoods = (index) => {
         setDeleteIndex(index);
         setOpenDeleteDialog(true);
     };
 
-
+    // Handler: confirm deletion of a goods record
     const confirmDeleteGoods = () => {
         let newRecords = [...goodsRecords];
         newRecords.splice(deleteIndex, 1);
         setFormData({
             ...formData,
-            transaction: { ...transaction, goodsRecords: newRecords }
+            transactionDetails: { ...transactionDetails, goodsRecords: newRecords }
         });
         setOpenDeleteDialog(false);
         setDeleteIndex(null);
     };
 
-
+    // Render table of added goods records
     const renderGoodsTable = () => {
         if (goodsRecords.length === 0) return null;
         return (
@@ -189,45 +187,57 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
 
     return (
         <Box>
+            {/* Header with Info Icon */}
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <LocalShippingIcon sx={{ color: '#1976d2', mr: 1 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
                     Step 5: Importation of Goods
                 </Typography>
+                <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<InfoOutlinedIcon />}
+                    onClick={() => setOpenInfoDialog(true)}
+                >
+                    Info
+                </Button>
             </Box>
-
-
-            <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
-
-
+            <Divider
+                sx={{
+                    height: '2px',
+                    width: '100%',
+                    background: 'linear-gradient(to right, #2196F3, #21CBF3)',
+                    mb: 2
+                }}
+            />
 
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                     <TextField
-                        label="Start Date (dd/mm/yyyy)"
+                        label="Start Date (yyyy-mm-dd)"
                         type="date"
                         fullWidth
                         InputLabelProps={{ shrink: true }}
-                        value={transaction.durationStart}
+                        value={transactionDetails.transactionStartDate}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, durationStart: e.target.value }
+                                transactionDetails: { ...transactionDetails, transactionStartDate: e.target.value }
                             })
                         }
                     />
                 </Grid>
                 <Grid item xs={12} sm={6}>
                     <TextField
-                        label="End Date (dd/mm/yyyy)"
+                        label="End Date (yyyy-mm-dd)"
                         type="date"
                         fullWidth
                         InputLabelProps={{ shrink: true }}
-                        value={transaction.durationEnd}
+                        value={transactionDetails.transactionEndDate}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, durationEnd: e.target.value }
+                                transactionDetails: { ...transactionDetails, transactionEndDate: e.target.value }
                             })
                         }
                     />
@@ -238,18 +248,18 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                         fullWidth
                         multiline
                         rows={3}
-                        value={transaction.description}
+                        value={transactionDetails.description || ""}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, description: e.target.value }
+                                transactionDetails: { ...transactionDetails, description: e.target.value }
                             })
                         }
                     />
                 </Grid>
             </Grid>
 
-
+            {/* Goods Details Form */}
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -335,10 +345,10 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </Box>
             </Box>
 
-
+            {/* Render Goods Records Table */}
             {renderGoodsTable()}
 
-
+            {/* Delete Confirmation Dialog */}
             <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -354,15 +364,37 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </DialogActions>
             </Dialog>
 
-
+            {/* Navigation Buttons */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back
                 </Button>
-                <Button variant="contained" onClick={onNext} disabled={!isMainValid}>
+                <Button
+                    variant="contained"
+                    onClick={() => {
+                        console.log("Form Data at Importation of Goods Step:", formData);
+                        onNext();
+                    }}
+                    disabled={!isMainValid}
+                >
                     Next
                 </Button>
             </Box>
+
+            {/* Info Dialog */}
+            <Dialog open={openInfoDialog} onClose={() => setOpenInfoDialog(false)}>
+                <DialogTitle>Importation of Goods Instructions</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        Please fill in the required transaction details including the start and end dates and a description
+                        of the transaction (tax exclusive amounts). Then add all the goods details including quantity, unit price,
+                        total amount, currency, and duty on goods.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenInfoDialog(false)}>Close</Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 };

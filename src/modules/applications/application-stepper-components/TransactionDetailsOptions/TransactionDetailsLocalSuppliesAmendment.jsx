@@ -26,7 +26,7 @@ import {
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
 const performanceOptions = ["Uganda", "Tanzania", "Other"];
 const currencyOptions = [
@@ -41,18 +41,24 @@ const dutyOptions = [
 ];
 
 const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNext, onBack }) => {
-    const { transaction } = formData;
+    // Destructure the updated transactionDetails from formData.
+    const { transactionDetails } = formData;
 
+    // Main validity: required fields must be filled.
     const isMainValid =
-        transaction.durationStart !== '' &&
-        transaction.durationEnd !== '' &&
-        transaction.description.trim() !== '' &&
-        transaction.performance.trim() !== '' &&
-        transaction.usage.trim() !== '' &&
-        transaction.taxTypes.trim() !== '' &&
-        transaction.blockFigure !== '';
+        transactionDetails.durationStart !== '' &&
+        transactionDetails.durationEnd !== '' &&
+        transactionDetails.description.trim() !== '' &&
+        transactionDetails.performance.trim() !== '' &&
+        transactionDetails.usage.trim() !== '' &&
+        transactionDetails.taxTypes.trim() !== '' &&
+        transactionDetails.blockFigure !== '' &&
+        transactionDetails.originalCertificateNumber.trim() !== '';
 
-    const servicesRecords = transaction.servicesRecords || [];
+    // -----------------------
+    // SERVICES SECTION
+    // -----------------------
+    const servicesRecords = transactionDetails.servicesRecords || [];
     const [serviceForm, setServiceForm] = useState({
         category: '',
         description: '',
@@ -61,11 +67,10 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         amount: ''
     });
     const [serviceEditIndex, setServiceEditIndex] = useState(-1);
-    const [openServiceDeleteDialog, setOpenServiceDeleteDialog] = useState(false);
     const [serviceDeleteIndex, setServiceDeleteIndex] = useState(null);
+    const [openServiceDeleteDialog, setOpenServiceDeleteDialog] = useState(false);
 
     const handleAddOrUpdateService = () => {
-
         if (
             serviceForm.category.trim() === '' ||
             serviceForm.description.trim() === '' ||
@@ -85,7 +90,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         }
         setFormData({
             ...formData,
-            transaction: { ...transaction, servicesRecords: newRecords }
+            transactionDetails: { ...transactionDetails, servicesRecords: newRecords }
         });
         setServiceForm({
             category: '',
@@ -111,7 +116,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         newRecords.splice(serviceDeleteIndex, 1);
         setFormData({
             ...formData,
-            transaction: { ...transaction, servicesRecords: newRecords }
+            transactionDetails: { ...transactionDetails, servicesRecords: newRecords }
         });
         setOpenServiceDeleteDialog(false);
         setServiceDeleteIndex(null);
@@ -173,8 +178,10 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         );
     };
 
-
-    const goodsRecords = transaction.goodsRecords || [];
+    // -----------------------
+    // GOODS SECTION
+    // -----------------------
+    const goodsRecords = transactionDetails.goodsRecords || [];
     const [goodsForm, setGoodsForm] = useState({
         category: '',
         description: '',
@@ -186,8 +193,8 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         amount: ''
     });
     const [goodsEditIndex, setGoodsEditIndex] = useState(-1);
-    const [openGoodsDeleteDialog, setOpenGoodsDeleteDialog] = useState(false);
     const [goodsDeleteIndex, setGoodsDeleteIndex] = useState(null);
+    const [openGoodsDeleteDialog, setOpenGoodsDeleteDialog] = useState(false);
 
     const handleAddOrUpdateGoods = () => {
         if (
@@ -203,7 +210,6 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
             alert("Please fill in all Goods details.");
             return;
         }
-
         const newRecords = [...goodsRecords];
         if (goodsEditIndex === -1) {
             newRecords.push({ ...goodsForm });
@@ -213,7 +219,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         }
         setFormData({
             ...formData,
-            transaction: { ...transaction, goodsRecords: newRecords }
+            transactionDetails: { ...transactionDetails, goodsRecords: newRecords }
         });
         setGoodsForm({
             category: '',
@@ -242,7 +248,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         newRecords.splice(goodsDeleteIndex, 1);
         setFormData({
             ...formData,
-            transaction: { ...transaction, goodsRecords: newRecords }
+            transactionDetails: { ...transactionDetails, goodsRecords: newRecords }
         });
         setOpenGoodsDeleteDialog(false);
         setGoodsDeleteIndex(null);
@@ -310,34 +316,50 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
         );
     };
 
-
-    const hasRecords = servicesRecords.length > 0 || goodsRecords.length > 0;
+    // Define overall step validity as a combination of main fields and at least one record in either section.
+    const hasRecords = (servicesRecords.length > 0 || goodsRecords.length > 0);
     const isStepValid = isMainValid && hasRecords;
+
+    // Info Dialog state for instructions.
+    const [openInfoDialog, setOpenInfoDialog] = useState(false);
 
     return (
         <Box>
+            {/* Header with Info Icon */}
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <LocalShippingIcon sx={{ color: '#1976d2', mr: 1 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
                     Step 5: Transaction Details : Local Supplies and Payments (Amendment)
                 </Typography>
+                <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<InfoOutlinedIcon />}
+                    onClick={() => setOpenInfoDialog(true)}
+                >
+                    Info
+                </Button>
             </Box>
+            <Divider
+                sx={{
+                    height: '2px',
+                    width: '100%',
+                    background: 'linear-gradient(to right, #2196F3, #21CBF3)',
+                    mb: 2
+                }}
+            />
 
-
-            <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
-
-
-
+            {/* General Transaction Details */}
             <Grid container spacing={2}>
                 <Grid item xs={12}>
                     <TextField
                         label="Original EACOP Transaction Certificate Number"
                         fullWidth
-                        value={transaction.originalCertificateNumber || ''}
+                        value={transactionDetails.originalCertificateNumber || ''}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, originalCertificateNumber: e.target.value }
+                                transactionDetails: { ...transactionDetails, originalCertificateNumber: e.target.value }
                             })
                         }
                     />
@@ -348,11 +370,11 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                         <Select
                             labelId="performance-country-label"
                             label="Country of Performance / Usage"
-                            value={transaction.performanceCountry || ''}
+                            value={transactionDetails.performanceCountry || ''}
                             onChange={(e) =>
                                 setFormData({
                                     ...formData,
-                                    transaction: { ...transaction, performanceCountry: e.target.value }
+                                    transactionDetails: { ...transactionDetails, performanceCountry: e.target.value }
                                 })
                             }
                         >
@@ -368,11 +390,11 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                     <TextField
                         label="Performance"
                         fullWidth
-                        value={transaction.performance || ''}
+                        value={transactionDetails.performance || ''}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, performance: e.target.value }
+                                transactionDetails: { ...transactionDetails, performance: e.target.value }
                             })
                         }
                     />
@@ -381,41 +403,41 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                     <TextField
                         label="Usage"
                         fullWidth
-                        value={transaction.usage || ''}
+                        value={transactionDetails.usage || ''}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, usage: e.target.value }
+                                transactionDetails: { ...transactionDetails, usage: e.target.value }
                             })
                         }
                     />
                 </Grid>
                 <Grid item xs={12} sm={6}>
                     <TextField
-                        label="Start Date (dd/mm/yyyy)"
+                        label="Start Date (yyyy-mm-dd)"
                         type="date"
                         fullWidth
                         InputLabelProps={{ shrink: true }}
-                        value={transaction.durationStart}
+                        value={transactionDetails.durationStart}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, durationStart: e.target.value }
+                                transactionDetails: { ...transactionDetails, durationStart: e.target.value }
                             })
                         }
                     />
                 </Grid>
                 <Grid item xs={12} sm={6}>
                     <TextField
-                        label="End Date (dd/mm/yyyy)"
+                        label="End Date (yyyy-mm-dd)"
                         type="date"
                         fullWidth
                         InputLabelProps={{ shrink: true }}
-                        value={transaction.durationEnd}
+                        value={transactionDetails.durationEnd}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, durationEnd: e.target.value }
+                                transactionDetails: { ...transactionDetails, durationEnd: e.target.value }
                             })
                         }
                     />
@@ -426,11 +448,11 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                         fullWidth
                         multiline
                         rows={3}
-                        value={transaction.description}
+                        value={transactionDetails.description || ""}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, description: e.target.value }
+                                transactionDetails: { ...transactionDetails, description: e.target.value }
                             })
                         }
                     />
@@ -439,11 +461,11 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                     <TextField
                         label="Tax Types for Benefit/Reduced Rate"
                         fullWidth
-                        value={transaction.taxTypes || ''}
+                        value={transactionDetails.taxTypes || ''}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                transaction: { ...transaction, taxTypes: e.target.value }
+                                transactionDetails: { ...transactionDetails, taxTypes: e.target.value }
                             })
                         }
                     />
@@ -454,11 +476,11 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                         <Select
                             labelId="block-figure-label"
                             label="Apply Block Figure"
-                            value={transaction.blockFigure || ''}
+                            value={transactionDetails.blockFigure || ''}
                             onChange={(e) =>
                                 setFormData({
                                     ...formData,
-                                    transaction: { ...transaction, blockFigure: e.target.value }
+                                    transactionDetails: { ...transactionDetails, blockFigure: e.target.value }
                                 })
                             }
                         >
@@ -469,7 +491,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                 </Grid>
             </Grid>
 
-
+            {/* SERVICES SECTION */}
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -545,7 +567,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
             </Box>
             {renderServicesTable()}
 
-
+            {/* GOODS SECTION */}
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -653,7 +675,7 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
             </Box>
             {renderGoodsTable()}
 
-
+            {/* Delete Confirmation Dialogs */}
             <Dialog open={openServiceDeleteDialog} onClose={() => setOpenServiceDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -680,10 +702,33 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                 </DialogActions>
             </Dialog>
 
+            {/* Info Dialog */}
+            <Dialog open={openInfoDialog} onClose={() => setOpenInfoDialog(false)}>
+                <DialogTitle>Local Supplies and Payments (Amendment) Instructions</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        Please provide the original certificate number and fill in the transaction details including the performance/usage information, transaction period, description, tax types, and block figure application.
+                        Then, add any Services records and Goods records as applicable. Ensure all required fields are completed before proceeding.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenInfoDialog(false)}>Close</Button>
+                </DialogActions>
+            </Dialog>
 
+            {/* Navigation Buttons with console.log on Next */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
-                <Button variant="contained" onClick={onNext} disabled={!isStepValid}>Next</Button>
+                <Button
+                    variant="contained"
+                    onClick={() => {
+                        console.log("Form Data at Local Supplies Amendment Step:", formData);
+                        onNext();
+                    }}
+                    disabled={!isStepValid}
+                >
+                    Next
+                </Button>
             </Box>
         </Box>
     );

@@ -18,8 +18,9 @@ import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router';
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
 import TotalAssetsSummary from 'modules/reportsMgt/pages/TotalAssetsSummary';
-import { AddCircleOutline, History, PeopleAltOutlined, Group as GroupIcon, BarChart } from '@mui/icons-material';
+import { AddCircleOutline, History, Group as GroupIcon, BarChart } from '@mui/icons-material';
 import { useAuth0 } from 'contexts/Auth0Context';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import PendingActionsIcon from '@mui/icons-material/PendingActions';
@@ -82,22 +83,7 @@ const DashboardAnalytics = () => {
   //   userRoles.includes('handling_officer') || userRoles.includes('auction_manager');
 
 
-  const systemAdminCards = [
-    {
-      title: 'Manage Users',
-      description: 'Browse and manage all system users.',
-      icon: <PeopleAltOutlined fontSize="large" />,
-      action: () => navigate('/usermgt/users_list'),
-      tooltip: 'Click to view and manage system users'
-    },
-    {
-      title: 'Manage Groups',
-      description: 'Organize and configure user groups.',
-      icon: <GroupIcon fontSize="large" />,
-      action: () => navigate('/usermgt/users_list'),
-      tooltip: 'Click to view and manage user groups'
-    }
-  ];
+
 
 
   const auctionCards = [
@@ -225,11 +211,11 @@ const DashboardAnalytics = () => {
                 <CardActionArea component={Link} to="/reports">
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                      <PeopleAltOutlined sx={{ fontSize: 40, color: '#B5C25E', mr: 1 }} />
-                      <Typography variant="h5">User Profile</Typography>
+                      <HelpOutlineIcon sx={{ fontSize: 40, color: '#B5C25E', mr: 1 }} />
+                      <Typography variant="h5">User Guide</Typography>
                     </Box>
                     <Typography variant="body2" color="text.secondary">
-                      View User details and Manage Profile.
+                      Frequently asked questions, user guide and support.
                     </Typography>
                   </CardContent>
                 </CardActionArea>
