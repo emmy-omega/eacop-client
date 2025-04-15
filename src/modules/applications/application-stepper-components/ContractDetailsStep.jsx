@@ -23,33 +23,26 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
 const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
-    // Extract contractDetails and supplier from formData (with defaults)
+
     const { contractDetails = {}, supplier = {} } = formData;
     const [modalOpen, setModalOpen] = useState(false);
 
-    // Amount value and validation for numeric format allowing commas/decimals
     const amountValue = contractDetails.value || "";
     const amountRegex = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
     const amountIsValid = amountRegex.test(amountValue.toString());
-
-    // Determine which category is selected
     const isContract = contractDetails.contractCategory === 'CONTRACT';
     const isPurchaseOrder = contractDetails.contractCategory === 'PURCHASE_ORDER';
     const isOthers = contractDetails.contractCategory === 'OTHERS';
 
-    // --- Overall Validity Calculation ---
+
     let isValid = false;
     if (isContract) {
-        // For CONTRACT: require number, description and valid amount.
         isValid =
             (contractDetails.number || "").trim() !== '' &&
             (contractDetails.description || "").trim() !== '' &&
             amountIsValid;
     } else if (isPurchaseOrder) {
-        // For Purchase Order:
-        // - Purchase Order Number and Purchase Order Description must be present.
-        // - The radio group answer (hasPOContractNumber) must be selected.
-        // - If 'yes' is selected, then the Contract Number (stored in "number") must be provided.
+
         const poNumberValid = (contractDetails.purchaseOrderNumber || "").trim() !== '';
         const poDescValid = (contractDetails.purchaseOrderDescription || "").trim() !== '';
         const radioSelected = !!contractDetails.hasPOContractNumber;
@@ -59,25 +52,23 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
         }
         isValid = poNumberValid && poDescValid && radioSelected && contractNumberValid && amountIsValid;
     } else if (isOthers) {
-        // For Others: use number and description fields
+
         isValid =
             (contractDetails.number || "").trim() !== '' &&
             (contractDetails.description || "").trim() !== '' &&
             amountIsValid;
     }
 
-    // Currency options available
+
     const currencyOptions = [
         { value: 'UGX', label: 'UGX' },
         { value: 'USD', label: 'USD' },
-        { value: 'TZS', label: 'TZS' },
-        { value: 'EURO', label: 'EURO' }
+        { value: 'TZS', label: 'TZS' }
     ];
 
     const handleOpenModal = () => setModalOpen(true);
     const handleCloseModal = () => setModalOpen(false);
 
-    // Log the entire formData just before proceeding
     const handleNextClick = () => {
         console.log("Request body (formData) at ContractDetailsStep:", formData);
         onNext();
@@ -85,7 +76,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
 
     return (
         <Box sx={{ p: 3 }}>
-            {/* Header Section with Info Icon */}
+
             <Box
                 sx={{
                     display: 'flex',
@@ -116,7 +107,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
             />
 
             <Grid container spacing={2}>
-                {/* Contract Category */}
+
                 <Grid item xs={12} sm={6}>
                     <FormControl fullWidth>
                         <InputLabel id="contract-category-label" sx={{ fontWeight: 'bold' }}>
@@ -132,7 +123,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                     contractDetails: {
                                         ...contractDetails,
                                         contractCategory: e.target.value,
-                                        // Reset dependent fields when category changes.
+
                                         number: "",
                                         description: "",
                                         purchaseOrderNumber: "",
@@ -149,7 +140,6 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </FormControl>
                 </Grid>
 
-                {/* Fields for CONTRACT category */}
                 {isContract && (
                     <>
                         <Grid item xs={12} sm={6}>
@@ -187,10 +177,10 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </>
                 )}
 
-                {/* Fields for PURCHASE ORDER category */}
+
                 {isPurchaseOrder && (
                     <>
-                        {/* Purchase Order Number */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Purchase Order Number"
@@ -207,7 +197,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 InputLabelProps={{ style: { fontWeight: 'bold' } }}
                             />
                         </Grid>
-                        {/* Purchase Order Description */}
+
                         <Grid item xs={12} sm={6}>
                             <TextField
                                 label="Purchase Order Description"
@@ -224,7 +214,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 InputLabelProps={{ style: { fontWeight: 'bold' } }}
                             />
                         </Grid>
-                        {/* Radio group for contract number availability */}
+
                         <Grid item xs={12}>
                             <FormControl component="fieldset">
                                 <Typography sx={{ fontWeight: 'bold' }}>
@@ -249,7 +239,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                                 </RadioGroup>
                             </FormControl>
                         </Grid>
-                        {/* If Yes is selected, show additional Contract Number field */}
+
                         {contractDetails.hasPOContractNumber === "yes" && (
                             <Grid item xs={12} sm={6}>
                                 <TextField
@@ -271,7 +261,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </>
                 )}
 
-                {/* Fields for OTHERS category */}
+
                 {isOthers && (
                     <>
                         <Grid item xs={12} sm={6}>
@@ -309,7 +299,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </>
                 )}
 
-                {/* Call-off Order Fields (always available) */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Call-off Order Number"
@@ -339,7 +329,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     />
                 </Grid>
 
-                {/* Currency */}
+
                 <Grid item xs={12} sm={6}>
                     <FormControl fullWidth>
                         <InputLabel id="currency-label" sx={{ fontWeight: 'bold' }}>
@@ -365,7 +355,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </FormControl>
                 </Grid>
 
-                {/* Amount */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Amount"
@@ -387,7 +377,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     />
                 </Grid>
 
-                {/* Transaction Certificate Reference (only for Level 2 Contractor) */}
+
                 {supplier.level === 'Level 2 Contractor' && (
                     <Grid item xs={12}>
                         <TextField
@@ -405,7 +395,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </Grid>
                 )}
 
-                {/* Contract Duration */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Contract Duration Start"
@@ -454,7 +444,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 </Button>
             </Box>
 
-            {/* Info Modal */}
+
             <Dialog open={modalOpen} onClose={handleCloseModal}>
                 <DialogTitle sx={{ fontWeight: 'bold' }}>
                     Contract Details - Step 4 Information

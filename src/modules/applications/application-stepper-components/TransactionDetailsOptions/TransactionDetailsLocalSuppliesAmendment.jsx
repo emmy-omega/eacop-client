@@ -1,16 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box,
     Typography,
     Grid,
     TextField,
     Button,
-    Divider,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogContentText,
-    DialogActions,
+    MenuItem,
+    Select,
+    InputLabel,
+    FormControl,
     Table,
     TableBody,
     TableCell,
@@ -18,367 +16,369 @@ import {
     TableHead,
     TableRow,
     Paper,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogContentText,
+    DialogActions,
+    Divider,
+    Radio,
+    RadioGroup,
+    FormControlLabel,
+    FormLabel,
+    Checkbox,
+    OutlinedInput,
+    Chip
 } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 
-const performanceOptions = ["Uganda", "Tanzania", "Other"];
+const usageAndPerformanceOptions = [
+    'Uganda',
+    'Tanzania',
+    'Uganda and Tanzania'
+];
+
 const currencyOptions = [
-    { value: "UGX", label: "UGX" },
-    { value: "USD", label: "USD" },
-    { value: "TZS", label: "TzShs" }
-];
-const dutyOptions = [
-    "Value Added Tax",
-    "Excise Duty",
-    "WHT"
+    { value: 'UGX', label: 'UGX' },
+    { value: 'TZS', label: 'TZS' },
+    { value: 'USD', label: 'USD' }
 ];
 
-const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNext, onBack }) => {
-    // Destructure the updated transactionDetails from formData.
+const taxOptions = ['VAT', 'EXCISE_DUTY', 'WHT0', 'WHT5', 'WHT10'];
+
+const TransactionDetailsLocalSuppliesAmendment = ({
+    formData,
+    setFormData,
+    onNext,
+    onBack,
+    navigateToBulkUpload
+}) => {
     const { transactionDetails } = formData;
+    const [referenceNo, setReferenceNo] = useState(transactionDetails?.referenceNo || '');
+    const [refNoError, setRefNoError] = useState('');
 
-    // Main validity: required fields must be filled.
-    const isMainValid =
-        transactionDetails.durationStart !== '' &&
-        transactionDetails.durationEnd !== '' &&
-        transactionDetails.description.trim() !== '' &&
-        transactionDetails.performance.trim() !== '' &&
-        transactionDetails.usage.trim() !== '' &&
-        transactionDetails.taxTypes.trim() !== '' &&
-        transactionDetails.blockFigure !== '' &&
-        transactionDetails.originalCertificateNumber.trim() !== '';
+    const [startDate, setStartDate] = useState(transactionDetails.transactionStartDate || '');
+    const [endDate, setEndDate] = useState(transactionDetails.transactionEndDate || '');
+    const [description, setDescription] = useState(transactionDetails.description || '');
+    const [countryOfUsage, setCountryOfUsage] = useState(transactionDetails.countryOfUsage || '');
+    const [countryOfPerformance, setCountryOfPerformance] = useState(
+        transactionDetails.countryOfPerformance || ''
+    );
+    const [isFirstTimeImport, setIsFirstTimeImport] = useState(
+        transactionDetails.isFirstTimeImport || 'Y'
+    );
 
-    // -----------------------
-    // SERVICES SECTION
-    // -----------------------
-    const servicesRecords = transactionDetails.servicesRecords || [];
-    const [serviceForm, setServiceForm] = useState({
-        category: '',
+    const itemsRecords = transactionDetails.transactionItems || [];
+    const [itemRecords, setItemRecords] = useState(itemsRecords);
+
+    const [itemForm, setItemForm] = useState({
         description: '',
+        measureUnit: '',
+        hsCodeRequired: false,
         efrisCode: '',
-        currency: '',
-        amount: ''
-    });
-    const [serviceEditIndex, setServiceEditIndex] = useState(-1);
-    const [serviceDeleteIndex, setServiceDeleteIndex] = useState(null);
-    const [openServiceDeleteDialog, setOpenServiceDeleteDialog] = useState(false);
-
-    const handleAddOrUpdateService = () => {
-        if (
-            serviceForm.category.trim() === '' ||
-            serviceForm.description.trim() === '' ||
-            serviceForm.efrisCode.trim() === '' ||
-            serviceForm.currency === '' ||
-            serviceForm.amount.trim() === ''
-        ) {
-            alert("Please fill in all Services details.");
-            return;
-        }
-        const newRecords = [...servicesRecords];
-        if (serviceEditIndex === -1) {
-            newRecords.push({ ...serviceForm });
-        } else {
-            newRecords[serviceEditIndex] = { ...serviceForm };
-            setServiceEditIndex(-1);
-        }
-        setFormData({
-            ...formData,
-            transactionDetails: { ...transactionDetails, servicesRecords: newRecords }
-        });
-        setServiceForm({
-            category: '',
-            description: '',
-            efrisCode: '',
-            currency: '',
-            amount: ''
-        });
-    };
-
-    const handleEditService = (index) => {
-        setServiceForm({ ...servicesRecords[index] });
-        setServiceEditIndex(index);
-    };
-
-    const handleDeleteService = (index) => {
-        setServiceDeleteIndex(index);
-        setOpenServiceDeleteDialog(true);
-    };
-
-    const confirmDeleteService = () => {
-        const newRecords = [...servicesRecords];
-        newRecords.splice(serviceDeleteIndex, 1);
-        setFormData({
-            ...formData,
-            transactionDetails: { ...transactionDetails, servicesRecords: newRecords }
-        });
-        setOpenServiceDeleteDialog(false);
-        setServiceDeleteIndex(null);
-    };
-
-    const renderServicesTable = () => {
-        if (servicesRecords.length === 0) return null;
-        return (
-            <Box sx={{ mt: 2 }}>
-                <Typography variant="subtitle1" gutterBottom>
-                    Services Records
-                </Typography>
-                <TableContainer component={Paper}>
-                    <Table size="small">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>S/N</TableCell>
-                                <TableCell>Category</TableCell>
-                                <TableCell>Description</TableCell>
-                                <TableCell>EFRIS Code</TableCell>
-                                <TableCell>Currency</TableCell>
-                                <TableCell>Amount</TableCell>
-                                <TableCell align="center">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {servicesRecords.map((record, idx) => (
-                                <TableRow key={idx}>
-                                    <TableCell>{idx + 1}</TableCell>
-                                    <TableCell>{record.category}</TableCell>
-                                    <TableCell>{record.description}</TableCell>
-                                    <TableCell>{record.efrisCode}</TableCell>
-                                    <TableCell>{record.currency}</TableCell>
-                                    <TableCell>{record.amount}</TableCell>
-                                    <TableCell align="center">
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
-                                            onClick={() => handleEditService(idx)}
-                                            sx={{ mr: 0.5 }}
-                                        >
-                                            <EditIcon fontSize="small" />
-                                        </Button>
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
-                                            color="error"
-                                            onClick={() => handleDeleteService(idx)}
-                                        >
-                                            <DeleteIcon fontSize="small" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            </Box>
-        );
-    };
-
-    // -----------------------
-    // GOODS SECTION
-    // -----------------------
-    const goodsRecords = transactionDetails.goodsRecords || [];
-    const [goodsForm, setGoodsForm] = useState({
-        category: '',
-        description: '',
-        efrisCode: '',
-        unitOfMeasure: '',
+        unitPrice: '',
         quantity: '',
         currency: '',
-        unitPrice: '',
-        amount: ''
+        taxTypes: []
     });
-    const [goodsEditIndex, setGoodsEditIndex] = useState(-1);
-    const [goodsDeleteIndex, setGoodsDeleteIndex] = useState(null);
-    const [openGoodsDeleteDialog, setOpenGoodsDeleteDialog] = useState(false);
 
-    const handleAddOrUpdateGoods = () => {
+    const [computedAmount, setComputedAmount] = useState(0);
+    const [itemEditIndex, setItemEditIndex] = useState(-1);
+    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+    const [deleteIndex, setDeleteIndex] = useState(null);
+    const [openViewDialog, setOpenViewDialog] = useState(false);
+    const [viewItem, setViewItem] = useState(null);
+    const [openProceedDialog, setOpenProceedDialog] = useState(false);
+
+    useEffect(() => {
+        const price = parseFloat(itemForm.unitPrice);
+        const qty = parseFloat(itemForm.quantity);
+        if (!isNaN(price) && !isNaN(qty)) {
+            setComputedAmount(price * qty);
+        } else {
+            setComputedAmount(0);
+        }
+    }, [itemForm.unitPrice, itemForm.quantity]);
+
+    const isMainValid =
+        referenceNo.trim() !== '' && startDate !== '' && endDate !== '' && description.trim() !== '';
+
+
+    const fetchApplicationByRefNo = async () => {
+        try {
+            setRefNoError('');
+
+
+            const filteredApps = await ApplicationsApis.getAllApplicationsbyRefNo(referenceNo);
+
+            if (!filteredApps || filteredApps.length === 0) {
+
+                setRefNoError('EACOP reference number does not exist.');
+                return;
+            }
+
+
+            const foundRecord = filteredApps[0];
+            const { transactionDetails: fetchedTD = {} } = foundRecord;
+
+            setStartDate(fetchedTD.transactionStartDate || '');
+            setEndDate(fetchedTD.transactionEndDate || '');
+            setDescription(fetchedTD.description || '');
+            setCountryOfUsage(fetchedTD.countryOfUsage || '');
+            setCountryOfPerformance(fetchedTD.countryOfPerformance || '');
+            setIsFirstTimeImport(fetchedTD.isFirstTimeImport || 'N');
+            setItemRecords(fetchedTD.transactionItems || []);
+
+            const updatedTD = {
+                ...transactionDetails,
+                referenceNo,
+                transactionStartDate: fetchedTD.transactionStartDate || '',
+                transactionEndDate: fetchedTD.transactionEndDate || '',
+                description: fetchedTD.description || '',
+                countryOfUsage: fetchedTD.countryOfUsage || '',
+                countryOfPerformance: fetchedTD.countryOfPerformance || '',
+                isFirstTimeImport: fetchedTD.isFirstTimeImport || 'N',
+                transactionItems: fetchedTD.transactionItems || []
+            };
+            setFormData({
+                ...formData,
+                transactionDetails: updatedTD
+            });
+
+        } catch (error) {
+            console.error('Error fetching data by refNo:', error);
+            setRefNoError('EACOP reference number does not exist or an error occurred.');
+        }
+    };
+
+    const handleAddOrUpdateItem = () => {
         if (
-            goodsForm.category.trim() === '' ||
-            goodsForm.description.trim() === '' ||
-            goodsForm.efrisCode.trim() === '' ||
-            goodsForm.unitOfMeasure.trim() === '' ||
-            goodsForm.quantity.trim() === '' ||
-            goodsForm.currency === '' ||
-            goodsForm.unitPrice.trim() === '' ||
-            goodsForm.amount.trim() === ''
+            itemForm.description.trim() === '' ||
+            itemForm.measureUnit.trim() === '' ||
+            itemForm.currency === '' ||
+            itemForm.unitPrice === '' ||
+            itemForm.quantity === '' ||
+            itemForm.taxTypes.length === 0
         ) {
-            alert("Please fill in all Goods details.");
+            alert('Please fill in all required fields for the good/service record and select at least one tax type.');
             return;
         }
-        const newRecords = [...goodsRecords];
-        if (goodsEditIndex === -1) {
-            newRecords.push({ ...goodsForm });
-        } else {
-            newRecords[goodsEditIndex] = { ...goodsForm };
-            setGoodsEditIndex(-1);
+        if (isNaN(itemForm.unitPrice) || isNaN(itemForm.quantity)) {
+            alert('Unit Price and Quantity must be numerical.');
+            return;
         }
-        setFormData({
-            ...formData,
-            transactionDetails: { ...transactionDetails, goodsRecords: newRecords }
-        });
-        setGoodsForm({
-            category: '',
+
+        const newItem = {
+            itemType: 'Product',
+            approved: true,
+            productType: 'GOODS',
+            description: itemForm.description,
+            measureUnit: itemForm.measureUnit,
+            efrisCode: itemForm.hsCodeRequired ? itemForm.efrisCode : '',
+            hsCode: itemForm.hsCodeRequired ? itemForm.efrisCode : '',
+            currency: itemForm.currency,
+            unitPrice: parseFloat(itemForm.unitPrice),
+            quantity: parseFloat(itemForm.quantity),
+            amount: parseFloat(itemForm.unitPrice) * parseFloat(itemForm.quantity),
+            benefitsBreakDown: itemForm.taxTypes.map((tax) => ({
+                benefit: tax,
+                amount: 0
+            })),
+            customsDuty: 0,
+            entryNumber: '',
+            registeredOwnerName: '',
+            vehicleMake: '',
+            vehicleChassisNumber: '',
+            vehicleEngineNumber: '',
+            manufactureYear: '',
+            dutiableInvoiceValue: 0,
+            dutyOnVehicle: 0,
+            verifierRemarks: '',
+            rejectionType: '',
+            otherRejection: '',
+            reviews: []
+        };
+
+        let newRecords = [...itemRecords];
+        if (itemEditIndex === -1) {
+            newRecords.push(newItem);
+        } else {
+            newRecords[itemEditIndex] = newItem;
+            setItemEditIndex(-1);
+        }
+        setItemRecords(newRecords);
+
+        const updatedTransactionDetails = {
+            ...transactionDetails,
+            referenceNo,
+            transactionItems: newRecords
+        };
+
+        setFormData({ ...formData, transactionDetails: updatedTransactionDetails });
+        setItemForm({
             description: '',
+            measureUnit: '',
+            hsCodeRequired: false,
             efrisCode: '',
-            unitOfMeasure: '',
+            unitPrice: '',
             quantity: '',
             currency: '',
-            unitPrice: '',
-            amount: ''
+            taxTypes: []
         });
+        setComputedAmount(0);
     };
 
-    const handleEditGoods = (index) => {
-        setGoodsForm({ ...goodsRecords[index] });
-        setGoodsEditIndex(index);
-    };
 
-    const handleDeleteGoods = (index) => {
-        setGoodsDeleteIndex(index);
-        setOpenGoodsDeleteDialog(true);
-    };
-
-    const confirmDeleteGoods = () => {
-        const newRecords = [...goodsRecords];
-        newRecords.splice(goodsDeleteIndex, 1);
-        setFormData({
-            ...formData,
-            transactionDetails: { ...transactionDetails, goodsRecords: newRecords }
+    const handleEditItem = (index) => {
+        const item = itemRecords[index];
+        setItemForm({
+            description: item.description,
+            measureUnit: item.measureUnit,
+            hsCodeRequired: !!item.efrisCode,
+            efrisCode: item.efrisCode,
+            unitPrice: item.unitPrice,
+            quantity: item.quantity,
+            currency: item.currency,
+            taxTypes: item.benefitsBreakDown ? item.benefitsBreakDown.map((b) => b.benefit) : []
         });
-        setOpenGoodsDeleteDialog(false);
-        setGoodsDeleteIndex(null);
+        setItemEditIndex(index);
     };
 
-    const renderGoodsTable = () => {
-        if (goodsRecords.length === 0) return null;
-        return (
-            <Box sx={{ mt: 2 }}>
-                <Typography variant="subtitle1" gutterBottom>
-                    Goods Records
-                </Typography>
-                <TableContainer component={Paper}>
-                    <Table size="small">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>S/N</TableCell>
-                                <TableCell>Category</TableCell>
-                                <TableCell>Description</TableCell>
-                                <TableCell>EFRIS Code</TableCell>
-                                <TableCell>Unit</TableCell>
-                                <TableCell>Quantity</TableCell>
-                                <TableCell>Currency</TableCell>
-                                <TableCell>Unit Price</TableCell>
-                                <TableCell>Amount</TableCell>
-                                <TableCell align="center">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {goodsRecords.map((record, idx) => (
-                                <TableRow key={idx}>
-                                    <TableCell>{idx + 1}</TableCell>
-                                    <TableCell>{record.category}</TableCell>
-                                    <TableCell>{record.description}</TableCell>
-                                    <TableCell>{record.efrisCode}</TableCell>
-                                    <TableCell>{record.unitOfMeasure}</TableCell>
-                                    <TableCell>{record.quantity}</TableCell>
-                                    <TableCell>{record.currency}</TableCell>
-                                    <TableCell>{record.unitPrice}</TableCell>
-                                    <TableCell>{record.amount}</TableCell>
-                                    <TableCell align="center">
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
-                                            onClick={() => handleEditGoods(idx)}
-                                            sx={{ mr: 0.5 }}
-                                        >
-                                            <EditIcon fontSize="small" />
-                                        </Button>
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
-                                            color="error"
-                                            onClick={() => handleDeleteGoods(idx)}
-                                        >
-                                            <DeleteIcon fontSize="small" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            </Box>
-        );
+    const handleDeleteItem = (index) => {
+        setDeleteIndex(index);
+        setOpenDeleteDialog(true);
     };
 
-    // Define overall step validity as a combination of main fields and at least one record in either section.
-    const hasRecords = (servicesRecords.length > 0 || goodsRecords.length > 0);
-    const isStepValid = isMainValid && hasRecords;
+    const confirmDeleteItem = () => {
+        let newRecords = [...itemRecords];
+        newRecords.splice(deleteIndex, 1);
+        setItemRecords(newRecords);
 
-    // Info Dialog state for instructions.
-    const [openInfoDialog, setOpenInfoDialog] = useState(false);
+        const updatedTransactionDetails = {
+            ...transactionDetails,
+            referenceNo,
+            transactionItems: newRecords
+        };
+
+        setFormData({ ...formData, transactionDetails: updatedTransactionDetails });
+        setOpenDeleteDialog(false);
+        setDeleteIndex(null);
+    };
+
+    const handleViewItem = (index) => {
+        setViewItem(itemRecords[index]);
+        setOpenViewDialog(true);
+    };
+
+    const handleNext = () => {
+        if (itemRecords.length === 0) {
+            alert('Please add at least one good or service record before proceeding.');
+            return;
+        }
+        const updatedTransactionDetails = {
+            ...transactionDetails,
+            referenceNo,
+            transactionStartDate: startDate,
+            transactionEndDate: endDate,
+            description: description,
+            countryOfUsage: countryOfUsage,
+            countryOfPerformance: countryOfPerformance,
+            isFirstTimeImport: isFirstTimeImport,
+            transactionItems: itemRecords
+        };
+        setFormData({ ...formData, transactionDetails: updatedTransactionDetails });
+        setOpenProceedDialog(true);
+    };
+
+    const confirmProceed = () => {
+        setOpenProceedDialog(false);
+        console.log('Form Data:', formData);
+        console.log('JSON Stringified formData:', JSON.stringify(formData));
+        onNext();
+    };
 
     return (
-        <Box>
-            {/* Header with Info Icon */}
+        <Box sx={{ p: 3 }}>
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <LocalShippingIcon sx={{ color: '#1976d2', mr: 1 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
-                    Step 5: Transaction Details : Local Supplies and Payments (Amendment)
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
+                    Transaction Details: Local Supplies / Goods - Amendment
                 </Typography>
-                <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={<InfoOutlinedIcon />}
-                    onClick={() => setOpenInfoDialog(true)}
-                >
+                <Button variant="outlined" size="small" startIcon={<InfoOutlinedIcon />} onClick={() => { }}>
                     Info
                 </Button>
             </Box>
-            <Divider
-                sx={{
-                    height: '2px',
-                    width: '100%',
-                    background: 'linear-gradient(to right, #2196F3, #21CBF3)',
-                    mb: 2
-                }}
-            />
+            <Divider sx={{ mb: 2 }} />
 
-            {/* General Transaction Details */}
-            <Grid container spacing={2}>
-                <Grid item xs={12}>
+            <Grid container spacing={2} sx={{ mb: 2 }}>
+                <Grid item xs={12} sm={6}>
                     <TextField
-                        label="Original EACOP Transaction Certificate Number"
+                        label="Original EACOP Transaction Certificate Number (ReferenceNo) *"
                         fullWidth
-                        value={transactionDetails.originalCertificateNumber || ''}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, originalCertificateNumber: e.target.value }
-                            })
-                        }
+                        value={referenceNo}
+                        onChange={(e) => setReferenceNo(e.target.value)}
+                        error={!!refNoError}
+                        helperText={refNoError}
+                    />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                    <Button
+                        variant="contained"
+                        sx={{ mt: { xs: 2, sm: 0 } }}
+                        onClick={fetchApplicationByRefNo}
+                    >
+                        Fetch Application
+                    </Button>
+                </Grid>
+            </Grid>
+
+            <Grid container spacing={2}>
+                <Grid item xs={12} sm={4}>
+                    <TextField
+                        label="Start Date"
+                        type="date"
+                        fullWidth
+                        InputLabelProps={{ shrink: true }}
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                    />
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                    <TextField
+                        label="End Date"
+                        type="date"
+                        fullWidth
+                        InputLabelProps={{ shrink: true }}
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                    />
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                    <TextField
+                        label="Description (Tax exclusive amounts)"
+                        fullWidth
+                        multiline
+                        rows={3}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
                     />
                 </Grid>
                 <Grid item xs={12} sm={4}>
                     <FormControl fullWidth>
-                        <InputLabel id="performance-country-label">Country of Performance / Usage</InputLabel>
+                        <InputLabel id="usage-label">Country of Usage *</InputLabel>
                         <Select
-                            labelId="performance-country-label"
-                            label="Country of Performance / Usage"
-                            value={transactionDetails.performanceCountry || ''}
-                            onChange={(e) =>
-                                setFormData({
-                                    ...formData,
-                                    transactionDetails: { ...transactionDetails, performanceCountry: e.target.value }
-                                })
-                            }
+                            labelId="usage-label"
+                            label="Country of Usage *"
+                            value={countryOfUsage}
+                            onChange={(e) => setCountryOfUsage(e.target.value)}
                         >
-                            {performanceOptions.map((opt) => (
+                            {usageAndPerformanceOptions.map((opt) => (
                                 <MenuItem key={opt} value={opt}>
                                     {opt}
                                 </MenuItem>
@@ -387,258 +387,72 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                     </FormControl>
                 </Grid>
                 <Grid item xs={12} sm={4}>
-                    <TextField
-                        label="Performance"
-                        fullWidth
-                        value={transactionDetails.performance || ''}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, performance: e.target.value }
-                            })
-                        }
-                    />
+                    <FormControl fullWidth>
+                        <InputLabel id="performance-label">Country of Performance *</InputLabel>
+                        <Select
+                            labelId="performance-label"
+                            label="Country of Performance *"
+                            value={countryOfPerformance}
+                            onChange={(e) => setCountryOfPerformance(e.target.value)}
+                        >
+                            {usageAndPerformanceOptions.map((opt) => (
+                                <MenuItem key={opt} value={opt}>
+                                    {opt}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                    </FormControl>
                 </Grid>
                 <Grid item xs={12} sm={4}>
-                    <TextField
-                        label="Usage"
-                        fullWidth
-                        value={transactionDetails.usage || ''}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, usage: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Start Date (yyyy-mm-dd)"
-                        type="date"
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                        value={transactionDetails.durationStart}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, durationStart: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="End Date (yyyy-mm-dd)"
-                        type="date"
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                        value={transactionDetails.durationEnd}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, durationEnd: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-                <Grid item xs={12}>
-                    <TextField
-                        label="Description (Tax exclusive amounts)"
-                        fullWidth
-                        multiline
-                        rows={3}
-                        value={transactionDetails.description || ""}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, description: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Tax Types for Benefit/Reduced Rate"
-                        fullWidth
-                        value={transactionDetails.taxTypes || ''}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, taxTypes: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                    <FormControl fullWidth>
-                        <InputLabel id="block-figure-label">Apply Block Figure</InputLabel>
-                        <Select
-                            labelId="block-figure-label"
-                            label="Apply Block Figure"
-                            value={transactionDetails.blockFigure || ''}
-                            onChange={(e) =>
-                                setFormData({
-                                    ...formData,
-                                    transactionDetails: { ...transactionDetails, blockFigure: e.target.value }
-                                })
-                            }
+                    <FormControl component="fieldset">
+                        <FormLabel component="legend">Is First Time Import?</FormLabel>
+                        <RadioGroup
+                            row
+                            value={isFirstTimeImport}
+                            onChange={(e) => setIsFirstTimeImport(e.target.value)}
                         >
-                            <MenuItem value="Yes">Yes</MenuItem>
-                            <MenuItem value="No">No</MenuItem>
-                        </Select>
+                            <FormControlLabel value="Y" control={<Radio />} label="Yes" />
+                            <FormControlLabel value="N" control={<Radio />} label="No" />
+                        </RadioGroup>
                     </FormControl>
                 </Grid>
             </Grid>
 
-            {/* SERVICES SECTION */}
-            <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
-                <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
-                    <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
-                    Add Services Record
-                </Typography>
-                <Grid container spacing={2}>
-                    <Grid item xs={12} sm={3}>
-                        <TextField
-                            label="Category"
-                            fullWidth
-                            value={serviceForm.category}
-                            onChange={(e) =>
-                                setServiceForm({ ...serviceForm, category: e.target.value })
-                            }
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={3}>
-                        <TextField
-                            label="Description"
-                            fullWidth
-                            value={serviceForm.description}
-                            onChange={(e) =>
-                                setServiceForm({ ...serviceForm, description: e.target.value })
-                            }
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={2}>
-                        <TextField
-                            label="EFRIS Code"
-                            fullWidth
-                            value={serviceForm.efrisCode}
-                            onChange={(e) =>
-                                setServiceForm({ ...serviceForm, efrisCode: e.target.value })
-                            }
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={2}>
-                        <FormControl fullWidth>
-                            <InputLabel id="service-currency-label">Currency</InputLabel>
-                            <Select
-                                labelId="service-currency-label"
-                                label="Currency"
-                                value={serviceForm.currency}
-                                onChange={(e) =>
-                                    setServiceForm({ ...serviceForm, currency: e.target.value })
-                                }
-                            >
-                                {currencyOptions.map((opt) => (
-                                    <MenuItem key={opt.value} value={opt.value}>
-                                        {opt.label}
-                                    </MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                    </Grid>
-                    <Grid item xs={12} sm={2}>
-                        <TextField
-                            label="Amount"
-                            fullWidth
-                            type="number"
-                            value={serviceForm.amount}
-                            onChange={(e) =>
-                                setServiceForm({ ...serviceForm, amount: e.target.value })
-                            }
-                        />
-                    </Grid>
-                </Grid>
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-                    <Button variant="contained" onClick={handleAddOrUpdateService}>
-                        {serviceEditIndex === -1 ? 'Add Record' : 'Update Record'}
-                    </Button>
-                </Box>
-            </Box>
-            {renderServicesTable()}
+            <Divider sx={{ my: 2 }} />
 
-            {/* GOODS SECTION */}
-            <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
-                <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
-                    <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
-                    Add Goods Record
+            <Box sx={{ p: 2, border: '1px solid #ddd', borderRadius: 1, mb: 2 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2 }}>
+                    Add / Edit Good/Service Record
                 </Typography>
                 <Grid container spacing={2}>
-                    <Grid item xs={12} sm={2}>
-                        <TextField
-                            label="Category"
-                            fullWidth
-                            value={goodsForm.category}
-                            onChange={(e) =>
-                                setGoodsForm({ ...goodsForm, category: e.target.value })
-                            }
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={2}>
+                    <Grid item xs={12} sm={4}>
                         <TextField
                             label="Description"
                             fullWidth
-                            value={goodsForm.description}
-                            onChange={(e) =>
-                                setGoodsForm({ ...goodsForm, description: e.target.value })
-                            }
+                            value={itemForm.description}
+                            onChange={(e) => setItemForm({ ...itemForm, description: e.target.value })}
                         />
                     </Grid>
                     <Grid item xs={12} sm={2}>
                         <TextField
-                            label="EFRIS Code"
+                            label="Measure Unit"
                             fullWidth
-                            value={goodsForm.efrisCode}
-                            onChange={(e) =>
-                                setGoodsForm({ ...goodsForm, efrisCode: e.target.value })
-                            }
+                            value={itemForm.measureUnit}
+                            onChange={(e) => setItemForm({ ...itemForm, measureUnit: e.target.value })}
                         />
                     </Grid>
                     <Grid item xs={12} sm={2}>
-                        <TextField
-                            label="Unit of Measure"
-                            fullWidth
-                            value={goodsForm.unitOfMeasure}
-                            onChange={(e) =>
-                                setGoodsForm({ ...goodsForm, unitOfMeasure: e.target.value })
-                            }
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={1}>
-                        <TextField
-                            label="Qty"
-                            fullWidth
-                            type="number"
-                            value={goodsForm.quantity}
-                            onChange={(e) =>
-                                setGoodsForm({ ...goodsForm, quantity: e.target.value })
-                            }
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={1}>
                         <FormControl fullWidth>
-                            <InputLabel id="goods-currency-label">Currency</InputLabel>
+                            <InputLabel id="item-currency-label">Currency</InputLabel>
                             <Select
-                                labelId="goods-currency-label"
+                                labelId="item-currency-label"
                                 label="Currency"
-                                value={goodsForm.currency}
-                                onChange={(e) =>
-                                    setGoodsForm({ ...goodsForm, currency: e.target.value })
-                                }
+                                value={itemForm.currency}
+                                onChange={(e) => setItemForm({ ...itemForm, currency: e.target.value })}
                             >
-                                {currencyOptions.map((opt) => (
-                                    <MenuItem key={opt.value} value={opt.value}>
-                                        {opt.label}
+                                {currencyOptions.map((option) => (
+                                    <MenuItem key={option.value} value={option.value}>
+                                        {option.label}
                                     </MenuItem>
                                 ))}
                             </Select>
@@ -649,87 +463,251 @@ const TransactionDetailsLocalSuppliesAmendment = ({ formData, setFormData, onNex
                             label="Unit Price"
                             fullWidth
                             type="number"
-                            value={goodsForm.unitPrice}
-                            onChange={(e) =>
-                                setGoodsForm({ ...goodsForm, unitPrice: e.target.value })
-                            }
+                            value={itemForm.unitPrice}
+                            onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value })}
+                        />
+                    </Grid>
+                    <Grid item xs={12} sm={2}>
+                        <TextField
+                            label="Quantity"
+                            fullWidth
+                            type="number"
+                            value={itemForm.quantity}
+                            onChange={(e) => setItemForm({ ...itemForm, quantity: e.target.value })}
                         />
                     </Grid>
                     <Grid item xs={12} sm={2}>
                         <TextField
                             label="Amount"
                             fullWidth
-                            type="number"
-                            value={goodsForm.amount}
-                            onChange={(e) =>
-                                setGoodsForm({ ...goodsForm, amount: e.target.value })
-                            }
+                            value={computedAmount}
+                            InputProps={{ readOnly: true }}
                         />
+                    </Grid>
+                    <Grid item xs={12} sm={2}>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={itemForm.hsCodeRequired}
+                                    onChange={(e) => setItemForm({ ...itemForm, hsCodeRequired: e.target.checked })}
+                                />
+                            }
+                            label="Include HS Code?"
+                        />
+                    </Grid>
+                    {itemForm.hsCodeRequired && (
+                        <Grid item xs={12} sm={2}>
+                            <TextField
+                                label="HS Code / EFRIS Code"
+                                fullWidth
+                                value={itemForm.efrisCode}
+                                onChange={(e) => setItemForm({ ...itemForm, efrisCode: e.target.value })}
+                            />
+                        </Grid>
+                    )}
+                    <Grid item xs={12} sm={4}>
+                        <FormControl fullWidth>
+                            <InputLabel id="tax-types-label">Tax Types (Select 1 or more)</InputLabel>
+                            <Select
+                                labelId="tax-types-label"
+                                multiple
+                                value={itemForm.taxTypes}
+                                onChange={(e) => {
+                                    const {
+                                        target: { value }
+                                    } = e;
+                                    setItemForm({
+                                        ...itemForm,
+                                        taxTypes: typeof value === 'string' ? value.split(',') : value
+                                    });
+                                }}
+                                input={<OutlinedInput label="Tax Types (Select 1 or more)" />}
+                                renderValue={(selected) => (
+                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                        {selected.map((value) => (
+                                            <Chip key={value} label={value} />
+                                        ))}
+                                    </Box>
+                                )}
+                            >
+                                {taxOptions.map((tax) => (
+                                    <MenuItem key={tax} value={tax}>
+                                        {tax}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </FormControl>
                     </Grid>
                 </Grid>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-                    <Button variant="contained" onClick={handleAddOrUpdateGoods}>
-                        {goodsEditIndex === -1 ? 'Add Goods' : 'Update Goods'}
+                    <Button variant="contained" onClick={handleAddOrUpdateItem}>
+                        {itemEditIndex === -1 ? 'Add Record' : 'Update Record'}
                     </Button>
                 </Box>
             </Box>
-            {renderGoodsTable()}
 
-            {/* Delete Confirmation Dialogs */}
-            <Dialog open={openServiceDeleteDialog} onClose={() => setOpenServiceDeleteDialog(false)}>
-                <DialogTitle>Confirm Delete</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Are you sure you want to delete this Services record?
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenServiceDeleteDialog(false)}>Cancel</Button>
-                    <Button color="error" onClick={confirmDeleteService}>Delete</Button>
-                </DialogActions>
-            </Dialog>
+            {itemRecords.length > 0 && (
+                <Box sx={{ mt: 2 }}>
+                    <Typography variant="subtitle1" gutterBottom>
+                        Transaction Items Records
+                    </Typography>
+                    <TableContainer component={Paper}>
+                        <Table size="small">
+                            <TableHead>
+                                <TableRow>
+                                    <TableCell>S/N</TableCell>
+                                    <TableCell>Description</TableCell>
+                                    <TableCell>Measure Unit</TableCell>
+                                    <TableCell>Currency</TableCell>
+                                    <TableCell>Unit Price</TableCell>
+                                    <TableCell>Quantity</TableCell>
+                                    <TableCell>Amount</TableCell>
+                                    <TableCell>Tax Types</TableCell>
+                                    <TableCell align="center">Actions</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {itemRecords.map((record, idx) => (
+                                    <TableRow key={idx}>
+                                        <TableCell>{idx + 1}</TableCell>
+                                        <TableCell>{record.description}</TableCell>
+                                        <TableCell>{record.measureUnit}</TableCell>
+                                        <TableCell>{record.currency}</TableCell>
+                                        <TableCell>{record.unitPrice}</TableCell>
+                                        <TableCell>{record.quantity}</TableCell>
+                                        <TableCell>{record.amount}</TableCell>
+                                        <TableCell>
+                                            {(record.benefitsBreakDown || []).map((b) => b.benefit).join(', ')}
+                                        </TableCell>
+                                        <TableCell align="center">
+                                            <Button
+                                                size="small"
+                                                variant="outlined"
+                                                onClick={() => handleEditItem(idx)}
+                                                sx={{ mr: 0.5 }}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </Button>
+                                            <Button
+                                                size="small"
+                                                variant="outlined"
+                                                color="error"
+                                                onClick={() => handleDeleteItem(idx)}
+                                                sx={{ mr: 0.5 }}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </Button>
+                                            <Button
+                                                size="small"
+                                                variant="outlined"
+                                                onClick={() => handleViewItem(idx)}
+                                            >
+                                                <VisibilityIcon fontSize="small" />
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                </Box>
+            )}
 
-            <Dialog open={openGoodsDeleteDialog} onClose={() => setOpenGoodsDeleteDialog(false)}>
-                <DialogTitle>Confirm Delete</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Are you sure you want to delete this Goods record?
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenGoodsDeleteDialog(false)}>Cancel</Button>
-                    <Button color="error" onClick={confirmDeleteGoods}>Delete</Button>
-                </DialogActions>
-            </Dialog>
+            <Box sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}>
+                <Button variant="outlined" onClick={navigateToBulkUpload}>
+                    Bulk Upload Items
+                </Button>
+            </Box>
 
-            {/* Info Dialog */}
-            <Dialog open={openInfoDialog} onClose={() => setOpenInfoDialog(false)}>
-                <DialogTitle>Local Supplies and Payments (Amendment) Instructions</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Please provide the original certificate number and fill in the transaction details including the performance/usage information, transaction period, description, tax types, and block figure application.
-                        Then, add any Services records and Goods records as applicable. Ensure all required fields are completed before proceeding.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenInfoDialog(false)}>Close</Button>
-                </DialogActions>
-            </Dialog>
+            <pre
+                style={{
+                    backgroundColor: '#f6f8fa',
+                    padding: '10px',
+                    borderRadius: '5px',
+                    width: '100%',
+                    overflowX: 'auto',
+                    marginTop: '15px'
+                }}
+            >
+                {JSON.stringify(formData, null, 2)}
+            </pre>
 
-            {/* Navigation Buttons with console.log on Next */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
-                <Button variant="outlined" onClick={onBack}>Back</Button>
-                <Button
-                    variant="contained"
-                    onClick={() => {
-                        console.log("Form Data at Local Supplies Amendment Step:", formData);
-                        onNext();
-                    }}
-                    disabled={!isStepValid}
-                >
+                <Button variant="outlined" onClick={onBack}>
+                    Back
+                </Button>
+                <Button variant="contained" onClick={handleNext} disabled={!isMainValid}>
                     Next
                 </Button>
             </Box>
+
+            <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
+                <DialogTitle>Confirm Delete</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        Are you sure you want to delete this record?
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
+                    <Button color="error" onClick={confirmDeleteItem}>
+                        Delete
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            <Dialog open={openViewDialog} onClose={() => setOpenViewDialog(false)}>
+                <DialogTitle>Record Details</DialogTitle>
+                <DialogContent>
+                    {viewItem && (
+                        <Box>
+                            <Typography variant="body1">
+                                <strong>Description:</strong> {viewItem.description}
+                            </Typography>
+                            <Typography variant="body1">
+                                <strong>Measure Unit:</strong> {viewItem.measureUnit}
+                            </Typography>
+                            <Typography variant="body1">
+                                <strong>Currency:</strong> {viewItem.currency}
+                            </Typography>
+                            <Typography variant="body1">
+                                <strong>Unit Price:</strong> {viewItem.unitPrice}
+                            </Typography>
+                            <Typography variant="body1">
+                                <strong>Quantity:</strong> {viewItem.quantity}
+                            </Typography>
+                            <Typography variant="body1">
+                                <strong>Amount:</strong> {viewItem.amount}
+                            </Typography>
+                            <Typography variant="body1">
+                                <strong>Tax Types:</strong>{' '}
+                                {(viewItem.benefitsBreakDown || [])
+                                    .map((b) => b.benefit)
+                                    .join(', ')}
+                            </Typography>
+                        </Box>
+                    )}
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenViewDialog(false)}>Close</Button>
+                </DialogActions>
+            </Dialog>
+
+            <Dialog open={openProceedDialog} onClose={() => setOpenProceedDialog(false)}>
+                <DialogTitle>Confirm Proceed</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        Are you sure you want to proceed? Once confirmed, the information
+                        will be submitted.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenProceedDialog(false)}>Cancel</Button>
+                    <Button color="primary" onClick={confirmProceed}>
+                        Proceed
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 };

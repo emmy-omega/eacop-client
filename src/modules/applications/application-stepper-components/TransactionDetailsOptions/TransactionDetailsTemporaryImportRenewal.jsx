@@ -16,14 +16,11 @@ import {
 } from '@mui/material';
 
 const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNext, onBack }) => {
-    // Destructure transactionDetails from the form data.
+
     const { transactionDetails } = formData;
 
-    // Local state for the info modal.
     const [openInfoDialog, setOpenInfoDialog] = useState(false);
 
-    // Validity check: required fields (original certificate number, start date, end date, description)
-    // For renewal we assume vehicle details are also required.
     const isValid =
         transactionDetails.originalCertificateNumber.trim() !== '' &&
         transactionDetails.transactionStartDate !== '' &&
@@ -40,7 +37,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
 
     return (
         <Box>
-            {/* Header with Info Icon */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <DirectionsCarIcon sx={{ color: '#1976d2', mr: 1 }} />
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
@@ -65,7 +62,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
             />
 
             <Grid container spacing={2}>
-                {/* Original Certificate Number */}
+
                 <Grid item xs={12}>
                     <TextField
                         label="Original EACOP Transaction Certificate Number"
@@ -82,7 +79,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Transaction Start Date */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Start Date (yyyy-mm-dd)"
@@ -101,7 +98,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Transaction End Date */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="End Date (yyyy-mm-dd)"
@@ -120,7 +117,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Description */}
+
                 <Grid item xs={12}>
                     <TextField
                         label="Description (Tax exclusive amounts)"
@@ -140,14 +137,14 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                     />
                 </Grid>
 
-                {/* Header for Vehicle Details */}
+
                 <Grid item xs={12}>
                     <Typography variant="subtitle1" sx={{ mt: 2 }}>
                         Vehicle Details
                     </Typography>
                 </Grid>
 
-                {/* Registered Owner Name */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Registered Owner Name"
@@ -164,7 +161,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Vehicle Make */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Vehicle Make"
@@ -181,7 +178,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Chassis Number */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Chassis Number"
@@ -198,7 +195,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Engine Number */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Engine Number"
@@ -215,7 +212,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Year of Manufacture */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Year of Manufacture"
@@ -234,7 +231,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Currency */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Currency"
@@ -251,7 +248,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Dutiable Value/Invoice Value */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Dutiable Value/Invoice Value"
@@ -268,7 +265,7 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                         }
                     />
                 </Grid>
-                {/* Duty on the Vehicle */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Duty on the Vehicle"
@@ -287,7 +284,6 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                 </Grid>
             </Grid>
 
-            {/* Navigation Buttons */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back
@@ -304,7 +300,6 @@ const TransactionDetailsTemporaryImportRenewal = ({ formData, setFormData, onNex
                 </Button>
             </Box>
 
-            {/* Info Dialog */}
             <Dialog open={openInfoDialog} onClose={() => setOpenInfoDialog(false)}>
                 <DialogTitle>Transaction Renewal Instructions</DialogTitle>
                 <DialogContent>

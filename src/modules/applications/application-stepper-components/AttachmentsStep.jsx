@@ -96,12 +96,11 @@ const tempImportDocs = [
 ];
 
 const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
-    // Ensure applicationPurpose exists.
+
     const applicationPurpose = formData.applicationPurpose || "";
-    // Use attachments from formData; default to empty array.
+
     const attachments = formData.attachments || [];
 
-    // Determine document options based on application purpose value.
     let docOptions = [];
     if (applicationPurpose === "IMPORTATION_OF_GOODS") {
         docOptions = importGoodsDocs;
@@ -116,15 +115,12 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
     ) {
         docOptions = tempImportDocs;
     } else {
-        // If application purpose is not recognized, show only "Others (Specify)"
+
         docOptions = [{ type: "Others (Specify)", mandatory: false }];
     }
 
-    // In this modification, validation is simply: at least one attachment must be present.
-    const isValid = attachments && attachments.length > 0;
 
-    // Filter available options so that if a mandatory type is already used, do not show it again.
-    // (We still keep the dropdown options if desired.)
+    const isValid = attachments && attachments.length > 0;
     const usedMandatoryTypes = attachments
         .filter(rec => docOptions.find(doc => doc.type === rec.attachmentType && doc.mandatory))
         .map(rec => rec.attachmentType);
@@ -135,11 +131,10 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
         return true;
     });
 
-    // Local state for the attachment input form.
     const [attachmentForm, setAttachmentForm] = useState({
         attachmentType: '',
-        file: null,            // stores the selected File object
-        fileDescription: ''    // optional description
+        file: null,
+        fileDescription: ''
     });
 
     const [editIndex, setEditIndex] = useState(-1);
@@ -147,11 +142,10 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [openInfoDialog, setOpenInfoDialog] = useState(false);
 
-    // Handler for file selection.
     const handleFileChange = (e) => {
         const file = e.target.files[0];
         if (file) {
-            const maxSize = 5 * 1024 * 1024; // 5MB
+            const maxSize = 5 * 1024 * 1024;
             if (file.size > maxSize) {
                 alert("The selected file exceeds the 5MB limit. Please choose a smaller file.");
                 return;
@@ -163,7 +157,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
         }
     };
 
-    // Async function to add or update the attachment.
+
     const handleAddOrUpdateAttachment = async () => {
         if (attachmentForm.attachmentType === '' || !attachmentForm.file) {
             alert("Please select a document type and upload a file.");
@@ -194,7 +188,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
                 ...formData,
                 attachments: newAttachments
             });
-            // Reset the input form.
+
             setAttachmentForm({
                 attachmentType: '',
                 file: null,
@@ -210,7 +204,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
         const record = attachments[index];
         setAttachmentForm({
             attachmentType: record.attachmentType,
-            file: null, // Cannot restore the File object; user must re-upload if editing.
+            file: null,
             fileDescription: record.fileDescription
         });
         setEditIndex(index);
@@ -287,7 +281,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
     };
 
     const handleNextClick = () => {
-        // If no attachments provided, set attachments to an empty array and warn the user.
+
         if (attachments.length === 0) {
             alert("At least one attachment is required for submission.");
             return;
@@ -298,7 +292,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
 
     return (
         <Box>
-            {/* Header with Info Icon */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <AttachFileIcon sx={{ color: '#1976d2', mr: 1 }} />
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
@@ -325,7 +319,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
                 Please attach at least one document. The dropdown options below are based on your application purpose.
             </Typography>
 
-            {/* Attachment Form */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={4}>
                     <FormControl fullWidth>
@@ -367,10 +361,10 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
                 </Button>
             </Box>
 
-            {/* Render attachments table */}
+
             {renderAttachmentsTable()}
 
-            {/* Delete Confirmation Dialog */}
+
             <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -384,7 +378,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
                 </DialogActions>
             </Dialog>
 
-            {/* Info Dialog */}
+
             <Dialog open={openInfoDialog} onClose={() => setOpenInfoDialog(false)}>
                 <DialogTitle>Attachments Instructions</DialogTitle>
                 <DialogContent>
@@ -402,7 +396,7 @@ const AttachmentsStep = ({ formData, setFormData, onNext, onBack }) => {
                 {JSON.stringify(formData, null, 2)}
             </pre>
 
-            {/* Navigation Buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back

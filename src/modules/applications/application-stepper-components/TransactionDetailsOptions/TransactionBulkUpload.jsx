@@ -35,7 +35,7 @@ const TransactionBulkUpload = ({ onBulkUploadSubmit, onCancel }) => {
     const [previewData, setPreviewData] = useState([]);
     const [openConfirmDialog, setOpenConfirmDialog] = useState(false);
 
-    // Basic CSV parser (assumes header row and comma-separated values)
+
     const parseCSV = (text) => {
         const lines = text.trim().split("\n");
         const headers = lines[0].split(",").map(h => h.trim());
@@ -45,11 +45,11 @@ const TransactionBulkUpload = ({ onBulkUploadSubmit, onCancel }) => {
             headers.forEach((header, index) => {
                 record[header] = values[index];
             });
-            // Compute amount as unitPrice * quantity, if possible.
+
             const price = parseFloat(record.unitPrice) || 0;
             const qty = parseFloat(record.quantity) || 0;
             record.amount = price * qty;
-            // Tax types: assume they come as a semicolon-separated list in CSV.
+
             record.taxTypes = record.taxTypes ? record.taxTypes.split(";").map(t => t.trim()) : [];
             return record;
         });
@@ -68,18 +68,18 @@ const TransactionBulkUpload = ({ onBulkUploadSubmit, onCancel }) => {
         reader.readAsText(file);
     };
 
-    // Handler to update a specific field in a preview record.
+
     const updateRecordField = (index, field, value) => {
         const updatedData = [...previewData];
         if (field === "taxTypes") {
-            // When updating taxTypes, convert the comma separated string into an array.
+
             updatedData[index][field] = typeof value === 'string'
                 ? value.split(",").map(v => v.trim()).filter(v => v !== "")
                 : value;
         } else {
             updatedData[index][field] = value;
         }
-        // Recalculate amount if unitPrice or quantity changed.
+
         if (field === "unitPrice" || field === "quantity") {
             const price = parseFloat(updatedData[index].unitPrice) || 0;
             const qty = parseFloat(updatedData[index].quantity) || 0;
@@ -88,15 +88,15 @@ const TransactionBulkUpload = ({ onBulkUploadSubmit, onCancel }) => {
         setPreviewData(updatedData);
     };
 
-    // When user clicks "Submit Bulk Records"
+
     const handleSubmitBulk = () => {
         if (previewData.length === 0) {
             alert("No records to upload. Please upload a valid CSV file.");
             return;
         }
-        // Basic validation: ensure required fields exist in each record.
+
         for (let rec of previewData) {
-            // Check that taxTypes is an array and has at least one entry.
+
             if (!rec.description || !rec.measureUnit || !rec.unitPrice || !rec.quantity || !rec.currency ||
                 !(Array.isArray(rec.taxTypes) && rec.taxTypes.length > 0)) {
                 alert("All records must have description, measureUnit, unitPrice, quantity, currency, and at least one tax type.");
@@ -108,7 +108,7 @@ const TransactionBulkUpload = ({ onBulkUploadSubmit, onCancel }) => {
 
     const confirmBulkSubmit = () => {
         setOpenConfirmDialog(false);
-        // Map each record to the required structure.
+
         const mappedRecords = previewData.map(rec => ({
             itemType: "Product",
             approved: true,
@@ -222,7 +222,7 @@ const TransactionBulkUpload = ({ onBulkUploadSubmit, onCancel }) => {
                                         </TableCell>
                                         <TableCell>
                                             <TextField
-                                                // If taxTypes is an array, join it with comma; otherwise show the value directly.
+
                                                 value={Array.isArray(record.taxTypes) ? record.taxTypes.join(", ") : record.taxTypes}
                                                 onChange={(e) => updateRecordField(index, "taxTypes", e.target.value)}
                                                 helperText="Comma separated (e.g., VAT, WHT5%)"
@@ -250,7 +250,7 @@ const TransactionBulkUpload = ({ onBulkUploadSubmit, onCancel }) => {
                 <Button variant="outlined" onClick={onCancel}>Cancel</Button>
             </Box>
 
-            {/* Confirmation Dialog */}
+
             <Dialog open={openConfirmDialog} onClose={() => setOpenConfirmDialog(false)}>
                 <DialogTitle>Confirm Bulk Submission</DialogTitle>
                 <DialogContent>

@@ -44,12 +44,8 @@ const currencyOptions = [
 ];
 
 const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onBack }) => {
-    // Use transactionDetails from the overall formData
     const { transactionDetails } = formData;
-    // Goods records are stored in transactionDetails.goodsRecords
     const goodsRecords = transactionDetails.goodsRecords || [];
-
-    // Local state for the goods input form
     const [goodsForm, setGoodsForm] = useState({
         goodsQuantity: '',
         goodsUnitPrice: '',
@@ -63,7 +59,6 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [openInfoDialog, setOpenInfoDialog] = useState(false);
 
-    // Main step validity: requires start date, end date, description, plus at least one goods record
     const isMainValid =
         transactionDetails.transactionStartDate !== '' &&
         transactionDetails.transactionEndDate !== '' &&
@@ -71,7 +66,6 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         transactionDetails.description.trim() !== '' &&
         goodsRecords.length > 0;
 
-    // Handler: add or update a goods record
     const handleAddOrUpdateGoods = () => {
         if (
             goodsForm.goodsQuantity.trim() === '' ||
@@ -103,20 +97,17 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         });
     };
 
-    // Handler: edit an existing goods record
     const handleEditGoods = (index) => {
         const record = goodsRecords[index];
         setGoodsForm({ ...record });
         setEditingIndex(index);
     };
 
-    // Handler: open delete confirmation dialog
     const handleDeleteGoods = (index) => {
         setDeleteIndex(index);
         setOpenDeleteDialog(true);
     };
 
-    // Handler: confirm deletion of a goods record
     const confirmDeleteGoods = () => {
         let newRecords = [...goodsRecords];
         newRecords.splice(deleteIndex, 1);
@@ -128,7 +119,6 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
         setDeleteIndex(null);
     };
 
-    // Render table of added goods records
     const renderGoodsTable = () => {
         if (goodsRecords.length === 0) return null;
         return (
@@ -187,7 +177,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
 
     return (
         <Box>
-            {/* Header with Info Icon */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <LocalShippingIcon sx={{ color: '#1976d2', mr: 1 }} />
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
@@ -259,7 +249,6 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </Grid>
             </Grid>
 
-            {/* Goods Details Form */}
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }} gutterBottom>
                     <LocalShippingIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -345,10 +334,9 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </Box>
             </Box>
 
-            {/* Render Goods Records Table */}
+
             {renderGoodsTable()}
 
-            {/* Delete Confirmation Dialog */}
             <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -364,7 +352,7 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </DialogActions>
             </Dialog>
 
-            {/* Navigation Buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back
@@ -381,7 +369,6 @@ const TransactionDetailsImportationGoods = ({ formData, setFormData, onNext, onB
                 </Button>
             </Box>
 
-            {/* Info Dialog */}
             <Dialog open={openInfoDialog} onClose={() => setOpenInfoDialog(false)}>
                 <DialogTitle>Importation of Goods Instructions</DialogTitle>
                 <DialogContent>

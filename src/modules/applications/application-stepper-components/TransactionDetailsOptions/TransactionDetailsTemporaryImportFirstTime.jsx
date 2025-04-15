@@ -31,14 +31,13 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import RequestQuoteIcon from '@mui/icons-material/RequestQuote';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 
-// Currency options.
+
 const currencyOptions = [
     { value: "UGX", label: "UGX" },
     { value: "USD", label: "USD" },
     { value: "TZS", label: "TzShs" }
 ];
 
-// Tax options mapping (BenefitType values as expected by backend).
 const taxOptions = [
     { label: "Import duty", value: "IMPORT_DUTY" },
     { label: "Excise duty", value: "EXCISE_DUTY" },
@@ -48,10 +47,7 @@ const taxOptions = [
     { label: "Infrastructure Levy", value: "INFRASTRUCTURE_LEVY" }
 ];
 
-/*
-  EACOPDocument class – wraps a file and converts its content into a Base64 string.
-  This implementation ensures the file is read as an ArrayBuffer and encoded.
-*/
+
 class EACOPDocument {
     #file;
     constructor(file, attachmentType) {
@@ -86,27 +82,27 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
     const { transactionDetails } = formData;
     const vehicleRecords = transactionDetails.transactionItems || [];
 
-    // Generate allowed years (current year to current year -15).
+
     const currentYear = new Date().getFullYear();
     const allowedYears = [];
     for (let y = currentYear; y >= currentYear - 15; y--) {
         allowedYears.push(y);
     }
 
-    // Vehicle form state.
+
     const [vehicleForm, setVehicleForm] = useState({
         vehicleOwner: '',
         vehicleMake: '',
         vehicleEngine: '',
         vehicleChassis: '',
-        vehicleYear: '', // will be selected from dropdown
+        vehicleYear: '',
         vehicleCurrency: '',
-        vehicleInvoiceValue: '', // stored as plain number string; displayed with commas on blur.
-        dutyOnVehicle: '',       // same treatment as above.
-        taxes: []                // each tax is { taxHead, amount }
+        vehicleInvoiceValue: '',
+        dutyOnVehicle: '',
+        taxes: []
     });
 
-    // Tax input state.
+
     const [taxInput, setTaxInput] = useState({
         taxHead: '',
         taxAmount: ''
@@ -119,11 +115,11 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
     const [openViewModal, setOpenViewModal] = useState(false);
     const [openInfoModal, setOpenInfoModal] = useState(false);
 
-    // Snackbar alert state.
+
     const [alertState, setAlertState] = useState({ open: false, message: '', severity: 'error' });
     const handleCloseAlert = () => setAlertState({ ...alertState, open: false });
 
-    // Step validity: transaction dates, description and at least one vehicle record.
+
     const stepValid =
         transactionDetails.transactionStartDate !== '' &&
         transactionDetails.transactionEndDate !== '' &&
@@ -131,7 +127,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         transactionDetails.description.trim() !== '' &&
         vehicleRecords.length > 0;
 
-    // --- TAX DISTRIBUTION FUNCTIONS ---
+
 
     const handleAddTax = () => {
         if (!taxInput.taxHead || taxInput.taxAmount === '') {
@@ -143,24 +139,24 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
             setAlertState({ open: true, message: 'Please enter a valid tax amount.', severity: 'error' });
             return;
         }
-        // Duty must be entered.
+
         const dutyVal = Number(vehicleForm.dutyOnVehicle.replace(/,/g, ''));
         if (!dutyVal) {
             setAlertState({ open: true, message: 'Please enter the Duty on the Vehicle first.', severity: 'error' });
             return;
         }
-        // Prevent duplicate tax.
+
         if (vehicleForm.taxes.some(t => t.taxHead === taxInput.taxHead)) {
             setAlertState({ open: true, message: 'This tax has already been added.', severity: 'error' });
             return;
         }
-        // Check new total will not exceed duty.
+
         const currentTaxSum = vehicleForm.taxes.reduce((acc, tax) => acc + Number(tax.amount), 0);
         if (currentTaxSum + taxAmt > dutyVal) {
             setAlertState({ open: true, message: 'Total tax amounts cannot exceed Duty on the Vehicle.', severity: 'error' });
             return;
         }
-        // Add tax distribution.
+
         setVehicleForm({
             ...vehicleForm,
             taxes: [...vehicleForm.taxes, { taxHead: taxInput.taxHead, amount: taxAmt }]
@@ -176,8 +172,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         setAlertState({ open: true, message: 'Tax removed.', severity: 'info' });
     };
 
-    // --- DUTY ON VEHICLE AND DUTIABLE VALUE HANDLING ---
-    // For these two fields, we use type="text" to prevent spinners.
+
     const handleInvoiceValueChange = (e) => {
         let value = e.target.value.replace(/,/g, '');
         if (!/^\d*$/.test(value)) return;
@@ -207,8 +202,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         }
     };
 
-    // --- VEHICLE RECORD HANDLING ---
-    // Disable "Add Vehicle" if total tax does not match duty.
+
     const totalTaxEntered = vehicleForm.taxes.reduce((acc, tax) => acc + Number(tax.amount), 0);
     const addVehicleDisabled =
         !vehicleForm.vehicleOwner ||
@@ -236,7 +230,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
             setAlertState({ open: true, message: 'Please fill in all required vehicle details, duty and tax distribution.', severity: 'error' });
             return;
         }
-        // Validate Year of Manufacture: must be in allowedYears.
+
         const selectedYear = Number(vehicleForm.vehicleYear);
         if (selectedYear > currentYear || selectedYear < currentYear - 15) {
             setAlertState({ open: true, message: 'Year of Manufacture must be within the last 15 years and not exceed the current year.', severity: 'error' });
@@ -464,7 +458,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         </Dialog>
     );
 
-    // Snackbar for alerts.
+
     const renderSnackbar = () => (
         <Snackbar open={alertState.open} autoHideDuration={3000} onClose={handleCloseAlert}>
             <Alert onClose={handleCloseAlert} severity={alertState.severity} sx={{ width: '100%' }}>
@@ -473,7 +467,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
         </Snackbar>
     );
 
-    // Step is valid if transaction info exists and at least one vehicle record is added.
+
     const overallStepValid =
         transactionDetails.transactionStartDate &&
         transactionDetails.transactionEndDate &&
@@ -482,7 +476,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
 
     return (
         <Box>
-            {/* Header with Info Icon */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <DirectionsCarIcon sx={{ color: '#1976d2', mr: 1 }} />
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
@@ -494,7 +488,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
             </Box>
             <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
 
-            {/* Transaction Dates and Description */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                     <TextField
@@ -543,7 +537,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                 </Grid>
             </Grid>
 
-            {/* Vehicle Details Form */}
+
             <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
                 <Typography variant="subtitle1" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
                     <DirectionsCarIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -635,7 +629,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                     </Grid>
                 </Grid>
 
-                {/* Taxes Distribution Section */}
+
                 <Box sx={{ mt: 4, p: 2, border: '1px solid #2196f3', borderRadius: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                         <RequestQuoteIcon sx={{ mr: 1, color: '#2196f3' }} />
@@ -715,7 +709,7 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                     )}
                 </Box>
 
-                {/* "Add Vehicle" Button – Enabled only when all required fields are valid and total tax equals duty */}
+
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
                     <Button
                         variant="contained"
@@ -727,10 +721,10 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                 </Box>
             </Box>
 
-            {/* Render Vehicle Records Table */}
+
             {renderVehicleTable()}
 
-            {/* Delete Confirmation Dialog */}
+
             <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -744,16 +738,11 @@ const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onN
                 </DialogActions>
             </Dialog>
 
-            {/* View Record Modal */}
+
             {renderViewModal()}
 
-            {/* Info Modal for Page Instructions */}
             {renderInfoModal()}
-
-            {/* Snackbar for Alerts */}
             {renderSnackbar()}
-
-            {/* Navigation Buttons */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back

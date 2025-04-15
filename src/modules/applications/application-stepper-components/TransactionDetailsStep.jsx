@@ -7,7 +7,7 @@ import TransactionDetailsLocalSuppliesFirstTime from './TransactionDetailsOption
 import TransactionDetailsLocalSuppliesAmendment from './TransactionDetailsOptions/TransactionDetailsLocalSuppliesAmendment';
 
 const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack, navigateToBulkUpload }) => {
-    // Get application purpose from the full form data (which includes the new keys)
+
     const purpose = formData.applicationPurpose;
     let content = null;
 
@@ -39,7 +39,7 @@ const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack, navigat
             />
         );
     } else if (purpose === "LOCAL_SUPPLY_PAYMENT_FIRST_TIME") {
-        // Pass navigateToBulkUpload so that the child can trigger bulk upload mode.
+
         content = (
             <TransactionDetailsLocalSuppliesFirstTime
                 formData={formData}
@@ -56,6 +56,7 @@ const TransactionDetailsStep = ({ formData, setFormData, onNext, onBack, navigat
                 setFormData={setFormData}
                 onNext={onNext}
                 onBack={onBack}
+                navigateToBulkUpload={navigateToBulkUpload}
             />
         );
     } else {

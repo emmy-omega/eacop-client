@@ -48,7 +48,7 @@ const currencyOptions = [
     { value: "USD", label: "USD" }
 ];
 
-const taxOptions = ["VAT", "EXCISE_DUTY", "WHT0%", "WHT5%", "WHT10%"];
+const taxOptions = ["VAT", "EXCISE_DUTY", "WHT0", "WHT5", "WHT10"];
 
 const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNext, onBack, navigateToBulkUpload }) => {
     const { transactionDetails } = formData;
@@ -229,7 +229,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
 
     return (
         <Box sx={{ p: 3 }}>
-            {/* Header */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <LocalShippingIcon sx={{ color: '#1976d2', mr: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
@@ -241,7 +241,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
             </Box>
             <Divider sx={{ mb: 2 }} />
 
-            {/* Transaction Basic Details */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={4}>
                     <TextField
@@ -320,7 +320,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
 
             <Divider sx={{ my: 2 }} />
 
-            {/* Transaction Item Form */}
+
             <Box sx={{ p: 2, border: '1px solid #ddd', borderRadius: 1, mb: 2 }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2 }}>
                     Add Good/Service Record
@@ -440,7 +440,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
                 </Box>
             </Box>
 
-            {/* Render transaction items table */}
+
             {itemRecords.length > 0 && (
                 <Box sx={{ mt: 2 }}>
                     <Typography variant="subtitle1" gutterBottom>
@@ -493,14 +493,16 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
                 </Box>
             )}
 
-            {/* Bulk Upload Button */}
+
             <Box sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}>
                 <Button variant="outlined" onClick={navigateToBulkUpload}>
                     Bulk Upload Items
                 </Button>
             </Box>
+            <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
+                {JSON.stringify(formData, null, 2)}
+            </pre>
 
-            {/* Navigation Buttons */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" onClick={handleNext} disabled={!isMainValid}>
@@ -508,7 +510,6 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
                 </Button>
             </Box>
 
-            {/* Delete Confirmation Dialog */}
             <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
                 <DialogTitle>Confirm Delete</DialogTitle>
                 <DialogContent>
@@ -522,7 +523,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
                 </DialogActions>
             </Dialog>
 
-            {/* View Details Dialog */}
+
             <Dialog open={openViewDialog} onClose={() => setOpenViewDialog(false)}>
                 <DialogTitle>Record Details</DialogTitle>
                 <DialogContent>
@@ -543,7 +544,7 @@ const TransactionDetailsLocalSuppliesFirstTime = ({ formData, setFormData, onNex
                 </DialogActions>
             </Dialog>
 
-            {/* Next Confirmation Dialog */}
+
             <Dialog open={openProceedDialog} onClose={() => setOpenProceedDialog(false)}>
                 <DialogTitle>Confirm Proceed</DialogTitle>
                 <DialogContent>

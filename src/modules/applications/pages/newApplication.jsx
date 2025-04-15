@@ -26,10 +26,10 @@ const DRAFT_KEY = 'eacop-application-draft-v2';
 const NewApplication = () => {
     const [activeStep, setActiveStep] = useState(0);
     const [formData, setFormData] = useState(defaultFormData);
-    // Flag to indicate whether we’re in bulk upload mode for transaction details
+
     const [bulkUploadMode, setBulkUploadMode] = useState(false);
 
-    // Load saved draft on mount
+
     useEffect(() => {
         const saved = localStorage.getItem(DRAFT_KEY);
         if (saved) {
@@ -62,7 +62,7 @@ const NewApplication = () => {
             const payload = { formData: draftData, activeStep };
             localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
             alert('Draft saved locally with status DRAFTED.');
-            // Optional: Save to backend as well.
+
         }
     };
 
@@ -82,7 +82,7 @@ const NewApplication = () => {
         setActiveStep((prev) => prev - 1);
     };
 
-    // Handler to merge bulk upload records into formData
+
     const handleBulkUploadSubmit = (bulkRecords) => {
         const currentItems = formData.transactionDetails.transactionItems || [];
         const mergedItems = [...currentItems, ...bulkRecords];
@@ -91,16 +91,16 @@ const NewApplication = () => {
             transactionItems: mergedItems
         };
         setFormData({ ...formData, transactionDetails: updatedTransactionDetails });
-        // Exit bulk upload mode and return to transaction details page
+
         setBulkUploadMode(false);
     };
 
-    // When the user cancels bulk upload, return to the transaction details step.
+
     const handleBulkUploadCancel = () => {
         setBulkUploadMode(false);
     };
 
-    // getStepContent now switches based on activeStep and the bulkUploadMode flag.
+
     const getStepContent = (step) => {
         switch (step) {
             case 0:
@@ -139,7 +139,7 @@ const NewApplication = () => {
                     />
                 );
             case 4:
-                // For step 4 (Transaction Details), we conditionally render based on bulkUploadMode.
+
                 return bulkUploadMode ? (
                     <TransactionBulkUpload
                         onBulkUploadSubmit={handleBulkUploadSubmit}
@@ -151,7 +151,7 @@ const NewApplication = () => {
                         setFormData={setFormData}
                         onNext={handleNext}
                         onBack={handleBack}
-                        // Pass a callback that sets bulkUploadMode to true when the user clicks "Bulk Upload"
+
                         navigateToBulkUpload={() => setBulkUploadMode(true)}
                     />
                 );

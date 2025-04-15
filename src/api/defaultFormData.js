@@ -9,7 +9,7 @@ export const defaultFormData = {
     landlineNumber: '',
     emailAddress: '',
     workLocation: '',
-    applicantLevel: 'EACOP',
+    applicantLevel: '',
     brn: '',
     tin: ''
   },
@@ -47,7 +47,7 @@ export const defaultFormData = {
     transactionItems: [
       {
         instanceId: 0,
-        itemType: 'Vehicle',
+        itemType: 'Product',
         approved: true,
         benefits: ['VAT'],
         productType: 'GOODS',
@@ -74,49 +74,15 @@ export const defaultFormData = {
         otherRejection: '',
         benefitsBreakDown: [
           {
-            instanceId: 0,
             benefit: 'VAT',
-            amount: 0,
-            itemId: 0,
-            taxHead: 'VAT'
+            amount: 0
           }
         ],
-        reviews: [
-          {
-            instanceId: 0,
-            amount: 0,
-            quantity: 0,
-            approved: true,
-            rejection: '',
-            transactionItem: 0,
-            remarks: {
-              message: '',
-              applicationStatus: 0,
-              review: 0,
-              author: ''
-            },
-            benefitsBreakDown: [
-              {
-                instanceId: 0,
-                benefit: 'VAT',
-                amount: 0,
-                review: 0
-              }
-            ]
-          }
-        ],
-        application: 0
+        reviews: []
       }
     ]
   },
-  remarks: [
-    {
-      message: '',
-      applicationStatus: 0,
-      review: 0,
-      author: ''
-    }
-  ],
+  remarks: [],
   attachments: [
     {
       attachmentType: 'Local Purchase Order',
@@ -126,6 +92,6 @@ export const defaultFormData = {
       fileContent: ['']
     }
   ],
-  status: '',
+
   verificationLevel: 'NONE'
 };

@@ -10,26 +10,64 @@ const createApplication = async (formData) => {
     }
 };
 
-const getAllApplications = async (data, signal) => {
+const getAllApplications = async (params = {}, signal) => {
     try {
-        const response = await axiosInstance.get('/v1.0/auction/plan/all', data, { signal: signal });
+
+        if (params.page == null) {
+            params.page = 0;
+        }
+        if (params.size == null) {
+            params.size = 20;
+        }
+
+
+        const response = await axiosInstance.get('/applications/all/all', {
+            params,
+            signal
+        });
         return response.data;
     } catch (error) {
-        console.error('Error fetching auction plan list:', error);
+        console.error('Error fetching all applications:', error);
         throw error;
     }
 };
 
 
+const getAllApplicationsbyRefNo = async (referenceNo, signal) => {
+    try {
+
+        const response = await axiosInstance.get('/applications/all', {
+            params: {
+                page: 1,
+                size: 50
+            },
+            signal
+        });
 
 
+        const resultObject = response.data;
+        const allApplications = resultObject.data;
+
+        if (!Array.isArray(allApplications)) {
+
+            return [];
+        }
 
 
+        const filteredApps = allApplications.filter(
+            (app) => app.referenceNo === referenceNo
+        );
+        return filteredApps;
+    } catch (error) {
+        console.error('Error fetching applications by reference number:', error);
+        throw error;
+    }
+};
 
 const ApplicationsApis = {
     createApplication,
-    getAllApplications
-
-
+    getAllApplications,
+    getAllApplicationsbyRefNo
 };
+
 export default ApplicationsApis;

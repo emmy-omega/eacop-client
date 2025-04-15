@@ -17,7 +17,7 @@ import {
     Alert
 } from '@mui/material';
 
-// Fixed auto-populated client details for Level 1 (L1)
+
 const autoClientDetails = {
     clientTIN: "1000308962",
     clientLegalName: "EACOP Ltd",
@@ -26,22 +26,17 @@ const autoClientDetails = {
     clientApplicantLevel: "EACOP"
 };
 
-// Regular expressions for validations
+
 const tinRegex = /^\d{10}$/;
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const numericRegex = /^\d+$/;
 
 const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
-    // Retrieve the supplier applicant level from formData; expect "L1" or "L2"
+
     const supplierApplicantLevel = formData.supplierDetails?.applicantLevel || "";
-
-    // Determine auto-populate: if supplier level is "L1", details should be set automatically.
     const isAutoPopulated = supplierApplicantLevel === "L1";
-
-    // Retrieve client details from formData; default to an empty object.
     const clientDetails = formData.clientDetails || {};
 
-    // useEffect to auto-populate or reset client details whenever applicant level changes.
     useEffect(() => {
         if (isAutoPopulated) {
             setFormData({
@@ -49,7 +44,6 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                 clientDetails: { ...autoClientDetails }
             });
         } else if (supplierApplicantLevel === "L2") {
-            // For L2, allow manual edit but auto default the clientApplicantLevel as "L1"
             setFormData({
                 ...formData,
                 clientDetails: {
@@ -61,35 +55,25 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                 }
             });
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [supplierApplicantLevel]);
 
-    // Extract current field values
+
     const tinValue = clientDetails.clientTIN || "";
     const legalNameValue = clientDetails.clientLegalName || "";
     const phoneValue = clientDetails.phoneNumber || "";
     const emailValue = clientDetails.clientEmailAddress || "";
-
-    // Field validations (only when not auto-populated)
     const isTinValid = tinRegex.test(tinValue);
     const isLegalNameValid = legalNameValue.trim().length >= 3;
     const isPhoneValid = phoneValue.trim() === "" || numericRegex.test(phoneValue);
     const isEmailValid = emailRegex.test(emailValue);
-
-    // Overall validity:
-    // If auto-populated, assume valid; otherwise, require TIN and Legal Name (and other fields) to be valid.
     const isValid = isAutoPopulated || (isTinValid && isLegalNameValid && isPhoneValid && isEmailValid);
-
-    // State for displaying the Info Modal
     const [openInfoModal, setOpenInfoModal] = useState(false);
-
-    // State for Snackbar alert (e.g., when user tries to click Next without required data)
     const [alertState, setAlertState] = useState({ open: false, message: '', severity: 'error' });
     const handleCloseAlert = () => setAlertState({ ...alertState, open: false });
 
     return (
         <Box>
-            {/* Header with Group Icon, Title, and Info Button */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
@@ -114,7 +98,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
             />
 
             <Grid container spacing={2}>
-                {/* TIN */}
+
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label={<span>TIN <span style={{ color: 'red' }}>*</span></span>}
@@ -133,7 +117,6 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                     />
                 </Grid>
 
-                {/* Legal Name */}
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label={<span>Legal Name <span style={{ color: 'red' }}>*</span></span>}
@@ -152,7 +135,6 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                     />
                 </Grid>
 
-                {/* Phone Number */}
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label={<span>Phone Number <span style={{ color: 'red' }}>*</span></span>}
@@ -171,7 +153,6 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                     />
                 </Grid>
 
-                {/* Email Address */}
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label={<span>Email Address <span style={{ color: 'red' }}>*</span></span>}
@@ -191,7 +172,6 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                     />
                 </Grid>
 
-                {/* Applicant Level (read-only) */}
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label={<span>Applicant Level <span style={{ color: 'red' }}>*</span></span>}
@@ -203,12 +183,12 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                 </Grid>
             </Grid>
 
-            {/* Display current form data */}
+
             <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
                 {JSON.stringify(formData, null, 2)}
             </pre>
 
-            {/* Navigation Buttons with a Tooltip for warnings */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back
@@ -236,7 +216,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                 </Tooltip>
             </Box>
 
-            {/* Snackbar Alert */}
+
             <Snackbar open={alertState.open} autoHideDuration={3000} onClose={handleCloseAlert}>
                 <Alert onClose={handleCloseAlert} severity={alertState.severity} sx={{ width: '100%' }}>
                     {alertState.message}
