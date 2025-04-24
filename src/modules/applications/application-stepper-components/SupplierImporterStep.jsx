@@ -392,9 +392,9 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
                 </Button>
             </Box>
 
-            <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
+            {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
                 {JSON.stringify(formData, null, 2)}
-            </pre>
+            </pre> */}
 
 
             <Dialog open={openInfoModal} onClose={() => setOpenInfoModal(false)}>

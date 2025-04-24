@@ -184,9 +184,9 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
             </Grid>
 
 
-            <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
+            {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
                 {JSON.stringify(formData, null, 2)}
-            </pre>
+            </pre> */}
 
 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>

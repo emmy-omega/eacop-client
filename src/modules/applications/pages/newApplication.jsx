@@ -46,7 +46,7 @@ const NewApplication = () => {
 
     const steps = [
         'Application Purpose',
-        'Applicant Details',
+        'Supplier/Importer Details',
         'Client/Customer Details',
         'Contract Details',
         'Transaction Details',

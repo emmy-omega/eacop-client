@@ -1,16 +1,15 @@
 import Keycloak from 'keycloak-js';
 
-// Keycloak configuration
 // const keycloak = new Keycloak({
-//   url: ' https://testauth.ura.go.ug/auth/',
-//   realm: 'pdu-auction',
-//   clientId: 'auction'
+//   url: 'http://localhost:9080',
+//   realm: 'eacop',
+//   clientId: 'eacop_admin'
 // });
 
 const keycloak = new Keycloak({
-  url: 'http://localhost:9080',
+  url: ' https://testauth.ura.go.ug/auth/',
   realm: 'eacop',
-  clientId: 'eacop_admin'
+  clientId: 'eacop'
 });
 
 export default keycloak;

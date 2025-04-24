@@ -15,11 +15,11 @@ export default function NavUser() {
   const user = state.user;
 
   // Define default system roles that should be excluded
-  const defaultRoles = ['offline_access', 'uma_authorization', 'default-roles-pdu-auction'];
+  const defaultRoles = ['offline_access', 'uma_authorization', 'default-roles-eacop'];
   // Map specific role values to friendly names
   const roleMapping = {
-    auction_manager: 'AUCTION MANAGER',
-    handling_officer: 'HANDLING OFFICER',
+    EACOP_L1_Client: 'L1 SUPPLIER',
+    EACOP_L2_Client: 'L2 SUPPLIER',
     system_admin: 'PDU ADMINISTRATOR'
   };
 
