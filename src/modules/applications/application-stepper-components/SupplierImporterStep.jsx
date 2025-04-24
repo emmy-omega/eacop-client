@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+// src/pages/SupplierImporterStep.jsx
+import React, { useEffect, useState } from 'react';
 import {
     Box,
     Typography,
@@ -18,98 +19,143 @@ import {
     DialogActions,
     Snackbar,
     Alert,
-    CircularProgress
+    CircularProgress,
+    Divider
 } from '@mui/material';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import BusinessIcon from '@mui/icons-material/Business';
+import { useAuth0 } from 'contexts/Auth0Context';
+import TinValidateApi from '../apis/TinValidationApi';
 
-
+/*--------------------------------------------------------------------*/
 const countryOptions = [
-    "Uganda",
-    "United States",
-    "Tanzania",
-    "Australia",
-    "India",
-    "Germany",
-    "France",
-    "Nigeria",
-    "Kenya",
-    "South Africa"
-
+    'Uganda',
+    'United States',
+    'Tanzania',
+    'Australia',
+    'India',
+    'Germany',
+    'France',
+    'Nigeria',
+    'Kenya',
+    'South Africa'
 ];
 
-
-import TinValidateApi from '../apis/TinValidationApi';
 const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
+    const {
+        state: { user }
+    } = useAuth0();
 
     const { supplierDetails } = formData;
 
-    const [tinValidationMsg, setTinValidationMsg] = useState("");
+    /* Prefill from token once -----------------------------------------*/
+    useEffect(() => {
+        if (!user) return;
+        const fullName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+        setFormData((prev) => ({
+            ...prev,
+            supplierDetails: {
+                ...prev.supplierDetails,
+                legalName: prev.supplierDetails.legalName || fullName,
+                tradingName: prev.supplierDetails.tradingName || fullName,
+                emailAddress: prev.supplierDetails.emailAddress || user.email
+            }
+        }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user]);
+
+    /* Local validation -------------------------------------------------*/
     const [tinLoading, setTinLoading] = useState(false);
     const [tinValidated, setTinValidated] = useState(false);
-    const [alertState, setAlertState] = useState({ open: false, message: '', severity: 'error' });
-    const handleCloseAlert = () => setAlertState({ ...alertState, open: false });
+    const [tinValidationMsg, setTinValidationMsg] = useState('');
+
     const [openInfoModal, setOpenInfoModal] = useState(false);
     const [openErrorModal, setOpenErrorModal] = useState(false);
+    const [alertState, setAlertState] = useState({
+        open: false,
+        message: '',
+        severity: 'error'
+    });
+    const handleCloseAlert = () =>
+        setAlertState({ ...alertState, open: false });
 
-
-    const isApplicantLevelValid = supplierDetails.applicantLevel && supplierDetails.applicantLevel.trim() !== '';
+    /* Field-level rules */
     const tinRegex = /^\d{10}$/;
-    const isTinValid = supplierDetails.tin && tinRegex.test(supplierDetails.tin);
-    const isLegalNameValid = supplierDetails.legalName && supplierDetails.legalName.trim() !== '';
+    const brnRegex = /^\d{6}$/;
     const landlineRegex = /^\d*$/;
-    const isLandlineValid = supplierDetails.landlineNumber ? landlineRegex.test(supplierDetails.landlineNumber) : true;
-    const isValid = isApplicantLevelValid && isTinValid && tinValidated && isLegalNameValid && isLandlineValid;
 
+    const isApplicantLevelValid =
+        supplierDetails.applicantLevel?.trim() !== '';
+    const isTinValid = tinRegex.test(supplierDetails.tin || '');
+    const isBrnValid = brnRegex.test(supplierDetails.brn || '');
+    const isLandlineValid =
+        supplierDetails.landlineNumber
+            ? landlineRegex.test(supplierDetails.landlineNumber)
+            : true;
 
+    const isFormValid =
+        isApplicantLevelValid &&
+        isTinValid &&
+        tinValidated &&
+        isBrnValid &&
+        isLandlineValid;
+
+    /*  TIN validation --------------------------------------------------*/
     const handleValidateTin = async () => {
-        if (!supplierDetails.tin.trim()) {
-            alert("Please enter a TIN first.");
+        if (!supplierDetails.tin?.trim()) {
+            alert('Please enter a TIN first.');
             return;
         }
+        if (!isTinValid) {
+            alert('TIN must be exactly 10 digits.');
+            return;
+        }
+
         setTinLoading(true);
         try {
-
-            const response = await TinValidateApi.getTinDetails(supplierDetails.tin);
-            console.log("TIN Information:", response);
-            console.log("TIN JSON Data:", JSON.stringify(response));
-            if (response.registrationStatus === "ACTIVE") {
-
-                setFormData({
-                    ...formData,
+            const response = await TinValidateApi.getTinDetails(
+                supplierDetails.tin
+            );
+            if (response.registrationStatus === 'ACTIVE') {
+                setFormData((prev) => ({
+                    ...prev,
                     supplierDetails: {
-                        ...supplierDetails,
+                        ...prev.supplierDetails,
                         tin: response.tin,
                         legalName: response.taxpayerName,
+                        tradingName: response.taxpayerName,
                         emailAddress: response.taxpayerEmail,
                         mobileNumber: response.contact
                     }
-                });
-                setTinValidationMsg(`TIN is valid! TaxPayer: ${response.taxpayerName}.`);
+                }));
                 setTinValidated(true);
+                setTinValidationMsg(
+                    `TIN is valid! TaxPayer: ${response.taxpayerName}`
+                );
             } else {
-                setTinValidationMsg(response.message || "TIN is not valid or is inactive.");
                 setTinValidated(false);
+                setTinValidationMsg(
+                    response.message || 'TIN is not valid or is inactive.'
+                );
             }
-        } catch (error) {
-            console.error("TIN validation error:", error);
-            setTinValidationMsg("Error validating TIN. Please try again.");
+        } catch (e) {
+            console.error(e);
+            setTinValidationMsg('Error validating TIN. Please try again.');
             setTinValidated(false);
         }
         setTinLoading(false);
     };
 
-
+    /*  Next  -----------------------------------------------------------*/
     const handleNextClick = () => {
-        if (!isValid) {
+        if (!isFormValid) {
             setOpenErrorModal(true);
             return;
         }
-
+        /* “Other” country override */
         if (
-            supplierDetails.countryOfIncorporation === "Other" &&
-            supplierDetails.otherCountry &&
-            supplierDetails.otherCountry.trim() !== ""
+            supplierDetails.countryOfIncorporation === 'Other' &&
+            supplierDetails.otherCountry?.trim()
         ) {
             setFormData({
                 ...formData,
@@ -119,31 +165,173 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
                 }
             });
         }
-        console.log('Form Data:', supplierDetails);
-        console.log('JSON Stringified formData:', JSON.stringify(supplierDetails));
         onNext();
     };
 
+    /*------------------------------------------------------------------*/
     return (
         <Box sx={{ p: 3 }}>
-
+            {/* Banner */}
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                <BusinessIcon sx={{ color: '#1976d2', mr: 1 }} />
-                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
-                    Step 2: Supplier/Importer Details
+                <BusinessIcon sx={{ color: 'primary.main', mr: 1 }} />
+                <Typography
+                    variant="h6"
+                    sx={{ fontWeight: 'bold', color: 'primary.main' }}
+                >
+                    Step&nbsp;2:&nbsp;Supplier&nbsp;Details
                 </Typography>
-                <Button variant="outlined" size="small" startIcon={<InfoOutlined />} onClick={() => setOpenInfoModal(true)}>
-                    Info
-                </Button>
+                <Typography
+                    component="span"
+                    variant="h6"
+                    sx={{
+                        fontWeight: 500,
+                        px: 1.5,
+                        py: 0.5,
+                        bgcolor: 'grey.100',
+                        color: 'text.primary',
+                        borderRadius: 1,
+                        boxShadow: 1,
+                        letterSpacing: 0.2
+                    }}
+                >
+                    {supplierDetails.legalName || '—'}
+                </Typography>
+                <Box sx={{ flexGrow: 1 }} />
+                <Tooltip title="Instructions">
+                    <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<InfoOutlined />}
+                        onClick={() => setOpenInfoModal(true)}
+                    >
+                        Info
+                    </Button>
+                </Tooltip>
             </Box>
-            <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
+            <Box
+                sx={{
+                    height: '2px',
+                    width: '100%',
+                    background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
+                    mb: 2
+                }}
+            />
 
+            {/* Form Grid */}
             <Grid container spacing={2}>
+                {/* Level selector – must be first */}
+                <Grid item xs={12} sm={6}>
+                    <FormControl fullWidth required>
+                        <InputLabel id="supplier-level-label">
+                            Contractor Level
+                        </InputLabel>
+                        <Select
+                            labelId="supplier-level-label"
+                            label="Contractor Level *"
+                            value={supplierDetails.applicantLevel}
+                            onChange={(e) =>
+                                setFormData({
+                                    ...formData,
+                                    supplierDetails: {
+                                        ...supplierDetails,
+                                        applicantLevel: e.target.value
+                                    }
+                                })
+                            }
+                        >
+                            <MenuItem value="L1">Level&nbsp;1 Contractor</MenuItem>
+                            <MenuItem value="L2">Level&nbsp;2 Contractor</MenuItem>
+                        </Select>
+                    </FormControl>
+                </Grid>
 
+                {/* TIN input & validate */}
+                <Grid item xs={12} sm={6}>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                        <TextField
+                            label="TIN *"
+                            value={supplierDetails.tin}
+                            onChange={(e) => {
+                                setFormData({
+                                    ...formData,
+                                    supplierDetails: {
+                                        ...supplierDetails,
+                                        tin: e.target.value
+                                    }
+                                });
+                                setTinValidated(false);
+                                setTinValidationMsg('');
+                            }}
+                            error={supplierDetails.tin?.length > 0 && !isTinValid}
+                            helperText={
+                                supplierDetails.tin?.length > 0 && !isTinValid
+                                    ? 'TIN must be 10 digits'
+                                    : ''
+                            }
+                            sx={{ flex: 1 }}
+                            inputProps={{ maxLength: 10 }}
+                        />
+                        <Button
+                            variant="outlined"
+                            onClick={handleValidateTin}
+                            disabled={tinLoading}
+                            sx={{ ml: 2, whiteSpace: 'nowrap' }}
+                        >
+                            {tinLoading ? (
+                                <CircularProgress size={22} color="inherit" />
+                            ) : (
+                                'Validate'
+                            )}
+                        </Button>
+                    </Box>
+                    {tinValidationMsg && (
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                color: tinValidated ? 'success.main' : 'error.main',
+                                fontWeight: 500
+                            }}
+                        >
+                            {tinValidationMsg}
+                        </Typography>
+                    )}
+                </Grid>
+
+                {/* Auto-populated label/value block – show only after validation */}
+                {tinValidated && (
+                    <>
+                        <Grid item xs={12}>
+                            <PaperLikeInfo
+                                label="Legal Name"
+                                value={supplierDetails.legalName}
+                            />
+
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                            <PaperLikeInfo
+                                label="Trading Name"
+                                value={supplierDetails.tradingName}
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                            <PaperLikeInfo
+                                label="Email Address"
+                                value={supplierDetails.emailAddress}
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                            <PaperLikeInfo
+                                label="Mobile Phone"
+                                value={supplierDetails.mobileNumber}
+                            />
+                        </Grid>
+                    </>
+                )}
+
+                {/* Business Registration No – numeric 6-digit */}
                 <Grid item xs={12} sm={6}>
                     <TextField
-                        label="Business Registration Number"
-                        fullWidth
+                        label="Business Registration Number *"
                         value={supplierDetails.brn}
                         onChange={(e) =>
                             setFormData({
@@ -151,54 +339,27 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
                                 supplierDetails: { ...supplierDetails, brn: e.target.value }
                             })
                         }
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
+                        error={supplierDetails.brn?.length > 0 && !isBrnValid}
+                        helperText={
+                            supplierDetails.brn?.length > 0 && !isBrnValid
+                                ? 'Must be exactly 6 digits'
+                                : ''
+                        }
+                        inputProps={{ maxLength: 6, pattern: '[0-9]*' }}
+                        fullWidth
                     />
                 </Grid>
 
-
-                <Grid item xs={12} sm={6}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                        <TextField
-                            label={<span>TIN <span style={{ color: 'red' }}>*</span></span>}
-                            fullWidth
-                            value={supplierDetails.tin}
-                            onChange={(e) => {
-                                setFormData({
-                                    ...formData,
-                                    supplierDetails: { ...supplierDetails, tin: e.target.value }
-                                });
-
-                                setTinValidated(false);
-                                setTinValidationMsg("");
-                            }}
-                            error={!isTinValid}
-                            helperText={!isTinValid ? 'TIN must be exactly 10 digits' : ''}
-                            InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                        />
-                        <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                            <Button variant="outlined" onClick={handleValidateTin} disabled={tinLoading} sx={{ mr: 2 }}>
-                                {tinLoading ? <CircularProgress size={24} color="inherit" /> : "Validate TIN"}
-                            </Button>
-                            {tinValidationMsg && (
-                                <Typography
-                                    variant="caption"
-                                    sx={{ color: tinValidationMsg.includes("valid") ? "green" : "red", fontWeight: 'bold' }}
-                                >
-                                    {tinValidationMsg}
-                                </Typography>
-                            )}
-                        </Box>
-                    </Box>
-                </Grid>
-
-
+                {/* Country of incorporation */}
                 <Grid item xs={12} sm={6}>
                     <FormControl fullWidth>
-                        <InputLabel id="country-label" sx={{ fontWeight: 'bold' }}>Country of Incorporation *</InputLabel>
+                        <InputLabel id="country-label">
+                            Country of Incorporation
+                        </InputLabel>
                         <Select
                             labelId="country-label"
-                            label="Country of Incorporation *"
                             value={supplierDetails.countryOfIncorporation}
+                            label="Country of Incorporation"
                             onChange={(e) =>
                                 setFormData({
                                     ...formData,
@@ -210,234 +371,180 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
                                 })
                             }
                         >
-                            {countryOptions.map((country) => (
-                                <MenuItem key={country} value={country}>
-                                    {country}
+                            {countryOptions.map((c) => (
+                                <MenuItem key={c} value={c}>
+                                    {c}
                                 </MenuItem>
                             ))}
-                            <MenuItem value="Other">Other (Specify below)</MenuItem>
+                            <MenuItem value="Other">Other&nbsp;(Specify)</MenuItem>
                         </Select>
                     </FormControl>
                 </Grid>
 
-
-                {supplierDetails.countryOfIncorporation === "Other" && (
+                {/* Other country */}
+                {supplierDetails.countryOfIncorporation === 'Other' && (
                     <Grid item xs={12} sm={6}>
                         <Autocomplete
                             freeSolo
                             options={countryOptions}
                             value={supplierDetails.otherCountry || ''}
-                            onChange={(event, newValue) =>
+                            onInputChange={(_, val) =>
                                 setFormData({
                                     ...formData,
-                                    supplierDetails: { ...supplierDetails, otherCountry: newValue }
-                                })
-                            }
-                            onInputChange={(event, newInputValue) =>
-                                setFormData({
-                                    ...formData,
-                                    supplierDetails: { ...supplierDetails, otherCountry: newInputValue }
+                                    supplierDetails: { ...supplierDetails, otherCountry: val }
                                 })
                             }
                             renderInput={(params) => (
-                                <TextField {...params} label="Enter Country of Incorporation" variant="outlined" InputLabelProps={{ style: { fontWeight: 'bold' } }} />
+                                <TextField
+                                    {...params}
+                                    label="Specify Country"
+                                    fullWidth
+                                />
                             )}
                         />
                     </Grid>
                 )}
 
+                {/* Contact person number */}
                 <Grid item xs={12} sm={6}>
                     <TextField
-                        label={<span>Legal Name <span style={{ color: 'red' }}>*</span></span>}
-                        fullWidth
-                        value={supplierDetails.legalName}
-                        onChange={(e) => {
-                            if (tinValidated) {
-                                setAlertState({ open: true, message: "Legal Name is auto-populated and cannot be modified.", severity: "error" });
-                            } else {
-                                setFormData({
-                                    ...formData,
-                                    supplierDetails: { ...supplierDetails, legalName: e.target.value }
-                                });
-                            }
-                        }}
-                        error={!isLegalNameValid}
-                        helperText={!isLegalNameValid ? 'Legal Name is required' : tinValidated ? 'Auto-populated from TIN' : ''}
-                        InputProps={{ readOnly: tinValidated }}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                    />
-                </Grid>
-
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Trading Name"
-                        fullWidth
-                        value={supplierDetails.tradingName}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                supplierDetails: { ...supplierDetails, tradingName: e.target.value }
-                            })
-                        }
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                    />
-                </Grid>
-
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Mobile Phone Number"
-                        fullWidth
-                        value={supplierDetails.mobileNumber}
-                        onChange={(e) => {
-                            setFormData({
-                                ...formData,
-                                supplierDetails: { ...supplierDetails, mobileNumber: e.target.value }
-                            });
-                        }}
-                        variant="outlined"
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                        inputProps={{ pattern: "[0-9]*" }}
-                    />
-                </Grid>
-
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Landline Number"
-                        fullWidth
+                        label="Contact Person Number"
                         value={supplierDetails.landlineNumber}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                supplierDetails: { ...supplierDetails, landlineNumber: e.target.value }
+                                supplierDetails: {
+                                    ...supplierDetails,
+                                    landlineNumber: e.target.value
+                                }
                             })
                         }
                         error={!isLandlineValid}
-                        helperText={!isLandlineValid ? 'Landline number should be numerical' : ''}
-                        InputProps={{ inputProps: { pattern: '[0-9]*' } }}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                    />
-                </Grid>
-
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Email Address"
-                        type="email"
+                        helperText={
+                            !isLandlineValid ? 'Number should be numeric' : ''
+                        }
+                        inputProps={{ pattern: '[0-9]*' }}
                         fullWidth
-                        value={supplierDetails.emailAddress}
-                        onChange={(e) => {
-                            if (tinValidated) {
-                                setAlertState({ open: true, message: "Email Address is auto-populated and cannot be modified.", severity: "error" });
-                            } else {
-                                setFormData({
-                                    ...formData,
-                                    supplierDetails: { ...supplierDetails, emailAddress: e.target.value }
-                                });
-                            }
-                        }}
-                        InputProps={{ readOnly: tinValidated }}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
                     />
                 </Grid>
 
-
+                {/* Work location */}
                 <Grid item xs={12} sm={6}>
                     <TextField
                         label="Work Location"
-                        fullWidth
                         value={supplierDetails.workLocation}
                         onChange={(e) =>
                             setFormData({
                                 ...formData,
-                                supplierDetails: { ...supplierDetails, workLocation: e.target.value }
+                                supplierDetails: {
+                                    ...supplierDetails,
+                                    workLocation: e.target.value
+                                }
                             })
                         }
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
+                        fullWidth
                     />
                 </Grid>
-
-
-                <Grid item xs={12} sm={6}>
-                    <FormControl fullWidth>
-                        <InputLabel id="supplier-level-label">Level <span style={{ color: 'red' }}>*</span></InputLabel>
-                        <Select
-                            labelId="supplier-level-label"
-                            value={supplierDetails.applicantLevel}
-                            label="Level *"
-                            onChange={(e) =>
-                                setFormData({
-                                    ...formData,
-                                    supplierDetails: { ...supplierDetails, applicantLevel: e.target.value }
-                                })
-                            }
-                        >
-                            <MenuItem value=""><em>Select Level</em></MenuItem>
-                            <MenuItem value="L1">Level 1 Contractor</MenuItem>
-                            <MenuItem value="L2">Level 2 Contractor</MenuItem>
-                        </Select>
-                    </FormControl>
-                </Grid>
             </Grid>
-
-
+            {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
+                {JSON.stringify(formData, null, 2)}
+            </pre> */}
+            {/* Nav buttons */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back
                 </Button>
-                <Button variant="contained" onClick={handleNextClick} disabled={!isValid}>
+                <Button
+                    variant="contained"
+                    disabled={!isFormValid}
+                    onClick={handleNextClick}
+                >
                     Next
                 </Button>
             </Box>
 
-            {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
-                {JSON.stringify(formData, null, 2)}
-            </pre> */}
+            {/* Info modal */}
+            <InfoDialog open={openInfoModal} onClose={() => setOpenInfoModal(false)} />
 
-
-            <Dialog open={openInfoModal} onClose={() => setOpenInfoModal(false)}>
-                <DialogTitle sx={{ background: '#2196F3', color: '#fff' }}>Supplier/Importer Instructions</DialogTitle>
-                <DialogContent sx={{ background: '#f4f6f8' }}>
-                    <DialogContentText sx={{ fontSize: '15px', lineHeight: 1.5 }}>
-                        <strong>Applicant Level:</strong> Select the appropriate contractor level (mandatory).<br /><br />
-                        <strong>Business Registration Number:</strong> Enter your registration number (optional).<br /><br />
-                        <strong>TIN:</strong> Enter your 10-digit Tax Identification Number. Click "Validate TIN" to auto-populate Legal Name, Email Address, and Mobile Phone Number. Once validated, the Legal Name and Email Address become read-only.<br /><br />
-                        <strong>Country of Incorporation:</strong> Select your registration country. If "Other" is chosen, specify the country below.<br /><br />
-                        <strong>Mobile Phone Number:</strong> Enter your phone number (auto-populated from TIN but editable).<br /><br />
-                        Ensure all mandatory fields (Level, TIN, and Legal Name) are filled before proceeding.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions sx={{ background: '#f4f6f8' }}>
-                    <Button onClick={() => setOpenInfoModal(false)} variant="contained" color="primary">
-                        Close
-                    </Button>
-                </DialogActions>
-            </Dialog>
-
+            {/* Error dialog */}
             <Dialog open={openErrorModal} onClose={() => setOpenErrorModal(false)}>
-                <DialogTitle sx={{ background: 'red', color: '#fff' }}>Mandatory Fields Missing</DialogTitle>
+                <DialogTitle sx={{ bgcolor: 'error.main', color: 'white' }}>
+                    Missing / Invalid Fields
+                </DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Fill all mandatory fields before proceeding.
+                        Please ensure all required fields are completed and valid before
+                        proceeding.
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setOpenErrorModal(false)} variant="contained" color="primary">
-                        OK
-                    </Button>
+                    <Button onClick={() => setOpenErrorModal(false)}>OK</Button>
                 </DialogActions>
             </Dialog>
 
-
-            <Snackbar open={alertState.open} autoHideDuration={3000} onClose={handleCloseAlert}>
-                <Alert onClose={handleCloseAlert} severity={alertState.severity} sx={{ width: '100%' }}>
+            <Snackbar
+                open={alertState.open}
+                autoHideDuration={3000}
+                onClose={handleCloseAlert}
+            >
+                <Alert
+                    onClose={handleCloseAlert}
+                    severity={alertState.severity}
+                    sx={{ width: '100%' }}
+                >
                     {alertState.message}
                 </Alert>
             </Snackbar>
         </Box>
     );
 };
+
+/* ─ Helper components ───────────────────────────────────────────────*/
+const PaperLikeInfo = ({ label, value }) => (
+    <Box
+        sx={{
+            border: '1px solid',
+            borderColor: 'grey.300',
+            borderRadius: 1,
+            p: 1.5
+        }}
+    >
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            {label}
+        </Typography>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {value || '—'}
+        </Typography>
+    </Box>
+);
+
+const InfoDialog = ({ open, onClose }) => (
+    <Dialog open={open} onClose={onClose}>
+        <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
+            Supplier / Importer Instructions
+        </DialogTitle>
+        <DialogContent sx={{ bgcolor: 'grey.50' }}>
+            <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
+                <strong>Contractor Level:</strong> Choose <em>L1</em> or <em>L2</em>{' '}
+                before entering any other data. <br />
+                <br />
+                <strong>TIN:</strong> Enter your 10-digit Tax Identification Number and
+                click&nbsp;<em>Validate</em>. Legal &amp; contact details will
+                auto-populate when the TIN is confirmed.&nbsp;<br />
+                <br />
+                <strong>Business Registration No:</strong> Must be exactly 6 digits
+                (numbers only).<br />
+                <br />
+                All mandatory fields must be complete before you can proceed to the next
+                step.
+            </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ bgcolor: 'grey.50' }}>
+            <Button variant="contained" onClick={onClose}>
+                Close
+            </Button>
+        </DialogActions>
+    </Dialog>
+);
 
 export default SupplierImporterStep;

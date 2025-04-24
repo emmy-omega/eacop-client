@@ -28,6 +28,7 @@ const AssetDashboard = Loadable(lazy(() => import('modules/auction/pages/AssetDa
 // Applications
 const NewApplication = Loadable(lazy(() => import('modules/applications/pages/newApplication')));
 const TrialApplication = Loadable(lazy(() => import('modules/applications/pages/trialApplication')));
+const EacopGuide = Loadable(lazy(() => import('modules/applications/pages/EacopGuide')));
 // Bulk Upload for transaction items – the :id route parameter will carry the form data Id.
 const TransactionBulkUpload = Loadable(lazy(() => import('modules/applications/application-stepper-components/TransactionDetailsOptions/TransactionBulkUpload')));
 
@@ -55,6 +56,15 @@ const CertificateApplicationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<TrialApplication />}
+                        // requiredPermissions={['handling_officer']}
+                        />
+                    )
+                },
+                {
+                    path: 'eacop-guide',
+                    element: (
+                        <ProtectedRoute
+                            element={<EacopGuide />}
                         // requiredPermissions={['handling_officer']}
                         />
                     )

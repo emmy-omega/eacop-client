@@ -33,8 +33,8 @@ const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
         { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME", label: "Temporary Importation of Motor Vehicles - First Time" },
         { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL", label: "Temporary Importation of Motor Vehicles - Renewal" },
         { value: "IMPORTATION_OF_GOODS", label: "Importation of Goods" },
-        { value: "LOCAL_SUPPLY_PAYMENT_FIRST_TIME", label: "Local Supplies and Payments - First Time" },
-        { value: "LOCAL_SUPPLY_PAYMENT_AMENDMENT", label: "Local Supplies and Payments - Amendment" },
+        { value: "LOCAL_SUPPLY_PAYMENT_FIRST_TIME", label: "Local Supplies  - First Time" },
+        { value: "LOCAL_SUPPLY_PAYMENT_AMENDMENT", label: "Local Supplies - Amendment" },
     ];
 
 
@@ -93,7 +93,7 @@ const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
                 sx={{
                     height: '2px',
                     width: '100%',
-                    background: 'linear-gradient(to right, #2196F3, #21CBF3)',
+                    background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
                     mb: 2,
                 }}
             />

@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import GroupIcon from '@mui/icons-material/Group';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
+// src/pages/ClientCustomerStep.jsx
+import React, { useEffect, useState } from 'react';
 import {
     Box,
     Typography,
@@ -14,241 +13,309 @@ import {
     DialogContentText,
     DialogActions,
     Snackbar,
-    Alert
+    Alert,
+    CircularProgress,
+    Divider
 } from '@mui/material';
+import GroupIcon from '@mui/icons-material/Group';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import TinValidateApi from '../apis/TinValidationApi'; // adjust path if needed
 
-
-const autoClientDetails = {
-    clientTIN: "1000308962",
-    clientLegalName: "EACOP Ltd",
-    phoneNumber: "03174749223",
-    clientEmailAddress: "info@eacop.com",
-    clientApplicantLevel: "EACOP"
+/* -------------------------------------------------- */
+/*  Fixed data for L1 suppliers (auto-populated)      */
+/* -------------------------------------------------- */
+const L1_PRESET = {
+    clientApplicantLevel: 'L1',
+    clientTIN: '1000308962',
+    clientLegalName: 'EACOP Ltd',
+    clientEmailAddress: 'info@eacop.com',
+    phoneNumber: '03174749223'
 };
 
-
 const tinRegex = /^\d{10}$/;
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const numericRegex = /^\d+$/;
+const numericRegex = /^\d*$/;
 
+/* ================================================== */
 const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
+    const supplierLevel = formData.supplierDetails?.applicantLevel || ''; // comes from previous step
 
-    const supplierApplicantLevel = formData.supplierDetails?.applicantLevel || "";
-    const isAutoPopulated = supplierApplicantLevel === "L1";
-    const clientDetails = formData.clientDetails || {};
+    /* State flags */
+    const [tinValidated, setTinValidated] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [alert, setAlert] = useState({ open: false, msg: '', sev: 'error' });
+    const [openInfo, setOpenInfo] = useState(false);
 
+    /* Client detail shortcut */
+    const client = formData.clientDetails ?? {};
+
+    /* ---------- Initialise on supplier level change ------------------- */
     useEffect(() => {
-        if (isAutoPopulated) {
-            setFormData({
-                ...formData,
-                clientDetails: { ...autoClientDetails }
-            });
-        } else if (supplierApplicantLevel === "L2") {
-            setFormData({
-                ...formData,
+        if (supplierLevel === 'L1') {
+            /* Auto-populate, nothing editable */
+            setFormData((prev) => ({ ...prev, clientDetails: { ...L1_PRESET } }));
+            setTinValidated(true);
+        } else if (supplierLevel === 'L2') {
+            /* Reset fields for manual TIN entry */
+            setFormData((prev) => ({
+                ...prev,
                 clientDetails: {
-                    clientTIN: "",
-                    clientLegalName: "",
-                    phoneNumber: "",
-                    clientEmailAddress: "",
-                    clientApplicantLevel: "L1"
+                    clientApplicantLevel: 'L1',
+                    clientTIN: '',
+                    clientLegalName: '',
+                    clientEmailAddress: '',
+                    phoneNumber: ''
                 }
-            });
+            }));
+            setTinValidated(false);
         }
-    }, [supplierApplicantLevel]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [supplierLevel]);
 
+    /* ----------------- TIN validation for L2 path --------------------- */
+    const handleValidateTin = async () => {
+        const tin = client.clientTIN?.trim();
+        if (!tinRegex.test(tin)) {
+            setAlert({
+                open: true,
+                sev: 'warning',
+                msg: 'Enter a 10-digit TIN before validating.'
+            });
+            return;
+        }
+        setLoading(true);
+        try {
+            const res = await TinValidateApi.getTinDetails(tin);
+            if (res.registrationStatus === 'ACTIVE') {
+                setFormData((prev) => ({
+                    ...prev,
+                    clientDetails: {
+                        ...prev.clientDetails,
+                        clientTIN: res.tin,
+                        clientLegalName: res.taxpayerName,
+                        clientEmailAddress: res.taxpayerEmail,
+                        phoneNumber: res.contact ?? ''
+                    }
+                }));
+                setTinValidated(true);
+            } else {
+                setAlert({ open: true, sev: 'error', msg: res.message || 'Invalid TIN' });
+                setTinValidated(false);
+            }
+        } catch (err) {
+            console.error(err);
+            setAlert({ open: true, sev: 'error', msg: 'TIN lookup failed.' });
+            setTinValidated(false);
+        }
+        setLoading(false);
+    };
 
-    const tinValue = clientDetails.clientTIN || "";
-    const legalNameValue = clientDetails.clientLegalName || "";
-    const phoneValue = clientDetails.phoneNumber || "";
-    const emailValue = clientDetails.clientEmailAddress || "";
-    const isTinValid = tinRegex.test(tinValue);
-    const isLegalNameValid = legalNameValue.trim().length >= 3;
-    const isPhoneValid = phoneValue.trim() === "" || numericRegex.test(phoneValue);
-    const isEmailValid = emailRegex.test(emailValue);
-    const isValid = isAutoPopulated || (isTinValid && isLegalNameValid && isPhoneValid && isEmailValid);
-    const [openInfoModal, setOpenInfoModal] = useState(false);
-    const [alertState, setAlertState] = useState({ open: false, message: '', severity: 'error' });
-    const handleCloseAlert = () => setAlertState({ ...alertState, open: false });
+    /* ------------- Validation for “Next” button ----------------------- */
+    const phoneOk =
+        client.phoneNumber === '' || numericRegex.test(client.phoneNumber);
+    const canProceed =
+        supplierLevel === 'L1' ? true : tinValidated && phoneOk;
 
+    /* ================================================================ */
     return (
         <Box>
-
+            {/* Header */}
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />
-                <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
-                    Step 3: Client/Customer Details
+                <GroupIcon sx={{ color: 'primary.main', mr: 1 }} />
+                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+                    Step&nbsp;3:&nbsp;Client / Applicant Details
                 </Typography>
-                <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={<InfoOutlined />}
-                    onClick={() => setOpenInfoModal(true)}
-                >
-                    Info
-                </Button>
+                <Box sx={{ flexGrow: 1 }} />
+                <Tooltip title="Instructions">
+                    <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<InfoOutlined />}
+                        onClick={() => setOpenInfo(true)}
+                    >
+                        Info
+                    </Button>
+                </Tooltip>
             </Box>
             <Box
                 sx={{
                     height: '2px',
                     width: '100%',
-                    background: 'linear-gradient(to right, #2196F3, #21CBF3)',
+                    background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
                     mb: 2
                 }}
             />
 
-            <Grid container spacing={2}>
+            {/* ── L1 suppliers: read-only preview ─────────────────────────── */}
+            {supplierLevel === 'L1' && (
+                // <PreviewBlock heading="Client (L1 – Auto)" details={client} />
+                <PreviewBlock heading="Client (EACOP– Automatically)" details={client} />
+            )}
 
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label={<span>TIN <span style={{ color: 'red' }}>*</span></span>}
-                        fullWidth
-                        value={tinValue}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                clientDetails: { ...clientDetails, clientTIN: e.target.value }
-                            })
-                        }
-                        error={!isTinValid && !isAutoPopulated}
-                        helperText={!isTinValid && !isAutoPopulated ? "TIN must be exactly 10 digits" : ""}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                        InputProps={{ readOnly: isAutoPopulated }}
-                    />
+            {/* ── L2 suppliers: enter TIN then preview ───────────────────── */}
+            {supplierLevel === 'L2' && (
+                <Grid container spacing={2}>
+                    {/* TIN input + Validate */}
+
+                    <Grid item xs={12} sm={6}>
+                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            <TextField
+                                label="TIN *"
+                                value={client.clientTIN}
+                                onChange={(e) =>
+                                    setFormData({
+                                        ...formData,
+                                        clientDetails: { ...client, clientTIN: e.target.value }
+                                    })
+                                }
+                                inputProps={{ maxLength: 10 }}
+                                sx={{ flex: 1 }}
+                            />
+                            <Button
+                                variant="outlined"
+                                sx={{ ml: 2, whiteSpace: 'nowrap' }}
+                                onClick={handleValidateTin}
+                                disabled={loading}
+                            >
+                                {loading ? (
+                                    <CircularProgress size={22} color="inherit" />
+                                ) : (
+                                    'Validate'
+                                )}
+                            </Button>
+                        </Box>
+                    </Grid>
+
+                    {/* Show preview block after successful validation */}
+                    {tinValidated && (
+                        <>
+                            <Grid item xs={12}>
+                                <PreviewBlock
+                                    details={{
+                                        clientTIN: client.clientTIN,
+
+                                        clientLegalName: client.clientLegalName,
+                                        clientEmailAddress: client.clientEmailAddress
+                                    }}
+                                />
+                            </Grid>
+
+                            {/* Editable phone number */}
+                            <Grid item xs={12} sm={6}>
+                                <TextField
+                                    label="Phone Number"
+                                    value={client.phoneNumber}
+                                    onChange={(e) =>
+                                        setFormData({
+                                            ...formData,
+                                            clientDetails: { ...client, phoneNumber: e.target.value }
+                                        })
+                                    }
+                                    error={!phoneOk}
+                                    helperText={!phoneOk ? 'Numeric only' : ''}
+                                    fullWidth
+                                />
+                            </Grid>
+                        </>
+                    )}
                 </Grid>
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label={<span>Legal Name <span style={{ color: 'red' }}>*</span></span>}
-                        fullWidth
-                        value={legalNameValue}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                clientDetails: { ...clientDetails, clientLegalName: e.target.value }
-                            })
-                        }
-                        error={!isLegalNameValid && !isAutoPopulated}
-                        helperText={!isLegalNameValid && !isAutoPopulated ? "Legal Name must be at least 3 characters" : ""}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                        InputProps={{ readOnly: isAutoPopulated }}
-                    />
-                </Grid>
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label={<span>Phone Number <span style={{ color: 'red' }}>*</span></span>}
-                        fullWidth
-                        value={phoneValue}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                clientDetails: { ...clientDetails, phoneNumber: e.target.value }
-                            })
-                        }
-                        error={!isPhoneValid && !isAutoPopulated}
-                        helperText={!isPhoneValid && !isAutoPopulated ? "Phone number should be numerical" : ""}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                        InputProps={{ readOnly: isAutoPopulated }}
-                    />
-                </Grid>
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label={<span>Email Address <span style={{ color: 'red' }}>*</span></span>}
-                        type="email"
-                        fullWidth
-                        value={emailValue}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                clientDetails: { ...clientDetails, clientEmailAddress: e.target.value }
-                            })
-                        }
-                        error={!isEmailValid && !isAutoPopulated}
-                        helperText={!isEmailValid && !isAutoPopulated ? "Enter a valid email address" : ""}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                        InputProps={{ readOnly: isAutoPopulated }}
-                    />
-                </Grid>
-
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label={<span>Applicant Level <span style={{ color: 'red' }}>*</span></span>}
-                        fullWidth
-                        value={clientDetails.clientApplicantLevel}
-                        InputLabelProps={{ style: { fontWeight: 'bold' } }}
-                        InputProps={{ readOnly: true }}
-                    />
-                </Grid>
-            </Grid>
-
-
+            )}
             {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
                 {JSON.stringify(formData, null, 2)}
             </pre> */}
-
-
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
+            {/* Navigation buttons */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
                 <Button variant="outlined" onClick={onBack}>
                     Back
                 </Button>
-                <Tooltip
-                    title={!isValid ? "All mandatory fields must be filled before proceeding." : ""}
-                    arrow
-                    disableHoverListener={isValid}
-                >
-                    <span>
-                        <Button
-                            variant="contained"
-                            onClick={() => {
-                                if (!isValid) {
-                                    setAlertState({ open: true, message: "Mandatory fields are missing or invalid.", severity: "warning" });
-                                } else {
-                                    onNext();
-                                }
-                            }}
-                            disabled={!isValid}
-                        >
-                            Next
-                        </Button>
-                    </span>
-                </Tooltip>
+                <Button variant="contained" disabled={!canProceed} onClick={onNext}>
+                    Next
+                </Button>
             </Box>
 
+            {/* Info dialog */}
+            <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
 
-            <Snackbar open={alertState.open} autoHideDuration={3000} onClose={handleCloseAlert}>
-                <Alert onClose={handleCloseAlert} severity={alertState.severity} sx={{ width: '100%' }}>
-                    {alertState.message}
+            {/* Alert */}
+            <Snackbar
+                open={alert.open}
+                autoHideDuration={3000}
+                onClose={() => setAlert({ ...alert, open: false })}
+            >
+                <Alert
+                    severity={alert.sev}
+                    onClose={() => setAlert({ ...alert, open: false })}
+                    sx={{ width: '100%' }}
+                >
+                    {alert.msg}
                 </Alert>
             </Snackbar>
-
-            {/* Info Modal */}
-            <Dialog open={openInfoModal} onClose={() => setOpenInfoModal(false)}>
-                <DialogTitle>Client/Customer Details Instructions</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        {`In this step, you are required to provide details for the client/customer.
-            
-For suppliers with an applicant level of "L1": 
-• Client details are automatically filled with pre-configured data and are read-only.
-
-For suppliers with an applicant level of "L2": 
-• The fields are editable. Please enter:
-   - TIN (exactly 10 digits)
-   - Legal Name (at least 3 characters)
-   - Phone Number (numerical)
-   - Email Address (must be valid)
-   
-The Client Applicant Level is defaulted to "L1".`}
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenInfoModal(false)}>Close</Button>
-                </DialogActions>
-            </Dialog>
         </Box>
     );
 };
+
+/* ── Read-only preview helper ─────────────────────────────────────── */
+const PreviewBlock = ({ details, heading }) => (
+    <Box
+        sx={{
+            border: '1px solid',
+            borderColor: 'grey.300',
+            borderRadius: 1,
+            p: 2
+        }}
+    >
+        {heading && (
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+                {heading}
+            </Typography>
+        )}
+        {Object.entries(details).map(([k, v]) => (
+            <Box
+                key={k}
+                sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    py: 0.5
+                }}
+            >
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    {labelMap[k] || k}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    {v || '—'}
+                </Typography>
+            </Box>
+        ))}
+    </Box>
+);
+const labelMap = {
+    clientTIN: 'TIN',
+    clientLegalName: 'Legal Name',
+    clientEmailAddress: 'Email',
+    phoneNumber: 'Phone Number',
+    clientApplicantLevel: 'Supplier Level'
+};
+
+/* ── Info dialog ──────────────────────────────────────────────────── */
+const InfoDialog = ({ open, onClose }) => (
+    <Dialog open={open} onClose={onClose}>
+        <DialogTitle>Client / Applicant Instructions</DialogTitle>
+        <DialogContent>
+            <DialogContentText sx={{ whiteSpace: 'pre-line' }}>
+                {`For suppliers with Applicant Level “L1”
+• Client details are auto-filled and read-only.
+
+For suppliers with Applicant Level “L2”
+• Enter the client’s 10-digit TIN, then press “Validate”.
+• Legal Name & Email will auto-populate and lock.
+• You may edit the Phone Number (numeric only).
+
+The Client Applicant Level is fixed to “L1”.`}
+            </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+            <Button onClick={onClose}>Close</Button>
+        </DialogActions>
+    </Dialog>
+);
 
 export default ClientCustomerStep;

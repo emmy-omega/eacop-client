@@ -172,7 +172,7 @@ const DashboardAnalytics = () => {
 
             <Grid item xs={12} sm={6} md={4}>
               <Card sx={{ minWidth: 275, cursor: 'pointer' }}>
-                <CardActionArea component={Link} to="/verifications/lvl1-verification">
+                <CardActionArea component={Link} to="/applications/eacop-guide">
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                       <HelpOutlineIcon sx={{ fontSize: 40, color: '#FFA500', mr: 1 }} />
