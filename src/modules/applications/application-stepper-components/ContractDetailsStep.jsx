@@ -1,124 +1,107 @@
-// src/pages/ContractDetailsStep.jsx
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
-    Box,
-    Typography,
-    Grid,
-    TextField,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem,
-    Button,
-    Tooltip,
-    IconButton,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
-    Radio,
-    RadioGroup,
-    FormControlLabel,
-    Divider
+    Box, Typography, Grid, TextField, FormControl, InputLabel, Select, MenuItem,
+    Button, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, RadioGroup,
+    Radio, FormControlLabel, Divider
 } from '@mui/material';
 import DescriptionIcon from '@mui/icons-material/Description';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
-/* ----------------------------------------------------------------- */
-const currencyOptions = [
+const CURRENCY_OPTS = [
     { value: 'UGX', label: 'UGX' },
     { value: 'USD', label: 'USD' },
     { value: 'TZS', label: 'TZS' }
 ];
+const NUMERIC = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
 
-const amountRegex = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
-
-/* ================================================================= */
 const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
     const { contractDetails = {}, supplier = {} } = formData;
     const [infoOpen, setInfoOpen] = useState(false);
 
-    /* ----------------------------------------------------------------
-     *  Derived helpers
-     * -------------------------------------------------------------- */
+
     const isContract = contractDetails.contractCategory === 'CONTRACT';
     const isPO = contractDetails.contractCategory === 'PURCHASE_ORDER';
     const isOthers = contractDetails.contractCategory === 'OTHERS';
-    const amountOk = amountRegex.test(
-        (contractDetails.value ?? '').toString()
-    );
-    const currencyOk = (contractDetails.currency ?? '') !== '';
 
-    /* VALIDATIONS – compute isValid */
-    let isValid = false;
+    const amountFilled = contractDetails.value !== '' && contractDetails.value !== undefined;
+    const amountValid = amountFilled ? NUMERIC.test(contractDetails.displayValue || '') : !isPO;
+    const currencyValid = isPO ? (contractDetails.currency ?? '') !== '' : true;
+
+    const dateValid = useMemo(() => {
+        const { startDate, endDate } = contractDetails;
+        return !(startDate && endDate) || new Date(endDate) >= new Date(startDate);
+    }, [contractDetails]);
+
+
+    let isValid = !!contractDetails.contractCategory && currencyValid && amountValid && dateValid;
+
     if (isContract || isOthers) {
-        isValid =
-            (contractDetails.number || '').trim() !== '' &&
-            (contractDetails.description || '').trim() !== '' &&
-            amountOk &&
-            currencyOk;
+        isValid &&= (contractDetails.number || '').trim() && (contractDetails.description || '').trim();
     } else if (isPO) {
         const poNum = (contractDetails.purchaseOrderNumber || '').trim();
         const poDesc = (contractDetails.purchaseOrderDescription || '').trim();
         const radio = !!contractDetails.hasPOContractNumber;
-        const contractNum =
+        const contractNumOk =
             contractDetails.hasPOContractNumber === 'yes'
                 ? (contractDetails.number || '').trim()
                 : true;
-        isValid = poNum && poDesc && radio && contractNum && amountOk && currencyOk;
+        isValid &&= poNum && poDesc && radio && contractNumOk;
     }
 
-    /* ----------------- handlers ------------------------- */
-    const update = (payload) =>
-        setFormData({
-            ...formData,
-            contractDetails: { ...contractDetails, ...payload }
-        });
+    const update = (obj) => setFormData({
+        ...formData, contractDetails: { ...contractDetails, ...obj }
+    });
 
-    const handleNext = () => {
-        console.log('Request body @ContractDetails:', formData);
-        onNext();
+    const pretty = (v) => v === '' || v === undefined ? '' : Number(v).toLocaleString('en-US');
+    const handleAmtChange = (e) => {
+        const raw = e.target.value.replace(/,/g, '');
+        if (raw === '' || NUMERIC.test(raw)) {
+            update({ value: raw === '' ? '' : Number(raw), displayValue: e.target.value });
+        }
     };
+    const handleAmtBlur = () => amountFilled && update({ displayValue: pretty(contractDetails.value) });
 
-    /* =================================================== */
+    useEffect(() => {
+        if (amountFilled && contractDetails.displayValue === undefined) {
+            update({ displayValue: pretty(contractDetails.value) });
+        }
+
+    }, []);
+
     return (
-        <Box sx={{ p: 3 }}>
-            {/* Header */}
+        <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <DescriptionIcon sx={{ color: 'primary.main', mr: 1 }} />
-                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                    Step&nbsp;4:&nbsp;Contract&nbsp;Details
-                </Typography>
+                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>Step&nbsp;4:&nbsp;Contract&nbsp;Details</Typography>
                 <Box sx={{ flexGrow: 1 }} />
                 <Tooltip title="Instructions">
-                    <IconButton onClick={() => setInfoOpen(true)}>
-                        <InfoOutlined sx={{ color: 'primary.main' }} />
-                    </IconButton>
+                    <Button size="small" variant="outlined"
+                        startIcon={<InfoOutlined />} onClick={() => setInfoOpen(true)}>
+                        Info
+                    </Button>
                 </Tooltip>
             </Box>
-            <Divider sx={{ mb: 2 }} />
+            <Box sx={{
+                height: 2, width: '100%',
+                background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2
+            }} />
 
-            {/* -------------------------------------------------- */}
-            <Grid container spacing={2}>
-                {/* 1. Contract category */}
+            {/* form grid */}
+            <Grid container spacing={1.5}>
+
                 <Grid item xs={12} sm={6}>
-                    <FormControl fullWidth>
-                        <InputLabel id="cat-lbl">Contract Category</InputLabel>
+                    <FormControl fullWidth size="small" error={!contractDetails.contractCategory}>
+                        <InputLabel id="cat-lbl">Contract Category *</InputLabel>
                         <Select
-                            labelId="cat-lbl"
+                            labelId="cat-lbl" label="Contract Category *"
                             value={contractDetails.contractCategory || ''}
-                            label="Contract Category"
-                            onChange={(e) =>
-                                update({
-                                    contractCategory: e.target.value,
-                                    /* reset dependent fields */
-                                    number: '',
-                                    description: '',
-                                    purchaseOrderNumber: '',
-                                    purchaseOrderDescription: '',
-                                    hasPOContractNumber: ''
-                                })
-                            }
+                            onChange={(e) => update({
+                                contractCategory: e.target.value,
+                                number: '', description: '', purchaseOrderNumber: '',
+                                purchaseOrderDescription: '', hasPOContractNumber: '',
+                                value: '', displayValue: '', currency: ''
+                            })}
                         >
                             <MenuItem value="CONTRACT">Contract</MenuItem>
                             <MenuItem value="PURCHASE_ORDER">Purchase Order</MenuItem>
@@ -127,28 +110,20 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                     </FormControl>
                 </Grid>
 
-                {/* 2. Conditional blocks -------------------------------------- */}
+
                 {isContract && (
                     <>
                         <Grid item xs={12} sm={6}>
-                            <TextField
-                                label="Contract Number *"
+                            <TextField size="small" label="Contract Number *" fullWidth
                                 value={contractDetails.number || ''}
                                 onChange={(e) => update({ number: e.target.value })}
-                                fullWidth
-                                error={(contractDetails.number || '').trim() === ''}
-                            />
+                                error={!(contractDetails.number || '').trim()} />
                         </Grid>
                         <Grid item xs={12}>
-                            <TextField
-                                label="Contract Description *"
-                                multiline
-                                rows={3}
+                            <TextField size="small" label="Contract Description *" fullWidth multiline rows={2}
                                 value={contractDetails.description || ''}
                                 onChange={(e) => update({ description: e.target.value })}
-                                fullWidth
-                                error={(contractDetails.description || '').trim() === ''}
-                            />
+                                error={!(contractDetails.description || '').trim()} />
                         </Grid>
                     </>
                 )}
@@ -156,59 +131,35 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 {isPO && (
                     <>
                         <Grid item xs={12} sm={6}>
-                            <TextField
-                                label="Purchase Order Number *"
+                            <TextField size="small" label="Purchase Order Number *" fullWidth
                                 value={contractDetails.purchaseOrderNumber || ''}
-                                onChange={(e) =>
-                                    update({ purchaseOrderNumber: e.target.value })
-                                }
-                                fullWidth
-                                error={
-                                    (contractDetails.purchaseOrderNumber || '').trim() === ''
-                                }
-                            />
+                                onChange={(e) => update({ purchaseOrderNumber: e.target.value })}
+                                error={!(contractDetails.purchaseOrderNumber || '').trim()} />
                         </Grid>
                         <Grid item xs={12}>
-                            <TextField
-                                label="Purchase Order Description *"
-                                multiline
-                                rows={3}
+                            <TextField size="small" label="Purchase Order Description *" fullWidth multiline rows={2}
                                 value={contractDetails.purchaseOrderDescription || ''}
-                                onChange={(e) =>
-                                    update({ purchaseOrderDescription: e.target.value })
-                                }
-                                fullWidth
-                                error={
-                                    (contractDetails.purchaseOrderDescription || '').trim() === ''
-                                }
-                            />
+                                onChange={(e) => update({ purchaseOrderDescription: e.target.value })}
+                                error={!(contractDetails.purchaseOrderDescription || '').trim()} />
                         </Grid>
                         <Grid item xs={12}>
                             <FormControl component="fieldset">
-                                <Typography sx={{ fontWeight: 'bold', mb: 1 }}>
+                                <Typography sx={{ fontWeight: 'bold', mb: .5 }}>
                                     Does this Purchase Order have a contract number?
                                 </Typography>
-                                <RadioGroup
-                                    row
-                                    value={contractDetails.hasPOContractNumber || ''}
-                                    onChange={(e) =>
-                                        update({ hasPOContractNumber: e.target.value, number: '' })
-                                    }
-                                >
-                                    <FormControlLabel value="yes" control={<Radio />} label="Yes" />
-                                    <FormControlLabel value="no" control={<Radio />} label="No" />
+                                <RadioGroup row value={contractDetails.hasPOContractNumber || ''}
+                                    onChange={(e) => update({ hasPOContractNumber: e.target.value, number: '' })}>
+                                    <FormControlLabel value="yes" control={<Radio size="small" />} label="Yes" />
+                                    <FormControlLabel value="no" control={<Radio size="small" />} label="No" />
                                 </RadioGroup>
                             </FormControl>
                         </Grid>
                         {contractDetails.hasPOContractNumber === 'yes' && (
                             <Grid item xs={12} sm={6}>
-                                <TextField
-                                    label="Contract Number *"
+                                <TextField size="small" label="Contract Number *" fullWidth
                                     value={contractDetails.number || ''}
                                     onChange={(e) => update({ number: e.target.value })}
-                                    fullWidth
-                                    error={(contractDetails.number || '').trim() === ''}
-                                />
+                                    error={!(contractDetails.number || '').trim()} />
                             </Grid>
                         )}
                     </>
@@ -217,165 +168,166 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 {isOthers && (
                     <>
                         <Grid item xs={12} sm={6}>
-                            <TextField
-                                label="Reference Number *"
+                            <TextField size="small" label="Reference Number *" fullWidth
                                 value={contractDetails.number || ''}
                                 onChange={(e) => update({ number: e.target.value })}
-                                fullWidth
-                                error={(contractDetails.number || '').trim() === ''}
-                            />
+                                error={!(contractDetails.number || '').trim()} />
                         </Grid>
                         <Grid item xs={12}>
-                            <TextField
-                                label="Description *"
-                                multiline
-                                rows={3}
+                            <TextField size="small" label="Description *" fullWidth multiline rows={2}
                                 value={contractDetails.description || ''}
                                 onChange={(e) => update({ description: e.target.value })}
-                                fullWidth
-                                error={(contractDetails.description || '').trim() === ''}
-                            />
+                                error={!(contractDetails.description || '').trim()} />
                         </Grid>
                     </>
                 )}
 
-                {/* 3. Call-off details (optional) ----------------------------- */}
+
                 <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Call-off Order Number"
+                    <TextField size="small" label="Call-off Order Number" fullWidth
                         value={contractDetails.callOffOrderNumber || ''}
-                        onChange={(e) => update({ callOffOrderNumber: e.target.value })}
-                        fullWidth
-                    />
+                        onChange={(e) => update({ callOffOrderNumber: e.target.value })} />
                 </Grid>
                 <Grid item xs={12}>
-                    <TextField
-                        label="Call-off Order Description"
-                        multiline
-                        rows={3}
+                    <TextField size="small" label="Call-off Order Description" fullWidth multiline rows={2}
                         value={contractDetails.callOffOrderDescription || ''}
-                        onChange={(e) =>
-                            update({ callOffOrderDescription: e.target.value })
-                        }
-                        fullWidth
-                    />
+                        onChange={(e) => update({ callOffOrderDescription: e.target.value })} />
                 </Grid>
 
-                {/* 4. Currency & Amount --------------------------------------- */}
+
                 <Grid item xs={12} sm={6}>
-                    <FormControl fullWidth error={!currencyOk}>
-                        <InputLabel id="cur-lbl">Currency *</InputLabel>
-                        <Select
-                            labelId="cur-lbl"
+                    <FormControl fullWidth size="small" error={!currencyValid}>
+                        <InputLabel id="cur-lbl">Currency {isPO && '*'}</InputLabel>
+                        <Select labelId="cur-lbl"
+                            label={`Currency ${isPO ? '*' : ''}`}
                             value={contractDetails.currency || ''}
-                            label="Currency *"
-                            onChange={(e) => update({ currency: e.target.value })}
-                        >
-                            {currencyOptions.map((c) => (
-                                <MenuItem key={c.value} value={c.value}>
-                                    {c.label}
-                                </MenuItem>
+                            onChange={(e) => update({ currency: e.target.value })}>
+                            {CURRENCY_OPTS.map(o => (
+                                <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
                             ))}
                         </Select>
                     </FormControl>
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Amount *"
-                        value={contractDetails.value || ''}
-                        onChange={(e) => {
-                            const parsed = parseFloat(e.target.value.replace(/,/g, ''));
-                            update({ value: isNaN(parsed) ? '' : parsed });
-                        }}
+                    <TextField size="small"
+                        label={`Amount ${isPO ? '*' : ''}`}
+                        value={contractDetails.displayValue || ''}
+                        onChange={handleAmtChange}
+                        onBlur={handleAmtBlur}
                         fullWidth
-                        error={!amountOk}
-                        helperText={!amountOk ? 'Enter a valid number (e.g. 1,000)' : ''}
-                    />
+                        error={!amountValid}
+                        helperText={!amountValid ? (isPO ? 'Required & numeric' : 'Numeric value') : ''} />
                 </Grid>
 
-                {/* 5. Duration ------------------------------------------------- */}
+
                 <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Start Date"
-                        type="date"
-                        value={contractDetails.startDate || ''}
-                        onChange={(e) => update({ startDate: e.target.value })}
-                        fullWidth
+                    <TextField size="small" type="date" label="Start Date" fullWidth
                         InputLabelProps={{ shrink: true }}
-                    />
+                        value={contractDetails.startDate || ''}
+                        onChange={(e) => update({ startDate: e.target.value })} />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="End Date"
-                        type="date"
+                    <TextField size="small" type="date" label="End Date" fullWidth
+                        InputLabelProps={{ shrink: true }}
                         value={contractDetails.endDate || ''}
                         onChange={(e) => update({ endDate: e.target.value })}
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                    />
+                        error={!dateValid}
+                        helperText={!dateValid ? 'End date cannot be before start date' : ''} />
                 </Grid>
 
-                {/* 6. L2 contractors – EACOP ref ------------------------------ */}
+
                 {supplier.level === 'Level 2 Contractor' && (
                     <Grid item xs={12}>
-                        <TextField
-                            label="EACOP Transaction Certificate Ref"
-                            value={contractDetails.transactionCertificateRef || ''}
-                            onChange={(e) =>
-                                update({ transactionCertificateRef: e.target.value })
-                            }
-                            fullWidth
-                        />
+                        <TextField size="small" label="EACOP Transaction Certificate Ref"
+                            fullWidth value={contractDetails.transactionCertificateRef || ''}
+                            onChange={(e) => update({ transactionCertificateRef: e.target.value })} />
                     </Grid>
                 )}
             </Grid>
-            {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
-                {JSON.stringify(formData, null, 2)}
-            </pre> */}
-            {/* Nav */}
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
-                <Button variant="outlined" onClick={onBack}>
-                    Back
-                </Button>
-                <Button
-                    variant="contained"
-                    disabled={!isValid}
-                    onClick={handleNext}
-                >
-                    Next
-                </Button>
+
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
+                <Button variant="outlined" onClick={onBack}>Back</Button>
+                <Button variant="contained" disabled={!isValid} onClick={onNext}>Next</Button>
             </Box>
 
-            {/* Info modal */}
             <Dialog open={infoOpen} onClose={() => setInfoOpen(false)}>
-                <DialogTitle sx={{ fontWeight: 'bold' }}>
-                    Contract Details – Guidance
-                </DialogTitle>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
+                    <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>
+                        Contract Details – Guidance
+                    </DialogTitle>
+                </Box>
+
+                <Box
+                    sx={{
+                        height: '2px',
+                        width: '100%',
+                        background: 'linear-gradient(135deg, #2196F3 0%, #FFF9C4 100%)',
+                        mb: 2
+                    }}
+                />
+
                 <DialogContent dividers>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                        • Select the <strong>Contract Category</strong> first; fields adapt
-                        automatically.
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        Please follow the instructions carefully when filling the <strong>Contract Details</strong> section:
                     </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                        • <strong>Currency</strong> and <strong>Amount</strong> are
-                        mandatory for every category.
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        1. Contract Category
                     </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                        • Descriptions allow up to 3 lines of text for clarity.
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • You must first select a <strong>Contract Category</strong> (Contract, Purchase Order, or Others).
+                        <br />
+                        • Based on the selected category, different fields will appear.
+                        <br />
+                        • <em>This selection is mandatory and drives the form logic.</em>
                     </Typography>
-                    <Typography variant="body2" sx={{ mb: 1 }}>
-                        • For <em>Purchase Orders</em>, indicate if a related contract
-                        exists; if Yes, provide the contract number.
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        2. Fields for Purchase Orders
                     </Typography>
-                    <Typography variant="body2">
-                        • Level&nbsp;2 contractors must quote the EACOP Transaction
-                        Certificate reference.
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • <strong>Currency</strong> and <strong>Amount</strong> are <em>mandatory</em> for Purchase Orders.
+                        <br />
+                        • Ensure the amount is tax-exclusive and properly formatted with comma separators if needed (e.g., 10,000).
+                        <br />
+                        • You will also be asked if the Purchase Order is linked to a Contract. If yes, provide the contract number.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        3. Contract or Other Types
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • For standard Contracts or Other categories:
+                        <br />
+                        - A <strong>Reference Number</strong> and a <strong>clear Description</strong> are required.
+                        <br />
+                        - Descriptions allow up to two lines for better clarity.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        4. Special Note for Level 2 Contractors
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • If you are a <strong>Level 2 Contractor</strong>, you must quote your associated
+                        <strong> EACOP Transaction Certificate reference</strong> from your Level 1 contractor.
+                        <br />
+                        • This is mandatory for tracking transaction lineage.
+                    </Typography>
+
+                    <Typography variant="body2" sx={{ mt: 3 }}>
+                        Please ensure all mandatory fields are properly filled before proceeding to avoid validation errors.
                     </Typography>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setInfoOpen(false)}>Close</Button>
+
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
+                    <Button variant="contained" onClick={() => setInfoOpen(false)}>
+                        Close
+                    </Button>
                 </DialogActions>
             </Dialog>
+
         </Box>
     );
 };

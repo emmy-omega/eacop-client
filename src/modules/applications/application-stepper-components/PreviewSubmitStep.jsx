@@ -1,525 +1,610 @@
 import React, { useRef, useState } from 'react';
 import {
-    Box,
-    Typography,
-    Paper,
-    Divider,
-    Button,
-    Grid,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogContentText,
-    DialogActions,
-    CircularProgress,
-    Table,
-    TableHead,
-    TableRow,
-    TableCell,
-    TableBody,
-    TableContainer,
-    Snackbar,
-    Alert
+    Box, Typography, Paper, Divider, Button, Grid,
+    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
+    Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
+    Snackbar, Alert, Tooltip, IconButton
 } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
-import 'jspdf-autotable';
-import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import CircularProgress from '@mui/material/CircularProgress';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import PrintIcon from '@mui/icons-material/Print';
+import LocalPrintshopIcon from '@mui/icons-material/LocalPrintshop';
+import DownloadIcon from '@mui/icons-material/Download';
 import DescriptionIcon from '@mui/icons-material/Description';
-import BusinessIcon from '@mui/icons-material/Business';
 import GroupIcon from '@mui/icons-material/Group';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { useNavigate } from 'react-router-dom';
+import jsPDF from 'jspdf';
+import BusinessIcon from '@mui/icons-material/Business';
+import html2canvas from 'html2canvas';
+import 'jspdf-autotable';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import ApplicationsApis from '../apis/ApplicationsApis';
-import SubmitApplicationModal from '../modals/SubmitApplicationModal';
+import { useNavigate } from 'react-router-dom';
 
-const PreviewSubmitStep = ({ formData, onSubmit, onBack }) => {
+
+const fmt = (n) => (n || n === 0 ? Number(n).toLocaleString('en-US') : '');
+
+const PreviewSubmitStep = ({ formData, onBack }) => {
     const previewRef = useRef(null);
     const navigate = useNavigate();
+
     const [openConfirm, setOpenConfirm] = useState(false);
     const [openSuccess, setOpenSuccess] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "info" });
+    const [snack, setSnack] = useState({ open: false, msg: '', sev: 'info' });
 
-    const showSnackbar = (message, severity = "info") => {
-        setSnackbar({ open: true, message, severity });
-    };
+    const toast = (msg, sev = 'info') => setSnack({ open: true, msg, sev });
+    const closeSnack = () => setSnack({ ...snack, open: false });
 
-    const handleCloseSnackbar = () => {
-        setSnackbar({ ...snackbar, open: false });
-    };
-
-
-    const handleDownloadPDF = async () => {
+    const makePdf = async () => {
         try {
-
             const canvas = await html2canvas(previewRef.current, { scale: 2 });
             const imgData = canvas.toDataURL('image/png');
-
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const marginLeft = 10;
             const pageWidth = pdf.internal.pageSize.getWidth();
-            let startY = 10;
-
-            pdf.addImage(URALogo, 'JPEG', marginLeft, startY, 40, 20);
-            pdf.setFont('helvetica', 'bold');
-            pdf.setFontSize(16);
-            pdf.text("APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE", marginLeft + 45, startY + 15);
-            startY += 30;
-            pdf.setLineWidth(0.5);
-            pdf.line(marginLeft, startY, pageWidth - marginLeft, startY);
-            startY += 10;
-
-            pdf.setFontSize(12);
-            pdf.setFont('helvetica', 'bold');
-            pdf.text("SECTION A: PURPOSE OF THE APPLICATION", marginLeft, startY);
-            startY += 7;
-            pdf.setFont('helvetica', 'normal');
-            pdf.text(formData.applicationPurpose.toUpperCase(), marginLeft, startY);
-            startY += 10;
-
-
-            pdf.setFont('helvetica', 'bold');
-            pdf.text("SECTION B: APPLICANT DETAILS", marginLeft, startY);
-            startY += 7;
-            const supplierData = [
-                ["BRN", formData.supplierDetails.brn],
-                ["TIN", formData.supplierDetails.tin],
-                ["COUNTRY", formData.supplierDetails.countryOfIncorporation],
-                ["LEGAL NAME", formData.supplierDetails.legalName],
-                ["TRADING NAME", formData.supplierDetails.tradingName],
-                ["MOBILE", formData.supplierDetails.mobileNumber],
-                ["EMAIL", formData.supplierDetails.emailAddress],
-                ["WORK LOCATION", formData.supplierDetails.workLocation],
-                ["APPLICANT LEVEL", formData.supplierDetails.applicantLevel]
-            ];
-            pdf.autoTable({
-                startY,
-                head: [["FIELD", "DETAIL"]],
-                body: supplierData,
-                theme: 'striped',
-                styles: { fontSize: 10 },
-                margin: { left: marginLeft }
-            });
-            startY = pdf.lastAutoTable.finalY + 10;
-
-
-            pdf.setFont('helvetica', 'bold');
-            pdf.text("SECTION C: CLIENT/CUSTOMER DETAILS", marginLeft, startY);
-            startY += 7;
-            const clientData = [
-                ["BRN", formData.clientDetails.clientBRN],
-                ["TIN", formData.clientDetails.clientTIN],
-                ["LEGAL NAME", formData.clientDetails.clientLegalName],
-                ["PHONE", formData.clientDetails.phoneNumber],
-                ["EMAIL", formData.clientDetails.clientEmailAddress],
-                ["APPLICANT LEVEL", formData.clientDetails.clientApplicantLevel]
-            ];
-            pdf.autoTable({
-                startY,
-                head: [["FIELD", "DETAIL"]],
-                body: clientData,
-                theme: 'striped',
-                styles: { fontSize: 10 },
-                margin: { left: marginLeft }
-            });
-            startY = pdf.lastAutoTable.finalY + 10;
-
-
-            pdf.setFont('helvetica', 'bold');
-            pdf.text("SECTION D: CONTRACT DETAILS", marginLeft, startY);
-            startY += 7;
-            const contractData = [
-                ["CATEGORY", formData.contractDetails.contractCategory],
-                ["CONTRACT NUMBER", formData.contractDetails.number],
-                ["DESCRIPTION", formData.contractDetails.description],
-                ["CALL OFF ORDER NO.", formData.contractDetails.callOffOrderNumber],
-                ["CALL OFF ORDER DESC.", formData.contractDetails.callOffOrderDescription],
-                ["PURCHASE ORDER NO.", formData.contractDetails.purchaseOrderNumber],
-                ["PURCHASE ORDER DESC.", formData.contractDetails.purchaseOrderDescription],
-                ["CURRENCY", formData.contractDetails.currency],
-                ["VALUE", formData.contractDetails.value.toString()],
-                ["START DATE", formData.contractDetails.startDate],
-                ["END DATE", formData.contractDetails.endDate]
-            ];
-            pdf.autoTable({
-                startY,
-                head: [["FIELD", "DETAIL"]],
-                body: contractData,
-                theme: 'striped',
-                styles: { fontSize: 10 },
-                margin: { left: marginLeft }
-            });
-            startY = pdf.lastAutoTable.finalY + 10;
-
-
-            pdf.setFont('helvetica', 'bold');
-            pdf.text("SECTION E: TRANSACTION DETAILS", marginLeft, startY);
-            startY += 7;
-            const transactionData = [
-                ["TRANSACTION START DATE", formData.transactionDetails.transactionStartDate],
-                ["TRANSACTION END DATE", formData.transactionDetails.transactionEndDate],
-                ["DESCRIPTION", formData.transactionDetails.description],
-                ["ORIGINAL CERTIFICATE NO.", formData.transactionDetails.originalCertificateNumber],
-                ["COUNTRY OF USAGE", formData.transactionDetails.countryOfUsage],
-                ["COUNTRY OF PERFORMANCE", formData.transactionDetails.countryOfPerformance],
-                ["IS FIRST TIME IMPORT", formData.transactionDetails.isFirstTimeImport]
-            ];
-            pdf.autoTable({
-                startY,
-                head: [["FIELD", "DETAIL"]],
-                body: transactionData,
-                theme: 'striped',
-                styles: { fontSize: 10 },
-                margin: { left: marginLeft }
-            });
-            startY = pdf.lastAutoTable.finalY + 10;
-
-
-            pdf.setFont('helvetica', 'bold');
-            pdf.text("SECTION F: ATTACHMENTS", marginLeft, startY);
-            startY += 7;
-            const attachmentsData = (Array.isArray(formData.attachments) ? formData.attachments : [])
-                .map(att => [att.attachmentType, att.fileName, att.fileDescription, att.fileType]);
-            pdf.autoTable({
-                startY,
-                head: [["ATTACHMENT TYPE", "FILE NAME", "DESCRIPTION", "FILE TYPE"]],
-                body: attachmentsData,
-                theme: 'striped',
-                styles: { fontSize: 10 },
-                margin: { left: marginLeft }
-            });
-            startY = pdf.lastAutoTable.finalY + 10;
-
             const pageHeight = pdf.internal.pageSize.getHeight();
+            let y = 10, margin = 10;
+
+            pdf.addImage(URALogo, 'JPEG', margin, y, 35, 18);
+            pdf.setFontSize(16).setFont('helvetica', 'bold');
+            pdf.text('APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE', margin + 40, y + 11);
+            y += 25;
+            pdf.setLineWidth(.5).line(margin, y, pageWidth - margin, y); y += 6;
+
+
+            const header = (txt) => {
+                pdf.setFont('helvetica', 'bold').setFontSize(12).text(txt, margin, y);
+                y += 6;
+            };
+
+
+            header('PURPOSE OF APPLICATION ');
+            pdf.setFont('helvetica', 'normal').text(formData.applicationPurpose, margin + 4, y); y += 8;
+
+
+            header('SECTION B  |  SUPPLIER DETAILS');
+            const sup = formData.supplierDetails;
+            pdf.autoTable({
+                startY: y, margin: { left: margin }, styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['TIN', sup.tin],
+                    ['LEGAL NAME', sup.legalName],
+                    ['TRADING NAME', sup.tradingName], ['BRN', sup.brn || 'NOT PROVIDED'], ['COUNTRY', sup.countryOfIncorporation || 'NOT STATED'],
+                    ['EMAIL', sup.emailAddress], ['MOBILE', sup.mobileNumber],
+                    ['WORK LOCATION', sup.workLocation], ['LEVEL', sup.applicantLevel]
+                ]
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+            /* SECTION C */
+            header('SECTION C  |  CLIENT / APPLICANT DETAILS');
+            const cli = formData.clientDetails;
+            pdf.autoTable({
+                startY: y, margin: { left: margin }, styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['TIN', cli.clientTIN],
+                    //['BRN', cli.clientBRN || '-'],
+                    ['LEGAL NAME', cli.clientLegalName], ['EMAIL', cli.clientEmailAddress],
+                    ['PHONE', cli.phoneNumber]
+                    // ['LEVEL', cli.clientApplicantLevel]
+                ]
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('SECTION D  |  CONTRACT DETAILS');
+            const cd = formData.contractDetails;
+            pdf.autoTable({
+                startY: y, margin: { left: margin }, styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['CATEGORY', cd.contractCategory], ['CONTRACT NUMBER', cd.number],
+                    ['DESCRIPTION', cd.description],
+                    // ['CURRENCY', cd.currency], ['AMOUNT', fmt(cd.value) || 'N/A'],
+                    ['AMOUNT', `${cd.currency}  ${fmt(cd.value)}` || 'N/A'],
+
+                    ['START DATE', cd.startDate || 'N/A'], ['END DATE', cd.endDate || 'N/A']
+                ]
+
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('SECTION E  |  TRANSACTION DETAILS (SUMMARY)');
+            const td = formData.transactionDetails;
+            pdf.autoTable({
+                startY: y, margin: { left: margin }, styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['WINDOW', `${td.transactionStartDate} to ${td.transactionEndDate}`],
+                    ['DESCRIPTION', td.description],
+                    ['COUNTRY (Usage / Perf.)', `${td.countryOfUsage} / ${td.countryOfPerformance}`],
+                    ['ORIGINAL CERT. NO.', td.originalCertificateNumber || '-'],
+                    //  ['FIRST-TIME IMPORT', td.isFirstTimeImport === 'Y' ? 'YES' : 'NO']
+                ]
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('» TRANSACTION ITEM LIST');
+            const items = td.transactionItems || [];
+            pdf.autoTable({
+                startY: y, margin: { left: margin }, styles: { fontSize: 8, overflow: 'linebreak' },
+                head: [['#', 'Desc.', 'Code', 'Type', 'Qty', 'Unit', 'Currency', 'Amount', 'Benefits']],
+                body: items.map((it, i) => [
+                    i + 1, it.description, it.efrisCode, it.productType,
+                    fmt(it.quantity), it.measureUnit, it.currency, fmt(it.amount), it.benefits.join('|')
+                ]),
+                theme: 'striped'
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('SECTION F  |  ATTACHMENTS');
+            const atts = Array.isArray(formData.attachments) ? formData.attachments : [];
+            if (!atts.length) {
+                pdf.text('No attachments provided.', margin + 4, y);
+                y += 6;
+            } else {
+                pdf.autoTable({
+                    startY: y, margin: { left: margin }, styles: { fontSize: 8 },
+                    head: [['Type', 'File Name', 'Description', 'Format']],
+                    body: atts.map(a => [
+                        a.attachmentType, a.fileName, a.fileDescription || '-', a.fileType
+                    ])
+                });
+                y = pdf.lastAutoTable.finalY + 6;
+            }
+
+
             pdf.setFontSize(8);
-            pdf.text(`© ${new Date().getFullYear()} Uganda Revenue Authority. All rights reserved.`, marginLeft, pageHeight - 10);
+            pdf.text(`© ${new Date().getFullYear()} Uganda Revenue Authority`, margin, pageHeight - 10);
 
-            pdf.save('application_preview.pdf');
-        } catch (error) {
-            showSnackbar("Error generating PDF. Please try again.", "error");
-            console.error("Error generating PDF", error);
+            pdf.save('eacop_application_preview.pdf');
+        } catch (err) { console.error(err); toast('PDF generation failed', 'error'); }
+    };
+
+
+    const openPrintWindow = () => {
+        const html = previewRef.current.innerHTML;
+        const w = window.open('', '_blank', 'width=900,height=1200,scrollbars=yes');
+
+        w.document.write(`
+    <html>
+    <head>
+      <title>Preview</title>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap">
+      <style>
+        body {
+          font-family: Roboto, Arial, sans-serif;
+          padding: 24px;
         }
+        table {
+          border-collapse: collapse;
+          width: 100%;
+        }
+        th, td {
+          border: 1px solid #ccc;
+          padding: 4px;
+          font-size: 12px;
+        }
+        th {
+          background: #1976d2;
+          color: #fff;
+        }
+        /* Smaller icon adjustments */
+        svg, img.icon, .material-icons {
+          width: 16px;
+          height: 16px;
+          font-size: 16px;
+          vertical-align: middle;
+        }
+      </style>
+    </head>
+    <body>
+      ${html}
+    </body>
+    </html>
+    `);
+
+        w.document.close();
+        w.focus();
     };
 
 
-    const handleSubmit = () => {
-        setOpenConfirm(true);
-    };
 
-    const handleConfirmSubmit = async () => {
-        setOpenConfirm(false);
-        setIsLoading(true);
+    const handleAttachmentClick = (att) => {
+        if (!att.fileContent) {
+            toast('No file content', 'warning'); return;
+        }
         try {
-            const submittedData = { ...formData };
-            const result = await ApplicationsApis.createApplication(submittedData);
-            console.log("Application submitted:", result);
-            setIsLoading(false);
-            setOpenSuccess(true);
-        } catch (error) {
-            console.error("Error submitting application:", error);
-            setIsLoading(false);
-            showSnackbar("Submission failed. Please try again later.", "error");
+            const blob = new Blob([Uint8Array.from(atob(att.fileContent), c => c.charCodeAt(0))],
+                { type: `application/${att.fileType}` });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = att.fileName; a.click();
+            URL.revokeObjectURL(url);
+        } catch (e) { toast('Download failed', 'error'); }
+    };
+
+
+    const submit = async () => {
+        setOpenConfirm(false); setIsLoading(true);
+        try {
+            await ApplicationsApis.createApplication(formData);
+            setIsLoading(false); setOpenSuccess(true);
+        } catch (e) {
+            console.error(e); setIsLoading(false);
+            toast('Submission failed', 'error');
         }
     };
-
-    const handleCloseSuccess = () => {
-        setOpenSuccess(false);
-        navigate("/dashboard");
-    };
-
-
-    const renderAttachmentsTable = () => {
-        const attachmentsArray = Array.isArray(formData.attachments) ? formData.attachments : [];
-        if (attachmentsArray.length === 0) return <Typography variant="body2">No attachments provided.</Typography>;
-        return (
-            <TableContainer component={Paper} sx={{ mt: 1 }}>
-                <Table size="small">
-                    <TableHead sx={{ backgroundColor: '#1976d2' }}>
-                        <TableRow>
-                            <TableCell sx={{ color: '#fff' }}>Attachment Type</TableCell>
-                            <TableCell sx={{ color: '#fff' }}>File Name</TableCell>
-                            <TableCell sx={{ color: '#fff' }}>Description</TableCell>
-                            <TableCell sx={{ color: '#fff' }}>File Type</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {attachmentsArray.map((att, idx) => (
-                            <TableRow key={idx} hover onClick={() => {
-
-                                const dummyUrl = att.fileContent?.[0] || "";
-                                if (dummyUrl) {
-                                    window.open(dummyUrl, '_blank');
-                                } else {
-                                    showSnackbar("No file available for this attachment.", "warning");
-                                }
-                            }} sx={{ cursor: 'pointer' }}>
-                                <TableCell>{att.attachmentType.toUpperCase()}</TableCell>
-                                <TableCell>{att.fileName}</TableCell>
-                                <TableCell>{att.fileDescription || "-"}</TableCell>
-                                <TableCell>{att.fileType.toUpperCase()}</TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-        );
-    };
-
 
     return (
         <Box>
-            <Typography variant="h6" gutterBottom>
-                STEP 7: PREVIEW & SUBMIT
-            </Typography>
 
 
-            <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    <img src={URALogo} alt="URA Logo" style={{ width: '80px', marginRight: '16px' }} />
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <VisibilityOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                    STEP 7 / Preview & Submit
+                </Typography>
+                <Box sx={{ flexGrow: 1 }} />
+                <Tooltip title="Open printable preview">
+                    <IconButton onClick={openPrintWindow}><PrintIcon color="primary" /></IconButton>
+                </Tooltip>
+                <Tooltip title="Download PDF">
+                    <IconButton onClick={makePdf}><PictureAsPdfIcon color="primary" /></IconButton>
+                </Tooltip>
+            </Box>
+            <Box sx={{
+                height: 2, width: '100%',
+                background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2
+            }} />
+
+
+            <Paper variant="outlined" ref={previewRef} sx={{ p: 3, mb: 2 }}>
+
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                    <img src={URALogo} alt="URA" style={{ width: 80, marginRight: 16 }} />
                     <Box>
-                        <Typography variant="h5" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
+                        <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
                             APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE
                         </Typography>
-                        <Typography variant="subtitle2" sx={{ textTransform: 'uppercase' }}>
-                            Contact: services@ura.go.ug | Tel: 0800117000
-                        </Typography>
-                        <Typography variant="subtitle2" sx={{ textTransform: 'uppercase' }}>
-                            Form Number: EACOP - 001
-                        </Typography>
+                        <Typography variant="subtitle2">Contact: services@ura.go.ug  |  Tel: 0800117000</Typography>
+                        <Typography variant="subtitle2">Form Number: EACOP – 001</Typography>
                     </Box>
                 </Box>
+                <Divider />
+
+                {(
+                    [
+                        {
+                            icon: <PictureAsPdfIcon sx={{ color: '#1976d2', mr: 1 }} />,
+                            title: 'Purpose of Application',
+                            content: <Typography>{formData.applicationPurpose}</Typography>
+                        },
+                        {
+                            icon: <BusinessIcon sx={{ color: '#1976d2', mr: 1 }} />,
+                            title: 'Supplier Details',
+                            content: (
+                                <Grid container spacing={1}>
+                                    {Object.entries(formData.supplierDetails).map(([k, v]) => (
+                                        <Grid key={k} item xs={6}>
+                                            <Typography variant="body2" sx={{ fontSize: 11 }}>
+                                                <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;&nbsp;</b> {v || '-'}
+                                            </Typography>
+                                        </Grid>
+                                    ))}
+                                </Grid>
+                            )
+                        },
+                        {
+                            icon: <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />,
+                            title: 'Client / Applicant Details',
+                            content: (
+                                <Grid container spacing={1}>
+                                    {Object.entries(formData.clientDetails).map(([k, v]) => (
+                                        <Grid key={k} item xs={6}>
+                                            <Typography variant="body2" sx={{ fontSize: 11 }}>
+                                                <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;&nbsp;</b> {v || '-'}
+                                            </Typography>
+                                        </Grid>
+                                    ))}
+                                </Grid>
+                            )
+                        },
+                        {
+                            icon: <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />,
+                            title: 'Contract Details',
+                            content: (
+                                <Grid container spacing={1}>
+                                    {Object.entries(formData.contractDetails).map(([k, v]) => (
+                                        <Grid key={k} item xs={6}>
+                                            <Typography variant="body2" sx={{ fontSize: 11 }}>
+                                                <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;&nbsp;</b> {v || '-'}
+                                            </Typography>
+                                        </Grid>
+                                    ))}
+                                </Grid>
+                            )
+                        },
+                        {
+                            icon: <TimelineIcon sx={{ color: '#1976d2', mr: 1 }} />,
+                            title: 'Transaction Details',
+                            content: (
+                                <Grid container spacing={1}>
+                                    {['description', 'transactionStartDate', 'transactionEndDate',
+                                        'originalCertificateNumber', 'countryOfUsage', 'countryOfPerformance',
+                                        'isFirstTimeImport'].map(k => (
+                                            <Grid key={k} item xs={6}><Typography variant="body2">
+                                                <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;&nbsp;</b>{formData.transactionDetails[k] || '-'}
+                                            </Typography></Grid>
+                                        ))}
+                                </Grid>
+                            )
+                        },
+                        {
+                            icon: <InfoOutlinedIcon sx={{ mr: 1 }} />,
+                            title: `Transaction Items (${formData.transactionDetails.transactionItems.length})`,
+                            content: (
+                                <TableContainer component={Paper} variant="outlined">
+                                    <Table size="small">
+                                        <TableHead sx={{ backgroundColor: 'primary.main' }}>
+                                            <TableRow>
+                                                {['#', 'Desc.', 'Code', 'Type', 'Qty', 'Unit', 'Cur.', 'Amount', 'Benefits'].map(h => (
+                                                    <TableCell key={h} sx={{ color: '#fff', py: 0.5 }}>{h}</TableCell>
+                                                ))}
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {formData.transactionDetails.transactionItems.map((it, i) => (
+                                                <TableRow key={i}>
+                                                    <TableCell>{i + 1}</TableCell>
+                                                    <TableCell>{it.description}</TableCell>
+                                                    <TableCell>{it.efrisCode}</TableCell>
+                                                    <TableCell>{it.productType}</TableCell>
+                                                    <TableCell>{fmt(it.quantity)}</TableCell>
+                                                    <TableCell>{it.measureUnit}</TableCell>
+                                                    <TableCell>{it.currency}</TableCell>
+                                                    <TableCell>{fmt(it.amount)}</TableCell>
+                                                    <TableCell>{it.benefits.join(', ')}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )
+                        },
+                        {
+                            icon: <AttachFileIcon sx={{ mr: 1 }} />,
+                            title: `Attachments (${(formData.attachments || []).length})`,
+                            content: (() => {
+                                const atts = formData.attachments || [];
+                                if (!atts.length) return <Typography>No attachments.</Typography>;
+                                return (
+                                    <TableContainer component={Paper} variant="outlined">
+                                        <Table size="small">
+                                            <TableHead sx={{ backgroundColor: 'primary.main' }}>
+                                                <TableRow>
+                                                    {['Type', 'File Name', 'Description', 'Format', 'Download'].map(h => (
+                                                        <TableCell key={h} sx={{ color: '#fff', py: 0.5 }}>{h}</TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            </TableHead>
+                                            <TableBody>
+                                                {atts.map((a, i) => (
+                                                    <TableRow key={i}>
+                                                        <TableCell>{a.attachmentType}</TableCell>
+                                                        <TableCell>{a.fileName}</TableCell>
+                                                        <TableCell>{a.fileDescription || '-'}</TableCell>
+                                                        <TableCell>{a.fileType}</TableCell>
+                                                        <TableCell>
+                                                            <IconButton size="small" color="primary"
+                                                                onClick={() => handleAttachmentClick(a)}>
+                                                                <DownloadIcon fontSize="small" />
+                                                            </IconButton>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </TableContainer>
+                                );
+                            })()
+                        }
+                    ]
+                ).map((sec, idx) => (
+                    <Box key={idx} sx={{ mb: 3 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                            {sec.icon}
+                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                                {sec.title.toUpperCase()}
+                            </Typography>
+                        </Box>
+                        {sec.content}
+                    </Box>
+                ))}
+
             </Paper>
 
 
-            <Paper variant="outlined" sx={{ p: 2, mb: 2 }} ref={previewRef}>
-
-                <Box sx={{ mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                        <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />
-                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-                            SECTION A: PURPOSE OF THE APPLICATION
-                        </Typography>
-                    </Box>
-                    <Typography variant="body1" sx={{ pl: 4 }}>{formData.applicationPurpose.toUpperCase()}</Typography>
-                </Box>
-                <Divider sx={{ my: 1 }} />
-
-
-                <Grid container spacing={2}>
-                    <Grid item xs={12} md={6}>
-                        <Box sx={{ mb: 2 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                <BusinessIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-                                    SECTION B: APPLICANT DETAILS
-                                </Typography>
-                            </Box>
-                            <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                                BRN: {formData.supplierDetails.brn}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                                TIN: {formData.supplierDetails.tin}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                                COUNTRY: {formData.supplierDetails.countryOfIncorporation}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Legal Name: {formData.supplierDetails.legalName}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Trading Name: {formData.supplierDetails.tradingName}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Mobile: {formData.supplierDetails.mobileNumber}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Email: {formData.supplierDetails.emailAddress}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Work Location: {formData.supplierDetails.workLocation}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                                Level: {formData.supplierDetails.applicantLevel}
-                            </Typography>
-                        </Box>
-                    </Grid>
-
-
-                    <Grid item xs={12} md={6}>
-                        <Box sx={{ mb: 2 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                                <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />
-                                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-                                    SECTION C: CLIENT/CUSTOMER DETAILS
-                                </Typography>
-                            </Box>
-                            <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                                BRN: {formData.clientDetails.clientBRN}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                                TIN: {formData.clientDetails.clientTIN}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Legal Name: {formData.clientDetails.clientLegalName}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Phone: {formData.clientDetails.phoneNumber}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4 }}>
-                                Email: {formData.clientDetails.clientEmailAddress}
-                            </Typography>
-                            <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                                Level: {formData.clientDetails.clientApplicantLevel}
-                            </Typography>
-                        </Box>
-                    </Grid>
-                </Grid>
-                <Divider sx={{ my: 1 }} />
-
-
-                <Box sx={{ mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                        <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />
-                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-                            SECTION D: CONTRACT DETAILS
-                        </Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ pl: 4, textTransform: 'uppercase' }}>
-                        CATEGORY: {formData.contractDetails.contractCategory}
-                    </Typography>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        CONTRACT NUMBER: {formData.contractDetails.number}
-                    </Typography>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        DESCRIPTION: {formData.contractDetails.description}
-                    </Typography>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        CURRENCY: {formData.contractDetails.currency}
-                    </Typography>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        AMOUNT: {formData.contractDetails.value}
-                    </Typography>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        DURATION: {formData.contractDetails.startDate} TO {formData.contractDetails.endDate}
-                    </Typography>
-                </Box>
-                <Divider sx={{ my: 1 }} />
-
-
-                <Box sx={{ mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                        <TimelineIcon sx={{ color: '#1976d2', mr: 1 }} />
-                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-                            SECTION E: TRANSACTION DETAILS
-                        </Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        DURATION: {formData.transactionDetails.transactionStartDate} TO {formData.transactionDetails.transactionEndDate}
-                    </Typography>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        DESCRIPTION: {formData.transactionDetails.description}
-                    </Typography>
-                    <Typography variant="body2" sx={{ pl: 4 }}>
-                        ORIGINAL CERTIFICATE NO.: {formData.transactionDetails.originalCertificateNumber}
-                    </Typography>
-                </Box>
-                <Divider sx={{ my: 1 }} />
-
-
-                <Box sx={{ mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                        <AttachFileIcon sx={{ color: '#1976d2', mr: 1 }} />
-                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-                            SECTION F: ATTACHMENTS
-                        </Typography>
-                    </Box>
-                    {renderAttachmentsTable()}
-                </Box>
-            </Paper>
-            <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
-                {JSON.stringify(formData, null, 2)}
-            </pre>
-
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
-                <Button variant="outlined" onClick={onBack}>
-                    Back
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                <Button variant="outlined" onClick={onBack}>Back</Button>
+                <Button variant="contained" onClick={() => setOpenConfirm(true)}>
+                    Submit Application
                 </Button>
-                <Box>
-                    <Button variant="outlined" onClick={handleDownloadPDF} sx={{ mr: 2 }}>
-                        Download PDF
-                    </Button>
-                    <Button variant="contained" color="primary" onClick={handleSubmit}>
-                        Submit Application
-                    </Button>
-                </Box>
             </Box>
 
 
-            <Dialog open={openConfirm} onClose={() => setOpenConfirm(false)}>
-                <DialogTitle>Confirm Submission</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Once submitted, the data will be sent to URA for vetting. Do you want to proceed?
+            <Dialog
+                open={openConfirm}
+                onClose={() => setOpenConfirm(false)}
+                PaperProps={{
+                    sx: {
+                        width: { xs: '90vw', sm: 480 },
+                        borderTop: '8px solid',
+                        borderColor: 'primary.main',
+                        borderRadius: 2,
+                        p: { xs: 2, sm: 3 },
+                        boxShadow: 6
+                    }
+                }}
+            >
+                {/* Header */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                    <InfoOutlinedIcon color="primary" sx={{ mr: 1 }} />
+                    <DialogTitle
+                        sx={{
+                            p: 0,
+                            fontWeight: 700,
+                            fontSize: { xs: 18, sm: 20 },
+                            flexGrow: 1
+                        }}
+                    >
+                        Confirm Application Submission
+                    </DialogTitle>
+                </Box>
+
+
+                <Box
+                    sx={{
+                        height: 2,
+                        width: '100%',
+                        background: 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)',
+                        mb: 0
+                    }}
+                />
+
+
+                <DialogContent dividers>
+                    <DialogContentText sx={{ fontSize: 15, lineHeight: 1.7 }}>
+                        You are about to <strong>submit</strong> this application to <strong>EACOP</strong> and to the <strong>Uganda Revenue Authority (URA)</strong> for vetting and approval.<br /><br />
+                        Please carefully review all entered information and uploaded documents before proceeding.<br /><br />
+                        <strong>Note:</strong> After submission, editing will only be possible if URA requests updates or additional details.
                     </DialogContentText>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenConfirm(false)} color="secondary">
+
+
+                <DialogActions sx={{ bgcolor: 'grey.100', mt: 1, p: 2 }}>
+                    <Button
+                        variant="outlined"
+                        color="inherit"
+                        onClick={() => setOpenConfirm(false)}
+                    >
                         Cancel
                     </Button>
-                    <Button onClick={handleConfirmSubmit} color="primary">
-                        Confirm
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        onClick={submit}
+                        sx={{ minWidth: 150 }}
+                    >
+                        Submit Application
                     </Button>
                 </DialogActions>
             </Dialog>
 
 
-            <Dialog open={openSuccess || isLoading} onClose={() => { }} disableEscapeKeyDown>
-                <DialogTitle>
-                    {isLoading ? "Submitting Application" : "Submission Successful"}
+
+
+            <Dialog
+                open={isLoading || openSuccess}
+                disableEscapeKeyDown
+                PaperProps={{
+                    sx: {
+                        width: { xs: '85vw', sm: 400 },
+                        borderTop: '6px solid',
+                        borderColor: isLoading ? 'primary.main' : 'success.main',
+                        p: { xs: 2, sm: 3 },
+                        textAlign: 'center'
+                    }
+                }}
+            >
+                <DialogTitle
+                    sx={{
+                        p: 0,
+                        mb: 2,
+                        fontWeight: 'bold',
+                        fontSize: { xs: 18, sm: 20 },
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 1
+                    }}
+                >
+                    {isLoading ? 'Submitting Application…' : 'Submission Successful'}
                 </DialogTitle>
-                <DialogContent sx={{ textAlign: 'center', p: 4 }}>
+
+                <Box
+                    sx={{
+                        height: 2,
+                        width: '100%',
+                        background: isLoading
+                            ? 'linear-gradient(90deg, #2196F3 0%, #21CBF3 100%)'
+                            : 'linear-gradient(90deg, #4CAF50 0%, #81C784 100%)',
+                        mb: 2
+                    }}
+                />
+
+                <DialogContent sx={{ p: 0 }}>
                     {isLoading ? (
-                        <CircularProgress size={60} sx={{ color: '#1976d2' }} />
+                        <CircularProgress size={50} sx={{ color: 'primary.main', mb: 2 }} />
                     ) : (
                         <>
-                            <Typography variant="h6" gutterBottom>
-                                Your application has been submitted successfully!
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    justifyContent: 'center',
+                                    alignItems: 'center',
+                                    mb: 2
+                                }}
+                            >
+                                <img
+                                    src="https://cdn-icons-png.flaticon.com/512/190/190411.png"
+                                    alt="Success"
+                                    width={80}
+                                    height={80}
+                                    style={{ opacity: 0.9 }}
+                                />
+                            </Box>
+                            <Typography variant="h6" gutterBottom sx={{ color: 'success.main', fontWeight: 600 }}>
+                                Your application has been submitted!
                             </Typography>
-                            <b> {formData.supplierDetails.applicantLevel}</b>
-                            <Typography variant="body1">
-                                An email will be sent to your registered address confirming submission.
-                            </Typography>
-                            <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
-                                {JSON.stringify(formData, null, 2)}
-                            </pre>
-                            <Typography variant="body1" sx={{ mt: 2 }}>
-                                For follow-up or feedback, please contact URA at 0414223005 or email <strong>ura@gmail.com</strong>.
+                            <Typography variant="body2" color="text.secondary">
+                                A confirmation email will be sent to your registered address shortly.
                             </Typography>
                         </>
                     )}
                 </DialogContent>
+
                 {!isLoading && (
-                    <DialogActions>
-                        <Button onClick={handleCloseSuccess} color="primary">
-                            Close
+                    <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            onClick={() => {
+                                setOpenSuccess(false);
+                                navigate('/dashboard');
+                            }}
+                        >
+                            Go to Dashboard
                         </Button>
                     </DialogActions>
                 )}
             </Dialog>
 
 
-            <Snackbar
-                open={snackbar.open}
-                autoHideDuration={4000}
-                onClose={handleCloseSnackbar}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            >
-                <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} variant="filled">
-                    {snackbar.message}
+
+            <Snackbar open={snack.open} autoHideDuration={4000} onClose={closeSnack}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+                <Alert severity={snack.sev} onClose={closeSnack} variant="filled">
+                    {snack.msg}
                 </Alert>
             </Snackbar>
         </Box>

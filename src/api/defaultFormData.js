@@ -50,7 +50,7 @@ export const defaultFormData = {
         itemType: 'Product',
         approved: true,
         benefits: ['VAT'],
-        productType: 'GOODS',
+        productType: '',
         description: '',
         efrisCode: '',
         hsCode: '',

@@ -1,4 +1,3 @@
-// src/pages/ClientCustomerStep.jsx
 import React, { useEffect, useState } from 'react';
 import {
     Box,
@@ -10,20 +9,23 @@ import {
     Dialog,
     DialogTitle,
     DialogContent,
-    DialogContentText,
     DialogActions,
     Snackbar,
     Alert,
     CircularProgress,
-    Divider
+    Divider,
+    List,
+    ListItem,
+    ListItemIcon,
+    ListItemText
 } from '@mui/material';
 import GroupIcon from '@mui/icons-material/Group';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import TinValidateApi from '../apis/TinValidationApi'; // adjust path if needed
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
+import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroid';
+import TinValidateApi from '../apis/TinValidationApi';
 
-/* -------------------------------------------------- */
-/*  Fixed data for L1 suppliers (auto-populated)      */
-/* -------------------------------------------------- */
 const L1_PRESET = {
     clientApplicantLevel: 'L1',
     clientTIN: '1000308962',
@@ -35,27 +37,19 @@ const L1_PRESET = {
 const tinRegex = /^\d{10}$/;
 const numericRegex = /^\d*$/;
 
-/* ================================================== */
 const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
-    const supplierLevel = formData.supplierDetails?.applicantLevel || ''; // comes from previous step
-
-    /* State flags */
+    const supplierLevel = formData.supplierDetails?.applicantLevel || '';
     const [tinValidated, setTinValidated] = useState(false);
     const [loading, setLoading] = useState(false);
     const [alert, setAlert] = useState({ open: false, msg: '', sev: 'error' });
     const [openInfo, setOpenInfo] = useState(false);
-
-    /* Client detail shortcut */
     const client = formData.clientDetails ?? {};
 
-    /* ---------- Initialise on supplier level change ------------------- */
     useEffect(() => {
         if (supplierLevel === 'L1') {
-            /* Auto-populate, nothing editable */
             setFormData((prev) => ({ ...prev, clientDetails: { ...L1_PRESET } }));
             setTinValidated(true);
         } else if (supplierLevel === 'L2') {
-            /* Reset fields for manual TIN entry */
             setFormData((prev) => ({
                 ...prev,
                 clientDetails: {
@@ -68,18 +62,12 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
             }));
             setTinValidated(false);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [supplierLevel]);
 
-    /* ----------------- TIN validation for L2 path --------------------- */
     const handleValidateTin = async () => {
         const tin = client.clientTIN?.trim();
         if (!tinRegex.test(tin)) {
-            setAlert({
-                open: true,
-                sev: 'warning',
-                msg: 'Enter a 10-digit TIN before validating.'
-            });
+            setAlert({ open: true, sev: 'warning', msg: 'Enter a valid 10-digit TIN.' });
             return;
         }
         setLoading(true);
@@ -98,7 +86,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                 }));
                 setTinValidated(true);
             } else {
-                setAlert({ open: true, sev: 'error', msg: res.message || 'Invalid TIN' });
+                setAlert({ open: true, sev: 'error', msg: res.message || 'TIN not valid or inactive.' });
                 setTinValidated(false);
             }
         } catch (err) {
@@ -109,57 +97,45 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
         setLoading(false);
     };
 
-    /* ------------- Validation for “Next” button ----------------------- */
-    const phoneOk =
-        client.phoneNumber === '' || numericRegex.test(client.phoneNumber);
-    const canProceed =
-        supplierLevel === 'L1' ? true : tinValidated && phoneOk;
+    const phoneOk = client.phoneNumber === '' || numericRegex.test(client.phoneNumber);
+    const canProceed = supplierLevel === 'L1' ? true : tinValidated && phoneOk;
 
-    /* ================================================================ */
     return (
-        <Box>
-            {/* Header */}
+        <Box sx={{ p: 3 }}>
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <GroupIcon sx={{ color: 'primary.main', mr: 1 }} />
-                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                    Step&nbsp;3:&nbsp;Client / Applicant Details
+                <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                    Step 3: Client / Applicant Details
                 </Typography>
                 <Box sx={{ flexGrow: 1 }} />
-                <Tooltip title="Instructions">
+                <Tooltip title="Page Instructions">
                     <Button
                         variant="outlined"
                         size="small"
-                        startIcon={<InfoOutlined />}
+                        startIcon={<InfoOutlinedIcon />}
                         onClick={() => setOpenInfo(true)}
                     >
                         Info
                     </Button>
                 </Tooltip>
             </Box>
-            <Box
-                sx={{
-                    height: '2px',
-                    width: '100%',
-                    background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
-                    mb: 2
-                }}
-            />
 
-            {/* ── L1 suppliers: read-only preview ─────────────────────────── */}
+            <Box sx={{ height: 2, mb: 2, background: 'linear-gradient(135deg, #2196f3 0%, #bbdefb 35%, #e3f2fd 100%)' }} />
+
+
             {supplierLevel === 'L1' && (
-                // <PreviewBlock heading="Client (L1 – Auto)" details={client} />
-                <PreviewBlock heading="Client (EACOP– Automatically)" details={client} />
+                <PreviewBlock heading="Client Details (Auto-Filled for L1)" details={client} />
             )}
 
-            {/* ── L2 suppliers: enter TIN then preview ───────────────────── */}
             {supplierLevel === 'L2' && (
                 <Grid container spacing={2}>
-                    {/* TIN input + Validate */}
-
                     <Grid item xs={12} sm={6}>
                         <Box sx={{ display: 'flex', alignItems: 'center' }}>
                             <TextField
-                                label="TIN *"
+                                size="small"
+                                label="Client TIN *"
+                                fullWidth
                                 value={client.clientTIN}
                                 onChange={(e) =>
                                     setFormData({
@@ -168,41 +144,35 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                                     })
                                 }
                                 inputProps={{ maxLength: 10 }}
-                                sx={{ flex: 1 }}
                             />
                             <Button
                                 variant="outlined"
-                                sx={{ ml: 2, whiteSpace: 'nowrap' }}
+                                sx={{ ml: 2, minWidth: 100 }}
                                 onClick={handleValidateTin}
                                 disabled={loading}
                             >
-                                {loading ? (
-                                    <CircularProgress size={22} color="inherit" />
-                                ) : (
-                                    'Validate'
-                                )}
+                                {loading ? <CircularProgress size={20} sx={{ color: 'primary.main' }} /> : 'Validate'}
                             </Button>
                         </Box>
                     </Grid>
 
-                    {/* Show preview block after successful validation */}
                     {tinValidated && (
                         <>
                             <Grid item xs={12}>
                                 <PreviewBlock
+                                    heading="Validated Client Details"
                                     details={{
                                         clientTIN: client.clientTIN,
-
                                         clientLegalName: client.clientLegalName,
                                         clientEmailAddress: client.clientEmailAddress
                                     }}
                                 />
                             </Grid>
-
-                            {/* Editable phone number */}
                             <Grid item xs={12} sm={6}>
                                 <TextField
+                                    size="small"
                                     label="Phone Number"
+                                    fullWidth
                                     value={client.phoneNumber}
                                     onChange={(e) =>
                                         setFormData({
@@ -211,41 +181,26 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                                         })
                                     }
                                     error={!phoneOk}
-                                    helperText={!phoneOk ? 'Numeric only' : ''}
-                                    fullWidth
+                                    helperText={!phoneOk ? 'Only numeric digits allowed' : ''}
                                 />
                             </Grid>
                         </>
                     )}
                 </Grid>
             )}
-            {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto', marginTop: '15px' }}>
-                {JSON.stringify(formData, null, 2)}
-            </pre> */}
-            {/* Navigation buttons */}
+
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
-                <Button variant="outlined" onClick={onBack}>
-                    Back
-                </Button>
-                <Button variant="contained" disabled={!canProceed} onClick={onNext}>
-                    Next
-                </Button>
+                <Button variant="outlined" onClick={onBack}>Back</Button>
+                <Button variant="contained" disabled={!canProceed} onClick={onNext}>Next</Button>
             </Box>
 
-            {/* Info dialog */}
+
             <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
 
-            {/* Alert */}
-            <Snackbar
-                open={alert.open}
-                autoHideDuration={3000}
-                onClose={() => setAlert({ ...alert, open: false })}
-            >
-                <Alert
-                    severity={alert.sev}
-                    onClose={() => setAlert({ ...alert, open: false })}
-                    sx={{ width: '100%' }}
-                >
+
+            <Snackbar open={alert.open} autoHideDuration={3000} onClose={() => setAlert({ ...alert, open: false })}>
+                <Alert severity={alert.sev} onClose={() => setAlert({ ...alert, open: false })}>
                     {alert.msg}
                 </Alert>
             </Snackbar>
@@ -253,67 +208,90 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
     );
 };
 
-/* ── Read-only preview helper ─────────────────────────────────────── */
-const PreviewBlock = ({ details, heading }) => (
-    <Box
-        sx={{
-            border: '1px solid',
-            borderColor: 'grey.300',
-            borderRadius: 1,
-            p: 2
-        }}
-    >
+
+const PreviewBlock = ({ heading, details }) => (
+    <Box sx={{
+        border: '1px solid',
+        borderColor: 'grey.300',
+        borderRadius: 2,
+        p: 2,
+        backgroundColor: 'grey.50',
+        boxShadow: 1,
+        mb: 2
+    }}>
         {heading && (
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: 'primary.main' }}>
                 {heading}
             </Typography>
         )}
-        {Object.entries(details).map(([k, v]) => (
-            <Box
-                key={k}
-                sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    py: 0.5
-                }}
-            >
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {labelMap[k] || k}
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                    {v || '—'}
-                </Typography>
-            </Box>
-        ))}
+        <Grid container spacing={1.5}>
+            {Object.entries(details).map(([k, v]) => (
+                <Grid key={k} item xs={12} sm={6} md={4}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+                            {labelMap[k] || k}
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            {v || '—'}
+                        </Typography>
+                    </Box>
+                </Grid>
+            ))}
+        </Grid>
     </Box>
 );
+
 const labelMap = {
-    clientTIN: 'TIN',
-    clientLegalName: 'Legal Name',
-    clientEmailAddress: 'Email',
-    phoneNumber: 'Phone Number',
-    clientApplicantLevel: 'Supplier Level'
+    clientTIN: 'Client TIN',
+    clientLegalName: 'Client Legal Name',
+    clientEmailAddress: 'Client Email',
+    phoneNumber: 'Phone Number'
 };
 
-/* ── Info dialog ──────────────────────────────────────────────────── */
+
 const InfoDialog = ({ open, onClose }) => (
     <Dialog open={open} onClose={onClose}>
-        <DialogTitle>Client / Applicant Instructions</DialogTitle>
-        <DialogContent>
-            <DialogContentText sx={{ whiteSpace: 'pre-line' }}>
-                {`For suppliers with Applicant Level “L1”
-• Client details are auto-filled and read-only.
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
+            <InfoOutlinedIcon sx={{ mr: 1, color: 'primary.main' }} />
+            <DialogTitle id="client-info-title" sx={{ p: 0, fontWeight: 'bold' }}>
+                Client / Applicant Instructions
+            </DialogTitle>
+        </Box>
+        <Box sx={{
+            height: 2,
+            width: '100%',
+            background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
+            mb: 2
+        }} />
+        <DialogContent dividers>
+            <Typography variant="subtitle1" sx={{ mb: 1 }}>
+                For Applicant Level “L1”:
+            </Typography>
+            <List>
+                <ListItem>
+                    <ListItemIcon><PersonOutlineIcon /></ListItemIcon>
+                    <ListItemText primary="Client details are auto-filled and locked." />
+                </ListItem>
+            </List>
 
-For suppliers with Applicant Level “L2”
-• Enter the client’s 10-digit TIN, then press “Validate”.
-• Legal Name & Email will auto-populate and lock.
-• You may edit the Phone Number (numeric only).
-
-The Client Applicant Level is fixed to “L1”.`}
-            </DialogContentText>
+            <Typography variant="subtitle1" sx={{ mt: 3, mb: 1 }}>
+                For Applicant Level “L2”:
+            </Typography>
+            <List>
+                <ListItem>
+                    <ListItemIcon><AssignmentIndIcon /></ListItemIcon>
+                    <ListItemText primary="Enter client’s TIN and click 'Validate' to auto-fill client information." />
+                </ListItem>
+                <ListItem>
+                    <ListItemIcon><PhoneAndroidIcon /></ListItemIcon>
+                    <ListItemText primary="Phone number is editable (digits only)." />
+                </ListItem>
+            </List>
         </DialogContent>
-        <DialogActions>
-            <Button onClick={onClose}>Close</Button>
+        <DialogActions sx={{ bgcolor: 'grey.50' }}>
+            <Button variant="contained" onClick={onClose}>
+                Close
+            </Button>
         </DialogActions>
     </Dialog>
 );

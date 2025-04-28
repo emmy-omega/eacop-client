@@ -1,127 +1,182 @@
-
-import React from 'react';
+/* ──────────────────────────────────────────────────────────────────────────
+   ApplicationPurposeStep.jsx
+   Step 1 – purpose selector + polished info dialog
+   ────────────────────────────────────────────────────────────────────────── */
+import React, { useState } from 'react';
 import {
-    Box,
-    Typography,
-    FormControl,
-    RadioGroup,
-    FormControlLabel,
-    Radio,
-    Button,
-    Tooltip,
+    Box, Typography, FormControl, RadioGroup, FormControlLabel, Radio,
+    Button, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions,
+    List, ListItem, ListItemIcon, ListItemText, Divider, useTheme,
+    useMediaQuery
 } from '@mui/material';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import DescriptionIcon from '@mui/icons-material/Description';
-
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import EditNoteIcon from '@mui/icons-material/EditNote';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
 
 const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
-
-    const isValid = formData.applicationPurpose !== '';
-
-
-    const optionDescriptions = {
-        "Temporary Importation - First Time": "Apply for first time temporary importation of motor vehicles.",
-        "Temporary Importation - Renewal": "Renew your temporary importation of motor vehicles.",
-        "Importation of Goods": "Apply for importation of goods.",
-        "Local Supplies - First Time": "Apply for local supplies and payments for the first time.",
-        "Local Supplies - Amendment": "Amend your local supplies and payments application.",
-    };
+    const isValid = !!formData.applicationPurpose;
+    const [openInfo, setOpenInfo] = useState(false);
 
 
     const options = [
-        { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME", label: "Temporary Importation of Motor Vehicles - First Time" },
-        { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL", label: "Temporary Importation of Motor Vehicles - Renewal" },
-        { value: "IMPORTATION_OF_GOODS", label: "Importation of Goods" },
-        { value: "LOCAL_SUPPLY_PAYMENT_FIRST_TIME", label: "Local Supplies  - First Time" },
-        { value: "LOCAL_SUPPLY_PAYMENT_AMENDMENT", label: "Local Supplies - Amendment" },
+        { value: 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME', label: 'Local Supplies – First Time' },
+        { value: 'LOCAL_SUPPLY_PAYMENT_AMENDMENT', label: 'Local Supplies – Amendment' }
     ];
 
 
     const handlePurposeChange = (e) => {
-        const selectedPurpose = e.target.value;
-
-
-        let newItemType = "Product";
-        if (
-            selectedPurpose === "Temporary Importation - First Time" ||
-            selectedPurpose === "Temporary Importation - Renewal"
-        ) {
-            newItemType = "Vehicle";
-        }
-
-
-        setFormData((prevFormData) => {
-
-            const updatedTransactionItems =
-                prevFormData.transactionDetails &&
-                    Array.isArray(prevFormData.transactionDetails.transactionItems) &&
-                    prevFormData.transactionDetails.transactionItems.length > 0
-                    ? [
-                        {
-                            ...prevFormData.transactionDetails.transactionItems[0],
-                            itemType: newItemType,
-                        },
-                        ...prevFormData.transactionDetails.transactionItems.slice(1),
-                    ]
-                    : [
-                        {
-                            itemType: newItemType,
-                        },
-                    ];
-
-            return {
-                ...prevFormData,
-                applicationPurpose: selectedPurpose,
-                transactionDetails: {
-                    ...prevFormData.transactionDetails,
-                    transactionItems: updatedTransactionItems,
-                },
-            };
-        });
+        const selected = e.target.value;
+        const newType = 'Product';
+        setFormData(prev => ({
+            ...prev,
+            applicationPurpose: selected,
+            transactionDetails: {
+                ...prev.transactionDetails,
+                transactionItems: [
+                    { itemType: newType },
+                    ...(prev.transactionDetails?.transactionItems?.slice(1) || [])
+                ]
+            }
+        }));
     };
 
     return (
         <Box sx={{ p: 3 }}>
+            {/* header */}
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2' }}>
-                    Step 1: Purpose of the Application
+                <DescriptionIcon sx={{ color: 'primary.main', mr: 1 }} />
+                <Typography
+                    variant="subtitle1"
+                    sx={{ fontWeight: 'bold', color: 'primary.main' }}
+                >
+                    Step 1&nbsp;:&nbsp;Purpose of the Application
                 </Typography>
+                <Box sx={{ flexGrow: 1 }} />
+                <Tooltip title="Click here for more Information">
+                    <Button size="small" variant="outlined"
+                        startIcon={<InfoOutlinedIcon />} onClick={() => setOpenInfo(true)}>
+                        Info
+                    </Button>
+                </Tooltip>
             </Box>
-            <Box
-                sx={{
-                    height: '2px',
-                    width: '100%',
-                    background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
-                    mb: 2,
-                }}
-            />
+            <Box sx={{
+                height: 2, width: '100%',
+                background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2
+            }} />
+
             <FormControl component="fieldset">
-                <RadioGroup name="purpose" value={formData.applicationPurpose} onChange={handlePurposeChange}>
-                    {options.map((option) => (
-                        <FormControlLabel
-                            key={option.value}
-                            value={option.value}
+                <RadioGroup
+                    name="purpose"
+                    value={formData.applicationPurpose}
+                    onChange={handlePurposeChange}
+                >
+                    {options.map(o => (
+                        <FormControlLabel key={o.value} value={o.value}
                             control={<Radio />}
-                            label={
-                                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                    <Typography variant="body1">{option.label}</Typography>
-                                    <Tooltip title={optionDescriptions[option.value]} arrow>
-                                        <InfoOutlined sx={{ fontSize: 18, ml: 1, color: '#003366' }} />
-                                    </Tooltip>
-                                </Box>
-                            }
+                            label={<Typography variant="body1">{o.label}</Typography>}
                         />
                     ))}
                 </RadioGroup>
             </FormControl>
+
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-                <Button variant="contained" onClick={onNext} disabled={!isValid}>
+                <Button variant="contained" disabled={!isValid} onClick={onNext}>
                     Next
                 </Button>
             </Box>
+
+
+            <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
         </Box>
+    );
+};
+
+const InfoDialog = ({ open, onClose }) => {
+    const theme = useTheme();
+    const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+
+    return (
+        <Dialog
+            open={open}
+            onClose={onClose}
+            fullScreen={fullScreen}
+            PaperProps={{
+                sx: {
+                    width: { xs: '90vw', sm: 520 },
+                    borderTop: '8px solid', borderColor: 'primary.main',
+                    px: { xs: 2, sm: 3 }, py: 2
+                }
+            }}
+            aria-labelledby="purpose-title"
+        >
+
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <InfoOutlined color="primary" sx={{ mr: 1 }} />
+                <DialogTitle
+                    id="purpose-title"
+                    sx={{ p: 0, fontWeight: 700, fontSize: { xs: 18, sm: 20 }, flexGrow: 1 }}
+                >
+                    Purpose&nbsp;of&nbsp;Application
+                </DialogTitle>
+            </Box>
+            <Box sx={{
+                height: 2, width: '100%',
+                background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2
+            }} />
+
+            <DialogContent dividers>
+                <Typography variant="body2" paragraph>
+                    Select the purpose that matches your situation. <b>You won’t be able to
+                        change it after Step&nbsp;2</b>.
+                </Typography>
+
+                <List dense disablePadding>
+                    <ListItem sx={{ mb: 1, alignItems: 'flex-start' }}>
+                        <ListItemIcon sx={{ minWidth: 34, mt: 0.3 }}>
+                            <CheckCircleOutlineIcon color="success" />
+                        </ListItemIcon>
+                        <ListItemText
+                            primary={<Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                Local Supplies — First&nbsp;Time
+                            </Typography>}
+                            secondary={
+                                <Typography variant="body2">
+                                    Choose this if <b>you have never obtained</b> an EACOP Transaction
+                                    Certificate for local supplies. You’ll complete all seven steps,
+                                    attach every mandatory document, and submit for reviews.
+                                </Typography>}
+                        />
+                    </ListItem>
+                    <ListItem alignItems="flex-start">
+                        <ListItemIcon sx={{ minWidth: 34, mt: 0.3 }}>
+                            <EditNoteIcon color="action" />
+                        </ListItemIcon>
+                        <ListItemText
+                            primary={<Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                Local Supplies — Amendment
+                            </Typography>}
+                            secondary={
+                                <Typography variant="body2">
+                                    Select when you <b>already hold</b> a certificate (or have a
+                                    pending application) and need to correct figures, add or remove
+                                    transaction items, or upload missing attachments. Only the
+                                    amended sections will be re-validated by URA; the certificate
+                                    reference must be quoted in Step&nbsp;5.
+                                </Typography>}
+                        />
+                    </ListItem>
+                </List>
+            </DialogContent>
+
+            <DialogActions sx={{ py: 0.5 }}>
+                <Button variant="contained" onClick={onClose} fullWidth={fullScreen}>
+                    Close
+                </Button>
+            </DialogActions>
+        </Dialog>
     );
 };
 

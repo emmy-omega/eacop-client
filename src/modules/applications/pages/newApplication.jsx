@@ -1,3 +1,4 @@
+/* src/pages/NewApplication.jsx (full file) */
 import React, { useState, useEffect } from 'react';
 import {
     Paper,
@@ -8,6 +9,7 @@ import {
     Button,
     Box
 } from '@mui/material';
+
 import ApplicationPurposeStep from '../application-stepper-components/ApplicationPurposeStep';
 import SupplierImporterStep from '../application-stepper-components/SupplierImporterStep';
 import ClientCustomerStep from '../application-stepper-components/ClientCustomerStep';
@@ -16,21 +18,26 @@ import TransactionDetailsStep from '../application-stepper-components/Transactio
 import TransactionBulkUpload from '../application-stepper-components/TransactionDetailsOptions/TransactionBulkUpload';
 import AttachmentsStep from '../application-stepper-components/AttachmentsStep';
 import PreviewSubmitStep from '../application-stepper-components/PreviewSubmitStep';
+import ApplicationConsent from './ApplicationConsent';
+
 import ApplicationsApis from '../apis/ApplicationsApis';
 import { defaultFormData } from 'api/defaultFormData';
 
 const DRAFT_KEY = 'eacop-application-draft-v2';
 
+/* ─────────────────────────────────────────────────────────── */
+const newApplication = () => {
+
+    const [consented, setConsented] = useState(false);
 
 
-const NewApplication = () => {
     const [activeStep, setActiveStep] = useState(0);
     const [formData, setFormData] = useState(defaultFormData);
-
     const [bulkUploadMode, setBulkUploadMode] = useState(false);
 
 
     useEffect(() => {
+        if (!consented) return;
         const saved = localStorage.getItem(DRAFT_KEY);
         if (saved) {
             try {
@@ -38,12 +45,13 @@ const NewApplication = () => {
                 setFormData(formData);
                 setActiveStep(activeStep);
                 alert('Draft loaded. You can continue where you left off.');
-            } catch (error) {
-                console.error('Error parsing draft:', error);
+            } catch (err) {
+                console.error('Error parsing draft:', err);
             }
         }
-    }, []);
+    }, [consented]);
 
+    /* ……………………………………………………………………………………………… existing helpers stay unchanged … */
     const steps = [
         'Application Purpose',
         'Supplier Details',
@@ -54,54 +62,44 @@ const NewApplication = () => {
         'Preview & Submit'
     ];
 
-    const handleSaveForLater = async () => {
+    const handleSaveForLater = () => {
         const draft = localStorage.getItem(DRAFT_KEY);
-        const shouldSave = !draft || window.confirm('A draft already exists. Overwrite it?');
+        const shouldSave =
+            !draft || window.confirm('A draft already exists. Overwrite it?');
         if (shouldSave) {
-            const draftData = { ...formData };
-            const payload = { formData: draftData, activeStep };
+            const payload = { formData, activeStep };
             localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
             alert('Draft saved locally with status DRAFTED.');
-
         }
     };
 
     const handleClearDraft = () => {
-        const confirmed = window.confirm('Are you sure you want to delete your draft?');
-        if (confirmed) {
+        if (window.confirm('Are you sure you want to delete your draft?')) {
             localStorage.removeItem(DRAFT_KEY);
             alert('Draft cleared.');
         }
     };
 
-    const handleNext = () => {
-        setActiveStep((prev) => prev + 1);
-    };
+    const handleNext = () => setActiveStep(s => s + 1);
+    const handleBack = () => setActiveStep(s => s - 1);
 
-    const handleBack = () => {
-        setActiveStep((prev) => prev - 1);
-    };
-
-
-    const handleBulkUploadSubmit = (bulkRecords) => {
-        const currentItems = formData.transactionDetails.transactionItems || [];
-        const mergedItems = [...currentItems, ...bulkRecords];
-        const updatedTransactionDetails = {
-            ...formData.transactionDetails,
-            transactionItems: mergedItems
-        };
-        setFormData({ ...formData, transactionDetails: updatedTransactionDetails });
-
+    /* bulk-upload merge */
+    const handleBulkUploadSubmit = bulkRecords => {
+        const merged = [
+            ...(formData.transactionDetails.transactionItems || []),
+            ...bulkRecords
+        ];
+        setFormData(prev => ({
+            ...prev,
+            transactionDetails: { ...prev.transactionDetails, transactionItems: merged }
+        }));
         setBulkUploadMode(false);
     };
 
+    const handleBulkUploadCancel = () => setBulkUploadMode(false);
 
-    const handleBulkUploadCancel = () => {
-        setBulkUploadMode(false);
-    };
-
-
-    const getStepContent = (step) => {
+    /* step renderer (unchanged except bulkUploadMode + props) */
+    const getStepContent = step => {
         switch (step) {
             case 0:
                 return (
@@ -139,7 +137,6 @@ const NewApplication = () => {
                     />
                 );
             case 4:
-
                 return bulkUploadMode ? (
                     <TransactionBulkUpload
                         onBulkUploadSubmit={handleBulkUploadSubmit}
@@ -151,7 +148,6 @@ const NewApplication = () => {
                         setFormData={setFormData}
                         onNext={handleNext}
                         onBack={handleBack}
-
                         navigateToBulkUpload={() => setBulkUploadMode(true)}
                     />
                 );
@@ -179,61 +175,66 @@ const NewApplication = () => {
     };
 
     const handleDownload = () => {
-        const dataStr =
+        const link = document.createElement('a');
+        link.href =
             'data:text/json;charset=utf-8,' +
             encodeURIComponent(JSON.stringify(formData, null, 2));
-        const downloadAnchorNode = document.createElement('a');
-        downloadAnchorNode.setAttribute('href', dataStr);
-        downloadAnchorNode.setAttribute('download', 'application_submission.json');
-        document.body.appendChild(downloadAnchorNode);
-        downloadAnchorNode.click();
-        document.body.removeChild(downloadAnchorNode);
+        link.download = 'application_submission.json';
+        link.click();
     };
 
     const handleSubmit = async () => {
         try {
-            const submittedData = { ...formData, status: "SUBMITTED" };
-            const result = await ApplicationsApis.createApplication(submittedData);
-            console.log('Application submitted:', result);
+            const payload = { ...formData, status: 'SUBMITTED' };
+            await ApplicationsApis.createApplication(payload);
             localStorage.removeItem(DRAFT_KEY);
             alert('Application submitted. Local draft removed.');
             setFormData(defaultFormData);
             setActiveStep(0);
-        } catch (error) {
-            console.error('Error submitting application:', error);
+        } catch (err) {
+            console.error(err);
             alert('Submission failed.');
         }
     };
 
+    /* ───────────────────────────────────────────────────────── render ── */
     return (
-        <Paper sx={{ p: 3, m: 3 }}>
-            <Typography variant="h4" align="center" gutterBottom>
-                EACOP Transaction Certificate Application
-            </Typography>
-            <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 3 }}>
-                {steps.map((label) => (
-                    <Step key={label}>
-                        <StepLabel>{label}</StepLabel>
-                    </Step>
-                ))}
-            </Stepper>
+        <>
+            {/*  consent dialog blocks the UI until accepted  */}
+            <ApplicationConsent open={!consented} onAgree={() => setConsented(true)} />
 
-            {getStepContent(activeStep)}
+            {consented && (
+                <Paper sx={{ p: 3, m: 3 }}>
+                    <Typography variant="h4" align="center" gutterBottom>
+                        EACOP Transaction Certificate Application
+                    </Typography>
 
-            <Box sx={{ display: 'flex', flexDirection: 'row', pt: 2 }}>
-                {activeStep !== 0 && activeStep < steps.length && (
-                    <>
-                        <Button variant="outlined" onClick={handleSaveForLater} sx={{ mr: 1 }}>
-                            Save and Submit Later
-                        </Button>
-                        <Button color="error" onClick={handleClearDraft}>
-                            Clear Draft
-                        </Button>
-                    </>
-                )}
-            </Box>
-        </Paper>
+                    <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 3 }}>
+                        {steps.map(label => (
+                            <Step key={label}>
+                                <StepLabel>{label}</StepLabel>
+                            </Step>
+                        ))}
+                    </Stepper>
+
+                    {getStepContent(activeStep)}
+
+                    <Box sx={{ display: 'flex', flexDirection: 'row', pt: 2 }}>
+                        {activeStep !== 0 && activeStep < steps.length && (
+                            <>
+                                <Button variant="outlined" sx={{ mr: 1 }} onClick={handleSaveForLater}>
+                                    Save and Submit Later
+                                </Button>
+                                <Button color="error" onClick={handleClearDraft}>
+                                    Clear Draft
+                                </Button>
+                            </>
+                        )}
+                    </Box>
+                </Paper>
+            )}
+        </>
     );
 };
 
-export default NewApplication;
+export default newApplication;
