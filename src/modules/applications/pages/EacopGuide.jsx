@@ -1,4 +1,4 @@
-// src/pages/EacopGuide.jsx
+
 import React, { useRef } from 'react';
 import {
     Box,
@@ -31,9 +31,7 @@ import RuleIcon from '@mui/icons-material/Rule';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import ContactMailIcon from '@mui/icons-material/ContactMail';
 
-/* --------------------------------------------------------------------------
- *  Mock data – replace with live content when available
- * ------------------------------------------------------------------------ */
+
 const guidelines = [
     'Always validate the Supplier TIN before submission.',
     'Attach signed contracts for values above USD 50,000.',
@@ -69,16 +67,14 @@ const faqs = [
     }
 ];
 
-/* --------------------------------------------------------------------------
- *  Downloadable templates (CSV & PDF) – replace with real files
- * ------------------------------------------------------------------------ */
+
 const csvTemplate = `referenceNo,supplierTIN,supplierName,contractNo,currency,amount,startDate,endDate
 REF-0001,1234567890,Acme Oil Services Ltd,CON-2025/05,USD,150000,2025-05-01,2025-11-30
 `;
 const csvDataUri =
     'data:text/csv;charset=utf-8,' + encodeURIComponent(csvTemplate);
 
-// Placeholder 1-page PDF (Base64 “Hello World”) – swap with real guide
+
 const pdfDataUri =
     'data:application/pdf;base64,' +
     'JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PC9UeXBlIC9DYXRhbG9nL1BhZ2VzIDIgMCBS' +
@@ -99,13 +95,11 @@ const SECTIONS = [
     { id: 'contact', label: 'Contact', Icon: ContactMailIcon, color: 'secondary.main' }
 ];
 
-/* =============================================================================
- *  MAIN COMPONENT
- * =========================================================================== */
+
 const EacopGuide = () => {
     const navigate = useNavigate();
 
-    /* Refs for smooth scrolling ------------------------------------------------*/
+
     const refs = {
         quick: useRef(null),
         guidelines: useRef(null),
@@ -118,7 +112,7 @@ const EacopGuide = () => {
 
     return (
         <Box sx={{ display: 'flex', minHeight: '100%', bgcolor: 'grey.50' }}>
-            {/* ────────────────────────── SIDE NAVIGATION ───────────────────────── */}
+
             <Paper
                 elevation={3}
                 sx={{
@@ -180,10 +174,8 @@ const EacopGuide = () => {
                 </List>
             </Paper>
 
-
-            {/* ────────────────────────── MAIN CONTENT ─────────────────────────── */}
             <Box sx={{ flexGrow: 1 }}>
-                {/* Banner with back-arrow */}
+
                 <Box
                     sx={{
                         bgcolor: 'primary.main',
@@ -206,7 +198,6 @@ const EacopGuide = () => {
                 </Box>
 
                 <Box sx={{ maxWidth: 1000, mx: 'auto', p: 3 }}>
-                    {/* Prelude / Background */}
                     <Typography variant="body1" sx={{ mb: 3 }}>
                         The East African Crude Oil Pipeline&nbsp;(EACOP) Act&nbsp;2021
                         mandates that all local supplies, imports and exports related to the
@@ -217,7 +208,6 @@ const EacopGuide = () => {
                         applications in minutes.
                     </Typography>
 
-                    {/* Quick-start */}
                     <Box ref={refs.quick}>
                         <Paper elevation={1} sx={{ p: 2, mb: 3 }}>
                             <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
@@ -236,7 +226,6 @@ const EacopGuide = () => {
                         </Paper>
                     </Box>
 
-                    {/* Guidelines */}
                     <Box ref={refs.guidelines}>
                         <Paper elevation={1} sx={{ p: 2, mb: 3 }}>
                             <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
@@ -275,7 +264,7 @@ const EacopGuide = () => {
                         </Paper>
                     </Box>
 
-                    {/* Templates */}
+
                     <Box ref={refs.templates}>
                         <Paper elevation={1} sx={{ p: 2, mb: 3 }}>
                             <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
@@ -309,7 +298,7 @@ const EacopGuide = () => {
                         </Paper>
                     </Box>
 
-                    {/* Contact */}
+
                     <Box ref={refs.contact}>
                         <Paper elevation={1} sx={{ p: 2 }}>
                             <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>

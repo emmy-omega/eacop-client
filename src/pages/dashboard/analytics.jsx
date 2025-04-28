@@ -1,6 +1,4 @@
-/* ClientDashboardAnalytics.jsx ------------------------------------------------
-   A modern, client-facing landing page that appears right after login.
-   -------------------------------------------------------------------------- */
+
 import React, { useState, useMemo } from 'react';
 import {
   AppBar,
@@ -57,8 +55,7 @@ import AssessmentIcon from '@mui/icons-material/Assessment';
 import { Link } from 'react-router-dom';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
-/* -------------------------------------------------------------------------- */
-/* Mock data – replace with API calls later                                   */
+
 const applications = [
   { id: 1, referenceNo: 'EACOPDT250415001', purpose: 'Local Supply Payment', date: '2025-04-10', status: 'Pending' },
   { id: 2, referenceNo: 'EACOPDT250415002', purpose: 'Importation of Goods', date: '2025-04-08', status: 'Approved' },
@@ -68,7 +65,7 @@ const applications = [
 
 const statusColorMap = { Pending: 'warning', Approved: 'success', Rejected: 'error' };
 
-/* Simple time-series + status-split mock charts */
+
 const barData = {
   labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
   datasets: [{ label: 'Applications', data: [4, 6, 8, 12, 7, 9], backgroundColor: 'rgba(25,118,210,0.6)' }]
@@ -88,7 +85,7 @@ const pieData = {
     ]
   }]
 };
-/* -------------------------------------------------------------------------- */
+
 
 const DashboardAnalytics = () => {
   const theme = useTheme();
@@ -98,7 +95,7 @@ const DashboardAnalytics = () => {
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const [detail, setDetail] = useState(null);
 
-  /* ---------- derived data ------------------------------------------------ */
+
   const filtered = useMemo(() => {
     const txt = search.toLowerCase();
     return applications.filter(
@@ -113,11 +110,11 @@ const DashboardAnalytics = () => {
   const approved = applications.filter(a => a.status === 'Approved').length;
   const rejected = applications.filter(a => a.status === 'Rejected').length;
 
-  /* ---------- handlers ---------------------------------------------------- */
+
   const handlePage = (_, p) => setPage(p);
   const handleRows = e => { setRowsPerPage(+e.target.value); setPage(0); };
 
-  /* ---------- render ------------------------------------------------------ */
+
   return (
     <>
 
@@ -130,11 +127,10 @@ const DashboardAnalytics = () => {
       <Box>
 
 
-        {/* Hero / call-to-action cards */}
         <Box sx={{ background: 'linear-gradient(135deg,#E3F2FD 0%,#FFF9C4 100%)', p: 4, borderRadius: 2, mb: 4 }}>
 
           <Grid container spacing={3}>
-            {/* New Application Card */}
+
             <Grid item xs={12} sm={6} md={4}>
               <Card sx={{ minWidth: 275, cursor: 'pointer' }}>
                 <CardActionArea component={Link} to="/applications/new-application">
@@ -151,7 +147,7 @@ const DashboardAnalytics = () => {
               </Card>
             </Grid>
 
-            {/* Pending Verification Card */}
+
             <Grid item xs={12} sm={6} md={4}>
               <Card sx={{ minWidth: 275, cursor: 'pointer' }}>
                 <CardActionArea component={Link} to="/applications/trial-application">
@@ -196,7 +192,7 @@ const DashboardAnalytics = () => {
 
 
 
-        {/* Search + refresh */}
+
         <Box mb={2} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <TextField
             placeholder="Search applications..."
@@ -215,7 +211,7 @@ const DashboardAnalytics = () => {
           )}
         </Box>
 
-        {/* Recent applications table */}
+
         <TableContainer component={Paper} sx={{ mb: 4 }}>
           <Table size="small">
             <TableHead sx={{ backgroundColor: '#E3F2FD' }}>
@@ -261,7 +257,7 @@ const DashboardAnalytics = () => {
           />
         </TableContainer>
 
-        {/* Detail dialog */}
+
         <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="sm">
           <DialogTitle>Application Details</DialogTitle>
           <DialogContent dividers>
