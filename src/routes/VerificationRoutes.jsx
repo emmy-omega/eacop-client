@@ -41,19 +41,19 @@ const VerificationRoutes = {
                 {
                     path: 'lvl1-verification',
                     element: <ProtectedRoute element={<Lvl1Verification />}
-                    // requiredPermissions={['handling_officer']} 
+                        requiredPermissions={['EACOP_L1_Client']}
                     />
                 },
                 {
                     path: "verification/:appId",
                     element: < ProtectedRoute element={< Level1VerificationDetailPage />}
-                    //requiredPermissions={['handling_officer']}
+                        requiredPermissions={['EACOP_L1_Client']}
                     />
                 }
                 , {
                     path: 'eacop-verification',
                     element: <ProtectedRoute element={<EacopVerification />}
-                    // requiredPermissions={['handling_officer']} 
+                    // requiredPermissions={['EACOP_L2_Client']}
                     />
                 },
                 {

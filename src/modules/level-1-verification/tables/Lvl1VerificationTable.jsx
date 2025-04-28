@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+/* ─────────────────────────────────────────────────────────
+   src/tables/Lvl1VerificationTable.jsx
+   – loads every backend page once, paginates in-memory
+   ───────────────────────────────────────────────────────── */
+import React, { useEffect, useState } from 'react';
 import {
     Box,
     Table,
@@ -8,70 +12,131 @@ import {
     TableHead,
     TableRow,
     Paper,
-    Button,
     Chip,
-    TablePagination
+    Button,
+    TablePagination,
+    CircularProgress,
+    Typography
 } from '@mui/material';
+import { getAllApplications } from '../VerificationApis';
 
-const Lvl1VerificationTable = ({ data, onView }) => {
+const rowsPerPage = 20;
+
+const Lvl1VerificationTable = ({ onView }) => {
+    const [rows, setRows] = useState([]);
     const [page, setPage] = useState(0);
-    const rowsPerPage = 5;
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-    const handleChangePage = (event, newPage) => {
-        setPage(newPage);
+    /* ----- initial load (will fetch every backend page) ----- */
+    useEffect(() => {
+        const abort = new AbortController();
+        load(abort.signal);
+        return () => abort.abort();
+    }, []);
+
+    const load = async (signal) => {
+        try {
+            setLoading(true);
+            const list = await getAllApplications({}, signal);
+            console.log('Aggregated applications ►', list);
+            setRows(list);
+            setError('');
+        } catch (e) {
+            console.error(e);
+            setError('Could not load applications – check network & retry.');
+        } finally {
+            setLoading(false);
+        }
     };
 
+    /* ---------------- states ---------------- */
+    if (loading)
+        return (
+            <Box sx={{ textAlign: 'center', mt: 5 }}>
+                <CircularProgress />
+            </Box>
+        );
+
+    if (error)
+        return (
+            <Box sx={{ textAlign: 'center', mt: 5 }}>
+                <Typography color="error">{error}</Typography>
+                <Button sx={{ mt: 2 }} onClick={() => load()}>
+                    Retry
+                </Button>
+            </Box>
+        );
+
+    /* ---------------- table ---------------- */
     return (
         <Box>
-            <TableContainer component={Paper}>
-                <Table aria-label="recent applications table">
+            <TableContainer component={Paper} sx={{ mb: 2 }}>
+                <Table size="small">
                     <TableHead>
                         <TableRow sx={{ backgroundColor: 'primary.main' }}>
-                            <TableCell sx={{ fontWeight: 'bold', color: 'white' }}>ID</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold', color: 'white' }}>Type</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold', color: 'white' }}>Status</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold', color: 'white' }}>Date</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold', color: 'white' }}>Amount</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold', color: 'white' }}>Action</TableCell>
+                            {['ID', 'PURPOSE', 'STATUS', 'SUPPLIER', 'ACTION'].map((h) => (
+                                <TableCell
+                                    key={h}
+                                    sx={{ color: '#fff', fontWeight: 600 }}
+                                >
+                                    {h}
+                                </TableCell>
+                            ))}
                         </TableRow>
                     </TableHead>
+
                     <TableBody>
-                        {data
+                        {rows.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={5} align="center">
+                                    No applications
+                                </TableCell>
+                            </TableRow>
+                        )}
+
+                        {rows
                             .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                            .map((row) => (
-                                <TableRow key={row.id}>
+                            .map((r) => (
+                                <TableRow key={r.instanceId} hover>
+                                    <TableCell>{r.referenceNo}</TableCell>
+                                    <TableCell>{r.applicationPurpose}</TableCell>
                                     <TableCell>
-                                        {row.id}{' '}
-                                        {row.isNew && (
-                                            <Chip label="New" color="primary" size="small" sx={{ ml: 1 }} />
-                                        )}
+                                        <Chip
+                                            label={r.applicationStatus ?? 'Pending'}
+                                            size="small"
+                                            color={
+                                                r.applicationStatus === 'Verified'
+                                                    ? 'success'
+                                                    : r.applicationStatus === 'Rejected'
+                                                        ? 'error'
+                                                        : 'warning'
+                                            }
+                                        />
                                     </TableCell>
-                                    <TableCell>{row.type}</TableCell>
-                                    <TableCell>{row.status}</TableCell>
-                                    <TableCell>{row.date}</TableCell>
-                                    <TableCell>{row.amount}</TableCell>
                                     <TableCell>
-                                        <Button variant="contained" onClick={() => onView(row.id)}>
+                                        {r.supplierDetails?.legalName ?? '—'}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Button
+                                            size="small"
+                                            variant="contained"
+                                            onClick={() => onView(r)}
+                                        >
                                             View
                                         </Button>
                                     </TableCell>
                                 </TableRow>
                             ))}
-                        {data.length === 0 && (
-                            <TableRow>
-                                <TableCell colSpan={6} align="center">
-                                    No applications found.
-                                </TableCell>
-                            </TableRow>
-                        )}
                     </TableBody>
                 </Table>
             </TableContainer>
+
             <TablePagination
                 component="div"
-                count={data.length}
+                count={rows.length}
                 page={page}
-                onPageChange={handleChangePage}
+                onPageChange={(_, p) => setPage(p)}
                 rowsPerPage={rowsPerPage}
                 rowsPerPageOptions={[]}
             />

@@ -254,6 +254,9 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                 <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
                     STEP 7 / Preview & Submit
                 </Typography>
+                <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
+                    {JSON.stringify(formData, null, 2)}
+                </pre>
                 <Box sx={{ flexGrow: 1 }} />
                 <Tooltip title="Open printable preview">
                     <IconButton onClick={openPrintWindow}><PrintIcon color="primary" /></IconButton>
