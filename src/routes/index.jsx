@@ -8,8 +8,7 @@ import VerificationRoutes from './VerificationRoutes'
 import CertificateApplicationRoutes from './CertificateApplicationRoutes';
 import ErrorBoundary from './ErrorBoundary';
 
-// This component checks if the user is authorized.
-// Replace `isAuthorized` with your actual authentication logic.
+
 const RequireAuth = ({ isAuthorized }) => {
   return isAuthorized ? <Outlet /> : <Navigate to="/dashboard" replace />;
 };
@@ -20,14 +19,14 @@ const router = createBrowserRouter(
       path: '/',
       errorElement: <ErrorBoundary />,
       children: [
-        // Redirect to "/dashboard" when visiting the root path
+
         {
           index: true,
           element: <Navigate to="/dashboard" replace />
         },
-        // Protected routes: Only render these if authorized
+
         {
-          element: <RequireAuth isAuthorized={/* your auth logic here */ true} />,
+          element: <RequireAuth isAuthorized={true} />,
           children: [
 
             MainRoutes,

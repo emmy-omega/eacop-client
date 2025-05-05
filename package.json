@@ -27,7 +27,7 @@
     "@fullcalendar/timeline": "^6.1.11",
     "@hello-pangea/dnd": "^16.5.0",
     "@mui/base": "^5.0.0-beta.38",
-    "@mui/icons-material": "^6.4.8",
+    "@mui/icons-material": "^5.17.1",
     "@mui/lab": "^5.0.0-alpha.167",
     "@mui/system": "^5.15.12",
     "@mui/x-data-grid": "^7.15.0",

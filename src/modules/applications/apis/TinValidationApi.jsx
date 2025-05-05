@@ -6,7 +6,7 @@ const getTinDetails = async (tin) => {
             `/api/etax-ws/api/v1/taxpayer/view/taxpayer-details?tin=${tin}`
         );
         const data = response.data;
-        // Verify that the response contains valid status and at least one data item.
+
         if (
             data &&
             data.status &&
@@ -15,7 +15,7 @@ const getTinDetails = async (tin) => {
             data.data.length > 0
         ) {
             const dataItem = data.data[0].data_item;
-            // Check that registrationStatus is ACTIVE.
+
             if (dataItem.registrationStatus === "ACTIVE") {
                 return dataItem;
             } else {

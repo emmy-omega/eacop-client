@@ -75,9 +75,9 @@ export default function Profile() {
 
   const handleLogout = async () => {
     try {
-      // Clear the routing path by navigating to '/dashboard'
+
       navigate('/dashboard', { replace: true });
-      // Delay logout slightly to ensure the navigation occurs first
+
       setTimeout(() => {
         keycloak.logout();
         dispatch({

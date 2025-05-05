@@ -53,6 +53,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import { Link } from 'react-router-dom';
+import AssignedTasksTable from 'modules/level-1-verification/tables/AssignedTasksTable';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
 
@@ -190,7 +191,9 @@ const DashboardAnalytics = () => {
 
 
 
-
+        <Grid item xs={12}>
+          <AssignedTasksTable />
+        </Grid>
 
 
         <Box mb={2} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
