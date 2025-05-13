@@ -32,7 +32,9 @@ export default function WelcomeBanner() {
       >
         <Box>
           <Typography variant="h4" component="div" sx={{ flexGrow: 1, color: '#ffffff' }}>
-            Welcome,  {user.firstName} {user.lastName} {user.username}!
+            Welcome,  {user.firstName}-- {user.username}
+            {/* {user.lastName} */}
+
           </Typography>
           <Typography variant="subtitle1" sx={{ marginTop: '8px', color: '#ffffff' }}>
             Your one-stop dashboard for managing EACOP Transactions,Certificates and Applications.

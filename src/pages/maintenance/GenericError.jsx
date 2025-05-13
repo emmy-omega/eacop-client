@@ -1,41 +1,108 @@
-import { Link } from 'react-router-dom';
 
-import useMediaQuery from '@mui/material/useMediaQuery';
+
+import {
+
+  IconButton,
+
+  Tooltip,
+
+  useMediaQuery,
+  useTheme
+} from '@mui/material';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { motion } from 'framer-motion';
+import { Link as RouterLink } from 'react-router-dom';
+import ReplayIcon from '@mui/icons-material/Replay';
 
-// project import
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+
 import { APP_DEFAULT_PATH } from 'config';
 
-// assets
+
 import error from 'assets/images/maintenance/GenericError.png';
 
-// ==============================|| ERROR 500 - MAIN ||============================== //
 
 export default function GenericError() {
-  const downSM = useMediaQuery((theme) => theme.breakpoints.down('sm'));
+  const theme = useTheme();
+  const downSm = useMediaQuery((theme) => theme.breakpoints.down('sm'));
 
   return (
-    <Grid container direction="column" alignItems="center" justifyContent="center" sx={{ minHeight: '100vh' }}>
+    <Grid
+      container
+      direction="column"
+      alignItems="center"
+      justifyContent="center"
+      sx={{
+        minHeight: '100vh',
+
+        background: downSm
+          ? 'transparent'
+          : `radial-gradient(circle at 50% 20%, ${theme.palette.primary.light}11 0%, transparent 60%)`
+      }}
+    >
       <Grid item xs={12}>
-        <Box sx={{ width: { xs: 600, sm: 600 } }}>
-          <img src={error} alt="Error illustration" style={{ height: '100%', width: '100%' }} />
+        <Box
+          component={motion.div}
+          initial={{ opacity: 0, y: -16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          sx={{ width: { xs: 280, sm: 420, md: 520 } }}
+        >
+          <img src={error} alt="Error illustration" style={{ width: '100%', height: 'auto' }} />
         </Box>
       </Grid>
       <Grid item xs={12}>
-        <Stack justifyContent="center" alignItems="center">
-          <Typography align="center" variant={downSM ? 'h2' : 'h1'}>
-            Ooops, Something Went Wrong
+        <Stack
+          alignItems="center"
+          spacing={2}
+          sx={{ maxWidth: 480, textAlign: 'center', mt: 3 }}
+          component={motion.div}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <Typography variant={downSm ? 'h3' : 'h2'}>Oops! Something went wrong</Typography>
+          <Typography variant="body2" color="text.secondary">
+            We ran into an unexpected error while processing your request.
+            Please try again—or reach out to&nbsp;
+            <Box component="span" sx={{ fontWeight: 500 }}>
+              URA&nbsp;IT&nbsp;Support
+            </Box>
+            &nbsp;if the problem persists.
           </Typography>
-          <Typography color="text.secondary" variant="body2" align="center" sx={{ width: { xs: '73%', sm: '70%' }, mt: 1 }}>
-            We encountered an unexpected error. Please try again later or Contact End User Support.
-          </Typography>
-          <Button component={Link} to={APP_DEFAULT_PATH} variant="contained" sx={{ textTransform: 'none', mt: 4 }}>
-            Back To Home
-          </Button>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{ mt: 2 }}
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Button
+              component={RouterLink}
+              to={APP_DEFAULT_PATH}
+              variant="contained"
+              startIcon={<ArrowBackIcon />}
+              sx={{ textTransform: 'none', px: 3 }}
+            >
+              Back&nbsp;to&nbsp;Home
+            </Button>
+
+            <Tooltip title="Reload the page">
+              <IconButton
+                size="large"
+                color="primary"
+                onClick={() => window.location.reload()}
+              >
+                <ReplayIcon />
+              </IconButton>
+            </Tooltip>
+
+
+          </Stack>
         </Stack>
       </Grid>
     </Grid>

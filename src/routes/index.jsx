@@ -1,9 +1,7 @@
 import React from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import MainRoutes from './MainRoutes';
-import AuctionRoutes from './AuctionRoutes';
-import AuctionReportRoutes from 'modules/pdu-auction-admin/routes/AuctionReportRoutes';
-import UserMgtRoutes from './UserMgtRoutes';
+
 import VerificationRoutes from './VerificationRoutes'
 import CertificateApplicationRoutes from './CertificateApplicationRoutes';
 import ErrorBoundary from './ErrorBoundary';
@@ -35,7 +33,7 @@ const router = createBrowserRouter(
 
           ]
         },
-        // Catch-all route: if path not found, redirect to /dashboard
+
         {
           path: '*',
           element: <Navigate to="/dashboard" replace />

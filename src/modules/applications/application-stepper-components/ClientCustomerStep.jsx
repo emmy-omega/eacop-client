@@ -27,9 +27,9 @@ import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroid';
 import TinValidateApi from '../apis/TinValidationApi';
 
 const L1_PRESET = {
-    clientApplicantLevel: 'L1',
-    clientTIN: '1000308962',
-    clientLegalName: 'EACOP Ltd',
+    clientApplicantLevel: 'EACOP',
+    clientTIN: '1019027017',
+    clientLegalName: 'EACOP LTD',
     clientEmailAddress: 'info@eacop.com',
     phoneNumber: '03174749223'
 };

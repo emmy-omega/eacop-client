@@ -8,7 +8,8 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useNavigate } from 'react-router-dom';
 
 
-import AssignedTasksTable from '../tables/AssignedTasksTable';// ← updated path
+
+import AssignedApplicationsTable from '../tables/AssignedApplicationsTable';
 import Lvl1VerificationTable from '../tables/Lvl1VerificationTable';
 import { getAllApplications } from '../VerificationApis';
 
@@ -46,12 +47,12 @@ const Level1VerificationPage = () => {
             a.applicationPurpose?.toLowerCase().includes(q.toLowerCase())
         ), [apps, q]);
 
-    // Handler for AssignedTasksTable “View”
+
     const handleTaskView = taskId => {
         nav(`/verifications/tasks/${taskId}`);
     };
 
-    // Handler for Lvl1VerificationTable “View”
+
     const handleVerifyView = row => {
         nav(`/verifications/verification/${row.referenceNo}`, { state: row });
     };
@@ -106,14 +107,38 @@ const Level1VerificationPage = () => {
                 sx={{ mb: 3 }}
             />
 
+
             <Grid item xs={12} sx={{ mb: 4 }}>
-                {/* pass our handler down */}
-                <AssignedTasksTable onView={handleTaskView} />
+
+                <AssignedApplicationsTable />
             </Grid>
 
             <Lvl1VerificationTable data={filtered} onView={handleVerifyView} />
 
-            {/* … info modal … */}
+            <Modal open={openInfo} onClose={() => setInfo(false)}>
+                <Box sx={{
+                    position: 'absolute', top: '50%', left: '50%',
+                    transform: 'translate(-50%,-50%)',
+                    width: { xs: '90%', sm: 440 },
+                    bgcolor: 'background.paper',
+                    borderTop: '8px solid', borderColor: 'primary.main',
+                    p: 3, borderRadius: 2, boxShadow: 24
+                }}>
+                    <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
+                        What happens on this page?
+                    </Typography>
+                    <Typography variant="body2" sx={{ lineHeight: 1.7 }}>
+                        • All electronic EACOP Transaction-Certificate applications lodged by
+                        <b> Level-2 contractors</b> land here.<br /><br />
+                        • As a Level-1 verifier you may <em>review</em>,
+                        <em>approve (forward)</em> or <em>reject</em> each submission.<br /><br />
+                        • Use the search box to quickly filter by reference-number or purpose.
+                    </Typography>
+                    <Button variant="contained" fullWidth sx={{ mt: 3 }} onClick={() => setInfo(false)}>
+                        Close
+                    </Button>
+                </Box>
+            </Modal>
         </Box>
     );
 };

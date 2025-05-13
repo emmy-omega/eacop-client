@@ -152,7 +152,7 @@ const EacopVerificationDetailPage = () => {
         doc.text(`Purpose: ${formData.purpose}`, 20, 50);
         doc.text(`Supplier: ${formData.supplier.legalName}`, 20, 60);
         doc.text(`Contract: ${formData.contract.contractNumber}`, 20, 70);
-        // Footer
+
         const currentDate = new Date().toLocaleDateString();
         doc.text(`Date: ${currentDate}`, 20, 280);
         doc.text(`Processed by: ${currentUser.name}`, 20, 290);

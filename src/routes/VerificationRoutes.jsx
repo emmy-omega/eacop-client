@@ -21,6 +21,8 @@ const AssetDashboard = Loadable(lazy(() => import('modules/auction/pages/AssetDa
 // Level-1 verification
 const Lvl1Verification = Loadable(lazy(() => import('modules/level-1-verification/pages/Level1VerificationPage')));
 const Level1VerificationDetailPage = Loadable(lazy(() => import('modules/level-1-verification/pages/Level1VerificationDetailPage')));
+
+const ApplicationDetailsPage = Loadable(lazy(() => import('modules/level-1-verification/pages/ApplicationDetailsPage')));
 const TaskDetailsPage = Loadable(lazy(() => import('modules/level-1-verification/pages/TaskDetailsPage')));
 
 // EACOP verification
@@ -43,7 +45,7 @@ const VerificationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<Lvl1Verification />}
-                            requiredPermissions={['EACOP_L1_Client']}
+                        //requiredPermissions={['EACOP_L1_Client']}
                         />
                     ),
                 },
@@ -52,7 +54,17 @@ const VerificationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<Level1VerificationDetailPage />}
-                            requiredPermissions={['EACOP_L1_Client']}
+                        //requiredPermissions={['EACOP_L1_Client']}
+                        />
+                    ),
+                },
+                //ApplicationDetailsPage
+                {
+                    path: 'application/:appId',
+                    element: (
+                        <ProtectedRoute
+                            element={<ApplicationDetailsPage />}
+                        //requiredPermissions={['EACOP_L1_Client']}
                         />
                     ),
                 },
@@ -61,7 +73,7 @@ const VerificationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<TaskDetailsPage />}
-                            requiredPermissions={['EACOP_L1_Client']}
+                        // requiredPermissions={['EACOP_L1_Client']}
                         />
                     ),
                 },

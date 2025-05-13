@@ -1,161 +1,205 @@
-import React, { useState } from 'react';
+
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Box,
     Typography,
     Grid,
     Paper,
     IconButton,
+    Tooltip,
+    TextField,
+    CircularProgress,
     Modal,
     Button,
-    TextField
+    Tabs,
+    Tab
 } from '@mui/material';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import TableChartIcon from '@mui/icons-material/TableChart';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useNavigate } from 'react-router-dom';
-import EacopVerificationTable from '../tables/EacopVerificationTable';
 
-const dummyData = [
-    { id: 'EACOPDT231218001', type: 'EACOP Certificate', status: 'Pending', date: '2025-03-01', amount: '1,000', isNew: true },
-    { id: 'EACOPDT231218002', type: 'EACOP Certificate', status: 'Pending', date: '2025-03-03', amount: '2,500', isNew: true },
-    { id: 'EACOPDT231218003', type: 'EACOP Certificate', status: 'Verified', date: '2025-02-28', amount: '3,000', isNew: false },
-    { id: 'EACOPDT231218004', type: 'EACOP Certificate', status: 'Rejected', date: '2025-03-02', amount: '1,500', isNew: false },
-    { id: 'EACOPDT231218005', type: 'EACOP Certificate', status: 'Pending', date: '2025-03-04', amount: '2,000', isNew: true }
-];
+import EacopApplicationsTable from 'modules/level-1-verification/tables/EacopApplicationsTable';
+import { getApplicationTasks } from 'modules/level-1-verification/VerificationApis';
 
-const EacopVerificationPage = () => {
-    const [applications, setApplications] = useState(dummyData);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [modalOpen, setModalOpen] = useState(false);
-    const navigate = useNavigate();
+const statsColours = ['primary.main', 'warning.main', 'success.main', 'error.main'];
+const tabLabels = ['All', 'Pending', 'Verified', 'Rejected'];
 
-
-    const filteredApplications = applications.filter(
-        (app) =>
-            app.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            app.type.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+export default function EacopVerificationPage() {
+    const nav = useNavigate();
+    const [apps, setApps] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [searchQ, setSearchQ] = useState('');
+    const [infoOpen, setInfoOpen] = useState(false);
+    const [currentTab, setCurrentTab] = useState(0);
 
 
-    const totalApplications = applications.length;
-    const pendingCount = applications.filter(app => app.status === 'Pending').length;
-    const verifiedCount = applications.filter(app => app.status === 'Verified').length;
-    const rejectedCount = applications.filter(app => app.status === 'Rejected').length;
+    useEffect(() => {
+        (async () => {
+            try {
+                const list = await getApplicationTasks();
 
-    const handleView = (appId) => {
+                setApps(Array.isArray(list) ? list : []);
+            } catch (e) {
+                console.error(e);
+                setError('Failed to load applications.');
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, []);
 
-        const updatedApps = applications.map((app) =>
-            app.id === appId ? { ...app, isNew: false } : app
+
+    const safeApps = useMemo(() => Array.isArray(apps) ? apps : [], [apps]);
+
+
+    const stats = useMemo(() => ({
+        total: safeApps.length,
+        pending: safeApps.filter(a => a.status === 'Pending').length,
+        verified: safeApps.filter(a => a.status === 'Verified').length,
+        rejected: safeApps.filter(a => a.status === 'Rejected').length
+    }), [safeApps]);
+
+
+    const filtered = useMemo(() => {
+        return safeApps
+            .filter(a =>
+                a.id.toLowerCase().includes(searchQ.toLowerCase()) ||
+                a.type.toLowerCase().includes(searchQ.toLowerCase())
+            )
+            .filter(a => {
+                if (currentTab === 0) return true;
+                if (currentTab === 1) return a.status === 'Pending';
+                if (currentTab === 2) return a.status === 'Verified';
+                if (currentTab === 3) return a.status === 'Rejected';
+                return true;
+            });
+    }, [safeApps, searchQ, currentTab]);
+
+    const handleView = id => {
+        nav(`/verifications/verification/${id}`);
+    };
+
+    if (loading) {
+        return (
+            <Box textAlign="center" mt={8}>
+                <CircularProgress />
+            </Box>
         );
-        setApplications(updatedApps);
-
-        navigate(`/verifications/verification/${appId}`);
-
-    };
-
-    const handleOpenModal = () => {
-        setModalOpen(true);
-    };
-
-    const handleCloseModal = () => {
-        setModalOpen(false);
-    };
+    }
+    if (error) {
+        return (
+            <Box textAlign="center" mt={8}>
+                <Typography color="error">{error}</Typography>
+            </Box>
+        );
+    }
 
     return (
         <Box sx={{ p: { xs: 2, md: 4 } }}>
-            {/* Header */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    <TableChartIcon sx={{ fontSize: 40, color: 'primary.main', mr: 1 }} />
-                    <Typography variant="h4" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-                        EACOP Ltd Verification
-                    </Typography>
-                    <IconButton onClick={handleOpenModal} sx={{ ml: 2 }}>
-                        <InfoOutlined sx={{ color: 'primary.main' }} />
+
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+                <TableChartIcon sx={{ fontSize: 40, color: 'primary.main', mr: 1 }} />
+                <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                    EACOP Verification Dashboard
+                </Typography>
+                <Box sx={{ flexGrow: 1 }} />
+                <Tooltip title="How to use this page">
+                    <IconButton onClick={() => setInfoOpen(true)}>
+                        <InfoOutlinedIcon color="primary" />
                     </IconButton>
-                </Box>
+                </Tooltip>
             </Box>
 
-
-            <Modal open={modalOpen} onClose={handleCloseModal} aria-labelledby="verification-process-modal">
-                <Box sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    width: { xs: '90%', md: 500 },
-                    bgcolor: 'background.paper',
-                    borderRadius: 2,
-                    boxShadow: 24,
-                    p: 4
-                }}>
-                    <Typography id="verification-process-modal" variant="h6" sx={{ fontWeight: 'bold', mb: 2 }}>
-                        Verification Process Details
+            <Modal open={infoOpen} onClose={() => setInfoOpen(false)}>
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        top: '50%',
+                        left: '50%',
+                        width: { xs: '90%', sm: 400 },
+                        transform: 'translate(-50%, -50%)',
+                        bgcolor: 'background.paper',
+                        borderRadius: 2,
+                        boxShadow: 24,
+                        p: 4
+                    }}
+                >
+                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>
+                        Verification Process
                     </Typography>
-                    <Typography variant="body1" sx={{ mb: 1 }}>
-                        1. Log in to your account and navigate to "Verification of Level 2 Contractor EACOP Transaction Certificate Applications".
+                    <Typography variant="body2" sx={{ mb: 1 }}>
+                        • Here you can view all your assigned EACOP applications.
                     </Typography>
-                    <Typography variant="body1" sx={{ mb: 1 }}>
-                        2. Review the details of the submitted application and capture your remarks.
+                    <Typography variant="body2" sx={{ mb: 1 }}>
+                        • Use the search bar or tabs to filter by status.
                     </Typography>
-                    <Typography variant="body1" sx={{ mb: 2 }}>
-                        3. If satisfied, verify the application (it will be forwarded to EACOP Ltd). Otherwise, reject it – a notification will be sent to the applicant.
+                    <Typography variant="body2">
+                        • Click “View” on any row to open the detail/approval screen.
                     </Typography>
-                    <Button variant="contained" onClick={handleCloseModal}>
-                        Close
-                    </Button>
+                    <Box textAlign="right" mt={2}>
+                        <Button onClick={() => setInfoOpen(false)}>Close</Button>
+                    </Box>
                 </Box>
             </Modal>
 
-
-            <Grid container spacing={2} sx={{ mb: 3 }}>
-                <Grid item xs={12} sm={4} md={3}>
-                    <Paper sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                            Total Applications
-                        </Typography>
-                        <Typography variant="h4">{totalApplications}</Typography>
-                    </Paper>
-                </Grid>
-                <Grid item xs={12} sm={4} md={3}>
-                    <Paper sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                            Pending
-                        </Typography>
-                        <Typography variant="h4">{pendingCount}</Typography>
-                    </Paper>
-                </Grid>
-                <Grid item xs={12} sm={4} md={3}>
-                    <Paper sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                            Verified
-                        </Typography>
-                        <Typography variant="h4">{verifiedCount}</Typography>
-                    </Paper>
-                </Grid>
-                <Grid item xs={12} sm={4} md={3}>
-                    <Paper sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                            Rejected
-                        </Typography>
-                        <Typography variant="h4">{rejectedCount}</Typography>
-                    </Paper>
-                </Grid>
+            <Grid container spacing={2} sx={{ mb: 4 }}>
+                {[
+                    { label: 'Total', value: stats.total },
+                    { label: 'Pending', value: stats.pending },
+                    { label: 'Verified', value: stats.verified },
+                    { label: 'Rejected', value: stats.rejected }
+                ].map((s, i) => (
+                    <Grid key={s.label} item xs={12} sm={6} md={3}>
+                        <Paper
+                            elevation={3}
+                            sx={{
+                                p: 2,
+                                textAlign: 'center',
+                                borderTop: '6px solid',
+                                borderColor: statsColours[i]
+                            }}
+                        >
+                            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 0.5 }}>
+                                {s.label}
+                            </Typography>
+                            <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                                {s.value}
+                            </Typography>
+                        </Paper>
+                    </Grid>
+                ))}
             </Grid>
 
-            <Box sx={{ mb: 3 }}>
-                <TextField
-                    label="Search by ID or Type"
-                    variant="outlined"
-                    fullWidth
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
-            </Box>
+
+            <TextField
+                label="Search by ID or Type"
+                variant="outlined"
+                fullWidth
+                value={searchQ}
+                onChange={e => setSearchQ(e.target.value)}
+                sx={{ mb: 3 }}
+            />
 
 
-            <EacopVerificationTable data={filteredApplications} onView={handleView} />
+            <Tabs
+                value={currentTab}
+                onChange={(_, v) => setCurrentTab(v)}
+                textColor="primary"
+                indicatorColor="primary"
+                sx={{ mb: 2 }}
+                variant="fullWidth"
+            >
+                {tabLabels.map(label => (
+                    <Tab key={label} label={label} />
+                ))}
+            </Tabs>
+
+
+            <EacopApplicationsTable
+                data={filtered}
+                onView={handleView}
+            />
         </Box>
     );
-};
-
-export default EacopVerificationPage;
+}

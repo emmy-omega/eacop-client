@@ -21,7 +21,7 @@ import {
   TableCell,
   TableBody,
   Paper,
-  Chip,
+  Chip, CircularProgress,
   TablePagination,
   Dialog,
   DialogTitle,
@@ -53,6 +53,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import { Link } from 'react-router-dom';
+import Lvl1VerificationTable from 'modules/level-1-verification/tables/Lvl1VerificationTable';
 import AssignedTasksTable from 'modules/level-1-verification/tables/AssignedTasksTable';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
@@ -114,6 +115,10 @@ const DashboardAnalytics = () => {
 
   const handlePage = (_, p) => setPage(p);
   const handleRows = e => { setRowsPerPage(+e.target.value); setPage(0); };
+  const handleVerifyView = row => {
+    nav(`/verifications/verification/${row.referenceNo}`, { state: row });
+  };
+
 
 
   return (
@@ -191,10 +196,6 @@ const DashboardAnalytics = () => {
 
 
 
-        <Grid item xs={12}>
-          <AssignedTasksTable />
-        </Grid>
-
 
         <Box mb={2} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <TextField
@@ -213,52 +214,19 @@ const DashboardAnalytics = () => {
             </Tooltip>
           )}
         </Box>
+        <Lvl1VerificationTable
+          onView={(app) => {
+            setDetail({
+              referenceNo: app.referenceNo,
+              purpose: app.applicationPurpose,
+              date: app.submissionDate || '—',
+              status: app.applicationStatus || 'Pending'
+            });
+          }}
+        />
 
 
-        <TableContainer component={Paper} sx={{ mb: 4 }}>
-          <Table size="small">
-            <TableHead sx={{ backgroundColor: '#E3F2FD' }}>
-              <TableRow>
-                {['Reference No', 'Purpose', 'Date', 'Status', 'Actions'].map(h => (
-                  <TableCell key={h} sx={{ fontWeight: 'bold' }}>{h}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filtered.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map(app => (
-                <TableRow key={app.id} hover>
-                  <TableCell>{app.referenceNo}</TableCell>
-                  <TableCell>{app.purpose}</TableCell>
-                  <TableCell>{app.date}</TableCell>
-                  <TableCell>
-                    <Chip label={app.status} color={statusColorMap[app.status]} size="small" />
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      size="small"
-                      startIcon={<VisibilityIcon />}
-                      onClick={() => setDetail(app)}
-                    >
-                      View
-                    </Button>
-                    <Button size="small" startIcon={<DownloadIcon />} sx={{ ml: 1 }}>
-                      Download
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <TablePagination
-            component="div"
-            count={filtered.length}
-            page={page}
-            onPageChange={handlePage}
-            rowsPerPage={rowsPerPage}
-            onRowsPerPageChange={handleRows}
-            rowsPerPageOptions={[5, 10, 25]}
-          />
-        </TableContainer>
+
 
 
         <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="sm">

@@ -1,54 +1,46 @@
 import axios from 'axios';
-import { API_URL } from 'api/apiConstants';
-
-/* ---------------------------------------------------------------
- *  Keycloak single-ton we already initialise in keycloak.js
- * ------------------------------------------------------------- */
-import keycloak, { getToken } from 'keycloak'; //  <-- same path you used when calling initKeycloak()
-
-/* ---------------------------------------------------------------
- *  Axios instance ─ central place to:
- *    • add the Bearer token to every call
- *    • silently refresh it 30 s before expiry
- *    • log / normalise errors
- * ------------------------------------------------------------- */
+import keycloak, { getToken } from 'keycloak';
 const axiosInstance = axios.create({
-  baseURL: API_URL, // http://localhost:8181/api  (example)
-  timeout: 20_000,
-  headers: {
-    'Content-Type': 'application/json'
-  }
-});
+  baseURL: import.meta.env.VITE_APP_BASE_API || '/api',
 
-/* ---------- REQUEST INTERCEPTOR -------------------------------- */
+  timeout: 30_000
+});
 axiosInstance.interceptors.request.use(
-  async (cfg) => {
-    /* 1. keep the session alive – refresh if expiring in < 30 s */
-    if (keycloak.token && keycloak.isTokenExpired(30)) {
-      try {
-        await keycloak.updateToken(30);
-      } catch (e) {
-        console.warn('[KC] silent refresh failed – redirecting to login');
-        keycloak.login();
-        return cfg; // request will retry after login
+  async (config) => {
+    try {
+      if (keycloak.isTokenExpired()) {
+        console.log('[Keycloak] token expired → refreshing…');
+        await keycloak.updateToken(60);
+        console.log('[Keycloak] token refreshed');
       }
+    } catch (err) {
+      console.error('[Keycloak] failed to refresh token', err);
     }
 
-    /* 2. inject the Bearer */
     const token = getToken();
-    if (token) cfg.headers.Authorization = `Bearer ${token}`;
-
-    return cfg;
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${token}`;
+      console.log(`[axios] → ${config.method.toUpperCase()} ${config.url}`, 'Authorization:', `Bearer ${token}`);
+    }
+    return config;
   },
-  (err) => Promise.reject(err)
+  (error) => {
+    console.error('[axios] request error', error);
+    return Promise.reject(error);
+  }
 );
 
-/* ---------- RESPONSE INTERCEPTOR (optional) -------------------- */
 axiosInstance.interceptors.response.use(
-  (res) => res,
-  (err) => {
-    console.error('[API] error', err?.response?.status, err?.response?.data || err.message);
-    return Promise.reject(err);
+  (response) => {
+    console.log(`[axios] ← ${response.status} ${response.config.url}`, 'Response data:', response.data);
+    return response;
+  },
+  (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url;
+    console.error(`[axios] ← ERROR ${status} ${url}`, error.response?.data || error.message);
+    return Promise.reject(error);
   }
 );
 

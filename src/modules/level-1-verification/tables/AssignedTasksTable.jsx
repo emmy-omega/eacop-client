@@ -1,102 +1,136 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box,
     Typography,
-    Table,
-    TableBody,
-    TableCell,
+    Paper,
+    CircularProgress,
     TableContainer,
+    Table,
     TableHead,
     TableRow,
-    Paper,
-    Button,
-    CircularProgress
+    TableCell,
+    TableBody,
+    TablePagination,
+    Button
 } from '@mui/material';
-import useAuth from 'hooks/useAuth';
-import { getTasksByAssignee } from '../VerificationApis'; // ← correct relative path
-import { useNavigate } from 'react-router-dom';
+import { getAllTasks } from '../VerificationApis';
+import { useAuth0 } from 'contexts/Auth0Context';
+
+const DEFAULT_ROWS_PER_PAGE = 10;
 
 const AssignedTasksTable = ({ onView }) => {
-    const { state } = useAuth();
-    const username = state.user?.username;
-    const navigate = useNavigate();
-
+    const { user } = useAuth0();
     const [tasks, setTasks] = useState([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(DEFAULT_ROWS_PER_PAGE);
 
     useEffect(() => {
-        if (!username) {
-            setError('No logged-in user');
-            return;
-        }
-        const ac = new AbortController();
-        (async () => {
+        const controller = new AbortController();
+
+        const load = async () => {
             try {
                 setLoading(true);
+                const all = await getAllTasks(controller.signal);
+                const mine = all.filter((t) => t.assignee === user?.username);
+                setTasks(mine);
                 setError('');
-                const list = await getTasksByAssignee(username, ac.signal);
-                setTasks(list);
-            } catch {
-                setError('Failed to load tasks');
+            } catch (e) {
+                console.error(e);
+                setError('Could not load tasks');
             } finally {
                 setLoading(false);
             }
-        })();
-        return () => ac.abort();
-    }, [username]);
+        };
 
-    const handleClick = (taskId) => {
-        // If parent gave us an onView, use it; otherwise default to navigate
-        if (typeof onView === 'function') {
-            onView(taskId);
-        } else {
-            navigate(`/verifications/tasks/${taskId}`);
-        }
+        load();
+        return () => controller.abort();
+    }, [user]);
+
+    const handleChangePage = (_, newPage) => setPage(newPage);
+    const handleChangeRowsPerPage = (e) => {
+        setRowsPerPage(parseInt(e.target.value, 10));
+        setPage(0);
     };
 
-    if (loading) return <Box textAlign="center" mt={4}><CircularProgress /></Box>;
-    if (error) return <Box textAlign="center" mt={4}><Typography color="error">{error}</Typography></Box>;
+    if (loading) {
+        return (
+            <Box display="flex" justifyContent="center" mt={4}>
+                <CircularProgress />
+            </Box>
+        );
+    }
+
+    if (error) {
+        return (
+            <Typography color="error" align="center" mt={4}>
+                {error}
+            </Typography>
+        );
+    }
+
+    if (tasks.length === 0) {
+        return (
+            <>
+                my tasks as per endpoint:<b>trial</b>
+                <Typography align="center" mt={4}>
+                    You have no assigned tasks.
+                </Typography>
+            </>
+        );
+    }
 
     return (
-        <Box>
-            <Typography variant="h6" gutterBottom>
-                Tasks Assigned to <strong>{username}</strong>
-            </Typography>
-            <TableContainer component={Paper} sx={{ mb: 2 }}>
-                <Table size="small">
+        <Paper elevation={2}>
+            <TableContainer>
+                <Table>
                     <TableHead>
                         <TableRow>
-                            {['Name', 'Description', 'Owner', 'Assignee', 'Action'].map(h => (
-                                <TableCell key={h} sx={{ fontWeight: 600 }}>{h}</TableCell>
-                            ))}
+                            <TableCell>Task ID</TableCell>
+                            <TableCell>Name</TableCell>
+                            <TableCell>Description</TableCell>
+                            <TableCell>Assignee</TableCell>
+                            <TableCell>Owner</TableCell>
+                            <TableCell align="right">Actions</TableCell>
                         </TableRow>
                     </TableHead>
+
                     <TableBody>
-                        {tasks.length === 0
-                            ? <TableRow><TableCell colSpan={5} align="center">No tasks found</TableCell></TableRow>
-                            : tasks.map(t => (
-                                <TableRow key={t.id} hover>
-                                    <TableCell>{t.name}</TableCell>
-                                    <TableCell>{t.description}</TableCell>
-                                    <TableCell>{t.owner}</TableCell>
-                                    <TableCell>{t.assignee}</TableCell>
-                                    <TableCell>
+                        {tasks
+                            .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                            .map((task) => (
+                                <TableRow key={task.id}>
+                                    <TableCell>{task.id}</TableCell>
+                                    <TableCell>{task.name}</TableCell>
+                                    <TableCell>{task.description ?? '—'}</TableCell>
+                                    <TableCell>{task.assignee ?? '—'}</TableCell>
+                                    <TableCell>{task.owner ?? '—'}</TableCell>
+                                    <TableCell align="right">
                                         <Button
-                                            size="small"
                                             variant="contained"
-                                            onClick={() => handleClick(t.id)}
+                                            size="small"
+                                            onClick={() => onView(task)}
                                         >
                                             View
                                         </Button>
                                     </TableCell>
                                 </TableRow>
-                            ))
-                        }
+                            ))}
                     </TableBody>
                 </Table>
             </TableContainer>
-        </Box>
+
+            <TablePagination
+                component="div"
+                count={tasks.length}
+                page={page}
+                onPageChange={handleChangePage}
+                rowsPerPage={rowsPerPage}
+                onRowsPerPageChange={handleChangeRowsPerPage}
+                rowsPerPageOptions={[5, 10, 25]}
+            />
+        </Paper>
     );
 };
 
