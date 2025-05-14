@@ -1,259 +1,258 @@
-
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
-  AppBar,
-  Toolbar,
-  Typography,
   Box,
   Grid,
-  Card,
-  CardContent,
-  CardActions,
-  Button,
-  TextField,
-  InputAdornment,
-  IconButton,
-  Tooltip,
-  TableContainer,
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableBody,
   Paper,
-  Chip, CircularProgress,
-  TablePagination,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  CardActionArea,
+  Typography,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  Button,
+  Card,
+  CardActionArea,
+  CardContent, Dialog, DialogActions, DialogContent, Chip, DialogTitle, TextField, Tooltip, IconButton, InputAdornment,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { useNavigate } from 'react-router-dom';
 import {
   Search as SearchIcon,
   Refresh as RefreshIcon,
   Add as AddIcon,
-  HelpOutline as HelpIcon,
-  Description as DescriptionIcon,
-  Visibility as VisibilityIcon,
-  Download as DownloadIcon,
-  PendingActions as PendingIcon,
-  CheckCircleOutline as ApprovedIcon,
-  Group as GroupIcon
+  HelpOutline as HelpIcon
 } from '@mui/icons-material';
-import { Bar, Pie } from 'react-chartjs-2';
-import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
-import 'chart.js/auto';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import GroupIcon from '@mui/icons-material/Group';
+import EditDocumentIcon from '@mui/icons-material/EditNote';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
-import PendingActionsIcon from '@mui/icons-material/PendingActions';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
-import AssessmentIcon from '@mui/icons-material/Assessment';
-import { Link } from 'react-router-dom';
+import DescriptionIcon from '@mui/icons-material/Description';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import CloudDownloadIcon from '@mui/icons-material/CloudDownload';
+import BarChartIcon from '@mui/icons-material/BarChart';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import CardMembershipIcon from '@mui/icons-material/CardMembership';
+import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
+
+import pipelineMap from 'assets/images/eacop_client_background_image.png';
 import Lvl1VerificationTable from 'modules/level-1-verification/tables/Lvl1VerificationTable';
-import AssignedTasksTable from 'modules/level-1-verification/tables/AssignedTasksTable';
-import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
+const services = [
+  {
+    title: 'New Application',
+    Icon: AddCircleOutlineIcon,
+    desc: 'Initiate a New Certificate Application.',
+    to: '/applications/new-application'
+  },
+  {
+    title: 'Continue',
+    Icon: EditDocumentIcon,
+    desc: 'Resume Saved Application',
+    to: '/permits'
+  },
+  {
+    title: 'Non-Resident Application',
+    Icon: DescriptionIcon,
+    desc: ' Apply on behalf of a Non-Resident Supplier',
+    to: '/applications/trial-application'
+  },
+  {
+    title: 'Help & FAQ',
+    Icon: HelpOutlineIcon,
+    desc: 'User guide, templates and contact information',
+    to: '/applications/eacop-guide'
+  },
+  {
+    title: 'Track Progress',
+    Icon: BarChartIcon,
+    desc: 'Track application status',
+    to: '/audits'
+  },
+  {
+    title: 'Pay PRN',
+    Icon: ReceiptLongIcon,
+    desc: 'Search and pay your PRNs here ',
+    to: '/licences'
+  },
 
-const applications = [
-  { id: 1, referenceNo: 'EACOPDT250415001', purpose: 'Local Supply Payment', date: '2025-04-10', status: 'Pending' },
-  { id: 2, referenceNo: 'EACOPDT250415002', purpose: 'Importation of Goods', date: '2025-04-08', status: 'Approved' },
-  { id: 3, referenceNo: 'EACOPDT250415003', purpose: 'Temporary Import Vehicle', date: '2025-04-05', status: 'Rejected' },
-  { id: 4, referenceNo: 'EACOPDT250415004', purpose: 'Local Supply Payment', date: '2025-04-12', status: 'Pending' }
 ];
 
-const statusColorMap = { Pending: 'warning', Approved: 'success', Rejected: 'error' };
-
-
-const barData = {
-  labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-  datasets: [{ label: 'Applications', data: [4, 6, 8, 12, 7, 9], backgroundColor: 'rgba(25,118,210,0.6)' }]
-};
-const pieData = {
-  labels: ['Pending', 'Approved', 'Rejected'],
-  datasets: [{
-    data: [
-      applications.filter(a => a.status === 'Pending').length,
-      applications.filter(a => a.status === 'Approved').length,
-      applications.filter(a => a.status === 'Rejected').length
-    ],
-    backgroundColor: [
-      'rgba(255,193,7,0.8)',
-      'rgba(76,175,80,0.8)',
-      'rgba(244,67,54,0.8)'
-    ]
-  }]
-};
-
-
-const DashboardAnalytics = () => {
+export default function HomePage() {
   const theme = useTheme();
+  const nav = useNavigate();
   const downSm = useMediaQuery(theme.breakpoints.down('sm'));
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(5);
-  const [detail, setDetail] = useState(null);
 
+  const [detail, setDetail] = useState({
+    referenceNo: '',
+    purpose: '',
+    date: '',
+    status: ''
+  });
 
-  const filtered = useMemo(() => {
-    const txt = search.toLowerCase();
-    return applications.filter(
-      a =>
-        a.referenceNo.toLowerCase().includes(txt) ||
-        a.purpose.toLowerCase().includes(txt)
-    );
-  }, [search]);
+  const sideSubtitle = 'Your gateway to managing EACOP certificates online';
+  const sideDescription =
+    'Easily apply, upload documents, track status, and pay fees—all in one secure portal.';
 
-  const total = applications.length;
-  const pending = applications.filter(a => a.status === 'Pending').length;
-  const approved = applications.filter(a => a.status === 'Approved').length;
-  const rejected = applications.filter(a => a.status === 'Rejected').length;
-
-
-  const handlePage = (_, p) => setPage(p);
-  const handleRows = e => { setRowsPerPage(+e.target.value); setPage(0); };
-  const handleVerifyView = row => {
-    nav(`/verifications/verification/${row.referenceNo}`, { state: row });
+  const cardOpacity = 0.13;
+  const cardSx = {
+    backgroundColor: alpha(theme.palette.common.white, cardOpacity),
+    border: `2px solid #FFEB3B`,
+    borderRadius: 2,
+    boxShadow: 0,
+    transition: 'transform 0.2s, box-shadow 0.3s, background 0.3s',
+    '&:hover': {
+      transform: 'translateY(-4px)',
+      boxShadow: `0 4px 20px ${theme.palette.primary.main}33`,
+      background: `linear-gradient(
+        500deg,
+        ${alpha(theme.palette.primary.light, 0.5)} 0%,
+        ${alpha(theme.palette.primary.light, 0.2)} 100%
+      )`
+    }
   };
-
-
 
   return (
     <>
-
       <Grid item xs={12}>
         <WelcomeBanner />
       </Grid>
 
-
-
-      <Box>
-
-
-        <Box sx={{ background: 'linear-gradient(135deg,#E3F2FD 0%,#FFF9C4 100%)', p: 4, borderRadius: 2, mb: 4 }}>
-
-          <Grid container spacing={3}>
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Card sx={{ minWidth: 275, cursor: 'pointer' }}>
-                <CardActionArea component={Link} to="/applications/new-application">
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                      <AddCircleOutlineIcon sx={{ fontSize: 40, color: '#1976d2', mr: 1 }} />
-                      <Typography variant="h5">New Application</Typography>
-                    </Box>
-                    <Typography variant="body2" color="text.secondary">
-                      Initiate a new EACOP Transaction Certificate application.
-                    </Typography>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-            </Grid>
-
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Card sx={{ minWidth: 275, cursor: 'pointer' }}>
-                <CardActionArea component={Link} to="/applications/trial-application">
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                      <DescriptionIcon sx={{ fontSize: 40, color: '#f44336', mr: 1 }} />
-                      <Typography variant="h5">Non-Resident Application</Typography>
-                    </Box>
-                    <Typography variant="body2" color="text.secondary">
-                      Level 1 Clients can apply on behalf of a non-resident supplier
-                    </Typography>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-            </Grid>
-
-
-
-            <Grid item xs={12} sm={6} md={4}>
-              <Card sx={{ minWidth: 275, cursor: 'pointer' }}>
-                <CardActionArea component={Link} to="/applications/eacop-guide">
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                      <HelpOutlineIcon sx={{ fontSize: 40, color: '#FFA500', mr: 1 }} />
-                      <Typography variant="h5">Help & FAQ</Typography>
-                    </Box>
-                    <Typography variant="body2" color="text.secondary">
-                      User guide, templates and contact information
-                    </Typography>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-            </Grid>
-
-
-
-
-          </Grid>
-        </Box>
-
-
-
-
-        <Box mb={2} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <TextField
-            placeholder="Search applications..."
-            size="small"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            InputProps={{
-              startAdornment: (<InputAdornment position="start"><SearchIcon /></InputAdornment>)
-            }}
-            sx={{ width: downSm ? '100%' : 300 }}
-          />
-          {!downSm && (
-            <Tooltip title="Refresh list">
-              <IconButton><RefreshIcon /></IconButton>
-            </Tooltip>
-          )}
-        </Box>
-        <Lvl1VerificationTable
-          onView={(app) => {
-            setDetail({
-              referenceNo: app.referenceNo,
-              purpose: app.applicationPurpose,
-              date: app.submissionDate || '—',
-              status: app.applicationStatus || 'Pending'
-            });
+      <Box sx={{ position: 'relative', overflow: 'hidden' }}>
+        <Box
+          component="img"
+          src={pipelineMap}
+          alt="EACOP pipeline map"
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            opacity: 0.8,
+            pointerEvents: 'none',
+            zIndex: -1
           }}
         />
 
+        <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1200, mx: 'auto' }}>
+          <Grid container spacing={2} alignItems="flex-start">
+
+            <Grid item xs={12} md={4}>
+              <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                Welcome to
+              </Typography>
+              <Typography
+                variant="h3"
+                sx={{ fontWeight: 700, color: theme.palette.primary.main }}
+              >
+                URA-EACOP Tax Portal
+              </Typography>
+              <Box
+                sx={{
+                  width: 56,
+                  height: 6,
+                  bgcolor: theme.palette.primary.main,
+                  my: 1,
+                  borderRadius: 3
+                }}
+              />
+              <Typography variant="subtitle1" gutterBottom>
+                {sideSubtitle}
+              </Typography>
+              <Typography variant="body1" color="text.secondary" paragraph>
+                {sideDescription}
+              </Typography>
+
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  onClick={() => nav('/verifications/lvl1-verification')}
+                >
+                  Contractor Verification
+                </Button>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  onClick={() => nav('/verifications/eacop-verification')}
+                >
+                  EACOP Verification
+                </Button>
+              </Box>
+            </Grid>
 
 
-
-
-        <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="sm">
-          <DialogTitle>Application Details</DialogTitle>
-          <DialogContent dividers>
-            {detail && (
-              <>
-                <Typography gutterBottom><strong>Reference No:</strong> {detail.referenceNo}</Typography>
-                <Typography gutterBottom><strong>Purpose:</strong> {detail.purpose}</Typography>
-                <Typography gutterBottom><strong>Date:</strong> {detail.date}</Typography>
-                <Typography gutterBottom>
-                  <strong>Status:</strong>{' '}
-                  <Chip label={detail.status} color={statusColorMap[detail.status]} />
+            <Grid item xs={12} md={8}>
+              <Paper
+                sx={{
+                  p: 3,
+                  borderRadius: 3,
+                  background: theme.palette.grey[50],
+                  backgroundImage:
+                    'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.05) 0, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 16px)'
+                }}
+              >
+                <Typography
+                  variant="h5"
+                  sx={{ fontWeight: 700 }}
+                  align="center"
+                  gutterBottom
+                >
+                  Key Services
                 </Typography>
-                <Typography mt={2} variant="body2">
-                  Track progress here or contact URA support for assistance.
-                </Typography>
-              </>
-            )}
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDetail(null)}>Close</Button>
-          </DialogActions>
-        </Dialog>
+                <Grid container spacing={2}>
+                  {services.map(({ title, Icon, desc, to }) => (
+                    <Grid item xs={12} sm={6} key={title}>
+                      <Card sx={cardSx}>
+                        <CardActionArea onClick={() => nav(to)}>
+                          <CardContent sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                            <Box
+                              sx={{
+                                p: 1,
+                                mr: 2,
+                                borderRadius: 1,
+                                bgcolor: alpha(theme.palette.primary.light, 0.2)
+                              }}
+                            >
+                              <Icon sx={{ fontSize: 32, color: theme.palette.primary.main }} />
+                            </Box>
+                            <Box>
+                              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
+                                {title}
+                              </Typography>
+                              <Typography variant="body2" color="text.secondary">
+                                {desc}
+                              </Typography>
+                            </Box>
+                          </CardContent>
+                        </CardActionArea>
+                      </Card>
+                    </Grid>
+                  ))}
+                </Grid>
+              </Paper>
+            </Grid>
+          </Grid>
+        </Box>
       </Box>
+
+
+      <br />
+
+      <Box >
+
+
+        <Card>
+          <Lvl1VerificationTable
+
+            onView={app =>
+              setDetail({
+                referenceNo: app.referenceNo,
+                purpose: app.applicationPurpose,
+                date: app.submissionDate || '—',
+                status: app.applicationStatus || 'Pending'
+              })
+            }
+          /></Card>
+      </Box>
+
+
     </>
   );
-};
-
-export default DashboardAnalytics;
+}

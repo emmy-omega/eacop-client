@@ -22,7 +22,7 @@ import {
   Search as SearchIcon
 } from '@mui/icons-material';
 
-// Consolidate icons in an object for easier reference.
+
 const icons = {
   AddCircleOutlineIcon,
   BulkUploadIcon,
@@ -47,7 +47,7 @@ const icons = {
   SearchIcon
 };
 
-// ==============================|| MENU ITEMS - PAGES ||============================== //
+
 
 const pages = {
   id: 'group-pages',
@@ -93,10 +93,10 @@ const pages = {
           icon: icons.VerifiedUserIcon
         },
         {
-          id: 'asset-records',
-          title: 'All Applications',
+          id: 'all-applications',
+          title: 'My Applications',
           type: 'item',
-          url: '/assets-management/assets-list',
+          url: '/applications/all-applications',
           // A “list” style icon to indicate viewing many items:
           icon: icons.ViewAuctionPlansIcon
         },

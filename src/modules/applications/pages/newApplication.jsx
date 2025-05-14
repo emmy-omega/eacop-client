@@ -1,4 +1,4 @@
-/* src/pages/NewApplication.jsx (full file) */
+
 import React, { useState, useEffect } from 'react';
 import {
     Paper,
@@ -6,9 +6,12 @@ import {
     Stepper,
     Step,
     StepLabel,
+    StepConnector,
     Button,
     Box
 } from '@mui/material';
+import { styled } from '@mui/material/styles';
+import { stepConnectorClasses } from '@mui/material/StepConnector';
 
 import ApplicationPurposeStep from '../application-stepper-components/ApplicationPurposeStep';
 import SupplierImporterStep from '../application-stepper-components/SupplierImporterStep';
@@ -22,11 +25,44 @@ import ApplicationConsent from './ApplicationConsent';
 
 import ApplicationsApis from '../apis/ApplicationsApis';
 import { defaultFormData } from 'api/defaultFormData';
+import pipelineMap from 'assets/images/eacop_client_background_image.png';
+
 
 const DRAFT_KEY = 'eacop-application-draft-v2';
 
-/* ─────────────────────────────────────────────────────────── */
-const newApplication = () => {
+const StyledConnector = styled(StepConnector)(({ theme }) => ({
+    [`&.${stepConnectorClasses.alternativeLabel}`]: { top: 22 },
+    [`& .${stepConnectorClasses.line}`]: {
+        height: 3,
+        border: 0,
+        backgroundColor: theme.palette.grey[300],
+        borderRadius: 1
+    }
+}));
+
+const StepIconRoot = styled('div')(({ theme, ownerState }) => ({
+    backgroundColor: ownerState.active ? theme.palette.primary.main : theme.palette.grey[300],
+    color: '#fff',
+    width: 32,
+    height: 32,
+    display: 'flex',
+    borderRadius: '50%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    boxShadow: ownerState.active ? theme.shadows[2] : 'none'
+}));
+
+function ColorStepIcon(props) {
+    const { active, className, icon } = props;
+    return (
+        <StepIconRoot ownerState={{ active }} className={className}>
+            {icon}
+        </StepIconRoot>
+    );
+}
+
+
+export default function newApplication() {
 
     const [consented, setConsented] = useState(false);
 
@@ -51,7 +87,7 @@ const newApplication = () => {
         }
     }, [consented]);
 
-    /* ……………………………………………………………………………………………… existing helpers stay unchanged … */
+
     const steps = [
         'Application Purpose',
         'Supplier Details',
@@ -62,10 +98,10 @@ const newApplication = () => {
         'Preview & Submit'
     ];
 
+
     const handleSaveForLater = () => {
         const draft = localStorage.getItem(DRAFT_KEY);
-        const shouldSave =
-            !draft || window.confirm('A draft already exists. Overwrite it?');
+        const shouldSave = !draft || window.confirm('A draft already exists. Overwrite it?');
         if (shouldSave) {
             const payload = { formData, activeStep };
             localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
@@ -80,10 +116,11 @@ const newApplication = () => {
         }
     };
 
+
     const handleNext = () => setActiveStep(s => s + 1);
     const handleBack = () => setActiveStep(s => s - 1);
 
-    /* bulk-upload merge */
+
     const handleBulkUploadSubmit = bulkRecords => {
         const merged = [
             ...(formData.transactionDetails.transactionItems || []),
@@ -96,9 +133,6 @@ const newApplication = () => {
         setBulkUploadMode(false);
     };
 
-    const handleBulkUploadCancel = () => setBulkUploadMode(false);
-
-    /* step renderer (unchanged except bulkUploadMode + props) */
     const getStepContent = step => {
         switch (step) {
             case 0:
@@ -140,7 +174,7 @@ const newApplication = () => {
                 return bulkUploadMode ? (
                     <TransactionBulkUpload
                         onBulkUploadSubmit={handleBulkUploadSubmit}
-                        onCancel={handleBulkUploadCancel}
+                        onCancel={() => setBulkUploadMode(false)}
                     />
                 ) : (
                     <TransactionDetailsStep
@@ -174,6 +208,7 @@ const newApplication = () => {
         }
     };
 
+
     const handleDownload = () => {
         const link = document.createElement('a');
         link.href =
@@ -182,6 +217,7 @@ const newApplication = () => {
         link.download = 'application_submission.json';
         link.click();
     };
+
 
     const handleSubmit = async () => {
         try {
@@ -197,44 +233,101 @@ const newApplication = () => {
         }
     };
 
-    /* ───────────────────────────────────────────────────────── render ── */
     return (
         <>
-            {/*  consent dialog blocks the UI until accepted  */}
             <ApplicationConsent open={!consented} onAgree={() => setConsented(true)} />
 
             {consented && (
-                <Paper sx={{ p: 3, m: 3 }}>
-                    <Typography variant="h4" align="center" gutterBottom>
-                        EACOP Transaction Certificate Application
-                    </Typography>
+                <Box
+                    sx={{
+                        position: 'relative',
+                        overflow: 'hidden',
+                        minHeight: '100vh',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'flex-start',
+                        pt: { xs: 6, md: 10 }
+                    }}
+                >
 
-                    <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 3 }}>
-                        {steps.map(label => (
-                            <Step key={label}>
-                                <StepLabel>{label}</StepLabel>
-                            </Step>
-                        ))}
-                    </Stepper>
+                    <Box
+                        component="img"
+                        src={pipelineMap}
+                        alt=""
+                        sx={{
+                            position: 'absolute',
+                            inset: 0,
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            opacity: 0.4,
+                            pointerEvents: 'none',
+                            zIndex: -1
+                        }}
+                    />
 
-                    {getStepContent(activeStep)}
 
-                    <Box sx={{ display: 'flex', flexDirection: 'row', pt: 2 }}>
-                        {activeStep !== 0 && activeStep < steps.length && (
-                            <>
-                                <Button variant="outlined" sx={{ mr: 1 }} onClick={handleSaveForLater}>
-                                    Save and Submit Later
-                                </Button>
-                                <Button color="error" onClick={handleClearDraft}>
-                                    Clear Draft
-                                </Button>
-                            </>
-                        )}
-                    </Box>
-                </Paper>
+                    <Paper
+                        sx={{
+                            p: { xs: 2, md: 4 },
+                            width: { xs: '95%', sm: '90%', md: '85%', lg: '80%' },
+                            maxWidth: 1280,
+                            borderRadius: 3,
+                            backgroundColor: 'grey.50',
+                            backgroundImage:
+                                'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
+                        }}
+                        elevation={4}
+                    >
+                        <Typography variant="h4" align="center" fontWeight={700} gutterBottom>
+                            EACOP Transaction‑Certificate Application
+                        </Typography>
+
+
+                        <Stepper
+                            alternativeLabel
+                            activeStep={activeStep}
+                            connector={<StyledConnector />}
+                            sx={{ mb: 3 }}
+                        >
+                            {steps.map(label => (
+                                <Step key={label}>
+                                    <StepLabel StepIconComponent={ColorStepIcon}>{label}</StepLabel>
+                                </Step>
+                            ))}
+                        </Stepper>
+
+
+                        <Paper
+                            variant="outlined"
+                            sx={{
+                                p: 3,
+                                borderRadius: 1,
+                                borderColor: 'grey.300',
+                                mb: 2
+                            }}
+                        >
+                            {getStepContent(activeStep)}
+                        </Paper>
+
+
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 1 }}>
+                            {activeStep !== 0 && activeStep < steps.length && (
+                                <>
+                                    <Button variant="outlined" onClick={handleSaveForLater}>
+                                        Save and Submit Later
+                                    </Button>
+                                    <Button color="error" onClick={handleClearDraft}>
+                                        Clear Draft
+                                    </Button>
+                                </>
+                            )}
+                        </Box>
+
+                    </Paper>
+                </Box>
+
             )}
         </>
     );
-};
-
-export default newApplication;
+}

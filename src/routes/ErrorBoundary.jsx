@@ -1,10 +1,10 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
 
-// material-ui
+
 import Alert from '@mui/material/Alert';
 import GenericError from 'pages/maintenance/GenericError';
 
-// ==============================|| ELEMENT ERROR - COMMON ||============================== //
+
 
 export default function ErrorBoundary() {
   const error = useRouteError();

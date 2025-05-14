@@ -3,7 +3,7 @@ import { lazy } from 'react';
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import UserManagementForm from '../modules/usermgt/forms/UserManagementForm';
-import ProtectedRoute from 'modules/auction/components/ProtectedRoute';
+import ProtectedRoute from './ProtectedRoute';
 //import AuctionConfigurations from 'modules/usermgt/forms/AuctionConfigurations';
 
 const AuctionUsersTable = Loadable(lazy(() => import('modules/usermgt/tables/AuctionUsersTable')));

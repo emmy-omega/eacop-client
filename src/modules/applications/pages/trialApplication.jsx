@@ -50,9 +50,9 @@ const trialApplication = () => {
             durationStart: '',
             durationEnd: '',
             description: '',
-            // For Renewal and Amendment cases:
+
             originalCertificateNumber: '',
-            // For Temporary Importation (E2 & E3) vehicle details:
+
             vehicleOwner: '',
             vehicleMake: '',
             vehicleChassis: '',
@@ -61,11 +61,11 @@ const trialApplication = () => {
             vehicleCurrency: '',
             vehicleInvoiceValue: '',
             vehicleDuty: '',
-            // For Importation of Goods (E4)
+
             goodsQuantity: '',
             goodsUnitPrice: '',
             goodsTotal: '',
-            // For Local Supplies (E1)
+
             performance: '',
             usage: '',
             taxTypes: '',

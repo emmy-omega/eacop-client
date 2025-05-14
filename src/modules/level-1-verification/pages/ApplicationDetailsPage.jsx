@@ -24,7 +24,8 @@ import {
     DialogActions,
     Divider,
     TextField,
-    useTheme
+    useTheme,
+    alpha
 } from '@mui/material';
 import {
     ArrowBack,
@@ -36,8 +37,6 @@ import {
     Cancel as RejectIcon,
     Code as JsonIcon
 } from '@mui/icons-material';
-
-
 import BusinessIcon from '@mui/icons-material/Business';
 import GroupIcon from '@mui/icons-material/Group';
 import DescriptionIcon from '@mui/icons-material/Description';
@@ -49,10 +48,11 @@ import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { getApplicationByRef, verifyContractor } from '../VerificationApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
 
-const labelise = (k) => k.replace(/([A-Z])/g, ' $1').toUpperCase();
-const fmt = (v) =>
+const labelise = k => k.replace(/([A-Z])/g, ' $1').toUpperCase();
+const fmt = v =>
     v == null
         ? '—'
         : Array.isArray(v)
@@ -60,7 +60,7 @@ const fmt = (v) =>
             : typeof v === 'object'
                 ? JSON.stringify(v)
                 : v.toString();
-const formatNumber = (v) => {
+const formatNumber = v => {
     if (v == null || v === '') return '—';
     const n = typeof v === 'number' ? v : Number(v);
     return Number.isNaN(n) ? fmt(v) : n.toLocaleString();
@@ -74,21 +74,18 @@ const SmartLine = ({ k, v }) => (
             </Typography>
         </Grid>
         <Grid item xs={7} sm={8}>
-            <Typography
-                variant="body2"
-                sx={{ fontWeight: 500, wordBreak: 'break-word' }}
-            >
+            <Typography variant="body2" fontWeight={500} sx={{ wordBreak: 'break-word' }}>
                 {k.toLowerCase() === 'amount' ? formatNumber(v) : fmt(v)}
             </Typography>
         </Grid>
     </Grid>
 );
 
-const toHeaderLabel = (str) =>
+const toHeaderLabel = str =>
     str
         .replace(/([A-Z])/g, ' $1')
         .replace(/[_\-]/g, ' ')
-        .replace(/^./, (s) => s.toUpperCase())
+        .replace(/^./, s => s.toUpperCase())
         .trim();
 
 const Pane = ({ title, icon, children }) => (
@@ -100,7 +97,9 @@ const Pane = ({ title, icon, children }) => (
             border: '1px solid',
             borderColor: 'grey.200',
             borderRadius: 2,
-            background: '#fff',
+            backgroundColor: alpha('#fff', 0.9),
+            backgroundImage:
+                'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)',
             mb: 3
         }}
     >
@@ -111,15 +110,12 @@ const Pane = ({ title, icon, children }) => (
                 left: 20,
                 display: 'flex',
                 alignItems: 'center',
-                background: '#fff',
+                bgcolor: '#fff',
                 px: 1
             }}
         >
             {icon && <Box sx={{ mr: 0.5, color: 'primary.main' }}>{icon}</Box>}
-            <Typography
-                variant="subtitle2"
-                sx={{ fontWeight: 700, color: 'primary.main', letterSpacing: 0.2 }}
-            >
+            <Typography variant="subtitle2" fontWeight={700} color="primary.main" letterSpacing={0.2}>
                 {title}
             </Typography>
         </Box>
@@ -158,11 +154,8 @@ export default function ApplicationDetailsPage() {
     const [loading, setLoading] = useState(!state);
     const [error, setError] = useState('');
     const [tab, setTab] = useState(0);
-    const [visited, setVisited] = useState(
-        [true, false, false, false, false, false, false, false]
-    );
+    const [visited, setVisited] = useState([true, false, false, false, false, false, false, false]);
     const [jsonOpen, setJsonOpen] = useState(false);
-
 
     const [itemOpen, setItemOpen] = useState(false);
     const [currentItem, setCurrentItem] = useState(null);
@@ -171,6 +164,7 @@ export default function ApplicationDetailsPage() {
     const [name, setName] = useState('');
     const [verifying, setVerifying] = useState(false);
 
+
     useEffect(() => {
         if (state) {
             setLoading(false);
@@ -178,34 +172,36 @@ export default function ApplicationDetailsPage() {
         }
         const abort = new AbortController();
         getApplicationByRef(appId, abort.signal)
-            .then((a) => {
+            .then(a => {
                 setApp(a);
-                setTask({
-                    id: a.taskId || '',
-                    name: a.taskName || '',
-                    owner: a.taskOwner || ''
-                });
+                setTask({ id: a.taskId || '', name: a.taskName || '', owner: a.taskOwner || '' });
             })
             .catch(() => setError('Could not load application details.'))
             .finally(() => setLoading(false));
         return () => abort.abort();
     }, [appId, state]);
 
+
     if (loading) {
         return (
-            <Box sx={{ textAlign: 'center', mt: 8 }}>
+            <Box textAlign="center" mt={8}>
                 <CircularProgress />
             </Box>
         );
     }
     if (error) {
         return (
-            <Box sx={{ textAlign: 'center', mt: 8 }}>
-                <Typography color="error" sx={{ mb: 2 }}>{error}</Typography>
-                <Button variant="outlined" onClick={() => nav(-1)}>Back</Button>
+            <Box textAlign="center" mt={8}>
+                <Typography color="error" mb={2}>
+                    {error}
+                </Typography>
+                <Button variant="outlined" onClick={() => nav(-1)}>
+                    Back
+                </Button>
             </Box>
         );
     }
+
 
     const allTabsVisited = visited.every(Boolean);
     const items = app.transactionDetails?.transactionItems || [];
@@ -213,10 +209,9 @@ export default function ApplicationDetailsPage() {
     const excluded = ['instanceId', 'customsDuty', 'itemType', 'reviews'];
     const columns = allCols.filter(c => !excluded.includes(c));
 
+
     const downloadJSON = () => {
-        const blob = new Blob([JSON.stringify(task, null, 2)], {
-            type: 'application/json'
-        });
+        const blob = new Blob([JSON.stringify(task, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `${app.referenceNo}.json`;
@@ -225,8 +220,10 @@ export default function ApplicationDetailsPage() {
 
     const exportPDF = async () => {
         const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-        doc.setFontSize(14).text('APPLICATION TASK', 40, 50);
-        doc.setFontSize(11)
+        doc
+            .setFontSize(14)
+            .text('APPLICATION TASK', 40, 50)
+            .setFontSize(11)
             .text(`Reference  : ${app.referenceNo}`, 40, 80)
             .text(`Task       : ${task.name}`, 40, 95)
             .text(`Owner      : ${task.owner}`, 40, 110)
@@ -234,10 +231,7 @@ export default function ApplicationDetailsPage() {
 
         const node = document.getElementById('app-summary');
         if (node) {
-            const canvas = await html2canvas(node, {
-                scale: 1,
-                backgroundColor: '#fff'
-            });
+            const canvas = await html2canvas(node, { scale: 1, backgroundColor: '#fff' });
             const img = canvas.toDataURL('image/png');
             const w = 500;
             const h = (canvas.height / canvas.width) * w;
@@ -249,7 +243,6 @@ export default function ApplicationDetailsPage() {
     const handleVerify = async () => {
         if (!task.id) return;
         const verified = verifyOpen.type === 'approve';
-
         if (!verified && !remarks.trim()) return;
 
         const payload = {
@@ -270,482 +263,443 @@ export default function ApplicationDetailsPage() {
         }
     };
 
+
     return (
-        <Box sx={{ p: { xs: 2, md: 4 } }}>
-            {/* banner */}
-            <Paper
-                elevation={3}
-                sx={{
-                    p: 2,
-                    mb: 3,
-                    display: 'flex',
-                    alignItems: 'center',
-                    background: 'linear-gradient(135deg,#2196F3 0%,#FFF59D 100%)',
-                    color: '#fff'
-                }}
-            >
-                <img
-                    src={URALogo}
-                    alt="URA"
-                    style={{ width: 60, marginRight: 16 }}
-                />
-                <Box>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                        {task.name || 'APPLICATION'} &nbsp;&mdash;&nbsp; #
-                        {app.referenceNo}
-                    </Typography>
-                    {task.owner && (
-                        <Typography variant="body2">
-                            Owner : {task.owner}
-                        </Typography>
-                    )}
-                </Box>
-                <Box sx={{ flexGrow: 1 }} />
-                <Tooltip title="Download JSON">
-                    <IconButton
-                        sx={{ color: '#fff' }}
-                        onClick={downloadJSON}
-                    >
-                        <JsonIcon />
-                    </IconButton>
-                </Tooltip>
-                <Tooltip title="Download PDF preview">
-                    <IconButton
-                        sx={{ color: '#fff' }}
-                        onClick={exportPDF}
-                    >
-                        <DownloadIcon />
-                    </IconButton>
-                </Tooltip>
-                <Button
-                    startIcon={<ArrowBack />}
-                    sx={{ ml: 2, color: '#fff' }}
-                    onClick={() => nav(-1)}
-                >
-                    Back
-                </Button>
-            </Paper>
-
-
-            <Tabs
-                value={tab}
-                onChange={(_, v) => {
-                    setTab(v);
-                    setVisited((arr) =>
-                        arr.map((b, i) => (i === v ? true : b))
-                    );
-                }}
-                variant="scrollable"
-                allowScrollButtonsMobile
-                sx={{ mb: 3 }}
-            >
-                <Tab icon={<InfoIcon />} label="Task Info" />
-                <Tab icon={<InfoIcon />} label="Summary" />
-                <Tab icon={<BusinessIcon />} label="Supplier" />
-                <Tab icon={<GroupIcon />} label="Client" />
-                <Tab icon={<DescriptionIcon />} label="Contract" />
-                <Tab
-                    icon={<TimelineIcon />}
-                    label={`Transaction Items (${items.length})`}
-                />
-                <Tab
-                    icon={<AttachFileIcon />}
-                    label={`Attachments (${(app.attachments || []).length})`}
-                />
-                <Tab icon={<JsonIcon />} label="Raw JSON" />
-            </Tabs>
-
-
-            {tab === 0 && (
-                <Paper sx={{ p: 3 }}>
-                    {['id', 'name', 'description', 'owner', 'assignee'].map((k) => (
-                        <SmartLine key={k} k={k} v={task[k]} />
-                    ))}
-                    <SmartLine k="status" v={app.status} />
-                    <SmartLine k="status" v={app.remarks.message} />
-                </Paper>
-            )}
-
-
-            {tab === 1 && (
-                <Paper sx={{ p: 3 }} id="app-summary">
-                    <Grid container spacing={2}>
-                        <Grid item xs={12} md={6}>
-                            <Pane title="Purpose" icon={<InfoIcon />}>
-                                <Typography variant="body2">
-                                    {app.applicationPurpose}
-                                </Typography>
-                            </Pane>
-                            <Box sx={{ height: 16 }} />
-                            <Pane title="Supplier Details" icon={<BusinessIcon />}>
-                                {Object.entries(app.supplierDetails || {}).map(
-                                    ([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    )
-                                )}
-                            </Pane>
-                            <Box sx={{ height: 16 }} />
-                            <Pane title="Client Details" icon={<GroupIcon />}>
-                                {Object.entries(app.clientDetails || {}).map(
-                                    ([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    )
-                                )}
-                            </Pane>
-                        </Grid>
-                        <Grid item xs={12} md={6}>
-                            <Pane title="Contract Details" icon={<DescriptionIcon />}>
-                                {Object.entries(app.contractDetails || {}).map(
-                                    ([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    )
-                                )}
-                            </Pane>
-                        </Grid>
-                    </Grid>
-                </Paper>
-            )}
-
-            {tab === 2 && (
-                <Paper sx={{ p: 3 }}>
-                    {Object.entries(app.supplierDetails || {}).map(
-                        ([k, v]) => <SmartLine key={k} k={k} v={v} />
-                    )}
-                </Paper>
-            )}
-
-
-            {tab === 3 && (
-                <Paper sx={{ p: 3 }}>
-                    {Object.entries(app.clientDetails || {}).map(
-                        ([k, v]) => <SmartLine key={k} k={k} v={v} />
-                    )}
-                </Paper>
-            )}
-
-
-            {tab === 4 && (
-                <Paper sx={{ p: 3 }}>
-                    {Object.entries(app.contractDetails || {}).map(
-                        ([k, v]) => (
-                            <SmartLine key={k} k={k} v={v ?? '—'} />
-                        )
-                    )}
-                </Paper>
-            )}
-
-
-            {tab === 5 && (
-                <Paper sx={{ p: 3 }}>
-                    <Pane title="Transaction Details" icon={<TimelineIcon />}>
-                        {Object.entries(app.transactionDetails || {})
-                            .filter(([k]) => k !== 'transactionItems')
-                            .map(([k, v]) => (
-                                <SmartLine key={k} k={k} v={v} />
-                            ))}
-                    </Pane>
-                    <Box sx={{ height: 16 }} />
-                    <Pane title="Transaction Items" icon={<TimelineIcon />}>
-                        <Box sx={{ overflowX: 'auto' }}>
-                            <TableContainer
-                                component={Paper}
-                                elevation={1}
-                                sx={{ minWidth: 600, borderRadius: 1 }}
-                            >
-                                <Table
-                                    size="small"
-                                    stickyHeader
-                                    sx={{
-                                        '& th': {
-                                            backgroundColor:
-                                                theme.palette.background.default,
-                                            fontWeight: 'bold',
-                                            py: 1.5
-                                        },
-                                        '& td': {
-                                            py: 1
-                                        }
-                                    }}
-                                >
-                                    <TableHead>
-                                        <TableRow>
-                                            <TableCell align="center">View</TableCell>
-                                            {columns.map((col) => (
-                                                <TableCell key={col}>
-                                                    {toHeaderLabel(col)}
-                                                </TableCell>
-                                            ))}
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {items.map((it) => (
-                                            <TableRow key={it.instanceId} hover>
-                                                <TableCell align="center">
-                                                    <IconButton
-                                                        size="small"
-                                                        onClick={() => {
-                                                            setCurrentItem(it);
-                                                            setItemOpen(true);
-                                                        }}
-                                                    >
-                                                        <VisibilityIcon fontSize="small" />
-                                                    </IconButton>
-                                                </TableCell>
-                                                {columns.map((col) => (
-                                                    <TableCell
-                                                        key={col}
-                                                        align={
-                                                            col.toLowerCase() === 'amount'
-                                                                ? 'right'
-                                                                : 'left'
-                                                        }
-                                                    >
-                                                        {col.toLowerCase() === 'amount'
-                                                            ? formatNumber(it[col])
-                                                            : fmt(it[col])}
-                                                    </TableCell>
-                                                ))}
-                                            </TableRow>
-                                        ))}
-                                        {items.length === 0 && (
-                                            <TableRow>
-                                                <TableCell
-                                                    colSpan={columns.length + 1}
-                                                    align="center"
-                                                >
-                                                    — No transaction items —
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
-                        </Box>
-                    </Pane>
-                </Paper>
-            )}
-
-
-            {tab === 6 && (
-                <Paper sx={{ p: 3 }}>
-                    {(app.attachments || []).length === 0 ? (
-                        <Typography variant="body2">
-                            — No files —
-                        </Typography>
-                    ) : (
-                        <>
-                            <Typography
-                                variant="subtitle2"
-                                sx={{ mb: 1, fontWeight: 600 }}
-                            >
-                                {app.attachments.length} attachment
-                                {app.attachments.length === 1 ? '' : 's'}
-                            </Typography>
-                            <TableContainer>
-                                <Table size="small">
-                                    <TableHead>
-                                        <TableRow>
-                                            {['#', 'Type', 'File name', 'Description', 'Action'].map(
-                                                (h) => (
-                                                    <TableCell key={h}>{h}</TableCell>
-                                                )
-                                            )}
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {app.attachments.map((att, idx) => (
-                                            <TableRow key={idx}>
-                                                <TableCell>{idx + 1}</TableCell>
-                                                <TableCell>{att.attachmentType}</TableCell>
-                                                <TableCell>{att.fileName}</TableCell>
-                                                <TableCell>
-                                                    {att.fileDescription ?? '—'}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Button
-                                                        size="small"
-                                                        onClick={() =>
-                                                            downloadJSON(
-                                                                att.fileContent,
-                                                                att.fileName,
-                                                                `application/${att.fileType || 'octet-stream'
-                                                                }`
-                                                            )
-                                                        }
-                                                    >
-                                                        Download
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
-                        </>
-                    )}
-                </Paper>
-            )}
-
-
-            {tab === 7 && (
-                <Paper sx={{ p: 3 }}>
-                    <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={() => setJsonOpen(true)}
-                    >
-                        View full JSON
-                    </Button>
-                    <Modal open={jsonOpen} onClose={() => setJsonOpen(false)}>
-                        <CardShell>
-                            <Typography variant="h6" sx={{ mb: 2 }}>
-                                {app.referenceNo}.json
-                            </Typography>
-                            <Box
-                                component="pre"
-                                sx={{
-                                    maxHeight: 400,
-                                    overflow: 'auto',
-                                    background: '#fafafa',
-                                    p: 2,
-                                    borderRadius: 1,
-                                    fontSize: 12
-                                }}
-                            >
-                                {JSON.stringify(task, null, 2)}
-                            </Box>
-                            <Box sx={{ textAlign: 'right', mt: 2 }}>
-                                <Button onClick={() => setJsonOpen(false)}>
-                                    Close
-                                </Button>
-                            </Box>
-                        </CardShell>
-                    </Modal>
-                </Paper>
-            )}
-
+        <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
 
             <Box
+                component="img"
+                src={pipelineMap}
+                alt=""
                 sx={{
-                    mt: 4,
-                    display: 'flex',
-                    flexDirection: { xs: 'column', sm: 'row' },
-                    justifyContent: 'flex-end',
-                    gap: 2
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    opacity: 0.8,
+                    pointerEvents: 'none',
+                    zIndex: -1
                 }}
-            >
-                <Tooltip
-                    title={
-                        allTabsVisited
-                            ? ''
-                            : 'Please review all tabs before actioning.'
-                    }
+            />
+
+            <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
+
+                <Paper
+                    elevation={3}
+                    sx={{
+                        p: 2,
+                        mb: 3,
+                        display: 'flex',
+                        alignItems: 'center',
+                        borderRadius: 3,
+                        background: 'linear-gradient(135deg,#2196F3 0%,#FFF59D 100%)',
+                        color: '#fff'
+                    }}
                 >
-                    <span>
-                        <Button
-                            variant="contained"
-                            color="error"
-                            startIcon={<RejectIcon />}
-                            disabled={!allTabsVisited}
-                            onClick={() => setVerifyOpen({ type: 'reject' })}
-                        >
-                            Reject
-                        </Button>
-                    </span>
-                </Tooltip>
-                <Tooltip title={allTabsVisited ? '' : 'Review all tabs first.'}>
-                    <span>
-                        <Button
-                            variant="contained"
-                            color="success"
-                            startIcon={<ApproveIcon />}
-                            disabled={!allTabsVisited}
-                            onClick={() => setVerifyOpen({ type: 'approve' })}
-                        >
-                            Approve
-                        </Button>
-                    </span>
-                </Tooltip>
-            </Box>
-
-
-            <Dialog
-                open={verifyOpen.type !== null}
-                onClose={() => setVerifyOpen({ type: null })}
-                maxWidth="sm"
-                fullWidth
-            >
-                <DialogTitle sx={{ m: 0, p: 2 }}>
-                    {verifyOpen.type === 'approve'
-                        ? 'Approve Application'
-                        : 'Reject Application'}
-                </DialogTitle>
-                <Divider />
-                <DialogContent dividers>
-                    <TextField
-                        label={
-                            verifyOpen.type === 'approve'
-                                ? 'Remarks (optional)'
-                                : 'Reason (required)'
-                        }
-                        fullWidth
-                        multiline
-                        rows={3}
-                        value={remarks}
-                        onChange={(e) => setRemarks(e.target.value)}
-                        required={verifyOpen.type === 'reject'}
-                        sx={{ mb: 2 }}
-                    />
-                    <TextField
-                        label="Your name (optional)"
-                        fullWidth
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                    />
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setVerifyOpen({ type: null })}>
-                        Cancel
+                    <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
+                    <Box>
+                        <Typography variant="h6" fontWeight={700}>
+                            {task.name || 'APPLICATION'} — #{app.referenceNo}
+                        </Typography>
+                        {task.owner && <Typography variant="body2">Owner : {task.owner}</Typography>}
+                    </Box>
+                    <Box flexGrow={1} />
+                    <Tooltip title="Download JSON">
+                        <IconButton sx={{ color: '#fff' }} onClick={downloadJSON}>
+                            <JsonIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Download PDF preview">
+                        <IconButton sx={{ color: '#fff' }} onClick={exportPDF}>
+                            <DownloadIcon />
+                        </IconButton>
+                    </Tooltip>
+                    <Button startIcon={<ArrowBack />} sx={{ ml: 2, color: '#fff' }} onClick={() => nav(-1)}>
+                        Back
                     </Button>
-                    <Button
-                        variant="contained"
-                        color={
-                            verifyOpen.type === 'approve' ? 'success' : 'error'
-                        }
-                        disabled={
-                            verifying ||
-                            (verifyOpen.type === 'reject' && !remarks.trim())
-                        }
-                        onClick={handleVerify}
+                </Paper>
+
+
+                <Tabs
+                    value={tab}
+                    onChange={(_, v) => {
+                        setTab(v);
+                        setVisited(arr => arr.map((b, i) => (i === v ? true : b)));
+                    }}
+                    variant="scrollable"
+                    allowScrollButtonsMobile
+                    sx={{ mb: 3 }}
+                >
+                    <Tab icon={<InfoIcon />} label="Task Info" />
+                    <Tab icon={<InfoIcon />} label="Summary" />
+                    <Tab icon={<BusinessIcon />} label="Supplier" />
+                    <Tab icon={<GroupIcon />} label="Client" />
+                    <Tab icon={<DescriptionIcon />} label="Contract" />
+                    <Tab icon={<TimelineIcon />} label={`Transaction Items (${items.length})`} />
+                    <Tab
+                        icon={<AttachFileIcon />}
+                        label={`Attachments (${(app.attachments || []).length})`}
+                    />
+                    <Tab icon={<JsonIcon />} label="Raw JSON" />
+                </Tabs>
+
+
+                {tab === 0 && (
+                    <Paper
+                        sx={{
+                            p: 3,
+                            borderRadius: 3,
+                            backgroundColor: alpha('#fff', 0.9),
+                            backgroundImage:
+                                'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
+                        }}
                     >
-                        {verifyOpen.type === 'approve'
-                            ? 'Approve'
-                            : 'Reject'}
-                    </Button>
-                </DialogActions>
-            </Dialog>
+                        {['id', 'name', 'description', 'owner', 'assignee'].map(k => (
+                            <SmartLine key={k} k={k} v={task[k]} />
+                        ))}
+                        <SmartLine k="status" v={app.status} />
+                        <SmartLine k="remarks" v={app.remarks?.message} />
+                    </Paper>
+                )}
 
 
-            <Dialog open={itemOpen} onClose={() => setItemOpen(false)} maxWidth="sm" fullWidth>
-                <DialogTitle sx={{ m: 0, p: 2, display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography variant="h6">
-                        Item #{currentItem?.instanceId}
-                    </Typography>
-                    <IconButton onClick={() => setItemOpen(false)}>
-                        <CloseIcon />
-                    </IconButton>
-                </DialogTitle>
-                <Divider />
-                <DialogContent dividers>
-                    {currentItem &&
-                        Object.entries(currentItem).map(([k, v]) => (
+                {tab === 1 && (
+                    <Paper
+                        sx={{
+                            p: 3,
+                            borderRadius: 3,
+                            backgroundColor: alpha('#fff', 0.9),
+                            backgroundImage:
+                                'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
+                        }}
+                        id="app-summary"
+                    >
+                        <Grid container spacing={2}>
+                            <Grid item xs={12} md={6}>
+                                <Pane title="Purpose" icon={<InfoIcon />}>
+                                    <Typography variant="body2">{app.applicationPurpose}</Typography>
+                                </Pane>
+                                <Box height={16} />
+                                <Pane title="Supplier Details" icon={<BusinessIcon />}>
+                                    {Object.entries(app.supplierDetails || {}).map(([k, v]) => (
+                                        <SmartLine key={k} k={k} v={v} />
+                                    ))}
+                                </Pane>
+                                <Box height={16} />
+                                <Pane title="Client Details" icon={<GroupIcon />}>
+                                    {Object.entries(app.clientDetails || {}).map(([k, v]) => (
+                                        <SmartLine key={k} k={k} v={v} />
+                                    ))}
+                                </Pane>
+                            </Grid>
+
+                            <Grid item xs={12} md={6}>
+                                <Pane title="Contract Details" icon={<DescriptionIcon />}>
+                                    {Object.entries(app.contractDetails || {}).map(([k, v]) => (
+                                        <SmartLine key={k} k={k} v={v} />
+                                    ))}
+                                </Pane>
+                            </Grid>
+                        </Grid>
+                    </Paper>
+                )}
+
+
+                {tab === 2 && (
+                    <Paper sx={{ p: 3, borderRadius: 3 }}>
+                        {Object.entries(app.supplierDetails || {}).map(([k, v]) => (
                             <SmartLine key={k} k={k} v={v} />
                         ))}
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setItemOpen(false)}>Close</Button>
-                </DialogActions>
-            </Dialog>
+                    </Paper>
+                )}
+
+
+                {tab === 3 && (
+                    <Paper sx={{ p: 3, borderRadius: 3 }}>
+                        {Object.entries(app.clientDetails || {}).map(([k, v]) => (
+                            <SmartLine key={k} k={k} v={v} />
+                        ))}
+                    </Paper>
+                )}
+
+
+                {tab === 4 && (
+                    <Paper sx={{ p: 3, borderRadius: 3 }}>
+                        {Object.entries(app.contractDetails || {}).map(([k, v]) => (
+                            <SmartLine key={k} k={k} v={v ?? '—'} />
+                        ))}
+                    </Paper>
+                )}
+
+
+                {tab === 5 && (
+                    <Paper sx={{ p: 3, borderRadius: 3 }}>
+                        <Pane title="Transaction Details" icon={<TimelineIcon />}>
+                            {Object.entries(app.transactionDetails || {})
+                                .filter(([k]) => k !== 'transactionItems')
+                                .map(([k, v]) => (
+                                    <SmartLine key={k} k={k} v={v} />
+                                ))}
+                        </Pane>
+                        <Box height={16} />
+                        <Pane title="Transaction Items" icon={<TimelineIcon />}>
+                            <Box overflow="auto">
+                                <TableContainer component={Paper} elevation={1} sx={{ minWidth: 600 }}>
+                                    <Table
+                                        size="small"
+                                        stickyHeader
+                                        sx={{
+                                            '& th': {
+                                                bgcolor: theme.palette.background.default,
+                                                fontWeight: 'bold',
+                                                py: 1.5
+                                            },
+                                            '& td': { py: 1 }
+                                        }}
+                                    >
+                                        <TableHead>
+                                            <TableRow>
+                                                <TableCell align="center">View</TableCell>
+                                                {columns.map(col => (
+                                                    <TableCell key={col}>{toHeaderLabel(col)}</TableCell>
+                                                ))}
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {items.map(it => (
+                                                <TableRow key={it.instanceId} hover>
+                                                    <TableCell align="center">
+                                                        <IconButton
+                                                            size="small"
+                                                            onClick={() => {
+                                                                setCurrentItem(it);
+                                                                setItemOpen(true);
+                                                            }}
+                                                        >
+                                                            <VisibilityIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </TableCell>
+                                                    {columns.map(col => (
+                                                        <TableCell
+                                                            key={col}
+                                                            align={col.toLowerCase() === 'amount' ? 'right' : 'left'}
+                                                        >
+                                                            {col.toLowerCase() === 'amount'
+                                                                ? formatNumber(it[col])
+                                                                : fmt(it[col])}
+                                                        </TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                            {items.length === 0 && (
+                                                <TableRow>
+                                                    <TableCell colSpan={columns.length + 1} align="center">
+                                                        — No transaction items —
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            </Box>
+                        </Pane>
+                    </Paper>
+                )}
+
+
+                {tab === 6 && (
+                    <Paper sx={{ p: 3, borderRadius: 3 }}>
+                        {(app.attachments || []).length === 0 ? (
+                            <Typography variant="body2">— No files —</Typography>
+                        ) : (
+                            <>
+                                <Typography variant="subtitle2" fontWeight={600} mb={1}>
+                                    {app.attachments.length} attachment
+                                    {app.attachments.length === 1 ? '' : 's'}
+                                </Typography>
+                                <TableContainer>
+                                    <Table size="small">
+                                        <TableHead>
+                                            <TableRow>
+                                                {['#', 'Type', 'File name', 'Description', 'Action'].map(h => (
+                                                    <TableCell key={h}>{h}</TableCell>
+                                                ))}
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {app.attachments.map((att, idx) => (
+                                                <TableRow key={idx}>
+                                                    <TableCell>{idx + 1}</TableCell>
+                                                    <TableCell>{att.attachmentType}</TableCell>
+                                                    <TableCell>{att.fileName}</TableCell>
+                                                    <TableCell>{att.fileDescription ?? '—'}</TableCell>
+                                                    <TableCell>
+                                                        <Button
+                                                            size="small"
+                                                            onClick={() =>
+                                                                downloadJSON(
+                                                                    att.fileContent,
+                                                                    att.fileName,
+                                                                    `application/${att.fileType || 'octet-stream'}`
+                                                                )
+                                                            }
+                                                        >
+                                                            Download
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            </>
+                        )}
+                    </Paper>
+                )}
+
+
+                {tab === 7 && (
+                    <Paper sx={{ p: 3, borderRadius: 3 }}>
+                        <Button variant="outlined" size="small" onClick={() => setJsonOpen(true)}>
+                            View full JSON
+                        </Button>
+                        <Modal open={jsonOpen} onClose={() => setJsonOpen(false)}>
+                            <CardShell>
+                                <Typography variant="h6" mb={2}>
+                                    {app.referenceNo}.json
+                                </Typography>
+                                <Box
+                                    component="pre"
+                                    sx={{
+                                        maxHeight: 400,
+                                        overflow: 'auto',
+                                        bgcolor: '#fafafa',
+                                        p: 2,
+                                        borderRadius: 1,
+                                        fontSize: 12
+                                    }}
+                                >
+                                    {JSON.stringify(task, null, 2)}
+                                </Box>
+                                <Box textAlign="right" mt={2}>
+                                    <Button onClick={() => setJsonOpen(false)}>Close</Button>
+                                </Box>
+                            </CardShell>
+                        </Modal>
+                    </Paper>
+                )}
+
+
+                <Box
+                    sx={{
+                        mt: 4,
+                        display: 'flex',
+                        flexDirection: { xs: 'column', sm: 'row' },
+                        justifyContent: 'flex-end',
+                        gap: 2
+                    }}
+                >
+                    <Tooltip
+                        title={allTabsVisited ? '' : 'Please review all tabs before actioning.'}
+                    >
+                        <span>
+                            <Button
+                                variant="contained"
+                                color="error"
+                                startIcon={<RejectIcon />}
+                                disabled={!allTabsVisited}
+                                onClick={() => setVerifyOpen({ type: 'reject' })}
+                            >
+                                Reject
+                            </Button>
+                        </span>
+                    </Tooltip>
+                    <Tooltip title={allTabsVisited ? '' : 'Review all tabs first.'}>
+                        <span>
+                            <Button
+                                variant="contained"
+                                color="success"
+                                startIcon={<ApproveIcon />}
+                                disabled={!allTabsVisited}
+                                onClick={() => setVerifyOpen({ type: 'approve' })}
+                            >
+                                Approve
+                            </Button>
+                        </span>
+                    </Tooltip>
+                </Box>
+
+
+                <Dialog
+                    open={verifyOpen.type !== null}
+                    onClose={() => setVerifyOpen({ type: null })}
+                    maxWidth="sm"
+                    fullWidth
+                >
+                    <DialogTitle>
+                        {verifyOpen.type === 'approve' ? 'Approve Application' : 'Reject Application'}
+                    </DialogTitle>
+                    <Divider />
+                    <DialogContent dividers>
+                        <TextField
+                            label={
+                                verifyOpen.type === 'approve' ? 'Remarks (optional)' : 'Reason (required)'
+                            }
+                            fullWidth
+                            multiline
+                            rows={3}
+                            value={remarks}
+                            onChange={e => setRemarks(e.target.value)}
+                            required={verifyOpen.type === 'reject'}
+                            sx={{ mb: 2 }}
+                        />
+                        <TextField
+                            label="Your name (optional)"
+                            fullWidth
+                            value={name}
+                            onChange={e => setName(e.target.value)}
+                        />
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={() => setVerifyOpen({ type: null })}>Cancel</Button>
+                        <Button
+                            variant="contained"
+                            color={verifyOpen.type === 'approve' ? 'success' : 'error'}
+                            disabled={verifying || (verifyOpen.type === 'reject' && !remarks.trim())}
+                            onClick={handleVerify}
+                        >
+                            {verifyOpen.type === 'approve' ? 'Approve' : 'Reject'}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
+
+
+                <Dialog open={itemOpen} onClose={() => setItemOpen(false)} maxWidth="sm" fullWidth>
+                    <DialogTitle
+                        sx={{
+                            m: 0,
+                            p: 2,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center'
+                        }}
+                    >
+                        <Typography variant="h6">Item #{currentItem?.instanceId}</Typography>
+                        <IconButton onClick={() => setItemOpen(false)}>
+                            <CloseIcon />
+                        </IconButton>
+                    </DialogTitle>
+                    <Divider />
+                    <DialogContent dividers>
+                        {currentItem &&
+                            Object.entries(currentItem).map(([k, v]) => <SmartLine key={k} k={k} v={v} />)}
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={() => setItemOpen(false)}>Close</Button>
+                    </DialogActions>
+                </Dialog>
+            </Box>
         </Box>
     );
 }

@@ -1,7 +1,4 @@
-/* ──────────────────────────────────────────────────────────────────────────
-   ApplicationPurposeStep.jsx
-   Step 1 – purpose selector + polished info dialog
-   ────────────────────────────────────────────────────────────────────────── */
+
 import React, { useState } from 'react';
 import {
     Box, Typography, FormControl, RadioGroup, FormControlLabel, Radio,

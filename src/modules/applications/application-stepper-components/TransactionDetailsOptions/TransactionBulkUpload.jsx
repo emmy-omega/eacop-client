@@ -199,173 +199,173 @@ export default function TransactionBulkUpload({ onCancel }) {
 
     return (
         <Container sx={{ py: 2 }}>
-            <Paper elevation={3} sx={{ p: 3, mb: 4 }}>
-                <Stack direction={isSm ? 'column' : 'row'} alignItems="center" spacing={2}>
-                    <UploadFile color="primary" fontSize="large" />
-                    <Typography variant="h5" color="primary" sx={{ flexGrow: 1, fontWeight: 600 }}>
-                        Bulk Upload Transaction Items
-                    </Typography>
-                    <Tooltip title="Instructions">
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<InfoOutlinedIcon />}
-                            onClick={() => setInfoOpen(true)}
-                        >Help</Button>
-                    </Tooltip>
-                </Stack>
 
-                <Box sx={{ mt: 4, mb: 2 }}>
-                    <Stack direction={isSm ? 'column' : 'row'} spacing={2}>
-                        <Button variant="contained" component="label" startIcon={<UploadFile />}>
-                            Choose CSV
-                            <input type="file" accept=".csv" hidden onChange={handleChoose} />
-                        </Button>
-                        <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadTemplate}>
-                            Download Template
-                        </Button>
-                    </Stack>
-                    {file && (
-                        <Typography variant="body2" sx={{ mt: 2 }}>
-                            Selected file: <strong>{file.name}</strong>
-                        </Typography>
-                    )}
-                </Box>
-
-                {rows.length > 0 && (
-                    <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 400 }}>
-                        <Table size="small" stickyHeader>
-                            <TableHead>
-                                <TableRow>
-                                    {['#', 'EFRIS Code', 'HS Desc', 'Type', 'UoM', 'Qty', 'Price', 'Amount', 'Currency', 'Tax Types', 'Actions']
-                                        .map(h => (
-                                            <TableCell key={h} align="center" sx={{ bgcolor: 'primary.main', color: '#fff' }}>
-                                                {h}
-                                            </TableCell>
-                                        ))}
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {rows.map((r, i) => (
-                                    <Tooltip
-                                        key={i}
-                                        title={r.efrisValid === false ? 'Validation failed: edit or delete this row' : ''}
-                                        arrow
-                                        disableHoverListener={r.efrisValid !== false}
-                                    >
-                                        <TableRow sx={{ bgcolor: r.efrisValid === false ? 'rgba(244,67,54,0.2)' : 'inherit' }}>
-                                            <TableCell align="center">{i + 1}</TableCell>
-                                            <TableCell>
-                                                <TextField
-                                                    variant="standard" fullWidth
-                                                    value={r.efrisCode}
-                                                    error={r.efrisValid === false}
-                                                    onChange={e => update(i, 'efrisCode', e.target.value)}
-                                                    helperText={r.efrisLoading ? 'Validating…' : ''}
-                                                />
-                                            </TableCell>
-                                            <TableCell>{r.hsDesc}</TableCell>
-                                            <TableCell>
-                                                <FormControl fullWidth size="small">
-                                                    <Select
-                                                        value={r.productType}
-                                                        onChange={e => update(i, 'productType', e.target.value)}
-                                                    >
-                                                        <MenuItem value="GOODS">Goods</MenuItem>
-                                                        <MenuItem value="SERVICES">Services</MenuItem>
-                                                    </Select>
-                                                </FormControl>
-                                            </TableCell>
-                                            <TableCell>
-                                                <TextField
-                                                    variant="standard" fullWidth
-                                                    value={r.measureUnit}
-                                                    onChange={e => update(i, 'measureUnit', e.target.value)}
-                                                />
-                                            </TableCell>
-                                            <TableCell>
-                                                <TextField
-                                                    variant="standard" type="number" fullWidth
-                                                    value={r.quantity}
-                                                    onChange={e => update(i, 'quantity', e.target.value)}
-                                                />
-                                            </TableCell>
-                                            <TableCell>
-                                                <TextField
-                                                    variant="standard" type="number" fullWidth
-                                                    value={r.unitPrice}
-                                                    onChange={e => update(i, 'unitPrice', e.target.value)}
-                                                />
-                                            </TableCell>
-                                            <TableCell align="right" sx={{ fontWeight: 500 }}>{r.amount}</TableCell>
-                                            <TableCell>
-                                                <FormControl fullWidth size="small">
-                                                    <Select
-                                                        value={r.currency}
-                                                        onChange={e => update(i, 'currency', e.target.value)}
-                                                    >
-                                                        {CURRENCY_OPTIONS.map(o => (
-                                                            <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
-                                                        ))}
-                                                    </Select>
-                                                </FormControl>
-                                            </TableCell>
-                                            <TableCell>
-                                                <FormControl fullWidth variant="standard">
-                                                    <Select
-                                                        multiple
-                                                        value={r.benefits}
-                                                        onChange={e => update(i, 'benefits',
-                                                            typeof e.target.value === 'string'
-                                                                ? e.target.value.split(',')
-                                                                : e.target.value
-                                                        )}
-                                                        input={<OutlinedInput />}
-                                                        renderValue={selected => (
-                                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                                                {selected.map(v => <Chip key={v} label={v} size="small" />)}
-                                                            </Box>
-                                                        )}
-                                                    >
-                                                        {TAX_OPTIONS.map(t => (
-                                                            <MenuItem key={t} value={t}>{t}</MenuItem>
-                                                        ))}
-                                                    </Select>
-                                                </FormControl>
-                                            </TableCell>
-                                            <TableCell align="center">
-                                                <IconButton color="error" onClick={() => deleteRow(i)}>
-                                                    <DeleteIcon />
-                                                </IconButton>
-                                            </TableCell>
-                                        </TableRow>
-                                    </Tooltip>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                )}
-
-                {/* Actions */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
+            <Stack direction={isSm ? 'column' : 'row'} alignItems="center" spacing={2}>
+                <UploadFile color="primary" fontSize="large" />
+                <Typography variant="h5" color="primary" sx={{ flexGrow: 1, fontWeight: 600 }}>
+                    Bulk Upload Transaction Items
+                </Typography>
+                <Tooltip title="Instructions">
                     <Button
                         variant="outlined"
-                        startIcon={<ArrowBackIcon />}
-                        onClick={onCancel}
-                    >
-                        Back
+                        size="small"
+                        startIcon={<InfoOutlinedIcon />}
+                        onClick={() => setInfoOpen(true)}
+                    >Help</Button>
+                </Tooltip>
+            </Stack>
+
+            <Box sx={{ mt: 4, mb: 2 }}>
+                <Stack direction={isSm ? 'column' : 'row'} spacing={2}>
+                    <Button variant="contained" component="label" startIcon={<UploadFile />}>
+                        Choose CSV
+                        <input type="file" accept=".csv" hidden onChange={handleChoose} />
                     </Button>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        startIcon={allValid ? <CheckCircleOutlineIcon /> : <ErrorOutlineIcon />}
-                        disabled={!allValid}
-                        onClick={() => setConfirmOpen(true)}
-                    >
-                        Submit
+                    <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadTemplate}>
+                        Download Template
                     </Button>
-                </Box>
-            </Paper>
+                </Stack>
+                {file && (
+                    <Typography variant="body2" sx={{ mt: 2 }}>
+                        Selected file: <strong>{file.name}</strong>
+                    </Typography>
+                )}
+            </Box>
+
+            {rows.length > 0 && (
+                <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 400 }}>
+                    <Table size="small" stickyHeader>
+                        <TableHead>
+                            <TableRow>
+                                {['#', 'EFRIS Code', 'HS Desc', 'Type', 'UoM', 'Qty', 'Price', 'Amount', 'Currency', 'Tax Types', 'Actions']
+                                    .map(h => (
+                                        <TableCell key={h} align="center" sx={{ bgcolor: 'primary.main', color: '#fff' }}>
+                                            {h}
+                                        </TableCell>
+                                    ))}
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {rows.map((r, i) => (
+                                <Tooltip
+                                    key={i}
+                                    title={r.efrisValid === false ? 'Validation failed: edit or delete this row' : ''}
+                                    arrow
+                                    disableHoverListener={r.efrisValid !== false}
+                                >
+                                    <TableRow sx={{ bgcolor: r.efrisValid === false ? 'rgba(244,67,54,0.2)' : 'inherit' }}>
+                                        <TableCell align="center">{i + 1}</TableCell>
+                                        <TableCell>
+                                            <TextField
+                                                variant="standard" fullWidth
+                                                value={r.efrisCode}
+                                                error={r.efrisValid === false}
+                                                onChange={e => update(i, 'efrisCode', e.target.value)}
+                                                helperText={r.efrisLoading ? 'Validating…' : ''}
+                                            />
+                                        </TableCell>
+                                        <TableCell>{r.hsDesc}</TableCell>
+                                        <TableCell>
+                                            <FormControl fullWidth size="small">
+                                                <Select
+                                                    value={r.productType}
+                                                    onChange={e => update(i, 'productType', e.target.value)}
+                                                >
+                                                    <MenuItem value="GOODS">Goods</MenuItem>
+                                                    <MenuItem value="SERVICES">Services</MenuItem>
+                                                </Select>
+                                            </FormControl>
+                                        </TableCell>
+                                        <TableCell>
+                                            <TextField
+                                                variant="standard" fullWidth
+                                                value={r.measureUnit}
+                                                onChange={e => update(i, 'measureUnit', e.target.value)}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <TextField
+                                                variant="standard" type="number" fullWidth
+                                                value={r.quantity}
+                                                onChange={e => update(i, 'quantity', e.target.value)}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <TextField
+                                                variant="standard" type="number" fullWidth
+                                                value={r.unitPrice}
+                                                onChange={e => update(i, 'unitPrice', e.target.value)}
+                                            />
+                                        </TableCell>
+                                        <TableCell align="right" sx={{ fontWeight: 500 }}>{r.amount}</TableCell>
+                                        <TableCell>
+                                            <FormControl fullWidth size="small">
+                                                <Select
+                                                    value={r.currency}
+                                                    onChange={e => update(i, 'currency', e.target.value)}
+                                                >
+                                                    {CURRENCY_OPTIONS.map(o => (
+                                                        <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
+                                                    ))}
+                                                </Select>
+                                            </FormControl>
+                                        </TableCell>
+                                        <TableCell>
+                                            <FormControl fullWidth variant="standard">
+                                                <Select
+                                                    multiple
+                                                    value={r.benefits}
+                                                    onChange={e => update(i, 'benefits',
+                                                        typeof e.target.value === 'string'
+                                                            ? e.target.value.split(',')
+                                                            : e.target.value
+                                                    )}
+                                                    input={<OutlinedInput />}
+                                                    renderValue={selected => (
+                                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                                            {selected.map(v => <Chip key={v} label={v} size="small" />)}
+                                                        </Box>
+                                                    )}
+                                                >
+                                                    {TAX_OPTIONS.map(t => (
+                                                        <MenuItem key={t} value={t}>{t}</MenuItem>
+                                                    ))}
+                                                </Select>
+                                            </FormControl>
+                                        </TableCell>
+                                        <TableCell align="center">
+                                            <IconButton color="error" onClick={() => deleteRow(i)}>
+                                                <DeleteIcon />
+                                            </IconButton>
+                                        </TableCell>
+                                    </TableRow>
+                                </Tooltip>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            )}
+
+            {/* Actions */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
+                <Button
+                    variant="outlined"
+                    startIcon={<ArrowBackIcon />}
+                    onClick={onCancel}
+                >
+                    Back
+                </Button>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    startIcon={allValid ? <CheckCircleOutlineIcon /> : <ErrorOutlineIcon />}
+                    disabled={!allValid}
+                    onClick={() => setConfirmOpen(true)}
+                >
+                    Submit
+                </Button>
+            </Box>
+
 
             {/* Confirm Dialog */}
             <Dialog

@@ -11,8 +11,7 @@ import ScrollTop from 'components/ScrollTop';
 import Snackbar from 'components/@extended/Snackbar';
 import Notistack from 'components/third-party/Notistack';
 import { UserProvider } from 'contexts/UserContext';
-import './modules/auction/css/SearchPage.css';
-import './modules/auction/css/PlanPage.css';
+
 import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 import router from 'routes';
@@ -24,7 +23,7 @@ export default function App() {
   useIdleLogout(() => {
     setSessionExpired(true);
   }, 18000000);
-  //3 minutes as advised by testing team
+
 
   const handleReLogin = () => {
     logout({ returnTo: `${window.location.origin}/dashboard` });

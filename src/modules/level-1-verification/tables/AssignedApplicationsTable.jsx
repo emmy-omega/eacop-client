@@ -1,4 +1,4 @@
-// src/modules/level-1-verification/components/AssignedApplicationsTable.jsx
+
 import React, { useEffect, useState } from 'react';
 import {
     Box,

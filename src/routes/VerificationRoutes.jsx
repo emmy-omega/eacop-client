@@ -1,37 +1,27 @@
 import { lazy } from 'react';
 import React from 'react';
-// project import
+
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
-import { AssetsProvider } from 'modules/auction/data/AssetsData';
-import ProtectedRoute from '../modules/auction/components/ProtectedRoute';
 
-//Auctions
-const AuctionPlanTable = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanTable')));
-const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/AuctionLotForm')));
-const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
-const CurrentAuctionPage = Loadable(lazy(() => import('modules/auction/pages/CurrentAuctionPage')));
-const PublishedAuctionPage = Loadable(lazy(() => import('modules/auction/pages/PublishedAuctionPage')));
-const AuctionDashboard = Loadable(lazy(() => import('modules/auction/pages/AuctionDashboard')));
+import ProtectedRoute from './ProtectedRoute';
 
-//Assets
-const AssetsApprovalPage = Loadable(lazy(() => import('modules/auction/pages/AssetsApprovalPage')));
-const AssetDashboard = Loadable(lazy(() => import('modules/auction/pages/AssetDashboard')));
 
-// Level-1 verification
+
+
 const Lvl1Verification = Loadable(lazy(() => import('modules/level-1-verification/pages/Level1VerificationPage')));
 const Level1VerificationDetailPage = Loadable(lazy(() => import('modules/level-1-verification/pages/Level1VerificationDetailPage')));
 
 const ApplicationDetailsPage = Loadable(lazy(() => import('modules/level-1-verification/pages/ApplicationDetailsPage')));
 const TaskDetailsPage = Loadable(lazy(() => import('modules/level-1-verification/pages/TaskDetailsPage')));
 
-// EACOP verification
+
 const EacopVerification = Loadable(lazy(() => import('modules/eacop-verification/pages/EacopVerificationPage')));
 const EacopVerificationDetailPage = Loadable(lazy(() => import('modules/eacop-verification/pages/EacopVerificationDetailPage')));
 const TrialApplication = Loadable(lazy(() => import('modules/applications/pages/trialApplication')));
 
-// Auth
-const Unauthorized = Loadable(lazy(() => import('modules/auction/pages/Unauthorized')));
+
+const Unauthorized = Loadable(lazy(() => import('routes/Unauthorized')));
 
 const VerificationRoutes = {
     path: '/',

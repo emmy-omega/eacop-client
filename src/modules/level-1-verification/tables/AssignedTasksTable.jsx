@@ -86,13 +86,39 @@ const AssignedTasksTable = ({ onView }) => {
             <TableContainer>
                 <Table>
                     <TableHead>
-                        <TableRow>
-                            <TableCell>Task ID</TableCell>
-                            <TableCell>Name</TableCell>
-                            <TableCell>Description</TableCell>
-                            <TableCell>Assignee</TableCell>
-                            <TableCell>Owner</TableCell>
-                            <TableCell align="right">Actions</TableCell>
+                        <TableRow
+                            sx={{
+
+                                background: `linear-gradient(
+        90deg,
+        ${theme.palette.primary.light} 0%,
+        ${theme.palette.primary.main} 100%
+      )`
+                            }}
+                        >
+                            {[
+                                'Task ID',
+                                'Name',
+                                'Description',
+                                'Assignee',
+                                'Owner',
+                                'Actions'
+                            ].map((h, idx) => (
+                                <TableCell
+                                    key={h}
+                                    align={idx === 5 ? 'right' : 'left'}
+                                    sx={{
+                                        color: '#fff',
+                                        fontWeight: 700,
+                                        borderRight: '1px solid rgba(255,255,255,0.15)',
+                                        '&:last-of-type': { borderRight: 'none' },
+                                        textTransform: 'uppercase',
+                                        letterSpacing: 0.4
+                                    }}
+                                >
+                                    {h}
+                                </TableCell>
+                            ))}
                         </TableRow>
                     </TableHead>
 

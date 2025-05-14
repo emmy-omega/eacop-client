@@ -1,59 +1,118 @@
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
+import React from 'react';
+import {
+  Paper,
+  Box,
+  Typography,
+  Button,
+  useTheme
+} from '@mui/material';
+import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 
-import Box from '@mui/material/Box';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
-import { Paper } from '@mui/material';
+import URAEACOPLogo from 'assets/images/ura_eacop_logo.png';
 import useAuth from 'hooks/useAuth';
 
 export default function WelcomeBanner() {
+  const theme = useTheme();
   const { state, dispatch } = useAuth();
-  const user = state.user;
+  const { user = {} } = state;
+  const defaultRoles = ['offline_access', 'uma_authorization', 'default-roles-eacop'];
+
+  const roleMapping = {
+    EACOP_L1_Client: 'EACOP CLIENT',
+    EACOP_L2_Client: 'L2 SUPPLIER',
+    admin: 'SYSTEM ADMINISTRATOR',
+    EACOP_approver: 'EACOP ADMINISTRATOR',
+    verifier: 'URA PETROLEUM STAFF',
+    approver: 'URA PETROLEUM APPROVER'
+  };
+
+
+  const filteredRoles = user.roles
+    .filter((role) => !defaultRoles.includes(role))
+    .map((role) => (roleMapping[role] ? roleMapping[role] : role.toUpperCase()));
+
+  const fullName = [user.firstName, user.lastName]
+    .filter(Boolean)
+    .join(' ') || user.username;
+
+  const handleLogout = () => {
+
+    dispatch({ type: 'logout' });
+  };
+
   return (
-    <>
-      <br />
-      <Paper
-        elevation={2}
+    <Paper
+      elevation={2}
+      sx={{
+        px: 3,
+        py: 2,
+        mb: 3,
+        borderRadius: 2,
+        display: 'flex',
+        alignItems: 'center',
+        backgroundColor: theme.palette.primary.dark,
+        color: theme.palette.common.white,
+      }}
+    >
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box
+          component="img"
+          src={URALogo}
+          alt="URA Logo"
+          sx={{ width: 48, height: 48 }}
+        />
+        <Typography variant="h5" sx={{ fontWeight: 600 }}>
+          Welcome back,
+        </Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>
+          {fullName}
+        </Typography>
+      </Box>
+
+      <Box sx={{ flexGrow: 1 }} />
+
+
+      <Box sx={{ textAlign: 'right', mr: 3 }}>
+        {user.username && (
+          <Typography variant="body2" sx={{ opacity: 0.8 }}>
+            {/* Role: */}
+            {filteredRoles}
+          </Typography>
+        )}
+        {/* <Typography variant="body2" sx={{ opacity: 0.8 }}>
+          @{user.username}
+        </Typography> */}
+      </Box>
+
+      {/* Logout */}
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<ExitToAppIcon />}
+        onClick={handleLogout}
         sx={{
-          p: { xs: 3, md: 2 },
-          mb: 1,
-          borderRadius: '4px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: '#003366',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-          transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+          color: theme.palette.common.white,
+          borderColor: theme.palette.common.white,
           '&:hover': {
-            transform: 'scale(1.02)',
-            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.2)'
-          }
+            backgroundColor: theme.palette.primary.light,
+            borderColor: theme.palette.primary.light,
+          },
         }}
       >
-        <Box>
-          <Typography variant="h4" component="div" sx={{ flexGrow: 1, color: '#ffffff' }}>
-            Welcome,  {user.firstName}-- {user.username}
-            {/* {user.lastName} */}
+        Logout
+      </Button>
 
-          </Typography>
-          <Typography variant="subtitle1" sx={{ marginTop: '8px', color: '#ffffff' }}>
-            Your one-stop dashboard for managing EACOP Transactions,Certificates and Applications.
-          </Typography>
-        </Box>
-
-
+      {/* Right logo */}
+      <Box sx={{ ml: 3 }}>
         <Box
-          sx={{
-            width: '5%',
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center'
-          }}
-        >
-          <img src={URALogo} alt="URA Logo" width="70" />
-        </Box>
-      </Paper>
-
-    </>
+          component="img"
+          src={URAEACOPLogo}
+          alt="URA EACOP Logo"
+          sx={{ height: 48 }}
+        />
+      </Box>
+    </Paper>
   );
 }
