@@ -101,10 +101,10 @@ const pages = {
           icon: icons.ViewAuctionPlansIcon
         },
         {
-          id: 'assets-approvals',
+          id: 'user-dashboard',
           title: 'User Profile',
           type: 'item',
-          url: '/assets-management/asset-aprovals',
+          url: '/usermgt/user-dashboard',
           // Something signifying a single user or profile:
           icon: icons.UsersIcon
         }

@@ -15,7 +15,7 @@ import {
     CircularProgress,
     Divider,
     List,
-    ListItem,
+    ListItem, alpha, useTheme,
     ListItemIcon,
     ListItemText
 } from '@mui/material';
@@ -63,7 +63,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
             setTinValidated(false);
         }
     }, [supplierLevel]);
-
+    const theme = useTheme();
     const handleValidateTin = async () => {
         const tin = client.clientTIN?.trim();
         if (!tinRegex.test(tin)) {
@@ -215,7 +215,9 @@ const PreviewBlock = ({ heading, details }) => (
         borderColor: 'grey.300',
         borderRadius: 2,
         p: 2,
-        backgroundColor: 'grey.50',
+        bgcolor: theme => alpha(theme.palette.info.light, 0.1),
+        borderColor: theme => theme.palette.info.light,
+        backgroundColor: 'grey.100',
         boxShadow: 1,
         mb: 2
     }}>

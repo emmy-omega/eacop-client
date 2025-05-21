@@ -1,30 +1,54 @@
+import React from 'react';
 import { lazy } from 'react';
-// project import
+
+// Project imports
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
-import UserManagementForm from '../modules/usermgt/forms/UserManagementForm';
 import ProtectedRoute from './ProtectedRoute';
-//import AuctionConfigurations from 'modules/usermgt/forms/AuctionConfigurations';
 
-const AuctionUsersTable = Loadable(lazy(() => import('modules/usermgt/tables/AuctionUsersTable')));
-const AuctionConfigurations = Loadable(lazy(() => import('modules/usermgt/forms/AuctionConfigurations')));
+// Lazy-loaded pages
+const UserDashboard = Loadable(lazy(() => import('modules/usermgt/pages/UserDashboard')));
+const URAUsers = Loadable(lazy(() => import('modules/usermgt/pages/UraUsersDashboard')));
+const EACOPUsers = Loadable(lazy(() => import('modules/usermgt/pages/EacopUsersDashboard')));
+const Unauthorized = Loadable(lazy(() => import('routes/Unauthorized')));
+
 const UserMgtRoutes = {
-  element: <DashboardLayout />,
+  path: '/',                     // same root as VerificationRoutes
+  element: <DashboardLayout />,  // wraps all these pages
   children: [
     {
       path: 'usermgt',
       children: [
         {
-          path: 'users_list',
-          element: <ProtectedRoute element={<AuctionUsersTable />} requiredPermissions={['system_admin']} />
+          path: 'user_dashboard',
+          element: (
+            <ProtectedRoute
+              element={<UserDashboard />}
+            // requiredPermissions={['ADMIN']}
+            />
+          )
         },
         {
-          path: 'auction_configs',
-          element: <ProtectedRoute element={<AuctionConfigurations />} requiredPermissions={['system_admin']} />
+          path: 'ura_list',
+          element: (
+            <ProtectedRoute
+              element={<URAUsers />}
+            // requiredPermissions={['ADMIN']}
+            />
+          )
         },
         {
-          path: 'manage-user',
-          element: <ProtectedRoute element={<UserManagementForm />} requiredPermissions={['system_admin']} />
+          path: 'eacop_list',
+          element: (
+            <ProtectedRoute
+              element={<EACOPUsers />}
+            // requiredPermissions={['ADMIN']}
+            />
+          )
+        },
+        {
+          path: 'unauthorized',
+          element: <Unauthorized />
         }
       ]
     }

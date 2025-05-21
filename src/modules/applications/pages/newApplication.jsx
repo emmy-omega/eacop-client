@@ -279,9 +279,10 @@ export default function newApplication() {
                         }}
                         elevation={4}
                     >
-                        <Typography variant="h4" align="center" fontWeight={700} gutterBottom>
+                        <Typography variant="h4" color="primary" align="center" fontWeight={800} sx={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
                             EACOP Transaction‑Certificate Application
                         </Typography>
+
 
 
                         <Stepper

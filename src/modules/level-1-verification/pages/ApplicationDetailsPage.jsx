@@ -1,5 +1,4 @@
-
-import React, { useEffect, useState, forwardRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
     Box,
     Typography,
@@ -17,7 +16,6 @@ import {
     TableBody,
     Tooltip,
     IconButton,
-    Modal,
     Dialog,
     DialogTitle,
     DialogContent,
@@ -25,31 +23,33 @@ import {
     Divider,
     TextField,
     useTheme,
-    alpha
+    alpha,
+    Chip
 } from '@mui/material';
+import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import {
     ArrowBack,
     Download as DownloadIcon,
     InfoOutlined as InfoIcon,
     Visibility as VisibilityIcon,
-    Close as CloseIcon,
     CheckCircle as ApproveIcon,
+    Close as CloseIcon,
     Cancel as RejectIcon,
-    Code as JsonIcon
+    Description as ContractIcon,
+    Timeline as TimelineIcon,
+    AttachFile as AttachFileIcon
 } from '@mui/icons-material';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { jsPDF } from 'jspdf';
+import 'jspdf-autotable';
+import html2canvas from 'html2canvas';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import BusinessIcon from '@mui/icons-material/Business';
 import GroupIcon from '@mui/icons-material/Group';
 import DescriptionIcon from '@mui/icons-material/Description';
-import TimelineIcon from '@mui/icons-material/Timeline';
-import AttachFileIcon from '@mui/icons-material/AttachFile';
-
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
 import { getApplicationByRef, verifyContractor } from '../VerificationApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
-
 
 const labelise = k => k.replace(/([A-Z])/g, ' $1').toUpperCase();
 const fmt = v =>
@@ -80,13 +80,6 @@ const SmartLine = ({ k, v }) => (
         </Grid>
     </Grid>
 );
-
-const toHeaderLabel = str =>
-    str
-        .replace(/([A-Z])/g, ' $1')
-        .replace(/[_\-]/g, ' ')
-        .replace(/^./, s => s.toUpperCase())
-        .trim();
 
 const Pane = ({ title, icon, children }) => (
     <Paper
@@ -123,40 +116,18 @@ const Pane = ({ title, icon, children }) => (
     </Paper>
 );
 
-const CardShell = forwardRef(({ children, ...rest }, ref) => (
-    <Box
-        ref={ref}
-        {...rest}
-        sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%,-50%)',
-            width: { xs: '90%', sm: 480 },
-            bgcolor: '#fff',
-            borderRadius: 2,
-            boxShadow: 24,
-            p: 3
-        }}
-    >
-        {children}
-    </Box>
-));
-
 export default function ApplicationDetailsPage() {
     const { appId } = useParams();
     const nav = useNavigate();
     const { state } = useLocation();
     const theme = useTheme();
-
+    const previewRef = useRef();
     const [task, setTask] = useState(state || null);
     const [app, setApp] = useState(state?.application || null);
     const [loading, setLoading] = useState(!state);
     const [error, setError] = useState('');
     const [tab, setTab] = useState(0);
-    const [visited, setVisited] = useState([true, false, false, false, false, false, false, false]);
-    const [jsonOpen, setJsonOpen] = useState(false);
-
+    const [visited, setVisited] = useState([true, false, false, false]);
     const [itemOpen, setItemOpen] = useState(false);
     const [currentItem, setCurrentItem] = useState(null);
     const [verifyOpen, setVerifyOpen] = useState({ type: null });
@@ -174,13 +145,17 @@ export default function ApplicationDetailsPage() {
         getApplicationByRef(appId, abort.signal)
             .then(a => {
                 setApp(a);
-                setTask({ id: a.taskId || '', name: a.taskName || '', owner: a.taskOwner || '' });
+                setTask({
+                    id: a.taskId || '',
+                    name: a.taskName || '',
+                    description: a.taskDescription || '',
+                    owner: a.taskOwner || ''
+                });
             })
             .catch(() => setError('Could not load application details.'))
             .finally(() => setLoading(false));
         return () => abort.abort();
     }, [appId, state]);
-
 
     if (loading) {
         return (
@@ -202,7 +177,6 @@ export default function ApplicationDetailsPage() {
         );
     }
 
-
     const allTabsVisited = visited.every(Boolean);
     const items = app.transactionDetails?.transactionItems || [];
     const allCols = items.length > 0 ? Object.keys(items[0]) : [];
@@ -210,35 +184,196 @@ export default function ApplicationDetailsPage() {
     const columns = allCols.filter(c => !excluded.includes(c));
 
 
-    const downloadJSON = () => {
-        const blob = new Blob([JSON.stringify(task, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${app.referenceNo}.json`;
-        a.click();
-    };
+    const makePdf = async () => {
+        try {
+            const canvas = await html2canvas(previewRef.current, { scale: 2 });
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            let y = 10;
+            const margin = 10;
 
-    const exportPDF = async () => {
-        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-        doc
-            .setFontSize(14)
-            .text('APPLICATION TASK', 40, 50)
-            .setFontSize(11)
-            .text(`Reference  : ${app.referenceNo}`, 40, 80)
-            .text(`Task       : ${task.name}`, 40, 95)
-            .text(`Owner      : ${task.owner}`, 40, 110)
-            .text(`Status     : ${app.status}`, 40, 125);
 
-        const node = document.getElementById('app-summary');
-        if (node) {
-            const canvas = await html2canvas(node, { scale: 1, backgroundColor: '#fff' });
-            const img = canvas.toDataURL('image/png');
-            const w = 500;
-            const h = (canvas.height / canvas.width) * w;
-            doc.addImage(img, 'PNG', 40, 150, w, h);
+            pdf.addImage(URALogo, 'JPEG', margin, y, 35, 18);
+            pdf.setFontSize(14).setFont('helvetica', 'bold');
+            pdf.text(
+                'APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE',
+                margin + 40,
+                y + 9
+            );
+            y += 25;
+            pdf.setLineWidth(0.5).line(margin, y, pageWidth - margin, y);
+            y += 6;
+
+
+            const header = txt => {
+                pdf.setFont('helvetica', 'bold').setFontSize(12).text(txt, margin, y);
+                y += 6;
+            };
+
+
+            header('PURPOSE OF APPLICATION');
+            pdf.setFont('helvetica', 'normal').text(app.applicationPurpose || '—', margin + 4, y);
+            y += 8;
+
+
+            header('SECTION B  |  SUPPLIER DETAILS');
+            const sup = app.supplierDetails || {};
+            pdf.autoTable({
+                startY: y,
+                margin: { left: margin },
+                styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['TIN', sup.tin],
+                    ['LEGAL NAME', sup.legalName],
+                    ['TRADING NAME', sup.tradingName],
+                    ['BRN', sup.brn || 'NOT PROVIDED'],
+                    ['COUNTRY', sup.countryOfIncorporation || 'NOT STATED'],
+                    ['EMAIL', sup.emailAddress],
+                    ['MOBILE', sup.mobileNumber],
+                    ['WORK LOCATION', sup.workLocation],
+                    ['LEVEL', sup.applicantLevel]
+                ]
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('SECTION C  |  CLIENT / APPLICANT DETAILS');
+            const cli = app.clientDetails || {};
+            pdf.autoTable({
+                startY: y,
+                margin: { left: margin },
+                styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['TIN', cli.clientTIN],
+                    ['LEGAL NAME', cli.clientLegalName],
+                    ['EMAIL', cli.clientEmailAddress],
+                    ['PHONE', cli.phoneNumber]
+                ]
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('SECTION D  |  CONTRACT DETAILS');
+            const cd = app.contractDetails || {};
+            pdf.autoTable({
+                startY: y,
+                margin: { left: margin },
+                styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['CATEGORY', cd.contractCategory],
+                    ['CONTRACT NUMBER', cd.number],
+                    ['DESCRIPTION', cd.description],
+                    ['AMOUNT', `${cd.currency}  ${fmt(cd.value)}` || 'N/A'],
+                    ['START DATE', cd.startDate || 'N/A'],
+                    ['END DATE', cd.endDate || 'N/A']
+                ]
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('SECTION E  |  TRANSACTION DETAILS (SUMMARY)');
+            const td = app.transactionDetails || {};
+            pdf.autoTable({
+                startY: y,
+                margin: { left: margin },
+                styles: { fontSize: 9 },
+                head: [['FIELD', 'DETAIL']],
+                body: [
+                    ['WINDOW', `${td.transactionStartDate} to ${td.transactionEndDate}`],
+                    ['DESCRIPTION', td.description],
+                    ['COUNTRY (Usage / Perf.)', `${td.countryOfUsage} / ${td.countryOfPerformance}`],
+                    ['ORIGINAL CERT. NO.', td.originalCertificateNumber || '-']
+                ]
+            });
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('» TRANSACTION ITEM LIST');
+            const vehicleMode = /vehicle/i.test(app.applicationPurpose);
+            if (vehicleMode) {
+                pdf.autoTable({
+                    startY: y,
+                    margin: { left: margin },
+                    styles: { fontSize: 8, overflow: 'linebreak' },
+                    theme: 'striped',
+                    head: [[
+                        '#', 'Owner', 'Make', 'Engine No.', 'Chassis No.',
+                        'Year', 'Cur.', 'Invoice Value', 'Mode', 'Duties'
+                    ]],
+                    body: (td.transactionItems || []).map((it, i) => [
+                        i + 1,
+                        it.registeredOwnerName,
+                        it.vehicleMake,
+                        it.vehicleEngineNumber,
+                        it.vehicleChasisNumber,
+                        it.manufactureYear,
+                        it.currency,
+                        fmt(it.dutiableInvoiceValue),
+                        it.modeOfImportation,
+                        (it.duties || []).join('|')
+                    ])
+                });
+            } else {
+                pdf.autoTable({
+                    startY: y,
+                    margin: { left: margin },
+                    styles: { fontSize: 8, overflow: 'linebreak' },
+                    theme: 'striped',
+                    head: [[
+                        '#', 'Desc.', 'Code', 'Type', 'Qty', 'Unit',
+                        'Currency', 'Amount', 'Benefits'
+                    ]],
+                    body: (td.transactionItems || []).map((it, i) => [
+                        i + 1,
+                        it.description,
+                        it.efrisCode,
+                        it.productType,
+                        fmt(it.quantity),
+                        it.measureUnit,
+                        it.currency,
+                        fmt(it.amount),
+                        (it.benefits || []).join('|')
+                    ])
+                });
+            }
+            y = pdf.lastAutoTable.finalY + 6;
+
+
+            header('SECTION F  |  ATTACHMENTS');
+            const atts = Array.isArray(app.attachments) ? app.attachments : [];
+            if (!atts.length) {
+                pdf.text('No attachments provided.', margin + 4, y);
+            } else {
+                pdf.autoTable({
+                    startY: y,
+                    margin: { left: margin },
+                    styles: { fontSize: 8 },
+                    head: [['Type', 'File Name', 'Description', 'Format']],
+                    body: atts.map(a => [
+                        a.attachmentType,
+                        a.fileName,
+                        a.fileDescription || '-',
+                        a.fileType
+                    ])
+                });
+            }
+
+
+            pdf.setFontSize(8);
+            pdf.text(`© ${new Date().getFullYear()} Uganda Revenue Authority`, margin, pageHeight - 10);
+
+            pdf.save(`${app.referenceNo}_eacop_application.pdf`);
+        } catch (err) {
+            console.error(err);
+            alert('PDF generation failed');
         }
-        doc.save(`${app.referenceNo}.pdf`);
     };
+
 
     const handleVerify = async () => {
         if (!task.id) return;
@@ -262,11 +397,15 @@ export default function ApplicationDetailsPage() {
             setVerifying(false);
         }
     };
-
-
+    const txDetails = app.transactionDetails || {};
+    const txDetails2 = Object.entries(app.transactionDetails || {})
+        .filter(([k]) => k !== 'transactionItems');
+    const dataCols = React.useMemo(() => {
+        const withoutEntry = columns.filter(c => c !== 'entryNumber');
+        return [...withoutEntry, 'entryNumber'];
+    }, [columns]);
     return (
         <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
-
             <Box
                 component="img"
                 src={pipelineMap}
@@ -283,8 +422,7 @@ export default function ApplicationDetailsPage() {
                 }}
             />
 
-            <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
-
+            <Box ref={previewRef} sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
                 <Paper
                     elevation={3}
                     sx={{
@@ -300,71 +438,66 @@ export default function ApplicationDetailsPage() {
                     <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
                     <Box>
                         <Typography variant="h6" fontWeight={700}>
-                            {task.name || 'APPLICATION'} — #{app.referenceNo}
+                            {task.name || 'APPLICATION'} — #{app.referenceNo}
                         </Typography>
-                        {task.owner && <Typography variant="body2">Owner : {task.owner}</Typography>}
+                        {task.owner && (
+                            <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
+                                <Typography variant="body2">Owner:&nbsp;{task.owner}</Typography>
+                                <Chip
+                                    label={app.status}
+                                    size="small"
+                                    color={
+                                        app.status === 'Verified'
+                                            ? 'success'
+                                            : app.status === 'Rejected'
+                                                ? 'error'
+                                                : 'warning'
+                                    }
+                                    sx={{ ml: 1 }}
+                                />
+                            </Box>
+                        )}
                     </Box>
                     <Box flexGrow={1} />
-                    <Tooltip title="Download JSON">
-                        <IconButton sx={{ color: '#fff' }} onClick={downloadJSON}>
-                            <JsonIcon />
-                        </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Download PDF preview">
-                        <IconButton sx={{ color: '#fff' }} onClick={exportPDF}>
+
+                    <Tooltip title="Download full application PDF">
+                        <IconButton sx={{ color: '#fff' }} onClick={makePdf}>
                             <DownloadIcon />
                         </IconButton>
                     </Tooltip>
-                    <Button startIcon={<ArrowBack />} sx={{ ml: 2, color: '#fff' }} onClick={() => nav(-1)}>
-                        Back
-                    </Button>
+                    <Tooltip title="Return to preview dashboard">
+                        <Button
+                            startIcon={<ArrowBack />}
+                            variant="outlined"
+                            sx={{ ml: 2, borderColor: '#fff', color: '#fff' }}
+                            onClick={() => nav(-1)}
+                        >
+                            Back
+                        </Button>
+                    </Tooltip>
                 </Paper>
-
 
                 <Tabs
                     value={tab}
                     onChange={(_, v) => {
                         setTab(v);
-                        setVisited(arr => arr.map((b, i) => (i === v ? true : b)));
+                        setVisited(vis => vis.map((b, i) => (i === v ? true : b)));
                     }}
                     variant="scrollable"
                     allowScrollButtonsMobile
                     sx={{ mb: 3 }}
                 >
-                    <Tab icon={<InfoIcon />} label="Task Info" />
                     <Tab icon={<InfoIcon />} label="Summary" />
-                    <Tab icon={<BusinessIcon />} label="Supplier" />
-                    <Tab icon={<GroupIcon />} label="Client" />
-                    <Tab icon={<DescriptionIcon />} label="Contract" />
+                    <Tab icon={<ContractIcon />} label="Contract Details" />
                     <Tab icon={<TimelineIcon />} label={`Transaction Items (${items.length})`} />
                     <Tab
                         icon={<AttachFileIcon />}
                         label={`Attachments (${(app.attachments || []).length})`}
                     />
-                    <Tab icon={<JsonIcon />} label="Raw JSON" />
                 </Tabs>
 
 
                 {tab === 0 && (
-                    <Paper
-                        sx={{
-                            p: 3,
-                            borderRadius: 3,
-                            backgroundColor: alpha('#fff', 0.9),
-                            backgroundImage:
-                                'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
-                        }}
-                    >
-                        {['id', 'name', 'description', 'owner', 'assignee'].map(k => (
-                            <SmartLine key={k} k={k} v={task[k]} />
-                        ))}
-                        <SmartLine k="status" v={app.status} />
-                        <SmartLine k="remarks" v={app.remarks?.message} />
-                    </Paper>
-                )}
-
-
-                {tab === 1 && (
                     <Paper
                         sx={{
                             p: 3,
@@ -378,7 +511,10 @@ export default function ApplicationDetailsPage() {
                         <Grid container spacing={2}>
                             <Grid item xs={12} md={6}>
                                 <Pane title="Purpose" icon={<InfoIcon />}>
-                                    <Typography variant="body2">{app.applicationPurpose}</Typography>
+                                    <Typography variant="body2" sx={{ mt: 2 }}>{app.applicationPurpose}</Typography>
+                                    <Typography variant="body2"><strong>TASK:</strong> {task.name}</Typography>
+                                    <Typography variant="body2" sx={{ mt: 1 }}><strong>TASK DESCRIPTION:</strong> {task.description}</Typography>
+
                                 </Pane>
                                 <Box height={16} />
                                 <Pane title="Supplier Details" icon={<BusinessIcon />}>
@@ -393,12 +529,24 @@ export default function ApplicationDetailsPage() {
                                     ))}
                                 </Pane>
                             </Grid>
-
                             <Grid item xs={12} md={6}>
                                 <Pane title="Contract Details" icon={<DescriptionIcon />}>
                                     {Object.entries(app.contractDetails || {}).map(([k, v]) => (
                                         <SmartLine key={k} k={k} v={v} />
                                     ))}
+                                </Pane>
+                                <Pane title="Transaction Details" icon={<TimelineIcon />}>
+                                    {Object.entries(txDetails || {})
+                                        .filter(([k, v]) => k !== 'transactionItems' && v != null && v !== '')
+                                        .length > 0 ? (
+                                        Object.entries(txDetails)
+                                            .filter(([k, v]) => k !== 'transactionItems' && v != null && v !== '')
+                                            .map(([k, v]) => <SmartLine key={k} k={k} v={v} />)
+                                    ) : (
+                                        <Typography variant="body2" color="text.secondary">
+                                            — No Details provided —
+                                        </Typography>
+                                    )}
                                 </Pane>
                             </Grid>
                         </Grid>
@@ -406,25 +554,7 @@ export default function ApplicationDetailsPage() {
                 )}
 
 
-                {tab === 2 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {Object.entries(app.supplierDetails || {}).map(([k, v]) => (
-                            <SmartLine key={k} k={k} v={v} />
-                        ))}
-                    </Paper>
-                )}
-
-
-                {tab === 3 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {Object.entries(app.clientDetails || {}).map(([k, v]) => (
-                            <SmartLine key={k} k={k} v={v} />
-                        ))}
-                    </Paper>
-                )}
-
-
-                {tab === 4 && (
+                {tab === 1 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                         {Object.entries(app.contractDetails || {}).map(([k, v]) => (
                             <SmartLine key={k} k={k} v={v ?? '—'} />
@@ -433,14 +563,18 @@ export default function ApplicationDetailsPage() {
                 )}
 
 
-                {tab === 5 && (
+                {tab === 2 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                         <Pane title="Transaction Details" icon={<TimelineIcon />}>
-                            {Object.entries(app.transactionDetails || {})
-                                .filter(([k]) => k !== 'transactionItems')
-                                .map(([k, v]) => (
+                            {txDetails2.length > 0 ? (
+                                txDetails2.map(([k, v]) => (
                                     <SmartLine key={k} k={k} v={v} />
-                                ))}
+                                ))
+                            ) : (
+                                <Typography variant="body2" color="text.secondary">
+                                    — No Details provided —
+                                </Typography>
+                            )}
                         </Pane>
                         <Box height={16} />
                         <Pane title="Transaction Items" icon={<TimelineIcon />}>
@@ -461,8 +595,12 @@ export default function ApplicationDetailsPage() {
                                         <TableHead>
                                             <TableRow>
                                                 <TableCell align="center">View</TableCell>
-                                                {columns.map(col => (
-                                                    <TableCell key={col}>{toHeaderLabel(col)}</TableCell>
+                                                {dataCols.map(col => (
+                                                    <TableCell key={col}>
+                                                        {col === 'entryNumber'
+                                                            ? 'Mode of Importation'
+                                                            : col.replace(/([A-Z])/g, ' $1')}
+                                                    </TableCell>
                                                 ))}
                                             </TableRow>
                                         </TableHead>
@@ -480,22 +618,25 @@ export default function ApplicationDetailsPage() {
                                                             <VisibilityIcon fontSize="small" />
                                                         </IconButton>
                                                     </TableCell>
-                                                    {columns.map(col => (
-                                                        <TableCell
-                                                            key={col}
-                                                            align={col.toLowerCase() === 'amount' ? 'right' : 'left'}
-                                                        >
-                                                            {col.toLowerCase() === 'amount'
-                                                                ? formatNumber(it[col])
-                                                                : fmt(it[col])}
-                                                        </TableCell>
-                                                    ))}
+                                                    {dataCols.map(col => {
+                                                        const isAmountCol = col === 'dutiableInvoiceValue';
+                                                        return (
+                                                            <TableCell
+                                                                key={col}
+                                                                align={isAmountCol ? 'right' : 'left'}
+                                                            >
+                                                                {isAmountCol
+                                                                    ? formatNumber(it[col])
+                                                                    : fmt(it[col])}
+                                                            </TableCell>
+                                                        );
+                                                    })}
                                                 </TableRow>
                                             ))}
                                             {items.length === 0 && (
                                                 <TableRow>
-                                                    <TableCell colSpan={columns.length + 1} align="center">
-                                                        — No transaction items —
+                                                    <TableCell colSpan={dataCols.length + 1} align="center">
+                                                        — No transaction items —
                                                     </TableCell>
                                                 </TableRow>
                                             )}
@@ -507,88 +648,138 @@ export default function ApplicationDetailsPage() {
                     </Paper>
                 )}
 
-
-                {tab === 6 && (
+                {tab === 3 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {(app.attachments || []).length === 0 ? (
-                            <Typography variant="body2">— No files —</Typography>
+                        {(app.attachments || []).length > 0 ? (
+                            <Grid container spacing={2}>
+                                {app.attachments.map((att, i) => (
+                                    <Grid key={i} item xs={12} sm={6}>
+                                        <Paper
+                                            variant="outlined"
+                                            sx={{
+                                                display: 'flex',
+                                                alignItems: 'flex-start',
+                                                p: 2,
+                                                borderRadius: 2,
+                                                backgroundColor: theme => theme.palette.grey[50]
+                                            }}
+                                        >
+                                            <InsertDriveFileIcon
+                                                sx={{ color: 'primary.main', fontSize: 32, mr: 2, mt: 0.5 }}
+                                            />
+                                            <Box sx={{ flexGrow: 1 }}>
+                                                <Typography
+                                                    variant="subtitle2"
+                                                    sx={{ fontWeight: 600, wordBreak: 'break-word' }}
+                                                >
+                                                    {att.fileName}
+                                                </Typography>
+                                                <Typography
+                                                    variant="body2"
+                                                    color="text.secondary"
+                                                    sx={{ mb: 1 }}
+                                                >
+                                                    {att.fileDescription || '— No description —'}
+                                                </Typography>
+                                                <Button
+                                                    size="small"
+                                                    variant="outlined"
+                                                    startIcon={<DownloadIcon />}
+                                                    onClick={() =>
+                                                        downloadBase64(att.content, att.fileName, att.mimeType)
+                                                    }
+                                                >
+                                                    Download
+                                                </Button>
+                                            </Box>
+                                        </Paper>
+                                    </Grid>
+                                ))}
+                            </Grid>
                         ) : (
-                            <>
-                                <Typography variant="subtitle2" fontWeight={600} mb={1}>
-                                    {app.attachments.length} attachment
-                                    {app.attachments.length === 1 ? '' : 's'}
-                                </Typography>
-                                <TableContainer>
-                                    <Table size="small">
-                                        <TableHead>
-                                            <TableRow>
-                                                {['#', 'Type', 'File name', 'Description', 'Action'].map(h => (
-                                                    <TableCell key={h}>{h}</TableCell>
-                                                ))}
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                            {app.attachments.map((att, idx) => (
-                                                <TableRow key={idx}>
-                                                    <TableCell>{idx + 1}</TableCell>
-                                                    <TableCell>{att.attachmentType}</TableCell>
-                                                    <TableCell>{att.fileName}</TableCell>
-                                                    <TableCell>{att.fileDescription ?? '—'}</TableCell>
-                                                    <TableCell>
-                                                        <Button
-                                                            size="small"
-                                                            onClick={() =>
-                                                                downloadJSON(
-                                                                    att.fileContent,
-                                                                    att.fileName,
-                                                                    `application/${att.fileType || 'octet-stream'}`
-                                                                )
-                                                            }
-                                                        >
-                                                            Download
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-                            </>
+                            <Typography variant="body2">— No files —</Typography>
                         )}
                     </Paper>
                 )}
 
 
-                {tab === 7 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        <Button variant="outlined" size="small" onClick={() => setJsonOpen(true)}>
-                            View full JSON
+                <Dialog
+                    open={itemOpen}
+                    onClose={() => setItemOpen(false)}
+                    maxWidth="sm"
+                    fullWidth
+                    PaperProps={{
+                        sx: {
+                            borderTop: '6px solid',
+                            borderColor: 'primary.main',
+                            borderRadius: 2,
+                            p: 0
+                        }
+                    }}
+                >
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
+                        <InfoOutlinedIcon color="primary" sx={{ mr: 1 }} />
+                        <DialogTitle sx={{ p: 0, flexGrow: 1, fontWeight: 'bold', fontSize: 18 }}>
+                            Transaction Item Details
+                        </DialogTitle>
+                        <IconButton onClick={() => setItemOpen(false)} sx={{ mt: -1 }}>
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+
+
+                    <Box sx={{ height: 2, background: 'linear-gradient(90deg,#2196F3 0%,#BBDEFB 100%)' }} />
+
+
+                    <DialogContent dividers sx={{ maxHeight: 450 }}>
+                        {currentItem ? (
+                            <Grid container spacing={1.5}>
+                                {Object.entries(currentItem)
+                                    .filter(([k, v]) =>
+                                        v !== null &&
+                                        v !== undefined &&
+                                        v !== '' &&
+                                        !['instanceId', 'internalId'].includes(k)
+                                    )
+                                    .map(([k, v]) => (
+                                        <Grid key={k} item xs={12} sm={6}>
+                                            <Box>
+                                                <Typography
+                                                    variant="caption"
+                                                    color="text.secondary"
+                                                    sx={{ display: 'block', fontWeight: 500 }}
+                                                >
+                                                    {labelise(k)}
+                                                </Typography>
+                                                <Typography
+                                                    variant="body2"
+                                                    fontWeight={600}
+                                                    sx={{ color: 'text.primary' }}
+                                                >
+                                                    {k === 'dutiableInvoiceValue'
+                                                        ? formatNumber(v)
+                                                        : fmt(v)}
+                                                </Typography>
+                                            </Box>
+                                        </Grid>
+                                    ))}
+                            </Grid>
+                        ) : (
+                            <Typography variant="body2" color="text.secondary">
+                                — No details available —
+                            </Typography>
+                        )}
+                    </DialogContent>
+
+
+                    <DialogActions sx={{ bgcolor: 'grey.100', p: 1 }}>
+                        <Button onClick={() => setItemOpen(false)} variant="contained">
+                            Close
                         </Button>
-                        <Modal open={jsonOpen} onClose={() => setJsonOpen(false)}>
-                            <CardShell>
-                                <Typography variant="h6" mb={2}>
-                                    {app.referenceNo}.json
-                                </Typography>
-                                <Box
-                                    component="pre"
-                                    sx={{
-                                        maxHeight: 400,
-                                        overflow: 'auto',
-                                        bgcolor: '#fafafa',
-                                        p: 2,
-                                        borderRadius: 1,
-                                        fontSize: 12
-                                    }}
-                                >
-                                    {JSON.stringify(task, null, 2)}
-                                </Box>
-                                <Box textAlign="right" mt={2}>
-                                    <Button onClick={() => setJsonOpen(false)}>Close</Button>
-                                </Box>
-                            </CardShell>
-                        </Modal>
-                    </Paper>
-                )}
+                    </DialogActions>
+                </Dialog>
+
 
 
                 <Box
@@ -600,9 +791,7 @@ export default function ApplicationDetailsPage() {
                         gap: 2
                     }}
                 >
-                    <Tooltip
-                        title={allTabsVisited ? '' : 'Please review all tabs before actioning.'}
-                    >
+                    <Tooltip title={allTabsVisited ? '' : 'Please review all tabs before actioning.'}>
                         <span>
                             <Button
                                 variant="contained"
@@ -630,21 +819,71 @@ export default function ApplicationDetailsPage() {
                     </Tooltip>
                 </Box>
 
-
                 <Dialog
                     open={verifyOpen.type !== null}
                     onClose={() => setVerifyOpen({ type: null })}
                     maxWidth="sm"
                     fullWidth
+                    PaperProps={{
+                        sx: {
+                            borderTop: '6px solid',
+                            borderColor:
+                                verifyOpen.type === 'approve' ? 'success.main' : 'error.main',
+                            borderRadius: 2,
+                            p: 0
+                        }
+                    }}
                 >
-                    <DialogTitle>
-                        {verifyOpen.type === 'approve' ? 'Approve Application' : 'Reject Application'}
-                    </DialogTitle>
-                    <Divider />
-                    <DialogContent dividers>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
+                        {verifyOpen.type === 'approve' ? (
+                            <ApproveIcon color="success" sx={{ mr: 1 }} />
+                        ) : (
+                            <RejectIcon color="error" sx={{ mr: 1 }} />
+                        )}
+                        <DialogTitle
+                            sx={{
+                                p: 0,
+                                flexGrow: 1,
+                                fontWeight: 'bold',
+                                fontSize: 18
+                            }}
+                        >
+                            {verifyOpen.type === 'approve' ? 'Approve Application' : 'Reject Application'}
+                        </DialogTitle>
+                        <IconButton onClick={() => setVerifyOpen({ type: null })} sx={{ mt: -1 }}>
+                            <CloseIcon />
+                        </IconButton>
+                    </Box>
+
+
+                    <Box
+                        sx={{
+                            height: 2,
+                            background:
+                                verifyOpen.type === 'approve'
+                                    ? 'linear-gradient(90deg,#66BB6A 0%,#C8E6C9 100%)'
+                                    : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)'
+                        }}
+                    />
+
+
+                    <DialogContent dividers sx={{ maxHeight: 450, pt: 2 }}>
                         <TextField
                             label={
-                                verifyOpen.type === 'approve' ? 'Remarks (optional)' : 'Reason (required)'
+                                verifyOpen.type === 'approve' ? (
+                                    'Remarks (optional)'
+                                ) : (
+                                    <span>
+                                        Reason{' '}
+                                        <Typography
+                                            component="span"
+                                            sx={{ color: 'error.main', fontWeight: 'bold' }}
+                                        >
+                                            *
+                                        </Typography>
+                                    </span>
+                                )
                             }
                             fullWidth
                             multiline
@@ -661,12 +900,21 @@ export default function ApplicationDetailsPage() {
                             onChange={e => setName(e.target.value)}
                         />
                     </DialogContent>
-                    <DialogActions>
-                        <Button onClick={() => setVerifyOpen({ type: null })}>Cancel</Button>
+
+
+                    <DialogActions sx={{ bgcolor: 'grey.100', p: 2 }}>
+                        <Button onClick={() => setVerifyOpen({ type: null })} variant="outlined">
+                            Cancel
+                        </Button>
                         <Button
                             variant="contained"
                             color={verifyOpen.type === 'approve' ? 'success' : 'error'}
-                            disabled={verifying || (verifyOpen.type === 'reject' && !remarks.trim())}
+                            startIcon={
+                                verifyOpen.type === 'approve' ? <ApproveIcon /> : <RejectIcon />
+                            }
+                            disabled={
+                                verifying || (verifyOpen.type === 'reject' && !remarks.trim())
+                            }
                             onClick={handleVerify}
                         >
                             {verifyOpen.type === 'approve' ? 'Approve' : 'Reject'}
@@ -674,31 +922,6 @@ export default function ApplicationDetailsPage() {
                     </DialogActions>
                 </Dialog>
 
-
-                <Dialog open={itemOpen} onClose={() => setItemOpen(false)} maxWidth="sm" fullWidth>
-                    <DialogTitle
-                        sx={{
-                            m: 0,
-                            p: 2,
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center'
-                        }}
-                    >
-                        <Typography variant="h6">Item #{currentItem?.instanceId}</Typography>
-                        <IconButton onClick={() => setItemOpen(false)}>
-                            <CloseIcon />
-                        </IconButton>
-                    </DialogTitle>
-                    <Divider />
-                    <DialogContent dividers>
-                        {currentItem &&
-                            Object.entries(currentItem).map(([k, v]) => <SmartLine key={k} k={k} v={v} />)}
-                    </DialogContent>
-                    <DialogActions>
-                        <Button onClick={() => setItemOpen(false)}>Close</Button>
-                    </DialogActions>
-                </Dialog>
             </Box>
         </Box>
     );

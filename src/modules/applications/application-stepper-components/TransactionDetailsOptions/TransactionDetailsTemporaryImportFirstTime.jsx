@@ -1,768 +1,533 @@
 import React, { useState } from 'react';
 import {
-    Box,
-    Typography,
-    Grid,
-    InputLabel,
-    TextField,
-    Button,
-    Divider,
-    FormControl,
-    Select,
-    MenuItem,
-    Paper,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogContentText,
-    DialogActions,
-    Snackbar,
-    Alert
+    Box, Typography, Grid, TextField, Button, MenuItem,
+    Select, InputLabel, FormControl, Divider, Paper, Chip,
+    OutlinedInput, Table, TableBody, TableCell, TableContainer,
+    TableHead, TableRow, Tooltip, Dialog, DialogTitle,
+    DialogContent, DialogContentText, DialogActions, Snackbar,
+    Alert, IconButton
 } from '@mui/material';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
-import RequestQuoteIcon from '@mui/icons-material/RequestQuote';
-import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
+import EditIcon from '@mui/icons-material/Edit';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 
-
-const currencyOptions = [
-    { value: "UGX", label: "UGX" },
-    { value: "USD", label: "USD" },
-    { value: "TZS", label: "TzShs" }
+const CURRENCY_OPTIONS = [
+    { value: 'UGX', label: 'UGX' },
+    { value: 'USD', label: 'USD ($)' },
+    { value: 'TZS', label: 'TzShs' },
+    { value: 'GBP', label: '  GBP (£) ' },
+    { value: 'EUR', label: 'EUR (€ )' }
+];
+const MODE_OPTIONS = ['Air', 'Land', 'Rail', 'Sea'];
+const DUTY_OPTIONS = [
+    { label: 'Import Duty', value: 'IMPORT_DUTY' },
+    { label: 'Excise Duty', value: 'EXCISE_DUTY' },
+    { label: 'Value Added Tax', value: 'VAT' },
+    { label: 'Withholding Tax 0%', value: 'WHT_0' },
+    { label: 'Withholding Tax 5%', value: 'WHT_5' },
+    { label: 'Withholding Tax 10%', value: 'WHT_10' },
+    { label: 'Environmental Levy', value: 'ENVIRONMENT_LEVY' },
+    { label: 'Infrastructure Levy', value: 'INFRASTRUCTURE_LEVY' }
 ];
 
-const taxOptions = [
-    { label: "Import duty", value: "IMPORT_DUTY" },
-    { label: "Excise duty", value: "EXCISE_DUTY" },
-    { label: "Value Added Tax", value: "VAT" },
-    { label: "Withholding tax", value: "WHT" },
-    { label: "Environmental levy", value: "ENVIRONMENTAL_LEVY" },
-    { label: "Infrastructure Levy", value: "INFRASTRUCTURE_LEVY" }
-];
+export default function TransactionDetailsTemporaryImportFirstTime({
+    formData, setFormData, onNext, onBack
+}) {
+    // optional metadata
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [description, setDescription] = useState('');
+    const [infoOpen, setInfoOpen] = useState(false);
+    // ---- no record on initial load ----
+    const [record, setRecord] = useState(null);
+    const [isEditing, setIsEditing] = useState(false);
 
+    // for the “View” modal
+    const [viewOpen, setViewOpen] = useState(false);
 
-class EACOPDocument {
-    #file;
-    constructor(file, attachmentType) {
-        this.fileName = file.name;
-        this.attachmentType = attachmentType;
-        this.fileContent = null;
-        this.fileType = file.name.split('.').pop().toLowerCase();
-        this.#file = file;
-    }
-    async loadFileContent() {
-        this.fileContent = await this._fileToBinary();
-    }
-    _fileToBinary() {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                const arrayBuffer = reader.result;
-                const uint8Array = new Uint8Array(arrayBuffer);
-                const binary = Array.from(uint8Array)
-                    .map(byte => String.fromCharCode(byte))
-                    .join('');
-                const base64 = btoa(binary);
-                resolve(base64);
-            };
-            reader.onerror = error => reject(error);
-            reader.readAsArrayBuffer(this.#file);
-        });
-    }
-}
+    // form state
+    const blankForm = {
+        owner: '',
+        make: '',
+        engine: '',
+        chassis: '',
+        year: '',
+        currency: '',
+        invoiceValue: '',
+        mode: '',
+        duties: []
+    };
+    const [vehicleForm, setVehicleForm] = useState(blankForm);
 
-const TransactionDetailsTemporaryImportFirstTime = ({ formData, setFormData, onNext, onBack }) => {
-    const { transactionDetails } = formData;
-    const vehicleRecords = transactionDetails.transactionItems || [];
-
+    // validation errors
+    const [errors, setErrors] = useState({});
+    // snackbar
+    const [alert, setAlert] = useState({ open: false, message: '', severity: 'success' });
 
     const currentYear = new Date().getFullYear();
-    const allowedYears = [];
-    for (let y = currentYear; y >= currentYear - 15; y--) {
-        allowedYears.push(y);
-    }
+    const allowedYears = Array.from({ length: 16 }, (_, i) => currentYear - i);
 
-
-    const [vehicleForm, setVehicleForm] = useState({
-        vehicleOwner: '',
-        vehicleMake: '',
-        vehicleEngine: '',
-        vehicleChassis: '',
-        vehicleYear: '',
-        vehicleCurrency: '',
-        vehicleInvoiceValue: '',
-        dutyOnVehicle: '',
-        taxes: []
-    });
-
-
-    const [taxInput, setTaxInput] = useState({
-        taxHead: '',
-        taxAmount: ''
-    });
-
-    const [editingIndex, setEditingIndex] = useState(-1);
-    const [deleteIndex, setDeleteIndex] = useState(null);
-    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-    const [viewRecord, setViewRecord] = useState(null);
-    const [openViewModal, setOpenViewModal] = useState(false);
-    const [openInfoModal, setOpenInfoModal] = useState(false);
-
-
-    const [alertState, setAlertState] = useState({ open: false, message: '', severity: 'error' });
-    const handleCloseAlert = () => setAlertState({ ...alertState, open: false });
-
-
-    const stepValid =
-        transactionDetails.transactionStartDate !== '' &&
-        transactionDetails.transactionEndDate !== '' &&
-        transactionDetails.description &&
-        transactionDetails.description.trim() !== '' &&
-        vehicleRecords.length > 0;
-
-
-
-    const handleAddTax = () => {
-        if (!taxInput.taxHead || taxInput.taxAmount === '') {
-            setAlertState({ open: true, message: 'Please select a tax head and enter tax amount.', severity: 'error' });
-            return;
+    const isFormValid = () => {
+        const errs = {};
+        if (!vehicleForm.owner) errs.owner = 'Required';
+        if (!vehicleForm.make) errs.make = 'Required';
+        if (!vehicleForm.engine) errs.engine = 'Required';
+        if (!vehicleForm.chassis) errs.chassis = 'Required';
+        if (!vehicleForm.year) errs.year = 'Required';
+        if (!vehicleForm.currency) errs.currency = 'Required';
+        if (!vehicleForm.invoiceValue || isNaN(Number(vehicleForm.invoiceValue))) {
+            errs.invoiceValue = 'Valid number required';
         }
-        const taxAmt = Number(taxInput.taxAmount);
-        if (isNaN(taxAmt) || taxAmt <= 0) {
-            setAlertState({ open: true, message: 'Please enter a valid tax amount.', severity: 'error' });
-            return;
-        }
-
-        const dutyVal = Number(vehicleForm.dutyOnVehicle.replace(/,/g, ''));
-        if (!dutyVal) {
-            setAlertState({ open: true, message: 'Please enter the Duty on the Vehicle first.', severity: 'error' });
-            return;
-        }
-
-        if (vehicleForm.taxes.some(t => t.taxHead === taxInput.taxHead)) {
-            setAlertState({ open: true, message: 'This tax has already been added.', severity: 'error' });
-            return;
-        }
-
-        const currentTaxSum = vehicleForm.taxes.reduce((acc, tax) => acc + Number(tax.amount), 0);
-        if (currentTaxSum + taxAmt > dutyVal) {
-            setAlertState({ open: true, message: 'Total tax amounts cannot exceed Duty on the Vehicle.', severity: 'error' });
-            return;
-        }
-
-        setVehicleForm({
-            ...vehicleForm,
-            taxes: [...vehicleForm.taxes, { taxHead: taxInput.taxHead, amount: taxAmt }]
-        });
-        setTaxInput({ taxHead: '', taxAmount: '' });
-        setAlertState({ open: true, message: 'Tax added successfully.', severity: 'success' });
+        if (!vehicleForm.mode) errs.mode = 'Required';
+        if (vehicleForm.duties.length === 0) errs.duties = 'Select at least one';
+        setErrors(errs);
+        return Object.keys(errs).length === 0;
     };
 
-    const handleRemoveTax = (index) => {
-        const newTaxes = [...vehicleForm.taxes];
-        newTaxes.splice(index, 1);
-        setVehicleForm({ ...vehicleForm, taxes: newTaxes });
-        setAlertState({ open: true, message: 'Tax removed.', severity: 'info' });
-    };
+    const handleAddOrUpdate = () => {
+        console.log('🔧 handleAddOrUpdate, vehicleForm =', vehicleForm);
+        if (!isFormValid()) return;
 
-
-    const handleInvoiceValueChange = (e) => {
-        let value = e.target.value.replace(/,/g, '');
-        if (!/^\d*$/.test(value)) return;
-        setVehicleForm({ ...vehicleForm, vehicleInvoiceValue: value });
-    };
-    const handleInvoiceValueBlur = (e) => {
-        let value = e.target.value.replace(/,/g, '');
-        if (value !== '') {
-            setVehicleForm({ ...vehicleForm, vehicleInvoiceValue: Number(value).toLocaleString() });
-        }
-    };
-
-    const handleDutyOnVehicleChange = (e) => {
-        let value = e.target.value.replace(/,/g, '');
-        if (!/^\d*$/.test(value)) return;
-        setVehicleForm({ ...vehicleForm, dutyOnVehicle: value });
-    };
-    const handleDutyOnVehicleBlur = (e) => {
-        let value = e.target.value.replace(/,/g, '');
-        if (value !== '') {
-            setVehicleForm({ ...vehicleForm, dutyOnVehicle: Number(value).toLocaleString() });
-        }
-    };
-    const handleDutyOnVehicleFocus = () => {
-        if (!vehicleForm.vehicleInvoiceValue) {
-            setAlertState({ open: true, message: 'Please enter Dutiable Value/Invoice Value first.', severity: 'warning' });
-        }
-    };
-
-
-    const totalTaxEntered = vehicleForm.taxes.reduce((acc, tax) => acc + Number(tax.amount), 0);
-    const addVehicleDisabled =
-        !vehicleForm.vehicleOwner ||
-        !vehicleForm.vehicleMake ||
-        !vehicleForm.vehicleEngine ||
-        !vehicleForm.vehicleChassis ||
-        !vehicleForm.vehicleYear ||
-        !vehicleForm.vehicleCurrency ||
-        !vehicleForm.vehicleInvoiceValue ||
-        !vehicleForm.dutyOnVehicle ||
-        totalTaxEntered !== Number(vehicleForm.dutyOnVehicle.replace(/,/g, ''));
-
-    const handleAddOrUpdateVehicle = () => {
-        if (
-            vehicleForm.vehicleOwner.trim() === '' ||
-            vehicleForm.vehicleMake.trim() === '' ||
-            vehicleForm.vehicleEngine.trim() === '' ||
-            vehicleForm.vehicleChassis.trim() === '' ||
-            vehicleForm.vehicleYear === '' ||
-            vehicleForm.vehicleCurrency === '' ||
-            vehicleForm.vehicleInvoiceValue.trim() === '' ||
-            vehicleForm.dutyOnVehicle === '' ||
-            vehicleForm.taxes.length === 0
-        ) {
-            setAlertState({ open: true, message: 'Please fill in all required vehicle details, duty and tax distribution.', severity: 'error' });
-            return;
-        }
-
-        const selectedYear = Number(vehicleForm.vehicleYear);
-        if (selectedYear > currentYear || selectedYear < currentYear - 15) {
-            setAlertState({ open: true, message: 'Year of Manufacture must be within the last 15 years and not exceed the current year.', severity: 'error' });
-            return;
-        }
-        const dutyVal = Number(vehicleForm.dutyOnVehicle.replace(/,/g, ''));
-        if (dutyVal !== totalTaxEntered) {
-            setAlertState({ open: true, message: `The total tax amount (${totalTaxEntered}) must equal Duty on the Vehicle (${dutyVal}).`, severity: 'error' });
-            return;
-        }
-        const newRecord = {
-            itemType: "Vehicle",
-            approved: true,
-            productType: "GOODS",
-            description: "",
-            efrisCode: "",
-            hsCode: "",
-            measureUnit: "",
-            currency: vehicleForm.vehicleCurrency,
-            unitPrice: 0,
-            quantity: 0,
-            amount: 0,
-            customsDuty: 0,
-            entryNumber: "",
-            registeredOwnerName: vehicleForm.vehicleOwner,
-            vehicleMake: vehicleForm.vehicleMake,
-            vehicleEngineNumber: vehicleForm.vehicleEngine,
-            vehicleChasisNumber: vehicleForm.vehicleChassis,
-            manufactureYear: vehicleForm.vehicleYear,
-            dutiableInvoiceValue: Number(vehicleForm.vehicleInvoiceValue.replace(/,/g, '')),
-            dutyOnVehicle: dutyVal,
-            verifierRemarks: "",
-            rejectionType: "",
-            otherRejection: "",
-            benefitsBreakDown: vehicleForm.taxes.map(tax => ({
-                benefit: tax.taxHead,
-                amount: Number(tax.amount),
-                taxHead: tax.taxHead
-            })),
-            reviews: []
+        const newRec = {
+            itemType: 'Vehicle',
+            entryNumber: vehicleForm.mode,
+            registeredOwnerName: vehicleForm.owner,
+            vehicleMake: vehicleForm.make,
+            vehicleEngineNumber: vehicleForm.engine,
+            vehicleChasisNumber: vehicleForm.chassis,
+            manufactureYear: vehicleForm.year,
+            currency: vehicleForm.currency,
+            dutiableInvoiceValue: Number(vehicleForm.invoiceValue),
+            modeOfImportation: vehicleForm.mode,
+            duties: vehicleForm.duties
         };
 
-        let newRecords = [...vehicleRecords];
-        if (editingIndex === -1) {
-            newRecords.push(newRecord);
-        } else {
-            newRecords[editingIndex] = newRecord;
-            setEditingIndex(-1);
-        }
+        setRecord(newRec);
+        setIsEditing(false);
         setFormData({
             ...formData,
             transactionDetails: {
-                ...transactionDetails,
-                transactionItems: newRecords
+                ...formData.transactionDetails,
+                transactionStartDate: startDate,
+                transactionEndDate: endDate,
+                description,
+                transactionItems: [newRec]
             }
         });
-        setAlertState({ open: true, message: 'Vehicle record added successfully.', severity: 'success' });
+
+        setAlert({
+            open: true,
+            message: record ? 'Vehicle updated.' : 'Vehicle added.',
+            severity: 'success'
+        });
+        console.log('✅ New record saved →', newRec);
+    };
+
+    const handleEdit = () => {
+        console.log('✏️ handleEdit, loading record into form:', record);
         setVehicleForm({
-            vehicleOwner: '',
-            vehicleMake: '',
-            vehicleEngine: '',
-            vehicleChassis: '',
-            vehicleYear: '',
-            vehicleCurrency: '',
-            vehicleInvoiceValue: '',
-            dutyOnVehicle: '',
-            taxes: []
+            owner: record.registeredOwnerName,
+            make: record.vehicleMake,
+            engine: record.vehicleEngineNumber,
+            chassis: record.vehicleChasisNumber,
+            year: record.manufactureYear,
+            currency: record.currency,
+            invoiceValue: record.dutiableInvoiceValue.toString(),
+            mode: record.modeOfImportation,
+            duties: record.duties
         });
+        setIsEditing(true);
     };
 
-    const handleEditRecord = (index) => {
-        const record = vehicleRecords[index];
-        setVehicleForm({
-            vehicleOwner: record.registeredOwnerName || '',
-            vehicleMake: record.vehicleMake || '',
-            vehicleEngine: record.vehicleEngineNumber || '',
-            vehicleChassis: record.vehicleChasisNumber || '',
-            vehicleYear: record.manufactureYear || '',
-            vehicleCurrency: record.currency || '',
-            vehicleInvoiceValue: record.dutiableInvoiceValue ? record.dutiableInvoiceValue.toString() : '',
-            dutyOnVehicle: record.dutyOnVehicle ? record.dutyOnVehicle.toString() : '',
-            taxes: record.benefitsBreakDown ? record.benefitsBreakDown.map(t => ({ taxHead: t.taxHead, amount: t.amount })) : []
-        });
-        setEditingIndex(index);
+    const handleView = () => {
+        console.log('👁️ handleView, record =', record);
+        setViewOpen(true);
     };
 
-    const handleDeleteRecord = (index) => {
-        setDeleteIndex(index);
-        setOpenDeleteDialog(true);
+    const handleNext = () => {
+        console.log('Request body (formData):', JSON.stringify(formData, null, 2));
+        onNext();
     };
 
-    const confirmDeleteRecord = () => {
-        let newRecords = [...vehicleRecords];
-        newRecords.splice(deleteIndex, 1);
-        setFormData({
-            ...formData,
-            transactionDetails: {
-                ...transactionDetails,
-                transactionItems: newRecords
-            }
-        });
-        setOpenDeleteDialog(false);
-        setDeleteIndex(null);
-        setAlertState({ open: true, message: 'Vehicle record deleted.', severity: 'info' });
-    };
-
-    const renderVehicleTable = () => {
-        if (vehicleRecords.length === 0) return null;
-        return (
-            <Box sx={{ mt: 4 }}>
-                <Typography variant="subtitle1" gutterBottom>
-                    Added Vehicle Records
+    return (
+        <Box sx={{ p: 2 }}>
+            {/* Header */}
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <DirectionsCarIcon color="primary" sx={{ mr: 1 }} />
+                <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 'bold' }}>
+                    Transaction Details – Temporary Import First-Time
                 </Typography>
-                <TableContainer component={Paper}>
-                    <Table size="small">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>S/N</TableCell>
-                                <TableCell>Owner Name</TableCell>
-                                <TableCell>Vehicle Make</TableCell>
-                                <TableCell>Engine #</TableCell>
-                                <TableCell>Year</TableCell>
-                                <TableCell>Currency</TableCell>
-                                <TableCell>Dutiable Value</TableCell>
-                                <TableCell>Duty</TableCell>
-                                <TableCell>Taxes</TableCell>
-                                <TableCell align="center">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {vehicleRecords.map((record, idx) => (
-                                <TableRow key={idx}>
-                                    <TableCell>{idx + 1}</TableCell>
+                <Tooltip title="Help">
+                    <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<InfoOutlinedIcon />}
+                        onClick={() => setInfoOpen(true)}
+                    >
+                        Info
+                    </Button>
+                </Tooltip>
+            </Box>
+            <Box sx={{
+                height: 2, mb: 2,
+                background: 'linear-gradient(135deg,#2196f3 0%,#bbdefb 35%,#e3f2fd 100%)'
+            }} />
+
+            {/* Optional metadata */}
+            <Grid container spacing={2}>
+                <Grid item xs={12} sm={4}>
+                    <TextField
+                        size="small" label="Start Date" type="date" fullWidth
+                        InputLabelProps={{ shrink: true }}
+                        value={startDate}
+                        onChange={e => setStartDate(e.target.value)}
+                    />
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                    <TextField
+                        size="small" label="End Date" type="date" fullWidth
+                        InputLabelProps={{ shrink: true }}
+                        value={endDate}
+                        onChange={e => setEndDate(e.target.value)}
+                    />
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                    <TextField
+                        size="small" label="Description (optional)" multiline rows={2} fullWidth
+                        value={description}
+                        onChange={e => setDescription(e.target.value)}
+                    />
+                </Grid>
+            </Grid>
+
+            <Divider sx={{ my: 2 }} />
+
+            {/* Add / Edit Form */}
+            {(!record || isEditing) && (
+                <Paper elevation={3} sx={{ p: 3, mb: 3, borderLeft: '5px solid', borderColor: 'primary.main' }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+                        {isEditing ? 'Edit Vehicle Record' : 'Add Vehicle Record'}
+                    </Typography>
+                    <Grid container spacing={2}>
+                        {[
+                            { label: 'Registered Owner Name *', key: 'owner' },
+                            { label: 'Vehicle Make *', key: 'make' },
+                            { label: 'Engine Number *', key: 'engine' },
+                            { label: 'Chassis Number *', key: 'chassis' }
+                        ].map(({ label, key }) => (
+                            <Grid item xs={12} sm={6} md={3} key={key}>
+                                <TextField
+                                    size="small" label={label} fullWidth
+                                    value={vehicleForm[key]}
+                                    onChange={e => setVehicleForm(f => ({ ...f, [key]: e.target.value }))}
+                                    error={!!errors[key]}
+                                    helperText={errors[key]}
+                                />
+                            </Grid>
+                        ))}
+                        <Grid item xs={12} sm={6} md={3}>
+                            <FormControl fullWidth size="small" error={!!errors.year}>
+                                <InputLabel>Year of Manufacture *</InputLabel>
+                                <Select
+                                    label="Year of Manufacture *"
+                                    value={vehicleForm.year}
+                                    onChange={e => setVehicleForm(f => ({ ...f, year: e.target.value }))}
+                                >
+                                    {allowedYears.map(y => <MenuItem key={y} value={y}>{y}</MenuItem>)}
+                                </Select>
+                                {!!errors.year && <Typography color="error" variant="caption">{errors.year}</Typography>}
+                            </FormControl>
+                        </Grid>
+                        <Grid item xs={12} sm={6} md={3}>
+                            <FormControl fullWidth size="small" error={!!errors.currency}>
+                                <InputLabel>Currency *</InputLabel>
+                                <Select
+                                    label="Currency *"
+                                    value={vehicleForm.currency}
+                                    onChange={e => setVehicleForm(f => ({ ...f, currency: e.target.value }))}
+                                >
+                                    {CURRENCY_OPTIONS.map(o =>
+                                        <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
+                                    )}
+                                </Select>
+                                {!!errors.currency && <Typography color="error" variant="caption">{errors.currency}</Typography>}
+                            </FormControl>
+                        </Grid>
+                        <Grid item xs={12} sm={6} md={3}>
+                            <TextField
+                                size="small" label="Dutiable Value/Invoice Value *" fullWidth type="text"
+                                value={vehicleForm.invoiceValue}
+                                onChange={e => setVehicleForm(f => ({ ...f, invoiceValue: e.target.value }))}
+                                error={!!errors.invoiceValue}
+                                helperText={errors.invoiceValue}
+                            />
+                        </Grid>
+                        <Grid item xs={12} sm={6} md={3}>
+                            <FormControl fullWidth size="small" error={!!errors.mode}>
+                                <InputLabel>Mode of Importation *</InputLabel>
+                                <Select
+                                    label="Mode of Importation *"
+                                    value={vehicleForm.mode}
+                                    onChange={e => setVehicleForm(f => ({ ...f, mode: e.target.value }))}
+                                >
+                                    {MODE_OPTIONS.map(m => <MenuItem key={m} value={m}>{m}</MenuItem>)}
+                                </Select>
+                                {!!errors.mode && <Typography color="error" variant="caption">{errors.mode}</Typography>}
+                            </FormControl>
+                        </Grid>
+                        <Grid item xs={12}>
+                            <FormControl fullWidth size="small" error={!!errors.duties}>
+                                <InputLabel>Duty Categories *</InputLabel>
+                                <Select
+                                    multiple
+                                    input={<OutlinedInput label="Duty Categories *" />}
+                                    value={vehicleForm.duties}
+                                    onChange={e => {
+                                        const val = typeof e.target.value === 'string'
+                                            ? e.target.value.split(',')
+                                            : e.target.value;
+                                        setVehicleForm(f => ({ ...f, duties: val }));
+                                    }}
+                                    renderValue={selected => (
+                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                            {selected.map(val => {
+                                                const opt = DUTY_OPTIONS.find(d => d.value === val);
+                                                return <Chip key={val} label={opt?.label || val} size="small" />;
+                                            })}
+                                        </Box>
+                                    )}
+                                >
+                                    {DUTY_OPTIONS.map(opt => (
+                                        <MenuItem key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+
+                                {!!errors.duties && <Typography color="error" variant="caption">{errors.duties}</Typography>}
+                            </FormControl>
+                        </Grid>
+                    </Grid>
+
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
+                        <Button variant="contained" onClick={handleAddOrUpdate}>
+                            {isEditing ? 'Save Changes' : 'Add Vehicle'}
+                        </Button>
+                    </Box>
+                </Paper>
+            )}
+
+            {/* When a record exists and not editing */}
+            {record && !isEditing && (
+                <Box>
+                    <TableContainer component={Paper} sx={{ mb: 2 }}>
+                        <Table size="small">
+                            <TableHead>
+                                <TableRow>
+                                    {[
+                                        'Owner', 'Make', 'Engine #', 'Chassis #',
+                                        'Year', 'Currency', 'Invoice Value',
+                                        'Mode', 'Duties', 'Actions'
+                                    ].map(h =>
+                                        <TableCell key={h} sx={{ bgcolor: 'primary.main', color: '#fff' }}>{h}</TableCell>
+                                    )}
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                <TableRow hover>
                                     <TableCell>{record.registeredOwnerName}</TableCell>
                                     <TableCell>{record.vehicleMake}</TableCell>
                                     <TableCell>{record.vehicleEngineNumber}</TableCell>
                                     <TableCell>{record.vehicleChasisNumber}</TableCell>
                                     <TableCell>{record.manufactureYear}</TableCell>
                                     <TableCell>{record.currency}</TableCell>
-                                    <TableCell>{Number(record.dutiableInvoiceValue).toLocaleString()}</TableCell>
-                                    <TableCell>{Number(record.dutyOnVehicle).toLocaleString()}</TableCell>
+                                    <TableCell>{record.dutiableInvoiceValue.toLocaleString()}</TableCell>
+                                    <TableCell>{record.modeOfImportation}</TableCell>
+                                    <TableCell>{(record.duties || []).join(', ')}</TableCell>
                                     <TableCell>
-                                        {record.benefitsBreakDown && record.benefitsBreakDown.map((tax, i) => (
-                                            <Box key={i} sx={{ display: 'flex', alignItems: 'center' }}>
-                                                <MonetizationOnIcon sx={{ mr: 1, color: '#2196f3' }} />
-                                                <Typography variant="body2">
-                                                    {tax.taxHead}: {Number(tax.amount).toLocaleString()}
-                                                </Typography>
-                                            </Box>
-                                        ))}
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        <Button size="small" variant="outlined" onClick={() => handleEditRecord(idx)} sx={{ mr: 1 }}>
-                                            Edit
-                                        </Button>
-                                        <Button size="small" variant="outlined" color="error" onClick={() => handleDeleteRecord(idx)}>
-                                            Delete
-                                        </Button>
-                                        <Button
-                                            size="small"
-                                            variant="outlined"
-                                            color="primary"
-                                            onClick={() => { setViewRecord(record); setOpenViewModal(true); }}
-                                            sx={{ ml: 1 }}
-                                        >
-                                            View
-                                        </Button>
+                                        <Tooltip title="Edit"><IconButton size="small" onClick={handleEdit}><EditIcon /></IconButton></Tooltip>
+                                        <Tooltip title="View"><IconButton size="small" onClick={handleView}><VisibilityIcon /></IconButton></Tooltip>
                                     </TableCell>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                </Box>
+            )}
+
+            {/* Empty-state prompt */}
+            {!record && (
+                <Paper elevation={0} sx={{
+                    py: 4, mb: 2,
+                    border: '1px dashed',
+                    borderColor: 'primary.light',
+                    textAlign: 'center',
+                    color: 'text.secondary'
+                }}>
+                    (No transaction items — please add one above.)
+                </Paper>
+            )}
+
+            {/* Navigation */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
+                <Button variant="outlined" onClick={onBack}>Back</Button>
+                <Button variant="contained" disabled={!record} onClick={handleNext}>Next</Button>
             </Box>
-        );
-    };
 
-    const renderViewModal = () => {
-        if (!viewRecord) return null;
-        return (
-            <Dialog open={openViewModal} onClose={() => setOpenViewModal(false)} fullWidth maxWidth="md">
-                <DialogTitle>Vehicle Record Details</DialogTitle>
-                <DialogContent dividers>
-                    <Typography variant="body1"><strong>Owner Name:</strong> {viewRecord.registeredOwnerName}</Typography>
-                    <Typography variant="body1"><strong>Vehicle Make:</strong> {viewRecord.vehicleMake}</Typography>
-                    <Typography variant="body1"><strong>Engine Number:</strong> {viewRecord.vehicleEngineNumber}</Typography>
-                    <Typography variant="body1"><strong>Chassis Number:</strong> {viewRecord.vehicleChasisNumber}</Typography>
-                    <Typography variant="body1"><strong>Year:</strong> {viewRecord.manufactureYear}</Typography>
-                    <Typography variant="body1"><strong>Currency:</strong> {viewRecord.currency}</Typography>
-                    <Typography variant="body1"><strong>Dutiable Value:</strong> {Number(viewRecord.dutiableInvoiceValue).toLocaleString()}</Typography>
-                    <Typography variant="body1"><strong>Duty on Vehicle:</strong> {Number(viewRecord.dutyOnVehicle).toLocaleString()}</Typography>
-                    <Typography variant="body1"><strong>Taxes Distribution:</strong></Typography>
-                    {viewRecord.benefitsBreakDown && viewRecord.benefitsBreakDown.map((tax, i) => (
-                        <Box key={i} sx={{ display: 'flex', alignItems: 'center', pl: 2 }}>
-                            <RequestQuoteIcon sx={{ mr: 1, color: '#2196f3' }} />
-                            <Typography variant="body2">{tax.taxHead}: {Number(tax.amount).toLocaleString()}</Typography>
-                        </Box>
-                    ))}
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenViewModal(false)}>Close</Button>
-                </DialogActions>
-            </Dialog>
-        );
-    };
-
-    const renderInfoModal = () => (
-        <Dialog open={openInfoModal} onClose={() => setOpenInfoModal(false)} fullWidth maxWidth="sm">
-            <DialogTitle>Page Instructions</DialogTitle>
-            <DialogContent dividers>
-                <DialogContentText>
-                    <strong>Dutiable Value/Invoice Value</strong> is the gross value of the vehicle. Enter a numerical value (displayed with commas).
-                    <br /><br />
-                    <strong>Duty on the Vehicle</strong> is the tax payable on the vehicle. It cannot exceed the Dutiable Value.
-                    <br /><br />
-                    Please distribute the Duty amount into the various tax categories using the Tax Distribution section.
-                    The total tax amounts must exactly match the Duty on the Vehicle.
-                    <br /><br />
-                    For <strong>Year of Manufacture</strong>, select from the dropdown. Allowed years are from the current year down to 15 years before.
-                </DialogContentText>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={() => setOpenInfoModal(false)}>Close</Button>
-            </DialogActions>
-        </Dialog>
-    );
-
-
-    const renderSnackbar = () => (
-        <Snackbar open={alertState.open} autoHideDuration={3000} onClose={handleCloseAlert}>
-            <Alert onClose={handleCloseAlert} severity={alertState.severity} sx={{ width: '100%' }}>
-                {alertState.message}
-            </Alert>
-        </Snackbar>
-    );
-
-
-    const overallStepValid =
-        transactionDetails.transactionStartDate &&
-        transactionDetails.transactionEndDate &&
-        transactionDetails.description &&
-        vehicleRecords.length > 0;
-
-    return (
-        <Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                <DirectionsCarIcon sx={{ color: '#1976d2', mr: 1 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: '#1976d2', flex: 1 }}>
-                    Step 5: Transaction Details : Temporary Importation - First Time
-                </Typography>
-                <Button variant="outlined" size="small" startIcon={<InfoOutlinedIcon />} onClick={() => setOpenInfoModal(true)}>
-                    Info
-                </Button>
-            </Box>
-            <Box sx={{ height: '2px', width: '100%', background: 'linear-gradient(to right, #2196F3, #21CBF3)', mb: 2 }} />
-
-
-            <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Transaction Start Date"
-                        type="date"
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                        value={transactionDetails.transactionStartDate}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, transactionStartDate: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6}>
-                    <TextField
-                        label="Transaction End Date"
-                        type="date"
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                        value={transactionDetails.transactionEndDate}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, transactionEndDate: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-                <Grid item xs={12}>
-                    <TextField
-                        label="Description (Tax exclusive amounts)"
-                        fullWidth
-                        multiline
-                        rows={3}
-                        value={transactionDetails.description || ""}
-                        onChange={(e) =>
-                            setFormData({
-                                ...formData,
-                                transactionDetails: { ...transactionDetails, description: e.target.value }
-                            })
-                        }
-                    />
-                </Grid>
-            </Grid>
-
-
-            <Box sx={{ mt: 4, p: 2, border: '1px solid #ddd', borderRadius: 1 }}>
-                <Typography variant="subtitle1" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
-                    <DirectionsCarIcon sx={{ mr: 1, color: '#2196f3' }} />
-                    Add Vehicle Details
-                </Typography>
-                <Grid container spacing={2}>
-                    <Grid item xs={12} sm={6}>
-                        <TextField
-                            label="Registered Owner Name"
-                            fullWidth
-                            value={vehicleForm.vehicleOwner}
-                            onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleOwner: e.target.value })}
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <TextField
-                            label="Vehicle Make"
-                            fullWidth
-                            value={vehicleForm.vehicleMake}
-                            onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleMake: e.target.value })}
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <TextField
-                            label="Engine Number"
-                            fullWidth
-                            value={vehicleForm.vehicleEngine}
-                            onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleEngine: e.target.value })}
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <TextField
-                            label="Chasis Number"
-                            fullWidth
-                            value={vehicleForm.vehicleChassis}
-                            onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleChassis: e.target.value })}
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <FormControl fullWidth>
-                            <InputLabel id="year-label">Year of Manufacture</InputLabel>
-                            <Select
-                                labelId="year-label"
-                                label="Year of Manufacture"
-                                value={vehicleForm.vehicleYear}
-                                onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleYear: e.target.value })}
-                            >
-                                {allowedYears.map(year => (
-                                    <MenuItem key={year} value={year}>{year}</MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <FormControl fullWidth>
-                            <InputLabel id="currency-label">Currency</InputLabel>
-                            <Select
-                                labelId="currency-label"
-                                label="Currency"
-                                value={vehicleForm.vehicleCurrency}
-                                onChange={(e) => setVehicleForm({ ...vehicleForm, vehicleCurrency: e.target.value })}
-                            >
-                                {currencyOptions.map(option => (
-                                    <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <TextField
-                            label="Dutiable Value/Invoice Value"
-                            fullWidth
-                            type="text"
-                            value={vehicleForm.vehicleInvoiceValue}
-                            onChange={handleInvoiceValueChange}
-                            onBlur={handleInvoiceValueBlur}
-                        />
-                    </Grid>
-                    <Grid item xs={12} sm={6}>
-                        <TextField
-                            label="Duty on the Vehicle"
-                            fullWidth
-                            type="text"
-                            value={vehicleForm.dutyOnVehicle}
-                            onFocus={handleDutyOnVehicleFocus}
-                            onChange={handleDutyOnVehicleChange}
-                            onBlur={handleDutyOnVehicleBlur}
-                        />
-                    </Grid>
-                </Grid>
-
-
-                <Box sx={{ mt: 4, p: 2, border: '1px solid #2196f3', borderRadius: 1 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                        <RequestQuoteIcon sx={{ mr: 1, color: '#2196f3' }} />
-                        <b>Taxes Distribution</b>
-
-                    </Box>
-                    <Grid container spacing={2}>
-                        <Grid item xs={12} sm={6}>
-                            <FormControl fullWidth>
-                                <InputLabel id="tax-head-label">Tax Head</InputLabel>
-                                <Select
-                                    labelId="tax-head-label"
-                                    label="Tax Head"
-                                    value={taxInput.taxHead}
-                                    onChange={(e) => setTaxInput({ ...taxInput, taxHead: e.target.value })}
-                                >
-                                    {taxOptions
-                                        .filter(option => !vehicleForm.taxes.some(t => t.taxHead === option.value))
-                                        .map(tax => (
-                                            <MenuItem key={tax.value} value={tax.value}>
-                                                {tax.label}
-                                            </MenuItem>
-                                        ))}
-                                </Select>
-                            </FormControl>
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                            <TextField
-                                label="Tax Amount"
-                                fullWidth
-                                type="number"
-                                value={taxInput.taxAmount}
-                                onChange={(e) => setTaxInput({ ...taxInput, taxAmount: e.target.value })}
-                            />
-                        </Grid>
-                        <Grid item xs={12}>
-                            <Button variant="contained" onClick={handleAddTax}>
-                                Add Tax
-                            </Button>
-                        </Grid>
-                    </Grid>
-                    <Box sx={{ mt: 2 }}>
-                        <Typography variant="body1">
-                            Total Taxes Entered: {vehicleForm.taxes.reduce((acc, tax) => acc + Number(tax.amount), 0)}
-                        </Typography>
-                        <Typography variant="body2">
-                            Duty on Vehicle: {vehicleForm.dutyOnVehicle}
-                        </Typography>
-                    </Box>
-                    {vehicleForm.taxes.length > 0 && (
-                        <TableContainer component={Paper} sx={{ mt: 2 }}>
-                            <Table size="small">
-                                <TableHead sx={{ backgroundColor: '#2196f3' }}>
-                                    <TableRow>
-                                        <TableCell sx={{ color: '#fff' }}>S/N</TableCell>
-                                        <TableCell sx={{ color: '#fff' }}>Tax Head</TableCell>
-                                        <TableCell sx={{ color: '#fff' }}>Tax Amount</TableCell>
-                                        <TableCell align="center" sx={{ color: '#fff' }}>Actions</TableCell>
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {vehicleForm.taxes.map((tax, idx) => (
-                                        <TableRow key={idx}>
-                                            <TableCell>{idx + 1}</TableCell>
-                                            <TableCell>{tax.taxHead}</TableCell>
-                                            <TableCell>{Number(tax.amount).toLocaleString()}</TableCell>
-                                            <TableCell align="center">
-                                                <Button size="small" variant="outlined" onClick={() => handleRemoveTax(idx)}>
-                                                    Remove
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
-                    )}
+            {/* View Modal */}
+            <Dialog open={viewOpen} onClose={() => setViewOpen(false)} fullWidth maxWidth="md">
+                {/* Title section with icon */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
+                    <DirectionsCarIcon sx={{ color: 'primary.main', mr: 1 }} />
+                    <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>
+                        Vehicle Record Details
+                    </DialogTitle>
                 </Box>
 
-
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
-                    <Button
-                        variant="contained"
-                        onClick={handleAddOrUpdateVehicle}
-                        disabled={addVehicleDisabled}
-                    >
-                        {editingIndex === -1 ? 'Add Vehicle' : 'Update Vehicle'}
-                    </Button>
-                </Box>
-            </Box>
-
-
-            {renderVehicleTable()}
-
-
-            <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
-                <DialogTitle>Confirm Delete</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Are you sure you want to delete this vehicle record?
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
-                    <Button color="error" onClick={confirmDeleteRecord}>Delete</Button>
-                </DialogActions>
-            </Dialog>
-
-
-            {renderViewModal()}
-
-            {renderInfoModal()}
-            {renderSnackbar()}
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
-                <Button variant="outlined" onClick={onBack}>
-                    Back
-                </Button>
-                <Button
-                    variant="contained"
-                    onClick={() => {
-                        console.log("Request body (formData) at TransactionDetailsTemporaryImportFirstTime:", JSON.stringify(formData, null, 2));
-                        onNext();
+                {/* Decorative line */}
+                <Box
+                    sx={{
+                        height: '2px',
+                        width: '100%',
+                        background: 'linear-gradient(135deg, #2196F3 0%, #FFF9C4 100%)',
+                        mb: 2
                     }}
-                    disabled={!overallStepValid}
-                >
-                    Next
-                </Button>
-            </Box>
-            <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
-                {JSON.stringify(formData, null, 2)}
-            </pre>
+                />
+
+                {/* Dialog body content */}
+                <DialogContent dividers>
+                    <Grid container spacing={2}>
+                        {[
+                            ['Owner', record?.registeredOwnerName],
+                            ['Make', record?.vehicleMake],
+                            ['Engine #', record?.vehicleEngineNumber],
+                            ['Chassis #', record?.vehicleChasisNumber],
+                            ['Year', record?.manufactureYear],
+                            ['Currency', record?.currency],
+                            ['Invoice Value', record?.dutiableInvoiceValue?.toLocaleString()],
+                            ['Mode of Importation', record?.modeOfImportation],
+                            ['Duties', (record?.duties || []).join(', ')]
+                        ].map(([label, value]) => (
+                            <Grid item xs={12} sm={6} md={4} key={label}>
+                                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                                    {label}
+                                </Typography>
+                                <Typography
+                                    variant="body2"
+                                    sx={{
+                                        fontWeight: 500,
+                                        backgroundColor: 'grey.100',
+                                        p: 1,
+                                        borderRadius: 1,
+                                        mt: 0.5
+                                    }}
+                                >
+                                    {value || '—'}
+                                </Typography>
+                            </Grid>
+                        ))}
+                    </Grid>
+                </DialogContent>
+
+                {/* Action button */}
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
+                    <Button variant="contained" onClick={() => setViewOpen(false)}>
+                        Close
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/*info for this page */}
+            <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="md" fullWidth>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
+                    <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>
+                        Temporary Import – First Time Guidance
+                    </DialogTitle>
+                </Box>
+
+                <Box
+                    sx={{
+                        height: '2px',
+                        width: '100%',
+                        background: 'linear-gradient(135deg, #2196F3 0%, #FFF9C4 100%)',
+                        mb: 2
+                    }}
+                />
+
+                <DialogContent dividers>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        This section captures detailed information about a vehicle being imported for the first time under a temporary arrangement. Please ensure all fields are filled accurately to avoid delays in processing.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        1. Vehicle Information
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Enter the <strong>Registered Owner Name</strong>, <strong>Make</strong>, <strong>Engine Number</strong>, and <strong>Chassis Number</strong>.
+                        <br />
+                        • The <strong>Year of Manufacture</strong> must be selected from the dropdown (limited to the last 15 years).
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        2. Financial Details
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Select the <strong>Currency</strong> (e.g., UGX, USD) and provide a <strong>Dutiable Invoice Value</strong>.
+                        <br />
+                        • The invoice value must be numeric. Formatting with commas is optional but supported.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        3. Import Details
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Choose a <strong>Mode of Importation</strong>: Air, Land, Rail, or Sea.
+                        <br />
+                        • Select one or more <strong>Duty Categories</strong> applicable to the import (e.g., Import duty, VAT, Excise duty).
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        4. Start and End Dates
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Enter the <strong>Start Date</strong> and <strong>End Date</strong> of the temporary importation period.
+                        <br />
+                        • The system may use these to validate duration compliance for temporary imports.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        5. Description
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Optionally, provide a brief description for the transaction.
+                        <br />
+                        • Descriptions may include special notes or reference numbers from customs or contracts.
+                    </Typography>
+
+                    <Typography variant="body2" sx={{ mt: 3 }}>
+                        Once the record is added, you can view, edit, or proceed with the transaction. Only one record is allowed at this stage.
+                    </Typography>
+                </DialogContent>
+
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
+                    <Button variant="contained" onClick={() => setInfoOpen(false)}>
+                        Close
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Snackbar */}
+            <Snackbar
+                open={alert.open}
+                autoHideDuration={3000}
+                onClose={() => setAlert(a => ({ ...a, open: false }))}
+            >
+                <Alert severity={alert.severity} onClose={() => setAlert(a => ({ ...a, open: false }))}>
+                    {alert.message}
+                </Alert>
+            </Snackbar>
         </Box>
     );
-};
-
-export default TransactionDetailsTemporaryImportFirstTime;
+}

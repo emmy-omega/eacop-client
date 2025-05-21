@@ -477,84 +477,184 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
 
 
             {/* Info Dialog */}
-            <Dialog open={infoOpen} onClose={() => setInfoOpen(false)}>
-                <Box
-                    sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}
-                >
+            <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="md" fullWidth>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
                     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
                     <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>
                         Transaction Details – Help
                     </DialogTitle>
                 </Box>
-                <Divider sx={{ mb: 2 }} />
+
+                <Box
+                    sx={{
+                        height: '2px',
+                        width: '100%',
+                        background: 'linear-gradient(135deg, #2196F3 0%, #FFF9C4 100%)',
+                        mb: 2
+                    }}
+                />
+
                 <DialogContent dividers>
-                    <DialogContentText>
-                        • All fields except dates and main description are required for each
-                        item.
-                        • Enter an 8-digit EFRIS/HS Code and wait for the description.
-                        • Quantity and any Unit Price must be numeric.
-                        • Select at least one Tax Benefit.
-                        • You can upload bulk items or add them one by one.
-                    </DialogContentText>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        This section is used to record detailed line items that form part of your transaction (e.g., goods or services). Each item must be entered accurately and completely.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        1. Required Fields
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • All fields are mandatory except <strong>Start/End Dates</strong> and <strong>Description</strong>.
+                        <br />
+                        • Ensure you enter valid, non-empty values before submission.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        2. HS Code and Description
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Enter a valid <strong>8-digit EFRIS/HS Code</strong> and allow the system to auto-fetch the product description.
+                        <br />
+                        • If the description does not populate, verify the code and internet connection.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        3. Quantities and Pricing
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Enter a valid <strong>Quantity</strong> and <strong>Unit Price</strong> (numbers only).
+                        <br />
+                        • Use commas as needed for large numbers (e.g., 1,000).
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        4. Tax Benefits
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • You must select at least one applicable <strong>Tax Benefit</strong> or exemption.
+                        <br />
+                        • Examples include VAT, WHT, Excise, and Import Duty reliefs.
+                    </Typography>
+
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                        5. Bulk Uploads
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        • Use the bulk upload option for large transactions involving multiple items.
+                        <br />
+                        • The uploaded file must match the approved template format.
+                    </Typography>
+
+                    <Typography variant="body2" sx={{ mt: 3 }}>
+                        All submitted transaction items will be reviewed before submission to URA. Ensure each line item is correct and complete.
+                    </Typography>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setInfoOpen(false)}>Close</Button>
+
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
+                    <Button variant="contained" onClick={() => setInfoOpen(false)}>
+                        Close
+                    </Button>
                 </DialogActions>
             </Dialog>
+
             {/* View Item Dialog */}
-            <Dialog open={viewOpen} onClose={() => setViewOpen(false)}>
-                <DialogTitle>Transaction Record Details</DialogTitle>
-                <Divider sx={{ mb: 2 }} />
+            <Dialog open={viewOpen} onClose={() => setViewOpen(false)} fullWidth maxWidth="md">
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
+                    <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>
+                        Transaction Record Details
+                    </DialogTitle>
+                </Box>
+
+                <Box
+                    sx={{
+                        height: '2px',
+                        width: '100%',
+                        background: 'linear-gradient(135deg, #2196F3 0%, #FFF9C4 100%)',
+                        mb: 2
+                    }}
+                />
+
                 <DialogContent dividers>
                     {viewItem ? (
-                        <Box
-                            sx={{
-                                display: 'grid',
-                                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                                gap: 2,
-                            }}
-                        >
+                        <Grid container spacing={2}>
                             {Object.entries(viewItem).map(([key, value]) => (
-                                <Box key={key}>
-                                    <Typography variant="caption" color="text.secondary">
-                                        {key}
+                                <Grid item xs={12} sm={6} md={4} key={key}>
+                                    <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
+                                        {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
                                     </Typography>
-                                    <Typography variant="body2" fontWeight={600}>
+                                    <Typography
+                                        variant="body2"
+                                        sx={{
+                                            fontWeight: 500,
+                                            backgroundColor: 'grey.100',
+                                            p: 1,
+                                            borderRadius: 1,
+                                            mt: 0.5
+                                        }}
+                                    >
                                         {Array.isArray(value)
                                             ? value.join(', ')
                                             : typeof value === 'number'
-                                                ? fmt(value)
+                                                ? value.toLocaleString()
                                                 : value || '—'}
                                     </Typography>
-                                </Box>
+                                </Grid>
                             ))}
-                        </Box>
+                        </Grid>
                     ) : (
                         <Typography>No record selected.</Typography>
                     )}
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setViewOpen(false)}>Close</Button>
+
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
+                    <Button variant="contained" onClick={() => setViewOpen(false)}>Close</Button>
                 </DialogActions>
             </Dialog>
+
             {/* Delete Confirmation Dialog */}
-            <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)}>
-                <DialogTitle color="error">Confirm Deletion</DialogTitle>
-                <Divider sx={{ mb: 2 }} />
+            <Dialog
+                open={deleteOpen}
+                onClose={() => setDeleteOpen(false)}
+                maxWidth="xs"
+                fullWidth
+                aria-labelledby="delete-confirm-title"
+            >
+                {/* Header with icon and title */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'error.main', mr: 1 }} />
+                    <DialogTitle
+                        id="delete-confirm-title"
+                        sx={{ p: 0, fontWeight: 'bold', fontSize: { xs: 18, sm: 20 } }}
+                    >
+                        Confirm Deletion
+                    </DialogTitle>
+                </Box>
+
+                {/* Gradient divider */}
+                <Box
+                    sx={{
+                        height: 2,
+                        width: '100%',
+                        background: 'linear-gradient(135deg, #f44336 0%, #FFCDD2 100%)',
+                        mb: 2
+                    }}
+                />
+
+                {/* Content */}
                 <DialogContent dividers>
-                    <DialogContentText>
-                        Are you sure you want to delete this record? This cannot be undone.
+                    <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
+                        Are you sure you want to delete this record? This action cannot be undone.
                     </DialogContentText>
                 </DialogContent>
-                <DialogActions>
+
+                {/* Action buttons */}
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
                     <Button
                         variant="contained"
                         color="error"
                         onClick={() => {
-                            setItemRecords((prev) =>
-                                prev.filter((_, i) => i !== deleteIdx)
-                            );
+                            setItemRecords(prev => prev.filter((_, i) => i !== deleteIdx));
                             setDeleteOpen(false);
                         }}
                     >
@@ -562,16 +662,46 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     </Button>
                 </DialogActions>
             </Dialog>
+
             {/* Proceed Confirmation Dialog */}
-            <Dialog open={proceedOpen} onClose={() => setProceedOpen(false)}>
-                <DialogTitle>Confirm Proceed</DialogTitle>
-                <Divider sx={{ mb: 2 }} />
+            {/* ---------- confirm-proceed dialog ---------- */}
+            <Dialog
+                open={proceedOpen}
+                onClose={() => setProceedOpen(false)}
+                maxWidth="xs"
+                fullWidth
+                aria-labelledby="proceed-confirm-title"
+            >
+                {/* header */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
+                    <DialogTitle
+                        id="proceed-confirm-title"
+                        sx={{ p: 0, fontWeight: 'bold', fontSize: { xs: 18, sm: 20 } }}
+                    >
+                        Confirm Proceed
+                    </DialogTitle>
+                </Box>
+
+                {/* gradient divider */}
+                <Box
+                    sx={{
+                        height: 2,
+                        width: '100%',
+                        background: 'linear-gradient(135deg,#2196F3 0%, #FFF9C4 100%)',
+                        mb: 2
+                    }}
+                />
+
+                {/* body */}
                 <DialogContent dividers>
-                    <DialogContentText>
-                        You are about to submit the transaction details. Please confirm.
+                    <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
+                        You are about to submit the transaction details.&nbsp;Please confirm.
                     </DialogContentText>
                 </DialogContent>
-                <DialogActions>
+
+                {/* actions */}
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setProceedOpen(false)}>Cancel</Button>
                     <Button
                         variant="contained"
@@ -584,6 +714,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     </Button>
                 </DialogActions>
             </Dialog>
+
         </Box>
     );
 }

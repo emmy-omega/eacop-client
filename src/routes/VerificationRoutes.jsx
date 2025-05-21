@@ -7,7 +7,7 @@ import DashboardLayout from 'layout/Dashboard';
 import ProtectedRoute from './ProtectedRoute';
 
 
-
+const UserDashboard = Loadable(lazy(() => import('modules/usermgt/pages/UserDashboard')));
 
 const Lvl1Verification = Loadable(lazy(() => import('modules/level-1-verification/pages/Level1VerificationPage')));
 const Level1VerificationDetailPage = Loadable(lazy(() => import('modules/level-1-verification/pages/Level1VerificationDetailPage')));
@@ -72,6 +72,15 @@ const VerificationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<EacopVerification />}
+                        // requiredPermissions={['EACOP_L2_Client']}
+                        />
+                    ),
+                },
+                {
+                    path: 'user_dashboard',
+                    element: (
+                        <ProtectedRoute
+                            element={<UserDashboard />}
                         // requiredPermissions={['EACOP_L2_Client']}
                         />
                     ),

@@ -693,21 +693,52 @@ const TransactionDetailsLocalSuppliesAmendment = ({
                 </DialogActions>
             </Dialog>
 
-            <Dialog open={openProceedDialog} onClose={() => setOpenProceedDialog(false)}>
-                <DialogTitle>Confirm Proceed</DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        Are you sure you want to proceed? Once confirmed, the information
-                        will be submitted.
+            {/* ---------- confirm-proceed dialog ---------- */}
+            <Dialog
+                open={openProceedDialog}
+                onClose={() => setOpenProceedDialog(false)}
+                maxWidth="xs"
+                fullWidth
+                aria-labelledby="proceed-dialog-title"
+            >
+                {/* header */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
+                    <DialogTitle
+                        id="proceed-dialog-title"
+                        sx={{ p: 0, fontWeight: 'bold', fontSize: { xs: 18, sm: 20 } }}
+                    >
+                        Confirm Proceed
+                    </DialogTitle>
+                </Box>
+
+                {/* decorative divider */}
+                <Box
+                    sx={{
+                        height: 2,
+                        width: '100%',
+                        background: 'linear-gradient(135deg,#2196F3 0%, #FFF9C4 100%)',
+                        mb: 2
+                    }}
+                />
+
+                {/* body */}
+                <DialogContent dividers>
+                    <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
+                        Are you sure you want to proceed?&nbsp;Once confirmed, the information will be
+                        submitted.
                     </DialogContentText>
                 </DialogContent>
-                <DialogActions>
+
+                {/* actions */}
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setOpenProceedDialog(false)}>Cancel</Button>
-                    <Button color="primary" onClick={confirmProceed}>
+                    <Button variant="contained" onClick={confirmProceed}>
                         Proceed
                     </Button>
                 </DialogActions>
             </Dialog>
+
         </Box>
     );
 };

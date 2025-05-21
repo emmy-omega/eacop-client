@@ -5,10 +5,10 @@
 import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Grid, TextField, FormControl, InputLabel, Select, MenuItem,
-    Button, Tooltip, RadioGroup, FormControlLabel, Radio, Paper, Snackbar, Alert,
+    Button, Tooltip, RadioGroup, FormControlLabel, Radio, Paper, Snackbar, Alert, AlertTitle,
     Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
     CircularProgress, Divider, useTheme, useMediaQuery, List, ListItem,
-    ListItemIcon, ListItemText
+    ListItemIcon, ListItemText, alpha
 } from '@mui/material';
 import BusinessIcon from '@mui/icons-material/Business';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -107,7 +107,7 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
         setInvalidList(errs);
         setOpenInvalid(true);
     };
-
+    const theme = useTheme();
     return (
         <Box sx={{ p: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -147,7 +147,21 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
             <Grid container spacing={1.5}>
                 <Grid item xs={12} sm={6}>
                     <FormControl fullWidth size="small" required error={!isLevel}>
-                        <InputLabel id="lvl">Contractor Level *</InputLabel>
+                        <InputLabel
+                            id="lvl"
+                            required
+                            sx={{
+                                fontWeight: 600,
+                                color: 'primary.main',
+                                mb: 1,
+                                '& .MuiInputLabel-asterisk': {
+                                    color: 'error.main'
+                                }
+                            }}
+                        >
+                            Contractor Level
+                        </InputLabel>
+
                         <Select labelId="lvl" label="Contractor Level *"
                             value={supplierDetails.applicantLevel || ''}
                             onChange={e => setFormData({
@@ -163,18 +177,32 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
 
                 <Grid item xs={12} sm={6}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <TextField size="small" label="TIN *" fullWidth
+                        <TextField
+                            id="tin"
+                            size="small"
+                            fullWidth
+                            label="TIN *"
                             value={supplierDetails.tin || ''}
                             onChange={e => {
                                 setFormData({
                                     ...formData,
                                     supplierDetails: { ...supplierDetails, tin: e.target.value }
                                 });
-                                setTinValidated(false); setTinMsg('');
+                                setTinValidated(false);
+                                setTinMsg('');
                             }}
                             inputProps={{ maxLength: 10 }}
                             error={supplierDetails.tin && !isTin}
                             helperText={supplierDetails.tin && !isTin ? '10 digits' : ''}
+                            FormLabelProps={{
+                                sx: {
+                                    fontWeight: 600,
+                                    color: 'primary.main',
+                                    '& .MuiFormLabel-asterisk': {
+                                        color: 'error.main'
+                                    }
+                                }
+                            }}
                         />
                         <Button variant="outlined" onClick={handleValidateTin}
                             disabled={tinLoading}
@@ -192,12 +220,15 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
 
                 {tinValidated && (
                     <Grid item xs={12}>
+
                         <Box
                             sx={{
                                 border: '1px solid',
                                 borderColor: 'grey.300',
                                 borderRadius: 2,
                                 p: 2,
+                                bgcolor: theme => alpha(theme.palette.info.light, 0.1),
+                                borderColor: theme => theme.palette.info.light,
                                 backgroundColor: 'grey.50',
                                 boxShadow: 1,
                                 mb: 2

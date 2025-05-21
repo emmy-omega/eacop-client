@@ -12,30 +12,38 @@ import {
     Chip,
     Button,
     TablePagination,
+    InputAdornment,
     CircularProgress,
     Typography,
-    useTheme
+    TextField,
+    useTheme,
+    Grow
 } from '@mui/material';
+import * as XLSX from 'xlsx';
+import SearchIcon from '@mui/icons-material/Search';
 import {
-    Visibility as VisibilityIcon
+    Visibility as VisibilityIcon,
+    PendingActions as PendingIcon,
+    CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import PendingActionsIcon from '@mui/icons-material/PendingActions';
 import { useAuth0 } from 'contexts/Auth0Context';
 import { useNavigate } from 'react-router-dom';
 import { getAllApplications } from '../VerificationApis';
 
 const ROWS_PER_PAGE = 20;
 
-const Lvl1VerificationTable = ({ onView }) => {
-    const { state: { user } } = useAuth0();
+const Lvl1VerificationTable = ({ onView, onCount }) => {
+    const {
+        state: { user }
+    } = useAuth0();
     const navigate = useNavigate();
+    const theme = useTheme();
+
     const [rows, setRows] = useState([]);
     const [page, setPage] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-
-    const theme = useTheme();
+    const [search, setSearch] = useState('');
 
 
     const previousRowsRef = useRef([]);
@@ -44,22 +52,11 @@ const Lvl1VerificationTable = ({ onView }) => {
 
     useEffect(() => {
         const prevIds = previousRowsRef.current.map(r => r.instanceId);
-        const currentIds = rows.map(r => r.instanceId);
-        const added = currentIds.filter(id => !prevIds.includes(id));
-        if (added.length) {
-            setNewRecords(prev => [...prev, ...added]);
-        }
+        const currIds = rows.map(r => r.instanceId);
+        const added = currIds.filter(id => !prevIds.includes(id));
+        if (added.length) setNewRecords(prev => [...prev, ...added]);
         previousRowsRef.current = rows;
     }, [rows]);
-
-    const handleView = (app) => {
-        setNewRecords(prev => prev.filter(id => id !== app.instanceId));
-        if (onView) {
-            onView(app);
-        } else {
-            navigate(`/everification/${app.referenceNo}`);
-        }
-    };
 
 
     useEffect(() => {
@@ -72,10 +69,10 @@ const Lvl1VerificationTable = ({ onView }) => {
             try {
                 setLoading(true);
                 const list = await getAllApplications({}, ctrl.signal);
-                const filtered = list.filter(
+                const mine = list.filter(
                     app => app.supplierDetails?.tin?.toString() === user.username.toString()
                 );
-                setRows(filtered);
+                setRows(mine);
                 setError('');
             } catch (e) {
                 console.error(e);
@@ -87,15 +84,36 @@ const Lvl1VerificationTable = ({ onView }) => {
         return () => ctrl.abort();
     }, [user.username]);
 
-    if (loading) {
+
+    const normalizedQuery = search.trim().toLowerCase();
+    const filteredRows = rows.filter(app => {
+        if (!normalizedQuery) return true;
+        const text = [
+            app.referenceNo,
+            app.applicationPurpose,
+            app.applicationStatus,
+            app.supplierDetails?.legalName
+        ]
+            .join(' ')
+            .toLowerCase();
+        return text.includes(normalizedQuery);
+    });
+
+
+    useEffect(() => {
+        if (onCount) onCount(filteredRows.length);
+    }, [filteredRows, onCount]);
+
+    useEffect(() => setPage(0), [search]);
+
+    if (loading)
         return (
             <Box sx={{ textAlign: 'center', mt: 5 }}>
                 <CircularProgress />
             </Box>
         );
-    }
 
-    if (error) {
+    if (error)
         return (
             <Box sx={{ textAlign: 'center', mt: 5 }}>
                 <Typography color="error">{error}</Typography>
@@ -104,30 +122,60 @@ const Lvl1VerificationTable = ({ onView }) => {
                 </Button>
             </Box>
         );
-    }
 
     const handleExportExcel = () => {
+        const data = filteredRows.map(a => ({
+            'ID No': a.referenceNo,
+            Purpose: a.applicationPurpose,
+            Status: a.applicationStatus || 'Pending',
+            Supplier: a.supplierDetails?.legalName ?? ''
+        }));
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Applications');
+        XLSX.writeFile(wb, 'my-eacop-applications.xlsx');
+    };
 
-        console.log('Export to Excel:', rows);
+    const handleView = app => {
+        setNewRecords(prev => prev.filter(id => id !== app.instanceId));
+        onView ? onView(app) : navigate(`/everification/${app.referenceNo}`);
     };
 
     return (
-        <Paper elevation={3} sx={{ p: 2, borderRadius: 2 }}>
-            {/* Header */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                <Typography variant="h5" sx={{ fontWeight: 700 }}>
-                    My Applications to EACOP: <Box component="span" fontWeight={600}>{user.username}</Box>
+        <Paper elevation={1} sx={{ p: 1, borderRadius: 1 }}>
+
+            <Box
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    mb: 2
+                }}
+            >
+                <TextField
+                    label="Search here"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="EACOP ID Number or Status…"
+                    size="small"
+                    sx={{ width: 260 }}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon color="action" />
+                            </InputAdornment>
+                        )
+                    }}
+                />
+                <Typography variant="h6" fontWeight={700} color="primary">
+                    EACOP Application Submissions
                 </Typography>
-                <Button
-                    variant="outlined"
-                    startIcon={<GetAppIcon />}
-                    onClick={handleExportExcel}
-                >
+                <Button variant="outlined" startIcon={<GetAppIcon />} onClick={handleExportExcel}>
                     Export to Excel
                 </Button>
             </Box>
 
-            {/* Table */}
+
             <TableContainer
                 sx={{
                     maxHeight: 440,
@@ -139,11 +187,8 @@ const Lvl1VerificationTable = ({ onView }) => {
                 }}
             >
                 <Table >
-
                     <TableHead>
-                        <TableRow
-                            sx={{ backgroundColor: 'primary.main' }}
-                        >
+                        <TableRow sx={{ backgroundColor: 'primary.main' }}>
                             {['ID No', 'Purpose', 'Status', 'Supplier', 'Action'].map(h => (
                                 <TableCell
                                     key={h}
@@ -163,17 +208,15 @@ const Lvl1VerificationTable = ({ onView }) => {
                         </TableRow>
                     </TableHead>
 
-
                     <TableBody>
-                        {rows.length === 0 && (
+                        {!filteredRows.length && (
                             <TableRow>
                                 <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
                                     No applications found.
                                 </TableCell>
                             </TableRow>
                         )}
-
-                        {rows
+                        {filteredRows
                             .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
                             .map((app, idx) => (
                                 <TableRow
@@ -181,40 +224,30 @@ const Lvl1VerificationTable = ({ onView }) => {
                                     hover
                                     sx={{
                                         backgroundColor: idx % 2 ? '#E9F0FA' : '#fff',
-                                        '&:hover': {
-                                            backgroundColor: theme.palette.action.hover
-                                        }
+                                        '&:hover': { backgroundColor: theme.palette.action.hover }
                                     }}
                                 >
-
-                                    <TableCell
-                                        sx={{ border: '1px solid #C6D4EB', py: 1.5, fontWeight: 500 }}
-                                    >
+                                    <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5, fontWeight: 500 }}>
                                         {app.referenceNo}
                                         {newRecords.includes(app.instanceId) && (
-                                            <Chip
-                                                label="NEW"
-                                                size="small"
-                                                color="info"
-                                                sx={{ ml: 1, height: 22 }}
-                                            />
+                                            <Grow in timeout={500}>
+                                                <Chip label="NEW" size="small" color="info" sx={{ ml: 1, height: 22 }} />
+                                            </Grow>
                                         )}
                                     </TableCell>
-
-
                                     <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
                                         {app.applicationPurpose}
                                     </TableCell>
-
-
                                     <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
                                         <Chip
                                             label={app.applicationStatus || 'Pending'}
                                             size="small"
                                             icon={
-                                                app.applicationStatus === 'Verified'
-                                                    ? <CheckCircleOutlineIcon fontSize="small" />
-                                                    : <PendingActionsIcon fontSize="small" />
+                                                app.applicationStatus === 'Verified' ? (
+                                                    <ApprovedIcon fontSize="small" />
+                                                ) : (
+                                                    <PendingIcon fontSize="small" />
+                                                )
                                             }
                                             color={
                                                 app.applicationStatus === 'Verified'
@@ -225,18 +258,11 @@ const Lvl1VerificationTable = ({ onView }) => {
                                             }
                                         />
                                     </TableCell>
-
-
                                     <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
                                         {app.supplierDetails?.legalName ?? '—'}
                                     </TableCell>
-
                                     <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
-                                        <Button
-                                            size="small"
-                                            startIcon={<VisibilityIcon />}
-                                            onClick={() => handleView(app)}
-                                        >
+                                        <Button size="small" startIcon={<VisibilityIcon />} onClick={() => handleView(app)}>
                                             View
                                         </Button>
                                     </TableCell>
@@ -246,21 +272,14 @@ const Lvl1VerificationTable = ({ onView }) => {
                 </Table>
             </TableContainer>
 
-
-
             <TablePagination
                 component="div"
-                count={rows.length}
+                count={filteredRows.length}
                 page={page}
                 onPageChange={(_, p) => setPage(p)}
                 rowsPerPage={ROWS_PER_PAGE}
                 rowsPerPageOptions={[5, 10, 20]}
-                sx={{
-                    '.MuiTablePagination-toolbar': {
-                        pl: 0,
-                        pr: 1
-                    }
-                }}
+                sx={{ '.MuiTablePagination-toolbar': { pl: 0, pr: 1 } }}
             />
         </Paper>
     );

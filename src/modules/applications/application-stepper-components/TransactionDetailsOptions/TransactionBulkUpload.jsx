@@ -48,7 +48,9 @@ const TAX_OPTIONS = ['VAT', 'EXCISE_DUTY', 'WHT0', 'WHT5', 'WHT10'];
 const CURRENCY_OPTIONS = [
     { value: 'UGX', label: 'UGX' },
     { value: 'TZS', label: 'TZS' },
-    { value: 'USD', label: 'USD' }
+    { value: 'USD', label: 'USD' },
+    // { value: 'EUR', label: 'EUR' },
+    // { value: 'GBR', label: 'GBR' }
 ];
 const BULK_CACHE_KEY = 'lsft-bulk-items';
 
@@ -368,6 +370,7 @@ export default function TransactionBulkUpload({ onCancel }) {
 
 
             {/* Confirm Dialog */}
+            {/* ---------- confirm-submission dialog ---------- */}
             <Dialog
                 open={confirmOpen}
                 onClose={() => setConfirmOpen(false)}
@@ -375,26 +378,46 @@ export default function TransactionBulkUpload({ onCancel }) {
                 fullWidth
                 aria-labelledby="confirm-dialog-title"
             >
-                <DialogTitle id="confirm-dialog-title" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <InfoOutlinedIcon color="primary" /> Confirm Submission
-                </DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        You are about to submit <strong>{rows.length}</strong> record{rows.length > 1 ? 's' : ''}.<br />
+
+                {/* header */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
+                    <DialogTitle
+                        id="confirm-dialog-title"
+                        sx={{ p: 0, fontWeight: 'bold', fontSize: { xs: 18, sm: 20 } }}
+                    >
+                        Confirm Submission
+                    </DialogTitle>
+                </Box>
+
+                {/* decorative divider */}
+                <Box
+                    sx={{
+                        height: 2,
+                        width: '100%',
+                        background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
+                        mb: 2
+                    }}
+                />
+
+                {/* body */}
+                <DialogContent dividers>
+                    <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
+                        You are about to submit <strong>{rows.length}</strong> record
+                        {rows.length > 1 ? 's' : ''}.<br />
                         Please confirm that all data is correct.
                     </DialogContentText>
                 </DialogContent>
-                <DialogActions>
+
+                {/* actions */}
+                <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setConfirmOpen(false)}>Cancel</Button>
-                    <Button
-                        variant="contained"
-                        color="primary"
-                        onClick={confirmSave}
-                    >
+                    <Button variant="contained" onClick={confirmSave}>
                         Yes, Submit
                     </Button>
                 </DialogActions>
             </Dialog>
+
 
             {/* Info Dialog */}
             <Dialog
