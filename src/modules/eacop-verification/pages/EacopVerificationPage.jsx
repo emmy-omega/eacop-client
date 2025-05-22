@@ -147,6 +147,7 @@ export default function EacopVerificationDashboardAlt() {
                     opacity: 0.3,
                     pointerEvents: 'none',
                     zIndex: -1
+
                 }}
             />
             <Box sx={{ maxWidth: 1400, mx: 'auto', px: { xs: 2, md: 4 } }}>
@@ -170,8 +171,8 @@ export default function EacopVerificationDashboardAlt() {
                                     '&:hover': { transform: 'translateY(-4px)' }
                                 }}
                             >
-                                <Typography variant="h5" color="text.secondary">{stat.label}</Typography>
-                                <Typography variant="h6" color="text.secondary" fontWeight={700}>{stat.value}</Typography>
+                                <Typography variant="h6" color="text.secondary">{stat.label}</Typography>
+                                <Typography variant="h5" fontWeight={700}>{stat.value}</Typography>
 
                             </Paper>
                         </Grid>
@@ -181,28 +182,10 @@ export default function EacopVerificationDashboardAlt() {
 
                 <Grid container spacing={2} alignItems="center" mb={2}>
 
-                    <Grid item xs={12} md={5}>
-                        <TextField
-                            label="Search"
-                            variant="outlined"
-                            fullWidth
-                            size="small"
-                            placeholder="Search by reference or purpose…"
-                            value={searchQ}
-                            onChange={e => setSearchQ(e.target.value)}
-                            InputProps={{
-                                startAdornment: <SearchIcon color="action" sx={{ color: 'blue' }} />,
-                                endAdornment: searchQ ? (
-                                    <IconButton size="small" onClick={() => setSearchQ('')}>
-                                        <ClearIcon fontSize="small" />
-                                    </IconButton>
-                                ) : null
-                            }}
-                        />
-                    </Grid>
 
 
-                    <Grid item xs={12} md={7}>
+
+                    <Grid item xs={12} md={12}>
                         <ToggleButtonGroup
                             value={filter}
                             exclusive

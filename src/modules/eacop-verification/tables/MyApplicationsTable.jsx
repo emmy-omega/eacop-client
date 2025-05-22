@@ -1,129 +1,269 @@
-// src/modules/level-1-verification/tables/MyApplicationsTable.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import GetAppIcon from '@mui/icons-material/GetApp';
 import {
-    Box, Table, TableBody, TableCell, TableContainer, TableHead,
-    TableRow, Paper, Chip, Button, TablePagination, CircularProgress,
-    Typography, Stack, IconButton, Tooltip
+    Box,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow,
+    Paper,
+    Chip,
+    Button,
+    TablePagination,
+    InputAdornment,
+    CircularProgress,
+    Typography,
+    TextField,
+    useTheme,
+    Grow
 } from '@mui/material';
+import * as XLSX from 'xlsx';
+import SearchIcon from '@mui/icons-material/Search';
 import {
-    Refresh as RefreshIcon,
     Visibility as VisibilityIcon,
-    Download as DownloadIcon,
     PendingActions as PendingIcon,
-    CheckCircleOutline as ApprovedIcon,
-    Cancel as RejectedIcon
+    CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
 import { useAuth0 } from 'contexts/Auth0Context';
-import { getAllApplications } from 'modules/level-1-verification/VerificationApis';
+import { useNavigate } from 'react-router-dom';
+import { getAllApplications } from '../../../modules/level-1-verification/VerificationApis';
 
 const ROWS_PER_PAGE = 20;
 
-export default function MyApplicationsTable({ allApplications = [], searchQ = '', onView }) {
+const MyApplicationsTable = ({ onView, onCount }) => {
     const {
         state: { user }
     } = useAuth0();
+    const navigate = useNavigate();
+    const theme = useTheme();
 
-    /* —— local filter —— */
-    const mine = allApplications.filter(
-        a =>
-            String(a.createdBy) === String(user.username) &&
-            (a.referenceNo?.toLowerCase().includes(searchQ.toLowerCase()) ||
-                a.applicationPurpose?.toLowerCase().includes(searchQ.toLowerCase()))
-    );
-
+    const [rows, setRows] = useState([]);
     const [page, setPage] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
 
-    if (!user?.username)
+
+    const previousRowsRef = useRef([]);
+    const [newRecords, setNewRecords] = useState([]);
+
+
+    useEffect(() => {
+        const prevIds = previousRowsRef.current.map(r => r.instanceId);
+        const currIds = rows.map(r => r.instanceId);
+        const added = currIds.filter(id => !prevIds.includes(id));
+        if (added.length) setNewRecords(prev => [...prev, ...added]);
+        previousRowsRef.current = rows;
+    }, [rows]);
+
+
+    useEffect(() => {
+        if (!user?.username) {
+            setLoading(false);
+            return;
+        }
+        const ctrl = new AbortController();
+        (async () => {
+            try {
+                setLoading(true);
+                const list = await getAllApplications({}, ctrl.signal);
+                const mine = list.filter(
+                    app => app.supplierDetails?.tin?.toString() === user.username.toString()
+                );
+                setRows(mine);
+                setError('');
+            } catch (e) {
+                console.error(e);
+                setError('Could not load applications – please retry.');
+            } finally {
+                setLoading(false);
+            }
+        })();
+        return () => ctrl.abort();
+    }, [user.username]);
+
+
+    const normalizedQuery = search.trim().toLowerCase();
+    const filteredRows = rows.filter(app => {
+        if (!normalizedQuery) return true;
+        const text = [
+            app.referenceNo,
+            app.applicationPurpose,
+            app.applicationStatus,
+            app.supplierDetails?.legalName
+        ]
+            .join(' ')
+            .toLowerCase();
+        return text.includes(normalizedQuery);
+    });
+
+
+    useEffect(() => {
+        if (onCount) onCount(filteredRows.length);
+    }, [filteredRows, onCount]);
+
+    useEffect(() => setPage(0), [search]);
+
+    if (loading)
         return (
-            <Typography color="error" sx={{ mt: 3 }}>
-                User context missing.
-            </Typography>
+            <Box sx={{ textAlign: 'center', mt: 5 }}>
+                <CircularProgress />
+            </Box>
         );
 
-    return (
-        <Box>
-            {/* — title bar — */}
-            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-                <Typography variant="h6" fontWeight={600}>
-                    Applications created by <strong>{user.username}</strong>
-                </Typography>
-                <Tooltip title="Refresh list from server">
-                    <span>
-                        {/* disabled because data is supplied by parent; keep icon for UI consistency */}
-                        <IconButton disabled>
-                            <RefreshIcon />
-                        </IconButton>
-                    </span>
-                </Tooltip>
-            </Stack>
+    if (error)
+        return (
+            <Box sx={{ textAlign: 'center', mt: 5 }}>
+                <Typography color="error">{error}</Typography>
+                <Button sx={{ mt: 2 }} onClick={() => window.location.reload()}>
+                    Retry
+                </Button>
+            </Box>
+        );
 
-            {/* — table — */}
-            <TableContainer component={Paper} sx={{ mb: 2 }}>
-                <Table size="small">
+    const handleExportExcel = () => {
+        const data = filteredRows.map(a => ({
+            'ID No': a.referenceNo,
+            Purpose: a.applicationPurpose,
+            Status: a.applicationStatus || 'Pending',
+            Supplier: a.supplierDetails?.legalName ?? ''
+        }));
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Applications');
+        XLSX.writeFile(wb, 'my-eacop-applications.xlsx');
+    };
+
+    const handleView = app => {
+        setNewRecords(prev => prev.filter(id => id !== app.instanceId));
+        navigate(`/verifications/verification/${app.referenceNo}`, { state: app });
+    };
+
+    return (
+        <Paper elevation={1} sx={{ p: 1, borderRadius: 1 }}>
+
+            <Box
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    mb: 2
+                }}
+            >
+                <TextField
+                    label="Search here"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="EACOP ID Number or Status…"
+                    size="small"
+                    sx={{ width: 260 }}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon color="action" />
+                            </InputAdornment>
+                        )
+                    }}
+                />
+                <Typography variant="h6" fontWeight={700} color="primary">
+                    EACOP Self Applications
+                </Typography>
+                <Button variant="outlined" startIcon={<GetAppIcon />} onClick={handleExportExcel}>
+                    Export to Excel
+                </Button>
+            </Box>
+
+
+            <TableContainer
+                sx={{
+                    maxHeight: 440,
+                    border: '1px solid #C6D4EB',
+                    borderRadius: 1,
+                    boxShadow: theme.shadows[1],
+                    mb: 2,
+                    '& .MuiTable-root': { borderCollapse: 'collapse' }
+                }}
+            >
+                <Table >
                     <TableHead>
                         <TableRow sx={{ backgroundColor: 'primary.main' }}>
-                            {['Reference', 'Purpose', 'Status', 'Action'].map(h => (
-                                <TableCell key={h} sx={{ color: '#fff', fontWeight: 600 }}>
+                            {['ID No', 'Purpose', 'Status', 'Supplier', 'Action'].map(h => (
+                                <TableCell
+                                    key={h}
+                                    sx={{
+                                        color: theme.palette.common.white,
+                                        fontWeight: 700,
+                                        borderRight: '1px solid rgba(255,255,255,0.15)',
+                                        textTransform: 'uppercase',
+                                        letterSpacing: 0.4,
+                                        py: 1.5,
+                                        '&:last-of-type': { borderRight: 'none' }
+                                    }}
+                                >
                                     {h}
                                 </TableCell>
                             ))}
                         </TableRow>
                     </TableHead>
+
                     <TableBody>
-                        {mine.length === 0 && (
+                        {!filteredRows.length && (
                             <TableRow>
-                                <TableCell colSpan={4} align="center">
+                                <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
                                     No applications found.
                                 </TableCell>
                             </TableRow>
                         )}
-                        {mine
+                        {filteredRows
                             .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
-                            .map(a => (
-                                <TableRow key={a.id} hover>
-                                    <TableCell>{a.referenceNo}</TableCell>
-                                    <TableCell>{a.applicationPurpose}</TableCell>
-                                    <TableCell>
-                                        {a.status === 'Verified' ? (
-                                            <Chip
-                                                icon={<ApprovedIcon />}
-                                                label="Verified"
-                                                color="success"
-                                                size="small"
-                                            />
-                                        ) : a.status === 'Rejected' ? (
-                                            <Chip
-                                                icon={<RejectedIcon />}
-                                                label="Rejected"
-                                                color="error"
-                                                size="small"
-                                            />
-                                        ) : (
-                                            <Chip
-                                                icon={<PendingIcon />}
-                                                label={a.status ?? 'Pending'}
-                                                color="warning"
-                                                size="small"
-                                            />
+                            .map((app, idx) => (
+                                <TableRow
+                                    key={app.instanceId}
+                                    hover
+                                    sx={{
+                                        backgroundColor: idx % 2 ? '#E9F0FA' : '#fff',
+                                        '&:hover': { backgroundColor: theme.palette.action.hover }
+                                    }}
+                                >
+                                    <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5, fontWeight: 500 }}>
+                                        {app.referenceNo}
+                                        {newRecords.includes(app.instanceId) && (
+                                            <Grow in timeout={500}>
+                                                <Chip label="NEW" size="small" color="info" sx={{ ml: 1, height: 22 }} />
+                                            </Grow>
                                         )}
                                     </TableCell>
-                                    <TableCell>
-                                        <Button
+                                    <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
+                                        {app.applicationPurpose}
+                                    </TableCell>
+                                    <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
+                                        <Chip
+                                            label={app.applicationStatus || 'Pending'}
                                             size="small"
-                                            startIcon={<VisibilityIcon />}
-                                            onClick={() => onView(a.id)}
-                                        >
-                                            View
-                                        </Button>
-                                        <Button
-                                            size="small"
-                                            startIcon={<DownloadIcon />}
-                                            sx={{ ml: 1 }}
-                                            onClick={() =>
-                                                console.log('[MyApplicationsTable] Download app:', a.id)
+                                            icon={
+                                                app.applicationStatus === 'Verified' ? (
+                                                    <ApprovedIcon fontSize="small" />
+                                                ) : (
+                                                    <PendingIcon fontSize="small" />
+                                                )
                                             }
-                                        >
-                                            Download
+                                            color={
+                                                app.applicationStatus === 'Verified'
+                                                    ? 'success'
+                                                    : app.applicationStatus === 'Rejected'
+                                                        ? 'error'
+                                                        : 'warning'
+                                            }
+                                        />
+                                    </TableCell>
+                                    <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
+                                        {app.supplierDetails?.legalName ?? '—'}
+                                    </TableCell>
+                                    <TableCell sx={{ border: '1px solid #C6D4EB', py: 1.5 }}>
+                                        <Button size="small" startIcon={<VisibilityIcon />} onClick={() => handleView(app)}>
+                                            View
                                         </Button>
                                     </TableCell>
                                 </TableRow>
@@ -134,12 +274,15 @@ export default function MyApplicationsTable({ allApplications = [], searchQ = ''
 
             <TablePagination
                 component="div"
-                count={mine.length}
+                count={filteredRows.length}
                 page={page}
                 onPageChange={(_, p) => setPage(p)}
                 rowsPerPage={ROWS_PER_PAGE}
                 rowsPerPageOptions={[5, 10, 20]}
+                sx={{ '.MuiTablePagination-toolbar': { pl: 0, pr: 1 } }}
             />
-        </Box>
+        </Paper>
     );
-}
+};
+
+export default MyApplicationsTable;
