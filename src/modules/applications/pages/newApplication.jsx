@@ -1,5 +1,6 @@
+// src/pages/NewApplication.jsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Paper,
     Typography,
@@ -8,7 +9,9 @@ import {
     StepLabel,
     StepConnector,
     Button,
-    Box
+    Box,
+    Snackbar,
+    Alert
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { stepConnectorClasses } from '@mui/material/StepConnector';
@@ -27,7 +30,6 @@ import ApplicationsApis from '../apis/ApplicationsApis';
 import { defaultFormData } from 'api/defaultFormData';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
-
 const DRAFT_KEY = 'eacop-application-draft-v2';
 
 const StyledConnector = styled(StepConnector)(({ theme }) => ({
@@ -41,7 +43,9 @@ const StyledConnector = styled(StepConnector)(({ theme }) => ({
 }));
 
 const StepIconRoot = styled('div')(({ theme, ownerState }) => ({
-    backgroundColor: ownerState.active ? theme.palette.primary.main : theme.palette.grey[300],
+    backgroundColor: ownerState.active
+        ? theme.palette.primary.main
+        : theme.palette.grey[300],
     color: '#fff',
     width: 32,
     height: 32,
@@ -61,32 +65,17 @@ function ColorStepIcon(props) {
     );
 }
 
-
-export default function newApplication() {
-
+export default function NewApplication() {
     const [consented, setConsented] = useState(false);
-
-
     const [activeStep, setActiveStep] = useState(0);
     const [formData, setFormData] = useState(defaultFormData);
     const [bulkUploadMode, setBulkUploadMode] = useState(false);
-
-
-    useEffect(() => {
-        if (!consented) return;
-        const saved = localStorage.getItem(DRAFT_KEY);
-        if (saved) {
-            try {
-                const { formData, activeStep } = JSON.parse(saved);
-                setFormData(formData);
-                setActiveStep(activeStep);
-                alert('Draft loaded. You can continue where you left off.');
-            } catch (err) {
-                console.error('Error parsing draft:', err);
-            }
-        }
-    }, [consented]);
-
+    const [draftRef, setDraftRef] = useState('');
+    const [snackbar, setSnackbar] = useState({
+        open: false,
+        message: '',
+        severity: 'info'
+    });
 
     const steps = [
         'Application Purpose',
@@ -98,42 +87,163 @@ export default function newApplication() {
         'Preview & Submit'
     ];
 
-
-    const handleSaveForLater = () => {
-        const draft = localStorage.getItem(DRAFT_KEY);
-        const shouldSave = !draft || window.confirm('A draft already exists. Overwrite it?');
-        if (shouldSave) {
-            const payload = { formData, activeStep };
-            localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
-            alert('Draft saved locally with status DRAFTED.');
+    // Load local draft on consent
+    useEffect(() => {
+        if (!consented) return;
+        const saved = localStorage.getItem(DRAFT_KEY);
+        if (saved) {
+            try {
+                const { formData, activeStep, referenceNo } = JSON.parse(saved);
+                setFormData(formData);
+                setActiveStep(activeStep);
+                setDraftRef(referenceNo.replace('DRAFT ', ''));
+                console.log(
+                    '[Draft Load] payload →',
+                    JSON.stringify({ formData, activeStep, referenceNo })
+                );
+                setSnackbar({
+                    open: true,
+                    message: `Loaded draft ${referenceNo}.`,
+                    severity: 'info'
+                });
+            } catch (err) {
+                console.error('Error parsing draft:', err);
+            }
         }
+    }, [consented]);
+
+    // Auto-save after 20m inactivity
+    useEffect(() => {
+        if (!consented) return;
+        const timer = setTimeout(handleSaveForLater, 20 * 60 * 1000);
+        return () => clearTimeout(timer);
+    }, [formData, activeStep, consented]);
+
+    const openSnackbar = (message, severity = 'success') => {
+        setSnackbar({ open: true, message, severity });
     };
+    const closeSnackbar = () => setSnackbar((s) => ({ ...s, open: false }));
+
+    const handleSaveForLater = useCallback(async () => {
+        // 1. Increment draft counter
+        let counter = localStorage.getItem('draftCounter') || '0';
+        counter = String(Number(counter) + 1).padStart(3, '0');
+        localStorage.setItem('draftCounter', counter);
+        setDraftRef(counter);
+        const referenceNo = `DRAFT ${counter}`;
+
+        // helper to map itemType into the exact discriminator your backend expects
+        const normalizeItemType = (raw) => {
+            if (!raw) return null;
+            const key = raw.trim().toLowerCase();
+            if (key === 'product') return 'Product';
+            if (key === 'vehicle') return 'Vehicle';
+            return null;
+        };
+
+        // 2. Deep‐clone & normalize
+        const normalizedPayload = {
+            instanceId: formData.instanceId,
+            referenceNo,
+            applicationPurpose: formData.applicationPurpose,
+
+            supplierDetails: {
+                ...formData.supplierDetails,
+                applicantLevel:
+                    formData.supplierDetails.applicantLevel?.trim() || null
+            },
+
+            clientDetails: {
+                ...formData.clientDetails,
+                clientApplicantLevel:
+                    formData.clientDetails.clientApplicantLevel?.trim() || null
+            },
+
+            contractDetails: {
+                ...formData.contractDetails,
+                contractCategory:
+                    formData.contractDetails.contractCategory?.trim() || null
+            },
+
+            transactionDetails: {
+                ...formData.transactionDetails,
+                transactionItems:
+                    (formData.transactionDetails.transactionItems || []).map(
+                        (item) => ({
+                            ...item,
+                            itemType: normalizeItemType(item.itemType),
+                            productType: item.productType?.trim() || null,
+                            vehicleStatus: item.vehicleStatus?.trim() || null
+                        })
+                    )
+            },
+
+            remarks: formData.remarks,
+
+            informationRequestDto: {
+                ...formData.informationRequestDto,
+                attachments:
+                    Array.isArray(formData.informationRequestDto?.attachments) &&
+                        formData.informationRequestDto.attachments.length
+                        ? formData.informationRequestDto.attachments
+                        : []
+            },
+
+            attachments:
+                Array.isArray(formData.attachments) && formData.attachments.length
+                    ? formData.attachments
+                    : [],
+
+            status: 'DRAFTED',
+            verificationLevel: formData.verificationLevel,
+            draftStep: activeStep
+        };
+
+        console.log(
+            '[Save Draft] payload →',
+            JSON.stringify(normalizedPayload, null, 2)
+        );
+
+        try {
+            await ApplicationsApis.createDraftApplication(normalizedPayload);
+            localStorage.setItem(
+                DRAFT_KEY,
+                JSON.stringify({ formData, activeStep, referenceNo })
+            );
+            openSnackbar(`Application ${referenceNo} saved as draft.`, 'success');
+        } catch (err) {
+            console.error(err);
+            openSnackbar('Failed to save draft.', 'error');
+        }
+    }, [formData, activeStep]);
 
     const handleClearDraft = () => {
-        if (window.confirm('Are you sure you want to delete your draft?')) {
+        if (window.confirm('Delete your draft?')) {
             localStorage.removeItem(DRAFT_KEY);
-            alert('Draft cleared.');
+            setDraftRef('');
+            console.log('[Clear Draft]');
+            openSnackbar('Draft cleared.', 'info');
         }
     };
 
+    const handleNext = () => setActiveStep((s) => s + 1);
+    const handleBack = () => setActiveStep((s) => s - 1);
 
-    const handleNext = () => setActiveStep(s => s + 1);
-    const handleBack = () => setActiveStep(s => s - 1);
-
-
-    const handleBulkUploadSubmit = bulkRecords => {
-        const merged = [
-            ...(formData.transactionDetails.transactionItems || []),
-            ...bulkRecords
-        ];
-        setFormData(prev => ({
+    const handleBulkUploadSubmit = (bulkRecords) => {
+        setFormData((prev) => ({
             ...prev,
-            transactionDetails: { ...prev.transactionDetails, transactionItems: merged }
+            transactionDetails: {
+                ...prev.transactionDetails,
+                transactionItems: [
+                    ...(prev.transactionDetails.transactionItems || []),
+                    ...bulkRecords
+                ]
+            }
         }));
         setBulkUploadMode(false);
     };
 
-    const getStepContent = step => {
+    const getStepContent = (step) => {
         switch (step) {
             case 0:
                 return (
@@ -204,10 +314,9 @@ export default function newApplication() {
                     />
                 );
             default:
-                return 'Unknown Step';
+                return null;
         }
     };
-
 
     const handleDownload = () => {
         const link = document.createElement('a');
@@ -218,24 +327,27 @@ export default function newApplication() {
         link.click();
     };
 
-
     const handleSubmit = async () => {
+        const payload = { ...formData, status: 'SUBMITTED' };
+        console.log('[Submit] payload →', JSON.stringify(payload));
         try {
-            const payload = { ...formData, status: 'SUBMITTED' };
             await ApplicationsApis.createApplication(payload);
             localStorage.removeItem(DRAFT_KEY);
-            alert('Application submitted. Local draft removed.');
+            openSnackbar('Application submitted successfully.', 'success');
             setFormData(defaultFormData);
             setActiveStep(0);
         } catch (err) {
             console.error(err);
-            alert('Submission failed.');
+            openSnackbar('Submission failed.', 'error');
         }
     };
 
     return (
         <>
-            <ApplicationConsent open={!consented} onAgree={() => setConsented(true)} />
+            <ApplicationConsent
+                open={!consented}
+                onAgree={() => setConsented(true)}
+            />
 
             {consented && (
                 <Box
@@ -249,7 +361,6 @@ export default function newApplication() {
                         pt: { xs: 6, md: 10 }
                     }}
                 >
-
                     <Box
                         component="img"
                         src={pipelineMap}
@@ -266,7 +377,6 @@ export default function newApplication() {
                         }}
                     />
 
-
                     <Paper
                         sx={{
                             p: { xs: 2, md: 4 },
@@ -279,11 +389,15 @@ export default function newApplication() {
                         }}
                         elevation={4}
                     >
-                        <Typography variant="h4" color="primary" align="center" fontWeight={800} sx={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
-                            EACOP Transaction‑Certificate Application
+                        <Typography
+                            variant="h4"
+                            color="primary"
+                            align="center"
+                            fontWeight={800}
+                            sx={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}
+                        >
+                            EACOP Transaction-Certificate Application
                         </Typography>
-
-
 
                         <Stepper
                             alternativeLabel
@@ -291,44 +405,56 @@ export default function newApplication() {
                             connector={<StyledConnector />}
                             sx={{ mb: 3 }}
                         >
-                            {steps.map(label => (
+                            {steps.map((label) => (
                                 <Step key={label}>
-                                    <StepLabel StepIconComponent={ColorStepIcon}>{label}</StepLabel>
+                                    <StepLabel StepIconComponent={ColorStepIcon}>
+                                        {label}
+                                    </StepLabel>
                                 </Step>
                             ))}
                         </Stepper>
 
-
                         <Paper
                             variant="outlined"
-                            sx={{
-                                p: 3,
-                                borderRadius: 1,
-                                borderColor: 'grey.300',
-                                mb: 2
-                            }}
+                            sx={{ p: 3, borderRadius: 1, borderColor: 'grey.300', mb: 2 }}
                         >
                             {getStepContent(activeStep)}
                         </Paper>
 
-
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 1 }}>
-                            {activeStep !== 0 && activeStep < steps.length && (
+                        <Box
+                            sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, pt: 1 }}
+                        >
+                            {activeStep > 0 && activeStep < steps.length && (
                                 <>
                                     <Button variant="outlined" onClick={handleSaveForLater}>
-                                        Save and Submit Later
+                                        Save & Submit Later
                                     </Button>
                                     <Button color="error" onClick={handleClearDraft}>
                                         Clear Draft
                                     </Button>
                                 </>
                             )}
+                            <Box flexGrow={1} />
+                            {activeStep < steps.length - 1 && (
+                                <Button variant="contained" onClick={handleNext}>
+                                    Next
+                                </Button>
+                            )}
                         </Box>
-
                     </Paper>
                 </Box>
-
             )}
+
+            <Snackbar
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+                open={snackbar.open}
+                autoHideDuration={4000}
+                onClose={closeSnackbar}
+            >
+                <Alert onClose={closeSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
+                    {snackbar.message}
+                </Alert>
+            </Snackbar>
         </>
     );
 }

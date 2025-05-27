@@ -29,7 +29,7 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import CardMembershipIcon from '@mui/icons-material/CardMembership';
 import WelcomeBanner from 'sections/dashboard/analytics/WelcomeBanner';
-
+import DraftApplicationsTable from 'modules/applications/tables/DraftApplicationsTable';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 import Lvl1VerificationTable from 'modules/level-1-verification/tables/Lvl1VerificationTable';
 
@@ -44,7 +44,7 @@ const services = [
     title: 'Continue',
     Icon: EditDocumentIcon,
     desc: 'Resume Saved Application',
-    to: '/permits'
+    to: '/applications/draft-applications'
   },
   {
     title: 'Non-Resident Application',
@@ -62,7 +62,7 @@ const services = [
     title: 'Track Progress',
     Icon: BarChartIcon,
     desc: 'Track application status',
-    to: '/audits'
+    to: '/applications/all-applications'
   },
   {
     title: 'Pay PRN',
@@ -237,7 +237,9 @@ export default function HomePage() {
 
       <Box >
 
-
+        <Card>
+          <DraftApplicationsTable />
+        </Card>
         <Card>
           <Lvl1VerificationTable
 

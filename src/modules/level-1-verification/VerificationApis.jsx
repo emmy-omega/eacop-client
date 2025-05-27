@@ -178,3 +178,28 @@ export const confirmApplication = async (payload, signal) => {
     console.log('[confirmApplication] response', res.data);
     return res.data;
 };
+
+export const getProcessingQueueAll = async (
+    { status, clientTin, supplierTin, page = 0, size = 20, sort = [] } = {},
+    signal
+) => {
+    // Build params object
+    const params = { page, size };
+    if (clientTin) params.clientTin = clientTin;
+    if (supplierTin) params.supplierTin = supplierTin;
+    // Only include `status` if it's a real filter (not 'open')
+    if (status && status.toLowerCase() !== 'open') {
+        params.status = status;
+    }
+    if (sort.length) params.sort = sort;
+
+    console.log('[getProcessingQueueAll] calling', '/process/applications/all', 'with params', params);
+
+    const res = await axiosInstance.get('/process/applications/all', {
+        params,
+        signal
+    });
+
+    console.log('[getProcessingQueueAll] response', res.data);
+    return res.data?.data ?? res.data;
+};

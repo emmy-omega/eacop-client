@@ -89,12 +89,56 @@ export const getEfrisCodeDesc = async (code, signal) => {
     }
 };
 
+export const createDraftApplication = async (draftData, signal) => {
+    console.log('[createDraftApplication] payload →', draftData);
+    try {
+        const response = await axiosInstance.post(
+            '/applications/draft',
+            draftData,
+            { signal }
+        );
+        console.log('[createDraftApplication] response →', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('[createDraftApplication] Error saving draft application:', error);
+        throw error;
+    }
+};
+export const getApplicationDrafts = async (
+    { page = 0, size = 20, sort = [] } = {},
+    signal
+) => {
+    // build params
+    const params = { page, size };
+    if (Array.isArray(sort) && sort.length) {
+        params.sort = sort;
+    }
+
+    console.log('[getApplicationDrafts] params →', params);
+    try {
+        const response = await axiosInstance.get(
+            '/applications/drafts',
+            {
+                params,
+                signal,
+            }
+        );
+        console.log('[getApplicationDrafts] response →', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('[getApplicationDrafts] Error fetching drafts:', error);
+        throw error;
+    }
+};
+
 
 const ApplicationsApis = {
     createApplication,
     getAllApplications,
     getAllApplicationsbyRefNo,
     getEfrisCodeDesc,
+    createDraftApplication,
+    getApplicationDrafts,
 };
 
 export default ApplicationsApis;

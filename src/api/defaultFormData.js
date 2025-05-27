@@ -83,15 +83,7 @@ export const defaultFormData = {
     ]
   },
   remarks: [],
-  attachments: [
-    {
-      attachmentType: 'Local Purchase Order',
-      fileName: '',
-      fileDescription: '',
-      fileType: '',
-      fileContent: ['']
-    }
-  ],
+  attachments: [],
 
   verificationLevel: 'NONE'
 };

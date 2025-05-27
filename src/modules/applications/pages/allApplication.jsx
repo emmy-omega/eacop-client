@@ -1,118 +1,134 @@
-
-import React, { useEffect, useMemo, useState } from 'react';
+// src/pages/AllApplications.jsx
+import React, { useEffect, useState } from 'react';
 import {
     Box,
-    Typography,
+    Container,
     Grid,
-    Paper,
-    IconButton,
-    Tooltip,
-    TextField,
-    CircularProgress,
     Card,
-    CardActionArea,
     CardContent,
+    Typography, alpha,
+    CircularProgress,
     useTheme,
-    alpha
+    Paper
 } from '@mui/material';
-import TableChartIcon from '@mui/icons-material/TableChart';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import SearchIcon from '@mui/icons-material/Search';
-import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
-import ListAltIcon from '@mui/icons-material/ListAlt';
-import { useNavigate } from 'react-router-dom';
-
-import AssignedApplicationsTable from 'modules/level-1-verification/tables/AssignedApplicationsTable';
-import Lvl1VerificationTable from 'modules/level-1-verification/tables/Lvl1VerificationTable';
-import { getAllApplications } from '../apis/ApplicationsApis';
+import heroImg from 'assets/images/eacop_client_background_image.png';
+//import pipelineMap from 'assets/images/eacop_client_background_image.png';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
+import { getProcessingQueueAll } from 'modules/level-1-verification/VerificationApis';
+import ApprovedApplicationsTable from 'modules/eacop-verification/tables/ApprovedApplicationsTable';
 
+const STATUSES = [
+    'DRAFTED',
+    'SUBMITTED',
+    'CONTRACTOR_VERIFIED',
+    'CONTRACTOR_REJECTED',
+    'CONFIRMED',
+    'RECOMMENDED',
+    'NOT_RECOMMENDED',
+    'VERIFIED',
+    'CLARIFICATION_REQUESTED',
+    'RE_VERIFIED',
+    'REJECTED',
+    'APPROVED'
+];
 
-const cardOpacity = 0.13;
-const buildCardSx = theme => ({
-    backgroundColor: alpha(theme.palette.common.white, cardOpacity),
-    border: '2px solid #FFEB3B',
-    borderRadius: 2,
-    transition: 'transform 0.2s, box-shadow 0.3s, background 0.3s',
-    cursor: 'pointer',
-    '&:hover': {
-        transform: 'translateY(-4px)',
-        boxShadow: `0 4px 20px ${theme.palette.primary.main}33`,
-        background: `linear-gradient(
-      500deg,
-      ${alpha(theme.palette.primary.light, 0.5)} 0%,
-      ${alpha(theme.palette.primary.light, 0.2)} 100%
-    )`
-    }
-});
-
-export default function AllApplicationPage() {
+export default function AllApplications() {
     const theme = useTheme();
-    const cardSx = buildCardSx(theme);
-    const nav = useNavigate();
-    const [apps, setApps] = useState([]);
+    const [allApps, setAllApps] = useState([]);
+    const [counts, setCounts] = useState({});
     const [loading, setLoading] = useState(true);
-    const [q, setQ] = useState('');
-    const [active, setActive] = useState('assigned');
+    const [error, setError] = useState('');
+
     useEffect(() => {
-        (async () => {
+        async function fetchAll() {
+            setLoading(true);
             try {
-                const result = await getAllApplications();
-                setApps(
-                    Array.isArray(result)
-                        ? result
-                        : Array.isArray(result?.data)
-                            ? result.data
-                            : []
-                );
+                // get all (no pagination)
+                const payload = await getProcessingQueueAll({ status: 'open', page: 0, size: 10000 });
+                const data = Array.isArray(payload) ? payload : payload.content || [];
+                setAllApps(data);
+
+                // compute counts
+                const c = {};
+                STATUSES.forEach(s => { c[s] = 0; });
+                data.forEach(app => {
+                    const st = app.status;
+                    if (c[st] !== undefined) c[st]++;
+                });
+                setCounts(c);
             } catch (e) {
                 console.error(e);
-                setApps([]);
+                setError('Failed to load application data.');
             } finally {
                 setLoading(false);
             }
-        })();
+        }
+        fetchAll();
     }, []);
-
-    const appList = Array.isArray(apps) ? apps : [];
-
-
-    const filtered = useMemo(
-        () =>
-            appList.filter(
-                a =>
-                    a.referenceNo?.toLowerCase().includes(q.toLowerCase()) ||
-                    a.applicationPurpose?.toLowerCase().includes(q.toLowerCase())
-            ),
-        [appList, q]
-    );
-
-
-    const stats = useMemo(
-        () => ({
-            total: appList.length,
-            pending: appList.filter(a => a.applicationStatus === 'Pending').length,
-            verified: appList.filter(a => a.applicationStatus === 'Verified').length,
-            rejected: appList.filter(a => a.applicationStatus === 'Rejected').length
-        }),
-        [appList]
-    );
-
-    const handleVerifyView = row =>
-        nav(`/verifications/verification/${row.referenceNo}`, { state: row });
-
 
     if (loading) {
         return (
-            <Box textAlign="center" mt={6}>
+            <Box textAlign="center" mt={8}>
                 <CircularProgress />
+            </Box>
+        );
+    }
+    if (error) {
+        return (
+            <Box textAlign="center" mt={8}>
+                <Typography color="error">{error}</Typography>
             </Box>
         );
     }
 
     return (
-        <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
-
+        <Box>
+            <Box
+                sx={{
+                    position: 'relative',
+                    height: { xs: 40, md: 80 },
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mb: 4,
+                    backdropFilter: 'blur(3px)'
+                }}
+            >
+                <Box
+                    component="img"
+                    src={heroImg}
+                    alt=""
+                    loading="lazy"
+                    sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        opacity: 0.35,
+                        zIndex: -2
+                    }}
+                />
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        background: `linear-gradient(to bottom, transparent 20%, ${alpha(
+                            theme.palette.background.paper,
+                            0.9
+                        )} 100%)`,
+                        zIndex: -1
+                    }}
+                />
+                <Typography
+                    variant="h4"
+                    fontWeight={800}
+                    color="primary"
+                    sx={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}
+                >
+                    All Applications
+                </Typography>
+            </Box>
             <Box
                 component="img"
                 src={pipelineMap}
@@ -128,133 +144,64 @@ export default function AllApplicationPage() {
                     zIndex: -1
                 }}
             />
-
-            <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
-
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                    <TableChartIcon sx={{ fontSize: 40, color: 'primary.main', mr: 1 }} />
-                    <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main' }}>
-                        Applications Dashboard
-                    </Typography>
-                    <Box sx={{ flexGrow: 1 }} />
-                    <Tooltip title="What am I looking at?">
-                        <IconButton /* onClick={() => setInfo(true)} */>
-                            <InfoOutlinedIcon color="primary" />
-                        </IconButton>
-                    </Tooltip>
-                </Box>
-
-
-                <Grid container spacing={2} sx={{ mb: 3 }}>
-                    {[
-                        { label: 'Total', value: stats.total, color: 'primary.main' },
-                        { label: 'Pending', value: stats.pending, color: 'warning.main' },
-                        { label: 'Verified', value: stats.verified, color: 'success.main' },
-                        { label: 'Rejected', value: stats.rejected, color: 'error.main' }
-                    ].map(({ label, value, color }) => (
-                        <Grid key={label} item xs={6} sm={3}>
-                            <Paper
+            <Box sx={{ maxWidth: 1400, mx: 'auto', px: { xs: 2, md: 4 } }}>
+                <Grid container spacing={2} sx={{ mb: 2 }}>
+                    {STATUSES.map((status) => (
+                        <Grid item xs={6} sm={3} md={2} lg={2} key={status}>
+                            <Card
+                                elevation={3}
                                 sx={{
-                                    p: 2,
-                                    textAlign: 'center',
-                                    borderLeft: `6px solid ${theme.palette[color]}`,
+                                    height: 60,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    boxShadow: 3,
                                     borderRadius: 2,
-                                    backgroundColor: alpha(theme.palette.common.white, 0.8)
                                 }}
                             >
-                                <Typography variant="subtitle2">{label}</Typography>
-                                <Typography variant="h5" sx={{ fontWeight: 700, color }}>
-                                    {value}
-                                </Typography>
-                            </Paper>
+                                <CardContent
+                                    sx={{
+                                        p: 1,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: 1.5,
+                                        width: '100%',
+                                        '&:last-child': { pb: 1 },
+                                    }}
+                                >
+                                    <Typography
+                                        variant="subtitle2"
+                                        sx={{ textTransform: 'uppercase', fontSize: '0.75rem', flexGrow: 1 }}
+                                    >
+                                        {status.replace(/_/g, ' ')}
+                                    </Typography>
+
+                                    {/* vertical gradient divider */}
+                                    <Box
+                                        sx={{
+                                            width: 2,
+                                            height: 28,
+                                            background: (theme) =>
+                                                `linear-gradient(180deg, ${theme.palette.primary.light}, ${theme.palette.primary.main})`,
+                                            borderRadius: 1,
+                                        }}
+                                    />
+
+                                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                        {counts[status] ?? 0}
+                                    </Typography>
+                                </CardContent>
+                            </Card>
                         </Grid>
                     ))}
                 </Grid>
 
 
-                <Grid container spacing={2} alignItems="center" sx={{ mb: 2 }}>
-                    <Grid item xs={12} md={4}>
-                        <TextField
-                            fullWidth
-                            size="small"
-                            placeholder="Search by reference or purpose…"
-                            value={q}
-                            onChange={e => setQ(e.target.value)}
-                            InputProps={{
-                                startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} />
-                            }}
-                        />
-                    </Grid>
 
-                    <Grid item xs={12} md={8}>
-                        <Grid container spacing={2}>
+                {/* Table Section */}
+                <Paper elevation={2} sx={{ p: 2, mb: 4 }}>
 
-                            <Grid item xs={6} md={3}>
-                                <Card
-                                    sx={{
-                                        ...cardSx,
-                                        borderColor:
-                                            active === 'assigned' ? theme.palette.primary.main : '#FFEB3B'
-                                    }}
-                                    onClick={() => setActive('assigned')}
-                                >
-                                    <CardActionArea>
-                                        <CardContent sx={{ display: 'flex', alignItems: 'center' }}>
-                                            <AssignmentIndIcon
-                                                sx={{ fontSize: 32, mr: 1, color: 'primary.main' }}
-                                            />
-                                            <Typography variant="subtitle1" fontWeight={600}>
-                                                My&nbsp;Assignments
-                                            </Typography>
-                                        </CardContent>
-                                    </CardActionArea>
-                                </Card>
-                            </Grid>
-
-
-                            <Grid item xs={6} md={3}>
-                                <Card
-                                    sx={{
-                                        ...cardSx,
-                                        borderColor:
-                                            active === 'applications' ? theme.palette.primary.main : '#FFEB3B'
-                                    }}
-                                    onClick={() => setActive('applications')}
-                                >
-                                    <CardActionArea>
-                                        <CardContent sx={{ display: 'flex', alignItems: 'center' }}>
-                                            <ListAltIcon sx={{ fontSize: 32, mr: 1, color: 'primary.main' }} />
-                                            <Typography variant="subtitle1" fontWeight={600}>
-                                                My&nbsp;Applications
-                                            </Typography>
-                                        </CardContent>
-                                    </CardActionArea>
-                                </Card>
-                            </Grid>
-                        </Grid>
-                    </Grid>
-                </Grid>
-
-
-                <Paper
-                    sx={{
-                        p: 2,
-                        borderRadius: 3,
-                        backgroundColor: theme.palette.grey[50],
-                        backgroundImage:
-                            'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
-                    }}
-                >
-                    {active === 'assigned' ? (
-                        <AssignedApplicationsTable
-                            data={filtered}
-                            onView={row =>
-                                nav(`/verifications/verification/${row.referenceNo}`, { state: row })
-                            }
-                        />
-                    ) : (
-                        <Lvl1VerificationTable data={filtered} onView={handleVerifyView} />
-                    )}
+                    <ApprovedApplicationsTable />
                 </Paper>
             </Box>
         </Box>
