@@ -26,16 +26,14 @@ import {
     PendingActions as PendingIcon,
     CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
-import { useAuth0 } from 'contexts/Auth0Context';
+import useAuth from 'hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { getAllApplications } from '../VerificationApis';
 
 const ROWS_PER_PAGE = 20;
 
 const Lvl1VerificationTable = ({ onView, onCount }) => {
-    const {
-        state: { user }
-    } = useAuth0();
+    const { user, isLoggedIn } = useAuth();
     const navigate = useNavigate();
     const theme = useTheme();
 
@@ -48,6 +46,11 @@ const Lvl1VerificationTable = ({ onView, onCount }) => {
 
     const previousRowsRef = useRef([]);
     const [newRecords, setNewRecords] = useState([]);
+    useEffect(() => {
+        if (!isLoggedIn || !user) {
+            setLoading(false);
+        }
+    }, [isLoggedIn, user]);
 
 
     useEffect(() => {

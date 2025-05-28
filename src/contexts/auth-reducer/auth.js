@@ -1,55 +1,30 @@
-// action - state management
-import { REGISTER, LOGIN, LOGOUT } from './actions';
+// src/contexts/auth-reducer/auth.js
+export const LOGIN = '@auth/LOGIN';
+export const LOGOUT = '@auth/LOGOUT';
+export const INITIALIZED = '@auth/INITIALIZED';
 
-// initial state
-export const initialState = {
+const initialState = {
   isLoggedIn: false,
   isInitialized: false,
-  loginLoading: false,
-  loginFailed: false,
-  loginError: '',
   user: null
 };
 
-// ==============================|| AUTH REDUCER ||============================== //
-
-const auth = (state = initialState, action) => {
-  switch (action.type) {
-    case REGISTER: {
-      const { user } = action.payload;
+export default function authReducer(state = initialState, { type, payload }) {
+  switch (type) {
+    case INITIALIZED:
+      return { ...state, isInitialized: true };
+    case LOGIN:
       return {
         ...state,
-        user
+        isLoggedIn: true,
+        user: payload.user
       };
-    }
-    case LOGIN: {
+    case LOGOUT:
       return {
-        ...state,
-        isLoggedIn: action.payload.isLoggedIn,
-        isInitialized: action.payload.isInitialized,
-        user: action.payload.user
+        ...initialState,
+        isInitialized: true
       };
-    }
-    case LOGOUT: {
-      return {
-        ...state,
-        isInitialized: action.isInitialized,
-        isLoggedIn: action.isLoggedIn,
-        user: null
-      };
-    }
-    case LOGIN_FAILED: {
-      const { error } = action.payload;
-      return {
-        ...state,
-        loginFailed: true,
-        loginError: error
-      };
-    }
-    default: {
-      return { ...state };
-    }
+    default:
+      return state;
   }
-};
-
-export default auth;
+}

@@ -1,10 +1,11 @@
-// App.js
-import { RouterProvider } from 'react-router-dom';
+// src/App.js
 import React, { useState } from 'react';
+import { RouterProvider } from 'react-router-dom';
+
 import ThemeCustomization from 'themes';
 import useIdleLogout from 'utils/useIdleLogout';
 import SessionExpiredModal from 'utils/SessionExpiredModal';
-import { useAuth0 } from 'contexts/Auth0Context';
+
 import Locales from 'components/Locales';
 import RTLLayout from 'components/RTLLayout';
 import ScrollTop from 'components/ScrollTop';
@@ -12,43 +13,36 @@ import Snackbar from 'components/@extended/Snackbar';
 import Notistack from 'components/third-party/Notistack';
 import { UserProvider } from 'contexts/UserContext';
 
-import 'slick-carousel/slick/slick.css';
-import 'slick-carousel/slick/slick-theme.css';
+import useAuth from 'hooks/useAuth';  // ← switched
 import router from 'routes';
 
-export default function App() {
-  const { logout } = useAuth0();
+function App() {
+  const { logout } = useAuth();
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  useIdleLogout(() => {
-    setSessionExpired(true);
-  }, 18000000);
-
+  // Idle logout after 5 hours
+  useIdleLogout(() => setSessionExpired(true), 18_000_000);
 
   const handleReLogin = () => {
-    logout({ returnTo: `${window.location.origin}/dashboard` });
+    logout();
   };
 
   return (
     <>
-
       <ThemeCustomization>
         <RTLLayout>
           <Locales>
             <ScrollTop>
               <UserProvider>
-                <>
-                  <Notistack>
-                    <RouterProvider router={router} />
-                    <Snackbar />
-                  </Notistack>
-                </>
+                <Notistack>
+                  <RouterProvider router={router} />
+                  <Snackbar />
+                </Notistack>
               </UserProvider>
             </ScrollTop>
           </Locales>
         </RTLLayout>
       </ThemeCustomization>
-
 
       {sessionExpired && (
         <SessionExpiredModal open={sessionExpired} onReLogin={handleReLogin} />
@@ -56,3 +50,5 @@ export default function App() {
     </>
   );
 }
+
+export default App;

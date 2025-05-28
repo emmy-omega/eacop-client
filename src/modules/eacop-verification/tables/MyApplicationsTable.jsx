@@ -26,16 +26,14 @@ import {
     PendingActions as PendingIcon,
     CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
-import { useAuth0 } from 'contexts/Auth0Context';
+import useAuth from 'hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { getAllApplications } from '../../../modules/level-1-verification/VerificationApis';
 
 const ROWS_PER_PAGE = 20;
 
 const MyApplicationsTable = ({ onView, onCount }) => {
-    const {
-        state: { user }
-    } = useAuth0();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const theme = useTheme();
 

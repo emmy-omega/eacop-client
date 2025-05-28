@@ -132,7 +132,7 @@ export default function NewApplication() {
         setDraftRef(counter);
         const referenceNo = `DRAFT ${counter}`;
 
-        // helper to map itemType into the exact discriminator your backend expects
+        // helper to 
         const normalizeItemType = (raw) => {
             if (!raw) return null;
             const key = raw.trim().toLowerCase();

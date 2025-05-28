@@ -14,12 +14,12 @@ import {
     Button
 } from '@mui/material';
 import { getAllTasks } from '../VerificationApis';
-import { useAuth0 } from 'contexts/Auth0Context';
+import { useAuth } from 'contexts/AuthProvider';
 
 const DEFAULT_ROWS_PER_PAGE = 10;
 
 const AssignedTasksTable = ({ onView }) => {
-    const { user } = useAuth0();
+    const { user } = useAuth();
     const [tasks, setTasks] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');

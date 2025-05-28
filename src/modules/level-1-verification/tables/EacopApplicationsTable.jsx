@@ -15,14 +15,14 @@ import {
     PendingActions as PendingIcon,
     CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
-import { useAuth0 } from 'contexts/Auth0Context';
+import { useAuth } from 'contexts/AuthProvider';
 import { useNavigate } from 'react-router-dom';
 import { getApplicationsForProcessing } from '../VerificationApis';
 
 const ROWS_PER_PAGE = 20;
 
 const EacopApplicationsTable = () => {
-    const { state: { user } } = useAuth0();
+    const { state: { user } } = useAuth();
     const navigate = useNavigate();
     const [rows, setRows] = useState([]);
     const [page, setPage] = useState(0);

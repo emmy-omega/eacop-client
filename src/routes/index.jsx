@@ -1,15 +1,19 @@
+// src/routes.js
 import React from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
-import MainRoutes from './MainRoutes';
 
-import VerificationRoutes from './VerificationRoutes'
+import EacopLogin from 'components/EacopLogin';
+import MainRoutes from './MainRoutes';
+import VerificationRoutes from './VerificationRoutes';
 import CertificateApplicationRoutes from './CertificateApplicationRoutes';
 import ErrorBoundary from './ErrorBoundary';
 
+import useAuth from 'hooks/useAuth';
 
-const RequireAuth = ({ isAuthorized }) => {
-  return isAuthorized ? <Outlet /> : <Navigate to="/dashboard" replace />;
-};
+function AuthGuard() {
+  const { isLoggedIn } = useAuth();
+  return isLoggedIn ? <Outlet /> : <Navigate to="/login" replace />;
+}
 
 const router = createBrowserRouter(
   [
@@ -17,27 +21,20 @@ const router = createBrowserRouter(
       path: '/',
       errorElement: <ErrorBoundary />,
       children: [
+        // 1) Public login page
+        { path: 'login', element: <EacopLogin /> },
 
+        // 2) Default → login
+        { index: true, element: <Navigate to="/login" replace /> },
+
+        // 3) Protected area
         {
-          index: true,
-          element: <Navigate to="/dashboard" replace />
+          element: <AuthGuard />,
+          children: [MainRoutes, CertificateApplicationRoutes, VerificationRoutes]
         },
 
-        {
-          element: <RequireAuth isAuthorized={true} />,
-          children: [
-
-            MainRoutes,
-            CertificateApplicationRoutes,
-            VerificationRoutes,
-
-          ]
-        },
-
-        {
-          path: '*',
-          element: <Navigate to="/dashboard" replace />
-        }
+        // 4) Any other → dashboard (if already authed)
+        { path: '*', element: <Navigate to="/dashboard" replace /> }
       ]
     }
   ],

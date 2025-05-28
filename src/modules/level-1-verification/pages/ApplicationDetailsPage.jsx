@@ -135,7 +135,9 @@ export default function ApplicationDetailsPage() {
     const [name, setName] = useState('');
     const [verifying, setVerifying] = useState(false);
 
-
+    const [proceedBusy, setProceedBusy] = useState(false);
+    const [openSuccess, setOpenSuccess] = useState(false);
+    const [successType, setSuccessType] = useState('approve');
     useEffect(() => {
         if (state) {
             setLoading(false);
@@ -170,7 +172,7 @@ export default function ApplicationDetailsPage() {
                 <Typography color="error" mb={2}>
                     {error}
                 </Typography>
-                <Button variant="outlined" onClick={() => nav(-1)}>
+                <Button variant="outlined" onClick={() => navigate(-1)}>
                     Back
                 </Button>
             </Box>
@@ -376,25 +378,28 @@ export default function ApplicationDetailsPage() {
 
 
     const handleVerify = async () => {
-        if (!task.id) return;
+        if (!task?.id) return;
         const verified = verifyOpen.type === 'approve';
         if (!verified && !remarks.trim()) return;
-
         const payload = {
             taskId: task.id,
             remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
             verified
         };
+        console.log('[handleVerify] payload →', JSON.stringify(payload));
+        setProceedBusy(true);
+        setSuccessType(verifyOpen.type);
 
-        setVerifying(true);
         try {
             await verifyContractor(payload);
-            nav(-1);
+            console.log('[handleVerify] verifyContractor resolved');
+            setProceedBusy(false);
+            setOpenSuccess(true);
         } catch (e) {
-            console.error(e);
+            console.error('[handleVerify] verifyContractor ERROR', e);
             alert('Failed to submit verification');
-        } finally {
-            setVerifying(false);
+            setProceedBusy(false);
+            setVerifyOpen({ type: null });
         }
     };
     const txDetails = app.transactionDetails || {};
@@ -920,6 +925,102 @@ export default function ApplicationDetailsPage() {
                             {verifyOpen.type === 'approve' ? 'Approve' : 'Reject'}
                         </Button>
                     </DialogActions>
+                </Dialog>
+
+                {/* new submission/confirmation dialog */}
+                <Dialog
+                    open={proceedBusy || openSuccess}
+                    disableEscapeKeyDown
+                    PaperProps={{
+                        sx: {
+                            width: { xs: '85vw', sm: 400 },
+                            borderTop: '6px solid',
+                            borderColor: proceedBusy
+                                ? 'primary.main'
+                                : successType === 'approve'
+                                    ? 'success.main'
+                                    : 'error.main',
+                            p: { xs: 2, sm: 3 },
+                            textAlign: 'center'
+                        }
+                    }}
+                >
+                    <DialogTitle
+                        sx={{
+                            p: 0,
+                            mb: 2,
+                            fontWeight: 'bold',
+                            fontSize: { xs: 18, sm: 20 },
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 1
+                        }}
+                    >
+                        {proceedBusy
+                            ? 'Submitting to EACOP…'
+                            : successType === 'approve'
+                                ? 'Approval Submitted'
+                                : 'Rejection Submitted'}
+                    </DialogTitle>
+                    <Box
+                        sx={{
+                            height: 2,
+                            width: '100%',
+                            background: proceedBusy
+                                ? 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)'
+                                : successType === 'approve'
+                                    ? 'linear-gradient(90deg,#4CAF50 0%,#81C784 100%)'
+                                    : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)',
+                            mb: 2
+                        }}
+                    />
+                    <DialogContent sx={{ p: 0 }}>
+                        {proceedBusy ? (
+                            <CircularProgress size={50} sx={{ color: 'primary.main', mb: 2 }} />
+                        ) : (
+                            <>
+                                <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                                    {successType === 'approve' ? (
+                                        <ApproveIcon sx={{ fontSize: 80, color: 'success.main', opacity: 0.9 }} />
+                                    ) : (
+                                        <RejectIcon sx={{ fontSize: 80, color: 'error.main', opacity: 0.9 }} />
+                                    )}
+                                </Box>
+                                <Typography
+                                    variant="h6"
+                                    gutterBottom
+                                    sx={{
+                                        color: successType === 'approve' ? 'success.main' : 'error.main',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    {successType === 'approve'
+                                        ? 'Your approval has been sent to EACOP.'
+                                        : 'Your rejection has been sent to EACOP.'}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                    {successType === 'approve'
+                                        ? 'EACOP will review and process your approval.'
+                                        : 'EACOP will review and process your rejection.'}
+                                </Typography>
+                            </>
+                        )}
+                    </DialogContent>
+                    {!proceedBusy && (
+                        <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
+                            <Button
+                                variant="contained"
+                                color={successType === 'approve' ? 'success' : 'error'}
+                                onClick={() => {
+                                    setOpenSuccess(false);
+                                    nav('/verifications/lvl1-verification');
+                                }}
+                            >
+                                Go to Dashboard
+                            </Button>
+                        </DialogActions>
+                    )}
                 </Dialog>
 
             </Box>

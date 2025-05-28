@@ -38,7 +38,7 @@ import App from './App';
 import { BrowserRouter } from "react-router-dom";
 import { ConfigProvider } from 'contexts/ConfigContext';
 import reportWebVitals from './reportWebVitals';
-import { Auth0Provider as AuthProvider } from 'contexts/Auth0Context';
+import { AuthProvider } from 'contexts/AuthProvider';
 
 const container = document.getElementById('root');
 const root = createRoot(container);

@@ -26,16 +26,15 @@ import {
     CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
 import SearchIcon from '@mui/icons-material/Search';
-import { useAuth0 } from 'contexts/Auth0Context';
+import useAuth from 'hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { getApplicationsForProcessing } from '../VerificationApis';
 
 const ROWS_PER_PAGE = 20;
 
 const AssignedApplicationsTable = ({ onView, onCount }) => {
-    const {
-        state: { user }
-    } = useAuth0();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const theme = useTheme();
 
@@ -74,6 +73,7 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
         fetchQueue(ctrl.signal);
         return () => ctrl.abort();
     }, [user.username]);
+
 
 
     useEffect(() => {
@@ -136,10 +136,12 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
         XLSX.writeFile(wb, 'assigned-eacop-applications.xlsx');
     };
 
-    const handleView = t => {
-        setNewRecords(prev => prev.filter(id => id !== t.id));
-        onView ? onView(t.id) : navigate(`/verifications/application/${t.application.referenceNo}`, { state: t });
-    };
+    // const handleView = t => {
+    //     setNewRecords(prev => prev.filter(id => id !== t.id));
+    //     navigate('/verifications/application/${t.application.referenceNo}`,{statue: t});
+
+    //     );
+    // };
 
     return (
         <Paper elevation={1} sx={{ p: 1, borderRadius: 1 }}>
@@ -227,7 +229,13 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        <Button size="small" startIcon={<VisibilityIcon />} onClick={() => handleView(t)}>
+                                        <Button
+                                            size="small"
+                                            component={RouterLink}
+                                            to={`/verifications/application/${t.application.referenceNo}`}
+                                            state={t}
+                                            startIcon={<VisibilityIcon />}
+                                        >
                                             View
                                         </Button>
                                     </TableCell>

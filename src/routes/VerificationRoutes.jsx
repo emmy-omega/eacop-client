@@ -72,7 +72,7 @@ const VerificationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<EacopVerification />}
-                        // requiredPermissions={['EACOP_L2_Client']}
+                            requiredPermissions={['EACOP_approver']}
                         />
                     ),
                 },

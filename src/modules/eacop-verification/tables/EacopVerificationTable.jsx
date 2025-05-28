@@ -15,14 +15,14 @@ import {
     PendingActions as PendingIcon,
     CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
-import { useAuth0 } from 'contexts/Auth0Context';
+import useAuth from 'hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { getApplicationsForProcessing } from 'modules/level-1-verification/VerificationApis';
 
 const ROWS_PER_PAGE = 20;
 
 const EacopVerificationTable = () => {
-    const { state: { user } } = useAuth0();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [rows, setRows] = useState([]);
     const [page, setPage] = useState(0);
@@ -30,6 +30,7 @@ const EacopVerificationTable = () => {
     const [error, setError] = useState('');
 
     const fetchQueue = async (signal) => {
+        if (!user?.username) return;
         try {
             setLoading(true);
             const list = await getApplicationsForProcessing(signal);
@@ -40,7 +41,7 @@ const EacopVerificationTable = () => {
             setError('');
             setPage(0);
         } catch (e) {
-            console.error('[AssignedApplicationsTable] load error', e);
+            console.error('[EacopVerificationTable] load error', e);
             setError('Could not load your queue – please retry.');
         } finally {
             setLoading(false);

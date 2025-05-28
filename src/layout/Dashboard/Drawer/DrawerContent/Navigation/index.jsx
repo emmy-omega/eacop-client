@@ -1,11 +1,10 @@
-import { useLayoutEffect, useState } from 'react';
-
+// src/layout/Navigation.jsx
+import React, { useLayoutEffect, useState } from 'react';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import List from '@mui/material/List';
 import Typography from '@mui/material/Typography';
-
 
 import NavItem from './NavItem';
 import NavGroup from './NavGroup';
@@ -16,8 +15,6 @@ import useConfig from 'hooks/useConfig';
 import { HORIZONTAL_MAX_ITEM, MenuOrientation } from 'config';
 import { useGetMenuMaster } from 'api/menu';
 import useAuth from 'hooks/useAuth';
-
-
 
 export default function Navigation() {
   const { menuOrientation } = useConfig();
@@ -30,71 +27,72 @@ export default function Navigation() {
   const [selectedLevel, setSelectedLevel] = useState(0);
   const [menuItems, setMenuItems] = useState({ items: [] });
 
-  const { state } = useAuth();
-  const user = state.user;
+  const { user, isLoggedIn } = useAuth();
 
+  // If not logged in or no user, render nothing (or show a placeholder)
+  if (!isLoggedIn || !user) {
+    return null;
+  }
 
-  let dashboardMenu = DashBoardMenu();
+  // Base dashboard menu
+  const dashboardMenu = DashBoardMenu();
 
-
-  const filterMenuByPermissions = (menuItems) => {
-    return menuItems
+  // Filter by the user's roles
+  const filterMenuByPermissions = (items) => {
+    return items
       .map((item) => {
-        let userRoles = user?.roles || [];
-        const normalizedRoles = userRoles.map((role) => role.toLowerCase());
+        const userRoles = user.roles || [];
+        const normalized = userRoles.map((r) => r.toLowerCase());
+        const permissions = item.permission || [];
 
-        let permissions = item?.permission || [];
-
-
-        const roleExists =
+        const hasPermission =
           permissions.length === 0 ||
-          permissions.some((permission) => normalizedRoles.includes(permission.toLowerCase()));
+          permissions.some((perm) => normalized.includes(perm.toLowerCase()));
 
+        const children = item.children
+          ? filterMenuByPermissions(item.children)
+          : [];
 
-        const filteredChildren = item.children ? filterMenuByPermissions(item.children) : [];
-
-        if (roleExists || filteredChildren.length > 0) {
-          return { ...item, children: filteredChildren };
+        if (hasPermission || children.length > 0) {
+          return { ...item, children };
         }
-
         return null;
       })
       .filter(Boolean);
   };
 
   useLayoutEffect(() => {
-    const items = filterMenuByPermissions(menuItem.items);
+    const filtered = filterMenuByPermissions(menuItem.items);
+    setMenuItems({ items: [dashboardMenu, ...filtered] });
+  }, [user]);
 
-    setMenuItems({ items: [dashboardMenu, ...items] });
+  const isHorizontal =
+    menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
 
-  }, []);
-
-
-  const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
-
-  const lastItem = isHorizontal ? HORIZONTAL_MAX_ITEM : null;
-  let lastItemIndex = menuItems.items.length - 1;
+  // Handle overflow for horizontal menus
+  const lastItemCount = isHorizontal ? HORIZONTAL_MAX_ITEM : null;
+  let lastIndex = menuItems.items.length - 1;
   let remItems = [];
   let lastItemId;
 
-
-
-  if (lastItem && lastItem < menuItems.items.length) {
-    lastItemId = menuItems.items[lastItem - 1].id;
-    lastItemIndex = lastItem - 1;
-    remItems = menuItems.items.slice(lastItem - 1, menuItems.items.length).map((item) => ({
-      title: item.title,
-      elements: item.children,
-      icon: item.icon,
-      ...(item.url && {
-        url: item.url
-      })
-    }));
+  if (lastItemCount && lastItemCount < menuItems.items.length) {
+    lastItemId = menuItems.items[lastItemCount - 1].id;
+    lastIndex = lastItemCount - 1;
+    remItems = menuItems.items
+      .slice(lastItemCount - 1)
+      .map((item) => ({
+        title: item.title,
+        elements: item.children,
+        icon: item.icon,
+        ...(item.url && { url: item.url })
+      }));
   }
 
-  const navGroups = menuItems.items.slice(0, lastItemIndex + 1).map((item, index) => {
-    switch (item.type) {
-      case 'group':
+  const navGroups = menuItems.items
+    .slice(0, lastIndex + 1)
+    .map((item, index) => {
+      if (item.type === 'group') {
+        // Single-item NavItem
         if (item.url && item.id !== lastItemId) {
           return (
             <List key={item.id} {...(isHorizontal && { sx: { mt: 0.5 } })}>
@@ -103,30 +101,29 @@ export default function Navigation() {
             </List>
           );
         }
-
+        // NavGroup
         return (
           <NavGroup
             key={item.id}
+            item={item}
+            selectedID={selectedID}
+            selectedItems={selectedItems}
+            selectedLevel={selectedLevel}
             setSelectedID={setSelectedID}
             setSelectedItems={setSelectedItems}
             setSelectedLevel={setSelectedLevel}
-            selectedLevel={selectedLevel}
-            selectedID={selectedID}
-            selectedItems={selectedItems}
-            lastItem={lastItem}
+            lastItem={lastItemCount}
             remItems={remItems}
             lastItemId={lastItemId}
-            item={item}
           />
         );
-      default:
-        return (
-          <Typography key={item.id} variant="h6" color="error" align="center">
-            Fix - Navigation Group
-          </Typography>
-        );
-    }
-  });
+      }
+      return (
+        <Typography key={item.id} variant="h6" color="error" align="center">
+          Fix – Navigation Group
+        </Typography>
+      );
+    });
 
   return (
     <Box

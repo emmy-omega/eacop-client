@@ -51,7 +51,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 
 import {
     getApplicationByTask,
-    confirmApplication
+    verifyContractor
 } from '../VerificationApis';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
@@ -214,18 +214,31 @@ export default function TaskDetailsPage() {
         doc.save(`task-${taskId}.pdf`);
     };
 
-    const submitVerification = async verified => {
+    const submitVerification = async (verified) => {
         const payload = {
             taskId,
-            remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
-            verified
+            verified,
+            remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '')
         };
         setSubmitting(true);
         try {
-            await confirmApplication(payload);
-            setSnack({ show: true, type: verified ? 'success' : 'error' });
-
-            setTimeout(() => nav('/verifications/eacop-verification'), 2500);
+            await verifyContractor(payload);    // <-- new endpoint
+            // dynamic confirmation:
+            if (verified) {
+                setSnack({
+                    show: true,
+                    type: 'success',
+                    message: `Application ${app.referenceNo} has been successfully sent to EACOP for verification.`
+                });
+            } else {
+                setSnack({
+                    show: true,
+                    type: 'error',
+                    message: `Application ${app.referenceNo} was rejected for reason "${remarks.trim()}" and sent back to L2 Supplier.`
+                });
+            }
+            // auto‐navigate after brief delay
+            setTimeout(() => nav('/verifications/lvl1-verification'), 2500);
         } catch (e) {
             console.error(e);
             alert('Submission failed – please try again.');
@@ -517,18 +530,20 @@ export default function TaskDetailsPage() {
 
                 <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
                     <Button
-                        variant="contained"
-                        color="error"
-                        startIcon={<RejectIcon />}
-                        onClick={() => { setVerifyDlg({ open: true, type: 'reject' }); setRemarks(''); }}
+                        variant="contained" color="error" startIcon={<RejectIcon />}
+                        onClick={() => {
+                            setVerifyDlg({ open: true, type: 'reject' });
+                            setRemarks(''); setName('');
+                        }}
                     >
                         Reject
                     </Button>
                     <Button
-                        variant="contained"
-                        color="success"
-                        startIcon={<ApproveIcon />}
-                        onClick={() => { setVerifyDlg({ open: true, type: 'approve' }); setRemarks(''); }}
+                        variant="contained" color="success" startIcon={<ApproveIcon />}
+                        onClick={() => {
+                            setVerifyDlg({ open: true, type: 'approve' });
+                            setRemarks(''); setName('');
+                        }}
                     >
                         Approve
                     </Button>
@@ -543,18 +558,16 @@ export default function TaskDetailsPage() {
                 <Divider />
                 <DialogContent dividers>
                     <TextField
-                        label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Reason (required)'}
-                        fullWidth
-                        multiline
-                        rows={3}
+                        label={verifyDlg.type === 'approve'
+                            ? 'Remarks (optional)' : 'Reason (required) *'}
+                        fullWidth multiline rows={3}
                         value={remarks}
                         onChange={e => setRemarks(e.target.value)}
                         required={verifyDlg.type === 'reject'}
-                        sx={{ mb: 2 }}
                     />
                     <TextField
                         label="Your name (optional)"
-                        fullWidth
+                        fullWidth sx={{ mt: 2 }}
                         value={name}
                         onChange={e => setName(e.target.value)}
                     />
@@ -567,7 +580,11 @@ export default function TaskDetailsPage() {
                         disabled={submitting || (verifyDlg.type === 'reject' && !remarks.trim())}
                         onClick={() => submitVerification(verifyDlg.type === 'approve')}
                     >
-                        {submitting ? 'Submitting…' : verifyDlg.type === 'approve' ? 'Approve' : 'Reject'}
+                        {submitting
+                            ? 'Submitting…'
+                            : verifyDlg.type === 'approve'
+                                ? 'Approve'
+                                : 'Reject'}
                     </Button>
                 </DialogActions>
             </Dialog>

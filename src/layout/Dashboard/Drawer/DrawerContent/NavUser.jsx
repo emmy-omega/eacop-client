@@ -1,3 +1,5 @@
+// src/layout/NavUser.jsx
+import React from 'react';
 import Box from '@mui/material/Box';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -11,8 +13,13 @@ export default function NavUser() {
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
 
-  const { state } = useAuth();
-  const user = state.user;
+  // Grab user directly from auth context
+  const { user, isLoggedIn } = useAuth();
+
+  // If not logged in or user not loaded yet, render nothing (or a loader)
+  if (!isLoggedIn || !user) {
+    return null;
+  }
 
   // Define default system roles that should be excluded
   const defaultRoles = ['offline_access', 'uma_authorization', 'default-roles-eacop'];
@@ -23,12 +30,12 @@ export default function NavUser() {
     system_admin: 'PDU ADMINISTRATOR'
   };
 
-  // Filter the user's roles and map them to friendly names (converted to uppercase)
+  // Filter the user's roles and map them to friendly names (uppercase)
   const filteredRoles = user.roles
-    .filter((role) => !defaultRoles.includes(role))
-    .map((role) => (roleMapping[role] ? roleMapping[role] : role.toUpperCase()));
+    .filter(role => !defaultRoles.includes(role))
+    .map(role => roleMapping[role] || role.toUpperCase());
 
-  // Helper to transform the entire name to uppercase
+  // Full name in uppercase
   const fullName = `${user.firstName} ${user.lastName}`.toUpperCase();
 
   return (
@@ -73,9 +80,9 @@ export default function NavUser() {
             }}
             secondary={
               <Box sx={{ mt: { xs: 1, sm: 0 } }}>
-                {filteredRoles.map((role, index) => (
+                {filteredRoles.map((role, idx) => (
                   <Box
-                    key={index}
+                    key={idx}
                     component="span"
                     sx={{
                       display: 'block',

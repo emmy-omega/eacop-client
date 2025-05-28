@@ -33,6 +33,8 @@ import DraftApplicationsTable from 'modules/applications/tables/DraftApplication
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 import Lvl1VerificationTable from 'modules/level-1-verification/tables/Lvl1VerificationTable';
 
+import useAuth from 'hooks/useAuth';
+
 const services = [
   {
     title: 'New Application',
@@ -74,6 +76,9 @@ const services = [
 ];
 
 export default function HomePage() {
+  const { user } = useAuth();
+  const roles = user?.roles || [];
+  const canVerify = roles.includes('EACOP_approver') || roles.includes('admin');
   const theme = useTheme();
   const nav = useNavigate();
   const downSm = useMediaQuery(theme.breakpoints.down('sm'));
@@ -167,13 +172,15 @@ export default function HomePage() {
                 >
                   Contractor Verification
                 </Button>
-                <Button
-                  variant="contained"
-                  fullWidth
-                  onClick={() => nav('/verifications/eacop-verification')}
-                >
-                  EACOP Verification
-                </Button>
+                {canVerify && (
+                  <Button
+                    variant="contained"
+                    fullWidth
+                    onClick={() => nav('/verifications/eacop-verification')}
+                  >
+                    EACOP Verification
+                  </Button>
+                )}
               </Box>
             </Grid>
 

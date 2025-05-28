@@ -1,7 +1,4 @@
-/* ──────────────────────────────────────────────────────────────────────────
-   src/pages/SupplierImporterStep.jsx
-   – compact fields, inline loader, single “invalid-fields” card, modern info
-   ────────────────────────────────────────────────────────────────────────── */
+
 import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Grid, TextField, FormControl, InputLabel, Select, MenuItem,
@@ -15,7 +12,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
-import { useAuth0 } from 'contexts/Auth0Context';
+import useAuth from 'hooks/useAuth';
 import TinValidateApi from '../apis/TinValidationApi';
 
 
@@ -29,7 +26,7 @@ const numberOnly = /^\d*$/;
 
 
 const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
-    const { state: { user } } = useAuth0();
+    const { user } = useAuth();
     const { supplierDetails } = formData;
 
     /* pre-fill from Auth0 */

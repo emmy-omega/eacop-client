@@ -1,3 +1,4 @@
+// src/layout/WelcomeBanner.jsx
 import React from 'react';
 import {
   Paper,
@@ -14,8 +15,14 @@ import useAuth from 'hooks/useAuth';
 
 export default function WelcomeBanner() {
   const theme = useTheme();
-  const { state, dispatch } = useAuth();
-  const { user = {} } = state;
+  const { user, isLoggedIn, logout } = useAuth();
+
+  // Don't render until we have a logged-in user
+  if (!isLoggedIn || !user) {
+    return null;
+  }
+
+  // Exclude these Keycloak/system roles
   const defaultRoles = ['offline_access', 'uma_authorization', 'default-roles-eacop'];
 
   const roleMapping = {
@@ -27,18 +34,19 @@ export default function WelcomeBanner() {
     approver: 'URA PETROLEUM APPROVER'
   };
 
+  // Filter and map roles
+  const filteredRoles = (user.roles || [])
+    .filter((r) => !defaultRoles.includes(r))
+    .map((r) => roleMapping[r] || r.toUpperCase())
+    .join(', ');
 
-  const filteredRoles = user.roles
-    .filter((role) => !defaultRoles.includes(role))
-    .map((role) => (roleMapping[role] ? roleMapping[role] : role.toUpperCase()));
-
+  // Build the display name
   const fullName = [user.firstName, user.lastName]
     .filter(Boolean)
     .join(' ') || user.username;
 
   const handleLogout = () => {
-
-    dispatch({ type: 'logout' });
+    logout();
   };
 
   return (
@@ -52,17 +60,12 @@ export default function WelcomeBanner() {
         display: 'flex',
         alignItems: 'center',
         backgroundColor: theme.palette.primary.dark,
-        color: theme.palette.common.white,
+        color: theme.palette.common.white
       }}
     >
-
+      {/* Left logos and welcome */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Box
-          component="img"
-          src={URALogo}
-          alt="URA Logo"
-          sx={{ width: 48, height: 48 }}
-        />
+        <Box component="img" src={URALogo} alt="URA Logo" sx={{ width: 48, height: 48 }} />
         <Typography variant="h5" sx={{ fontWeight: 600 }}>
           Welcome back,
         </Typography>
@@ -73,20 +76,16 @@ export default function WelcomeBanner() {
 
       <Box sx={{ flexGrow: 1 }} />
 
-
-      <Box sx={{ textAlign: 'right', mr: 3 }}>
-        {user.username && (
+      {/* Roles */}
+      {filteredRoles && (
+        <Box sx={{ textAlign: 'right', mr: 3 }}>
           <Typography variant="body2" sx={{ opacity: 0.8 }}>
-            {/* Role: */}
             {filteredRoles}
           </Typography>
-        )}
-        {/* <Typography variant="body2" sx={{ opacity: 0.8 }}>
-          @{user.username}
-        </Typography> */}
-      </Box>
+        </Box>
+      )}
 
-      {/* Logout */}
+      {/* Logout button */}
       <Button
         size="small"
         variant="outlined"
@@ -97,8 +96,8 @@ export default function WelcomeBanner() {
           borderColor: theme.palette.common.white,
           '&:hover': {
             backgroundColor: theme.palette.primary.light,
-            borderColor: theme.palette.primary.light,
-          },
+            borderColor: theme.palette.primary.light
+          }
         }}
       >
         Logout
@@ -106,12 +105,7 @@ export default function WelcomeBanner() {
 
       {/* Right logo */}
       <Box sx={{ ml: 3 }}>
-        <Box
-          component="img"
-          src={URAEACOPLogo}
-          alt="URA EACOP Logo"
-          sx={{ height: 48 }}
-        />
+        <Box component="img" src={URAEACOPLogo} alt="URA EACOP Logo" sx={{ height: 48 }} />
       </Box>
     </Paper>
   );
