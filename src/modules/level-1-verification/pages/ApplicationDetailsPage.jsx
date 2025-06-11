@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
     Box,
     Typography,
@@ -47,11 +47,14 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import BusinessIcon from '@mui/icons-material/Business';
 import GroupIcon from '@mui/icons-material/Group';
 import DescriptionIcon from '@mui/icons-material/Description';
+
 import { getApplicationByRef, verifyContractor } from '../VerificationApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
+
 const labelise = k => k.replace(/([A-Z])/g, ' $1').toUpperCase();
+
 const fmt = v =>
     v == null
         ? '—'
@@ -60,11 +63,14 @@ const fmt = v =>
             : typeof v === 'object'
                 ? JSON.stringify(v)
                 : v.toString();
+
+
 const formatNumber = v => {
     if (v == null || v === '') return '—';
     const n = typeof v === 'number' ? v : Number(v);
     return Number.isNaN(n) ? fmt(v) : n.toLocaleString();
 };
+
 
 const SmartLine = ({ k, v }) => (
     <Grid container sx={{ mb: 1 }}>
@@ -80,6 +86,7 @@ const SmartLine = ({ k, v }) => (
         </Grid>
     </Grid>
 );
+
 
 const Pane = ({ title, icon, children }) => (
     <Paper
@@ -121,9 +128,10 @@ export default function ApplicationDetailsPage() {
     const nav = useNavigate();
     const { state } = useLocation();
     const theme = useTheme();
-    const previewRef = useRef();
+    const previewRef = useRef(null);
     const [task, setTask] = useState(state || null);
     const [app, setApp] = useState(state?.application || null);
+
     const [loading, setLoading] = useState(!state);
     const [error, setError] = useState('');
     const [tab, setTab] = useState(0);
@@ -134,10 +142,13 @@ export default function ApplicationDetailsPage() {
     const [remarks, setRemarks] = useState('');
     const [name, setName] = useState('');
     const [verifying, setVerifying] = useState(false);
-
     const [proceedBusy, setProceedBusy] = useState(false);
+
+
     const [openSuccess, setOpenSuccess] = useState(false);
     const [successType, setSuccessType] = useState('approve');
+
+
     useEffect(() => {
         if (state) {
             setLoading(false);
@@ -156,8 +167,10 @@ export default function ApplicationDetailsPage() {
             })
             .catch(() => setError('Could not load application details.'))
             .finally(() => setLoading(false));
+
         return () => abort.abort();
     }, [appId, state]);
+
 
     if (loading) {
         return (
@@ -166,24 +179,33 @@ export default function ApplicationDetailsPage() {
             </Box>
         );
     }
+
+
     if (error) {
         return (
             <Box textAlign="center" mt={8}>
                 <Typography color="error" mb={2}>
                     {error}
                 </Typography>
-                <Button variant="outlined" onClick={() => navigate(-1)}>
+                <Button variant="outlined" onClick={() => nav(-1)}>
                     Back
                 </Button>
             </Box>
         );
     }
 
+
     const allTabsVisited = visited.every(Boolean);
     const items = app.transactionDetails?.transactionItems || [];
     const allCols = items.length > 0 ? Object.keys(items[0]) : [];
     const excluded = ['instanceId', 'customsDuty', 'itemType', 'reviews'];
     const columns = allCols.filter(c => !excluded.includes(c));
+
+
+    const dataCols = useMemo(() => {
+        const withoutEntry = columns.filter(c => c !== 'entryNumber');
+        return [...withoutEntry, 'entryNumber'];
+    }, [columns]);
 
 
     const makePdf = async () => {
@@ -196,7 +218,6 @@ export default function ApplicationDetailsPage() {
             let y = 10;
             const margin = 10;
 
-
             pdf.addImage(URALogo, 'JPEG', margin, y, 35, 18);
             pdf.setFontSize(14).setFont('helvetica', 'bold');
             pdf.text(
@@ -208,17 +229,14 @@ export default function ApplicationDetailsPage() {
             pdf.setLineWidth(0.5).line(margin, y, pageWidth - margin, y);
             y += 6;
 
-
             const header = txt => {
                 pdf.setFont('helvetica', 'bold').setFontSize(12).text(txt, margin, y);
                 y += 6;
             };
 
-
             header('PURPOSE OF APPLICATION');
             pdf.setFont('helvetica', 'normal').text(app.applicationPurpose || '—', margin + 4, y);
             y += 8;
-
 
             header('SECTION B  |  SUPPLIER DETAILS');
             const sup = app.supplierDetails || {};
@@ -241,7 +259,6 @@ export default function ApplicationDetailsPage() {
             });
             y = pdf.lastAutoTable.finalY + 6;
 
-
             header('SECTION C  |  CLIENT / APPLICANT DETAILS');
             const cli = app.clientDetails || {};
             pdf.autoTable({
@@ -257,7 +274,6 @@ export default function ApplicationDetailsPage() {
                 ]
             });
             y = pdf.lastAutoTable.finalY + 6;
-
 
             header('SECTION D  |  CONTRACT DETAILS');
             const cd = app.contractDetails || {};
@@ -277,7 +293,6 @@ export default function ApplicationDetailsPage() {
             });
             y = pdf.lastAutoTable.finalY + 6;
 
-
             header('SECTION E  |  TRANSACTION DETAILS (SUMMARY)');
             const td = app.transactionDetails || {};
             pdf.autoTable({
@@ -293,7 +308,6 @@ export default function ApplicationDetailsPage() {
                 ]
             });
             y = pdf.lastAutoTable.finalY + 6;
-
 
             header('» TRANSACTION ITEM LIST');
             const vehicleMode = /vehicle/i.test(app.applicationPurpose);
@@ -345,7 +359,6 @@ export default function ApplicationDetailsPage() {
             }
             y = pdf.lastAutoTable.finalY + 6;
 
-
             header('SECTION F  |  ATTACHMENTS');
             const atts = Array.isArray(app.attachments) ? app.attachments : [];
             if (!atts.length) {
@@ -365,7 +378,6 @@ export default function ApplicationDetailsPage() {
                 });
             }
 
-
             pdf.setFontSize(8);
             pdf.text(`© ${new Date().getFullYear()} Uganda Revenue Authority`, margin, pageHeight - 10);
 
@@ -379,38 +391,61 @@ export default function ApplicationDetailsPage() {
 
     const handleVerify = async () => {
         if (!task?.id) return;
+
+
         const verified = verifyOpen.type === 'approve';
-        if (!verified && !remarks.trim()) return;
+
+
+        if (!verified && !remarks.trim()) {
+            return;
+        }
+
+
         const payload = {
             taskId: task.id,
             remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
             verified
         };
+
         console.log('[handleVerify] payload →', JSON.stringify(payload));
-        setProceedBusy(true);
+
+        setVerifying(true);
         setSuccessType(verifyOpen.type);
 
         try {
             await verifyContractor(payload);
             console.log('[handleVerify] verifyContractor resolved');
-            setProceedBusy(false);
-            setOpenSuccess(true);
+            setVerifying(false);
+            setProceedBusy(true);
+
+
+            setTimeout(() => {
+                setProceedBusy(false);
+                setOpenSuccess(true);
+            }, 500);
         } catch (e) {
             console.error('[handleVerify] verifyContractor ERROR', e);
             alert('Failed to submit verification');
-            setProceedBusy(false);
+            setVerifying(false);
             setVerifyOpen({ type: null });
         }
     };
+
+
+    const downloadBase64 = (b64, fname, mime = 'application/octet-stream') => {
+        const a = document.createElement('a');
+        a.href = `data:${mime};base64,${b64}`;
+        a.download = fname;
+        a.click();
+    };
+
+
     const txDetails = app.transactionDetails || {};
-    const txDetails2 = Object.entries(app.transactionDetails || {})
-        .filter(([k]) => k !== 'transactionItems');
-    const dataCols = React.useMemo(() => {
-        const withoutEntry = columns.filter(c => c !== 'entryNumber');
-        return [...withoutEntry, 'entryNumber'];
-    }, [columns]);
+    const txDetails2 = Object.entries(txDetails).filter(([k]) => k !== 'transactionItems');
+
     return (
         <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
+
             <Box
                 component="img"
                 src={pipelineMap}
@@ -428,6 +463,7 @@ export default function ApplicationDetailsPage() {
             />
 
             <Box ref={previewRef} sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
+
                 <Paper
                     elevation={3}
                     sx={{
@@ -465,11 +501,13 @@ export default function ApplicationDetailsPage() {
                     </Box>
                     <Box flexGrow={1} />
 
+
                     <Tooltip title="Download full application PDF">
                         <IconButton sx={{ color: '#fff' }} onClick={makePdf}>
                             <DownloadIcon />
                         </IconButton>
                     </Tooltip>
+
                     <Tooltip title="Return to preview dashboard">
                         <Button
                             startIcon={<ArrowBack />}
@@ -481,6 +519,7 @@ export default function ApplicationDetailsPage() {
                         </Button>
                     </Tooltip>
                 </Paper>
+
 
                 <Tabs
                     value={tab}
@@ -516,10 +555,15 @@ export default function ApplicationDetailsPage() {
                         <Grid container spacing={2}>
                             <Grid item xs={12} md={6}>
                                 <Pane title="Purpose" icon={<InfoIcon />}>
-                                    <Typography variant="body2" sx={{ mt: 2 }}>{app.applicationPurpose}</Typography>
-                                    <Typography variant="body2"><strong>TASK:</strong> {task.name}</Typography>
-                                    <Typography variant="body2" sx={{ mt: 1 }}><strong>TASK DESCRIPTION:</strong> {task.description}</Typography>
-
+                                    <Typography variant="body2" sx={{ mt: 2 }}>
+                                        {app.applicationPurpose}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ mt: 1 }}>
+                                        <strong>TASK:</strong> {task.name}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ mt: 1 }}>
+                                        <strong>TASK DESCRIPTION:</strong> {task.description}
+                                    </Typography>
                                 </Pane>
                                 <Box height={16} />
                                 <Pane title="Supplier Details" icon={<BusinessIcon />}>
@@ -541,12 +585,10 @@ export default function ApplicationDetailsPage() {
                                     ))}
                                 </Pane>
                                 <Pane title="Transaction Details" icon={<TimelineIcon />}>
-                                    {Object.entries(txDetails || {})
-                                        .filter(([k, v]) => k !== 'transactionItems' && v != null && v !== '')
-                                        .length > 0 ? (
-                                        Object.entries(txDetails)
-                                            .filter(([k, v]) => k !== 'transactionItems' && v != null && v !== '')
-                                            .map(([k, v]) => <SmartLine key={k} k={k} v={v} />)
+                                    {txDetails2.length > 0 ? (
+                                        txDetails2.map(([k, v]) => (
+                                            <SmartLine key={k} k={k} v={v} />
+                                        ))
                                     ) : (
                                         <Typography variant="body2" color="text.secondary">
                                             — No Details provided —
@@ -572,9 +614,7 @@ export default function ApplicationDetailsPage() {
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                         <Pane title="Transaction Details" icon={<TimelineIcon />}>
                             {txDetails2.length > 0 ? (
-                                txDetails2.map(([k, v]) => (
-                                    <SmartLine key={k} k={k} v={v} />
-                                ))
+                                txDetails2.map(([k, v]) => <SmartLine key={k} k={k} v={v} />)
                             ) : (
                                 <Typography variant="body2" color="text.secondary">
                                     — No Details provided —
@@ -604,7 +644,7 @@ export default function ApplicationDetailsPage() {
                                                     <TableCell key={col}>
                                                         {col === 'entryNumber'
                                                             ? 'Mode of Importation'
-                                                            : col.replace(/([A-Z])/g, ' $1')}
+                                                            : labelise(col)}
                                                     </TableCell>
                                                 ))}
                                             </TableRow>
@@ -626,13 +666,8 @@ export default function ApplicationDetailsPage() {
                                                     {dataCols.map(col => {
                                                         const isAmountCol = col === 'dutiableInvoiceValue';
                                                         return (
-                                                            <TableCell
-                                                                key={col}
-                                                                align={isAmountCol ? 'right' : 'left'}
-                                                            >
-                                                                {isAmountCol
-                                                                    ? formatNumber(it[col])
-                                                                    : fmt(it[col])}
+                                                            <TableCell key={col} align={isAmountCol ? 'right' : 'left'}>
+                                                                {isAmountCol ? formatNumber(it[col]) : fmt(it[col])}
                                                             </TableCell>
                                                         );
                                                     })}
@@ -652,6 +687,7 @@ export default function ApplicationDetailsPage() {
                         </Pane>
                     </Paper>
                 )}
+
 
                 {tab === 3 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
@@ -679,20 +715,14 @@ export default function ApplicationDetailsPage() {
                                                 >
                                                     {att.fileName}
                                                 </Typography>
-                                                <Typography
-                                                    variant="body2"
-                                                    color="text.secondary"
-                                                    sx={{ mb: 1 }}
-                                                >
+                                                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                                                     {att.fileDescription || '— No description —'}
                                                 </Typography>
                                                 <Button
                                                     size="small"
                                                     variant="outlined"
                                                     startIcon={<DownloadIcon />}
-                                                    onClick={() =>
-                                                        downloadBase64(att.content, att.fileName, att.mimeType)
-                                                    }
+                                                    onClick={() => downloadBase64(att.content, att.fileName, att.mimeType)}
                                                 >
                                                     Download
                                                 </Button>
@@ -722,7 +752,6 @@ export default function ApplicationDetailsPage() {
                         }
                     }}
                 >
-
                     <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
                         <InfoOutlinedIcon color="primary" sx={{ mr: 1 }} />
                         <DialogTitle sx={{ p: 0, flexGrow: 1, fontWeight: 'bold', fontSize: 18 }}>
@@ -732,20 +761,19 @@ export default function ApplicationDetailsPage() {
                             <CloseIcon />
                         </IconButton>
                     </Box>
-
-
-                    <Box sx={{ height: 2, background: 'linear-gradient(90deg,#2196F3 0%,#BBDEFB 100%)' }} />
-
-
+                    <Box
+                        sx={{ height: 2, background: 'linear-gradient(90deg,#2196F3 0%,#BBDEFB 100%)' }}
+                    />
                     <DialogContent dividers sx={{ maxHeight: 450 }}>
                         {currentItem ? (
                             <Grid container spacing={1.5}>
                                 {Object.entries(currentItem)
-                                    .filter(([k, v]) =>
-                                        v !== null &&
-                                        v !== undefined &&
-                                        v !== '' &&
-                                        !['instanceId', 'internalId'].includes(k)
+                                    .filter(
+                                        ([k, v]) =>
+                                            v !== null &&
+                                            v !== undefined &&
+                                            v !== '' &&
+                                            !['instanceId', 'internalId'].includes(k)
                                     )
                                     .map(([k, v]) => (
                                         <Grid key={k} item xs={12} sm={6}>
@@ -762,9 +790,7 @@ export default function ApplicationDetailsPage() {
                                                     fontWeight={600}
                                                     sx={{ color: 'text.primary' }}
                                                 >
-                                                    {k === 'dutiableInvoiceValue'
-                                                        ? formatNumber(v)
-                                                        : fmt(v)}
+                                                    {k === 'dutiableInvoiceValue' ? formatNumber(v) : fmt(v)}
                                                 </Typography>
                                             </Box>
                                         </Grid>
@@ -776,15 +802,12 @@ export default function ApplicationDetailsPage() {
                             </Typography>
                         )}
                     </DialogContent>
-
-
                     <DialogActions sx={{ bgcolor: 'grey.100', p: 1 }}>
                         <Button onClick={() => setItemOpen(false)} variant="contained">
                             Close
                         </Button>
                     </DialogActions>
                 </Dialog>
-
 
 
                 <Box
@@ -824,6 +847,7 @@ export default function ApplicationDetailsPage() {
                     </Tooltip>
                 </Box>
 
+
                 <Dialog
                     open={verifyOpen.type !== null}
                     onClose={() => setVerifyOpen({ type: null })}
@@ -839,7 +863,6 @@ export default function ApplicationDetailsPage() {
                         }
                     }}
                 >
-
                     <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
                         {verifyOpen.type === 'approve' ? (
                             <ApproveIcon color="success" sx={{ mr: 1 }} />
@@ -854,13 +877,14 @@ export default function ApplicationDetailsPage() {
                                 fontSize: 18
                             }}
                         >
-                            {verifyOpen.type === 'approve' ? 'Approve Application' : 'Reject Application'}
+                            {verifyOpen.type === 'approve'
+                                ? 'Approve Application'
+                                : 'Reject Application'}
                         </DialogTitle>
                         <IconButton onClick={() => setVerifyOpen({ type: null })} sx={{ mt: -1 }}>
                             <CloseIcon />
                         </IconButton>
                     </Box>
-
 
                     <Box
                         sx={{
@@ -871,7 +895,6 @@ export default function ApplicationDetailsPage() {
                                     : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)'
                         }}
                     />
-
 
                     <DialogContent dividers sx={{ maxHeight: 450, pt: 2 }}>
                         <TextField
@@ -906,7 +929,6 @@ export default function ApplicationDetailsPage() {
                         />
                     </DialogContent>
 
-
                     <DialogActions sx={{ bgcolor: 'grey.100', p: 2 }}>
                         <Button onClick={() => setVerifyOpen({ type: null })} variant="outlined">
                             Cancel
@@ -927,7 +949,6 @@ export default function ApplicationDetailsPage() {
                     </DialogActions>
                 </Dialog>
 
-                {/* new submission/confirmation dialog */}
                 <Dialog
                     open={proceedBusy || openSuccess}
                     disableEscapeKeyDown
@@ -997,12 +1018,12 @@ export default function ApplicationDetailsPage() {
                                 >
                                     {successType === 'approve'
                                         ? 'Your approval has been sent to EACOP.'
-                                        : 'Your rejection has been sent to EACOP.'}
+                                        : 'You have rejected this Application'}
                                 </Typography>
                                 <Typography variant="body2" color="text.secondary">
                                     {successType === 'approve'
                                         ? 'EACOP will review and process your approval.'
-                                        : 'EACOP will review and process your rejection.'}
+                                        : 'This has been sent back to the Supplier with reason for rejection.'}
                                 </Typography>
                             </>
                         )}
@@ -1022,7 +1043,6 @@ export default function ApplicationDetailsPage() {
                         </DialogActions>
                     )}
                 </Dialog>
-
             </Box>
         </Box>
     );

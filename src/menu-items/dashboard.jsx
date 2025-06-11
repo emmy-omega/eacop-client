@@ -15,7 +15,7 @@ const dashboardMenu = {
   title: <FormattedMessage id="dashboard" />,
   type: 'group',
   icon: icons.dashboard,
-  url: '/',
+  url: '/dashboard',
   breadcrumbs: false
 };
 

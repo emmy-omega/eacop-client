@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import GetAppIcon from '@mui/icons-material/GetApp';
+
+
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
     Box,
     Table,
@@ -19,21 +20,31 @@ import {
     Grow,
     useTheme
 } from '@mui/material';
-import * as XLSX from 'xlsx';
+import GetAppIcon from '@mui/icons-material/GetApp';
+import SearchIcon from '@mui/icons-material/Search';
 import {
     Visibility as VisibilityIcon,
     PendingActions as PendingIcon,
     CheckCircleOutline as ApprovedIcon
 } from '@mui/icons-material';
-import SearchIcon from '@mui/icons-material/Search';
+import * as XLSX from 'xlsx';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import useAuth from 'hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
-import { Link as RouterLink } from 'react-router-dom';
 import { getApplicationsForProcessing } from '../VerificationApis';
+
+
+function formatEnumLabel(enumValue) {
+    if (!enumValue) return '—';
+    return enumValue
+        .toLowerCase()
+        .split('_')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+}
 
 const ROWS_PER_PAGE = 20;
 
-const AssignedApplicationsTable = ({ onView, onCount }) => {
+const AssignedApplicationsTable = ({ onCount }) => {
     const { user } = useAuth();
     const navigate = useNavigate();
     const theme = useTheme();
@@ -43,37 +54,34 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
-    const previousRowsRef = useRef([]);
     const [newRecords, setNewRecords] = useState([]);
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const previousRowsRef = useRef([]);
 
-    const fetchQueue = async signal => {
-        try {
-            setLoading(true);
-            const list = await getApplicationsForProcessing(signal);
-            const mine = list.filter(
-                t => t.assignee?.toString() === user.username.toString()
-            );
-            setRows(mine);
-            setError('');
-            setPage(0);
-        } catch (e) {
-            console.error('[ProcessingQueue] load error', e);
-            setError('Could not load processing queue – please retry.');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     useEffect(() => {
-        if (!user?.username) {
-            setLoading(false);
-            return;
-        }
         const ctrl = new AbortController();
-        fetchQueue(ctrl.signal);
+        const fetchQueue = async signal => {
+            try {
+                setLoading(true);
+                const list = await getApplicationsForProcessing(signal);
+                const mine = list.filter(
+                    t => t.assignee?.toString() === user.username.toString()
+                );
+                setRows(mine);
+                setError('');
+                setPage(0);
+            } catch (e) {
+                console.error('[ProcessingQueue] load error', e);
+                setError('Could not load processing queue – please retry.');
+            } finally {
+                setLoading(false);
+            }
+        };
+        if (user?.username) fetchQueue(ctrl.signal);
         return () => ctrl.abort();
     }, [user.username]);
-
 
 
     useEffect(() => {
@@ -84,27 +92,61 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
         previousRowsRef.current = rows;
     }, [rows]);
 
+    const filteredRows = useMemo(() => {
+        return rows.filter(app => {
 
-    const normalizedQuery = search.trim().toLowerCase();
-    const filteredRows = rows.filter(app => {
-        if (!normalizedQuery) return true;
-        const text = [
-            app.application?.referenceNo,
-            app.application?.applicationPurpose,
-            app.application?.status,
-            app.supplierDetails?.legalName
-        ]
-            .join(' ')
-            .toLowerCase();
-        return text.includes(normalizedQuery);
-    });
+            const queryMatch = search.trim().toLowerCase();
+            if (queryMatch) {
+                const text = [
+                    app.application?.referenceNo,
+                    app.name,
+                    app.application?.applicationPurpose,
+                    app.supplierDetails?.legalName
+                ]
+                    .join(' ')
+                    .toLowerCase();
+                if (!text.includes(queryMatch)) return false;
+            }
+
+
+            if (dateFrom) {
+                const from = new Date(dateFrom);
+                const created = new Date(app.application?.createdOn);
+                if (created < from) return false;
+            }
+
+            if (dateTo) {
+                const to = new Date(dateTo);
+                const created = new Date(app.application?.createdOn);
+                if (created > to) return false;
+            }
+
+            return true;
+        });
+    }, [rows, search, dateFrom, dateTo]);
 
 
     useEffect(() => {
         if (onCount) onCount(filteredRows.length);
     }, [filteredRows, onCount]);
 
-    useEffect(() => setPage(0), [search]);
+
+    useEffect(() => {
+        setPage(0);
+    }, [search, dateFrom, dateTo]);
+
+    const handleExportExcel = () => {
+        const data = filteredRows.map(a => ({
+            'Reference No': a.application?.referenceNo,
+            'Purpose': formatEnumLabel(a.application?.applicationPurpose),
+            'Status': a.application?.status || 'Pending',
+            'Supplier': a.supplierDetails?.legalName ?? ''
+        }));
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Applications');
+        XLSX.writeFile(wb, 'assigned-eacop-applications.xlsx');
+    };
 
     if (loading)
         return (
@@ -117,40 +159,22 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
         return (
             <Box sx={{ textAlign: 'center', mt: 5 }}>
                 <Typography color="error">{error}</Typography>
-                <Button sx={{ mt: 2 }} onClick={() => fetchQueue()}>
+                <Button sx={{ mt: 2 }} onClick={() => window.location.reload()}>
                     Retry
                 </Button>
             </Box>
         );
 
-    const handleExportExcel = () => {
-        const data = filteredRows.map(a => ({
-            'ID No': a.application?.referenceNo,
-            Purpose: a.application?.referenceNo,
-            Status: a.application?.status || 'Pending',
-            Supplier: a.supplierDetails?.legalName ?? ''
-        }));
-        const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.json_to_sheet(data);
-        XLSX.utils.book_append_sheet(wb, ws, 'Applications');
-        XLSX.writeFile(wb, 'assigned-eacop-applications.xlsx');
-    };
-
-    // const handleView = t => {
-    //     setNewRecords(prev => prev.filter(id => id !== t.id));
-    //     navigate('/verifications/application/${t.application.referenceNo}`,{statue: t});
-
-    //     );
-    // };
-
     return (
-        <Paper elevation={1} sx={{ p: 1, borderRadius: 1 }}>
+        <Paper elevation={1} sx={{ p: 2, borderRadius: 2 }}>
 
             <Box
                 sx={{
                     display: 'flex',
-                    alignItems: 'center',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
+                    gap: 2,
+                    alignItems: 'center',
                     mb: 2
                 }}
             >
@@ -158,7 +182,6 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
                     label="Search applications…"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    variant="outlined"
                     size="small"
                     sx={{ width: 260 }}
                     InputProps={{
@@ -172,21 +195,48 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
                 <Typography variant="h6" fontWeight={700} color="primary">
                     Verification Assignments
                 </Typography>
-                <Button
-                    variant="outlined"
-                    startIcon={<GetAppIcon />}
-                    onClick={handleExportExcel}
-                    disabled={!filteredRows.length}
-                >
-                    Export to Excel
-                </Button>
+                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                    <TextField
+                        label="From Date"
+                        type="date"
+                        size="small"
+                        InputLabelProps={{ shrink: true }}
+                        value={dateFrom}
+                        onChange={e => setDateFrom(e.target.value)}
+                    />
+                    <TextField
+                        label="To Date"
+                        type="date"
+                        size="small"
+                        InputLabelProps={{ shrink: true }}
+                        value={dateTo}
+                        onChange={e => setDateTo(e.target.value)}
+                    />
+                    <Button
+                        variant="outlined"
+                        onClick={() => {
+                            setDateFrom('');
+                            setDateTo('');
+                        }}
+                    >
+                        Clear Dates
+                    </Button>
+                    <Button
+                        variant="outlined"
+                        startIcon={<GetAppIcon />}
+                        onClick={handleExportExcel}
+                        disabled={!filteredRows.length}
+                    >
+                        Export
+                    </Button>
+                </Box>
             </Box>
 
 
-            <TableContainer component={Paper} sx={{ mb: 2 }}>
-                <Table >
+            <TableContainer component={Paper}>
+                <Table>
                     <TableHead>
-                        <TableRow sx={{ backgroundColor: 'primary.main' }}>
+                        <TableRow sx={{ background: 'linear-gradient(to right, #90caf9, #e3f2fd)' }}>
                             {['Reference No', 'Task', 'Purpose', 'Owner', 'Status', 'Action'].map(h => (
                                 <TableCell key={h} sx={{ color: '#fff', fontWeight: 600 }}>
                                     {h}
@@ -198,37 +248,76 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
                         {!filteredRows.length && (
                             <TableRow>
                                 <TableCell colSpan={6} align="center">
-                                    No pending tasks.
+                                    No applications found.
                                 </TableCell>
                             </TableRow>
                         )}
                         {filteredRows
                             .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
                             .map((t, idx) => (
-                                <TableRow key={t.id} hover>
-                                    <TableCell>
+                                <TableRow
+                                    key={t.id}
+                                    hover
+                                    sx={{
+                                        backgroundColor:
+                                            idx % 2 === 0
+                                                ? theme.palette.background.default
+                                                : theme.palette.action.hover,
+                                        '&:hover': { backgroundColor: theme.palette.action.selected }
+                                    }}
+                                >
+                                    <TableCell sx={{ py: 1 }}>
                                         {t.application?.referenceNo}
-                                        {newRecords.includes(t.id) && (
+                                        {/* {newRecords.includes(t.id) && (
                                             <Grow in timeout={500}>
-                                                <Chip label="NEW" size="small" color="info" sx={{ ml: 1, height: 22 }} />
+                                                <Chip label="NEW" size="small" color="info" sx={{ ml: 1 }} />
                                             </Grow>
-                                        )}
+                                        )} */}
                                     </TableCell>
-                                    <TableCell>{t.name}</TableCell>
-                                    <TableCell sx={{ whiteSpace: 'normal', wordWrap: 'break-word', maxWidth: 200 }}>
-                                        {t.application?.applicationPurpose}
+                                    <TableCell sx={{ py: 1 }}>
+                                        {t.name?.toUpperCase()}
                                     </TableCell>
-                                    <TableCell>{t.owner ?? '—'}</TableCell>
-                                    <TableCell>
-                                        {t.application?.status === 'Verified' ? (
-                                            <Chip icon={<ApprovedIcon />} label="Verified" color="success" size="small" />
-                                        ) : t.application?.status === 'Rejected' ? (
-                                            <Chip icon={<PendingIcon />} label="Rejected" color="error" size="small" />
+                                    <TableCell sx={{ py: 1, maxWidth: 200 }}>
+                                        {formatEnumLabel(t.application?.applicationPurpose)}
+                                    </TableCell>
+                                    <TableCell
+                                        sx={{
+                                            py: 1,
+                                            whiteSpace: 'normal',
+                                            wordBreak: 'break-word'
+                                        }}
+                                    >
+                                        {t.owner ?? '—'}
+                                    </TableCell>
+                                    <TableCell sx={{ py: 1 }}>
+                                        {t.application?.status === 'SUBMITTED' ? (
+                                            <Chip
+
+                                                variant="outlined"
+                                                label="SUBMITTED"
+                                                sx={{ borderRadius: '16px' }}
+                                                color="info"
+                                                size="small"
+                                            />
+                                        ) : t.application?.status === 'CONTRACTOR_VERIFIED' ? (
+                                            <Chip
+                                                icon={<PendingIcon fontSize="small" />}
+                                                label="CONTRACTOR_VERIFIED"
+                                                variant="outlined"
+                                                color="warning"
+                                                sx={{ borderRadius: '16px' }}
+                                                size="small"
+                                            />
                                         ) : (
-                                            <Chip icon={<PendingIcon />} label="Pending" color="warning" size="small" />
+                                            <Chip
+                                                icon={<PendingIcon fontSize="small" />}
+                                                label="Pending"
+                                                color="warning"
+                                                size="small"
+                                            />
                                         )}
                                     </TableCell>
-                                    <TableCell>
+                                    <TableCell sx={{ py: 1 }}>
                                         <Button
                                             size="small"
                                             component={RouterLink}
@@ -244,6 +333,7 @@ const AssignedApplicationsTable = ({ onView, onCount }) => {
                     </TableBody>
                 </Table>
             </TableContainer>
+
 
             <TablePagination
                 component="div"

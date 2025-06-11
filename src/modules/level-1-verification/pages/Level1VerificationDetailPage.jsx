@@ -20,17 +20,17 @@ import {
     DialogContent,
     DialogActions,
     Divider,
-    IconButton,
+    IconButton, Chip,
     Tooltip,
-    useTheme,
+    useTheme, styled,
     alpha
 } from '@mui/material';
 import {
     Download,
-    ArrowBack,
     Close as CloseIcon,
     Visibility as VisibilityIcon
 } from '@mui/icons-material';
+
 import BusinessIcon from '@mui/icons-material/Business';
 import GroupIcon from '@mui/icons-material/Group';
 import DescriptionIcon from '@mui/icons-material/Description';
@@ -39,7 +39,12 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import { jsPDF } from 'jspdf';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import html2canvas from 'html2canvas';
+import {
+    Download as DownloadIcon,
+    ArrowBack as ArrowBackIcon,
+} from '@mui/icons-material';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { getApplicationByRef } from '../VerificationApis';
@@ -141,6 +146,13 @@ const CardShell = forwardRef(({ children, ...rest }, ref) => (
         {children}
     </Box>
 ));
+const IconButtonCircle = styled(IconButton)(({ theme }) => ({
+    background: theme.palette.background.paper,
+    boxShadow: theme.shadows[2],
+    '&:hover': {
+        background: theme.palette.grey[100],
+    },
+}));
 
 export default function Level1VerificationDetailPage() {
     const previewRef = useRef(null);
@@ -402,7 +414,7 @@ export default function Level1VerificationDetailPage() {
 
 
     return (
-        <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
+        <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh', width: '100%' }}>
 
             <Box
                 component="img"
@@ -420,9 +432,10 @@ export default function Level1VerificationDetailPage() {
                 }}
             />
 
+            {/* <Box ref={previewRef} sx={{ p: { xs: 2, md: 4 }, width: '100%', boxSizing: 'border-box' }}> */}
             <Box
                 ref={previewRef}
-                sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}
+                sx={{ p: { xs: 2, md: 4 }, maxWidth: 1700, mx: 'auto' }}
                 id="summary-pane"
             >
 
@@ -442,27 +455,36 @@ export default function Level1VerificationDetailPage() {
                     <Box>
                         <Typography variant="h6" fontWeight={700}>
                             Application Reference #{app.referenceNo}
+                            <Box component="span" sx={{ ml: 6 }}>
+
+                                <Chip
+                                    label={` ${app.status ?? 'PENDING'}`}
+                                    sx={{
+                                        backgroundColor: '#FFEB3B',
+                                        color: '#000',
+                                        fontWeight: 'bold',
+                                        px: 1.5,
+                                        py: 0.5,
+                                        borderRadius: '8px',
+                                        ml: 1
+                                    }}
+                                />
+                            </Box>
                         </Typography>
-                        <Typography variant="body2">
-                            Status : {app.applicationStatus ?? 'PENDING'}
-                        </Typography>
+
                     </Box>
-                    <Box flexGrow={1} />
+                    <Box sx={{ flexGrow: 1 }} />
                     <Tooltip title="Download PDF Preview">
-                        <IconButton sx={{ color: '#fff' }} onClick={exportPDF}>
-                            <Download />
-                        </IconButton>
+                        <IconButtonCircle onClick={exportPDF} sx={{ ml: 1 }}>
+                            <PictureAsPdfIcon color="error" />
+                        </IconButtonCircle>
                     </Tooltip>
-                    <Tooltip title="Return to preview dashboard">
-                        <Button
-                            startIcon={<ArrowBack />}
-                            variant="outlined"
-                            sx={{ ml: 2, borderColor: '#fff', color: '#fff' }}
-                            onClick={() => nav(-1)}
-                        >
-                            Back
-                        </Button>
+                    <Tooltip title="Return to Preview Dashboard">
+                        <IconButtonCircle onClick={() => nav(-1)} sx={{ ml: 1 }}>
+                            <ArrowBackIcon color="primary" />
+                        </IconButtonCircle>
                     </Tooltip>
+
                 </Paper>
 
 

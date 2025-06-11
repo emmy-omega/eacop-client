@@ -1,4 +1,4 @@
-// PreviewSubmitStep.jsx
+
 import React, { useRef, useState } from 'react';
 import {
     Box, Typography, Paper, Divider, Button, Grid,
@@ -39,7 +39,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
     const toast = (msg, sev = 'info') => setSnack({ open: true, msg, sev });
     const closeSnack = () => setSnack(s => ({ ...s, open: false }));
 
-    /* ---------------- PDF + print helpers (unchanged) ---------------- */
+
     const makePdf = async () => {
         try {
             const canvas = await html2canvas(previewRef.current, { scale: 2 });
@@ -51,7 +51,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             let y = 10;
             const margin = 10;
 
-            /* ----- header banner ----- */
+
             pdf.addImage(URALogo, 'JPEG', margin, y, 35, 18);
             pdf.setFontSize(14).setFont('helvetica', 'bold');
             pdf.text(
@@ -63,18 +63,18 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             pdf.setLineWidth(0.5).line(margin, y, pageWidth - margin, y);
             y += 6;
 
-            /* helper to draw section headers */
+
             const header = txt => {
                 pdf.setFont('helvetica', 'bold').setFontSize(12).text(txt, margin, y);
                 y += 6;
             };
 
-            /* ----- Section A: Purpose ----- */
+
             header('PURPOSE OF APPLICATION');
             pdf.setFont('helvetica', 'normal').text(formData.applicationPurpose, margin + 4, y);
             y += 8;
 
-            /* ----- Section B: Supplier ----- */
+
             header('SECTION B  |  SUPPLIER DETAILS');
             const sup = formData.supplierDetails;
             pdf.autoTable({
@@ -96,7 +96,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             });
             y = pdf.lastAutoTable.finalY + 6;
 
-            /* ----- Section C: Client ----- */
+
             header('SECTION C  |  CLIENT / APPLICANT DETAILS');
             const cli = formData.clientDetails;
             pdf.autoTable({
@@ -113,7 +113,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             });
             y = pdf.lastAutoTable.finalY + 6;
 
-            /* ----- Section D: Contract ----- */
+
             header('SECTION D  |  CONTRACT DETAILS');
             const cd = formData.contractDetails;
             pdf.autoTable({
@@ -132,7 +132,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             });
             y = pdf.lastAutoTable.finalY + 6;
 
-            /* ----- Section E: Transaction summary ----- */
+
             header('SECTION E  |  TRANSACTION DETAILS (SUMMARY)');
             const td = formData.transactionDetails;
             pdf.autoTable({
@@ -149,14 +149,14 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             });
             y = pdf.lastAutoTable.finalY + 6;
 
-            /* ----- Section F: Transaction items ----- */
+
             header('» TRANSACTION ITEM LIST');
 
             const items = td.transactionItems || [];
             const vehicleMode = isVehiclePurposeFn(formData.applicationPurpose);
 
             if (vehicleMode) {
-                /* vehicle-specific columns */
+
                 pdf.autoTable({
                     startY: y,
                     margin: { left: margin },
@@ -180,7 +180,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                     ])
                 });
             } else {
-                /* generic supplies columns */
+
                 pdf.autoTable({
                     startY: y,
                     margin: { left: margin },
@@ -205,7 +205,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             }
             y = pdf.lastAutoTable.finalY + 6;
 
-            /* ----- Section G: Attachments ----- */
+
             header('SECTION F  |  ATTACHMENTS');
             const atts = Array.isArray(formData.attachments) ? formData.attachments : [];
             if (!atts.length) {
@@ -225,7 +225,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                 });
             }
 
-            /* ----- footer ----- */
+
             pdf.setFontSize(8);
             pdf.text(
                 `© ${new Date().getFullYear()} Uganda Revenue Authority`,
@@ -285,7 +285,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
         w.focus();
     };
 
-    /* -------------- attachment download -------------- */
+
     const handleAttachmentClick = (att) => {
         if (!att.fileContent) {
             toast('No file content', 'warning'); return;
@@ -300,7 +300,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
         } catch (e) { toast('Download failed', 'error'); }
     };
 
-    /* -------------- submit to API -------------- */
+
     const submit = async () => {
         setOpenConfirm(false); setProceedBusy(true);
         try {
@@ -311,7 +311,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
         }
     };
 
-    /* ------------ purpose helpers ------------ */
+
     const vehiclePurposes = [
         'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
         'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL'
@@ -319,7 +319,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
     const isVehiclePurpose = vehiclePurposes.includes(formData.applicationPurpose);
     const isVehiclePurposeFn = purpose => vehiclePurposes.includes(purpose);
 
-    /* ------------ Vehicle table builder ------------ */
+
     const renderVehicleTable = items => (
         <TableContainer component={Paper} variant="outlined">
             <Table size="small">
@@ -353,7 +353,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
         </TableContainer>
     );
 
-    /* ------------ Local-supplies table builder ------------ */
+
     const renderGenericTable = items => (
         <TableContainer component={Paper} variant="outlined">
             <Table size="small">
@@ -388,7 +388,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
     return (
         <Box>
 
-            {/* --- top bar --- */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <VisibilityOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
                 <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main', flexGrow: 1 }}>
@@ -403,16 +403,19 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
             </Box>
             <Box sx={{ height: 2, width: '100%', background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2 }} />
 
-            {/* --- preview panel --- */}
+
             <Paper variant="outlined" ref={previewRef} sx={{ p: 3, mb: 2 }}>
 
-                {/* header logo/title */}
+
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                     <img src={URALogo} alt="URA" style={{ width: 80, marginRight: 16 }} />
                     <Box>
                         <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
                             APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE
                         </Typography>
+                        {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
+                            {JSON.stringify(formData, null, 2)}
+                        </pre> */}
                         <Typography variant="subtitle2">
                             Contact: services@ura.go.ug&nbsp;&nbsp;|&nbsp;&nbsp;Tel: 0800&nbsp;117&nbsp;000
                         </Typography>
@@ -422,13 +425,13 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                 <Divider />
 
                 {[
-                    /* Purpose */
+
                     {
                         icon: <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />,
                         title: 'Purpose of Application',
                         content: <Typography sx={{ p: 0.5 }}>{formData.applicationPurpose}</Typography>
                     },
-                    /* Supplier */
+
                     {
                         icon: <BusinessIcon sx={{ color: '#1976d2', mr: 1 }} />,
                         title: 'Supplier Details',
@@ -444,7 +447,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                             </Grid>
                         )
                     },
-                    /* Client */
+
                     {
                         icon: <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />,
                         title: 'Client / Applicant Details',
@@ -460,7 +463,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                             </Grid>
                         )
                     },
-                    /* Contract */
+
                     {
                         icon: <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />,
                         title: 'Contract Details',
@@ -476,7 +479,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                             </Grid>
                         )
                     },
-                    /* Transaction summary */
+
                     {
                         icon: <TimelineIcon sx={{ color: '#1976d2', mr: 1 }} />,
                         title: 'Transaction Details',
@@ -497,7 +500,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                             </Grid>
                         )
                     },
-                    /* Items */
+
                     {
                         icon: <InfoOutlinedIcon sx={{ mr: 1 }} />,
                         title: `Transaction Items (${formData.transactionDetails.transactionItems.length})`,
@@ -505,7 +508,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                             ? renderVehicleTable(formData.transactionDetails.transactionItems)
                             : renderGenericTable(formData.transactionDetails.transactionItems)
                     },
-                    /* Attachments */
+
                     {
                         icon: <AttachFileIcon sx={{ mr: 1 }} />,
                         title: `Attachments (${(formData.attachments || []).length})`,
@@ -557,7 +560,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
 
             </Paper>
 
-            {/* footer buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" onClick={() => setOpenConfirm(true)}>
@@ -565,7 +568,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                 </Button>
             </Box>
 
-            {/* -------- confirm dialog (styled) -------- */}
+
             <Dialog
                 open={openConfirm}
                 onClose={() => setOpenConfirm(false)}
@@ -604,7 +607,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                 </DialogActions>
             </Dialog>
 
-            {/* -------- busy / success dialog (unchanged) -------- */}
+
             <Dialog
                 open={proceedBusy || openSuccess}
                 disableEscapeKeyDown
@@ -662,7 +665,7 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                 )}
             </Dialog>
 
-            {/* snackbar */}
+
             <Snackbar open={snack.open} autoHideDuration={4000} onClose={closeSnack}
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
                 <Alert severity={snack.sev} onClose={closeSnack} variant="filled">

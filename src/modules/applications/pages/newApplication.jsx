@@ -1,4 +1,4 @@
-// src/pages/NewApplication.jsx
+
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -11,10 +11,13 @@ import {
     Button,
     Box,
     Snackbar,
-    Alert
+    Alert,
+    CircularProgress,
+    Backdrop,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { stepConnectorClasses } from '@mui/material/StepConnector';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 import ApplicationPurposeStep from '../application-stepper-components/ApplicationPurposeStep';
 import SupplierImporterStep from '../application-stepper-components/SupplierImporterStep';
@@ -30,7 +33,7 @@ import ApplicationsApis from '../apis/ApplicationsApis';
 import { defaultFormData } from 'api/defaultFormData';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
-const DRAFT_KEY = 'eacop-application-draft-v2';
+const DRAFT_REF_PREFIX = 'DRAFT ';
 
 const StyledConnector = styled(StepConnector)(({ theme }) => ({
     [`&.${stepConnectorClasses.alternativeLabel}`]: { top: 22 },
@@ -38,8 +41,8 @@ const StyledConnector = styled(StepConnector)(({ theme }) => ({
         height: 3,
         border: 0,
         backgroundColor: theme.palette.grey[300],
-        borderRadius: 1
-    }
+        borderRadius: 1,
+    },
 }));
 
 const StepIconRoot = styled('div')(({ theme, ownerState }) => ({
@@ -53,7 +56,7 @@ const StepIconRoot = styled('div')(({ theme, ownerState }) => ({
     borderRadius: '50%',
     justifyContent: 'center',
     alignItems: 'center',
-    boxShadow: ownerState.active ? theme.shadows[2] : 'none'
+    boxShadow: ownerState.active ? theme.shadows[2] : 'none',
 }));
 
 function ColorStepIcon(props) {
@@ -66,16 +69,26 @@ function ColorStepIcon(props) {
 }
 
 export default function NewApplication() {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const queryParams = new URLSearchParams(location.search);
+    const draftIdFromUrl = queryParams.get('draftId');
+
+
     const [consented, setConsented] = useState(false);
+    const [loadingDraft, setLoadingDraft] = useState(!!draftIdFromUrl);
     const [activeStep, setActiveStep] = useState(0);
     const [formData, setFormData] = useState(defaultFormData);
     const [bulkUploadMode, setBulkUploadMode] = useState(false);
     const [draftRef, setDraftRef] = useState('');
+    const [instanceId, setInstanceId] = useState(null);
     const [snackbar, setSnackbar] = useState({
         open: false,
         message: '',
-        severity: 'info'
+        severity: 'info',
     });
+    const [savingDraft, setSavingDraft] = useState(false);
+    const [submittingFinal, setSubmittingFinal] = useState(false);
 
     const steps = [
         'Application Purpose',
@@ -84,55 +97,77 @@ export default function NewApplication() {
         'Contract Details',
         'Transaction Details',
         'Attachments',
-        'Preview & Submit'
+        'Preview & Submit',
     ];
 
-    // Load local draft on consent
-    useEffect(() => {
-        if (!consented) return;
-        const saved = localStorage.getItem(DRAFT_KEY);
-        if (saved) {
-            try {
-                const { formData, activeStep, referenceNo } = JSON.parse(saved);
-                setFormData(formData);
-                setActiveStep(activeStep);
-                setDraftRef(referenceNo.replace('DRAFT ', ''));
-                console.log(
-                    '[Draft Load] payload →',
-                    JSON.stringify({ formData, activeStep, referenceNo })
-                );
-                setSnackbar({
-                    open: true,
-                    message: `Loaded draft ${referenceNo}.`,
-                    severity: 'info'
-                });
-            } catch (err) {
-                console.error('Error parsing draft:', err);
-            }
-        }
-    }, [consented]);
-
-    // Auto-save after 20m inactivity
-    useEffect(() => {
-        if (!consented) return;
-        const timer = setTimeout(handleSaveForLater, 20 * 60 * 1000);
-        return () => clearTimeout(timer);
-    }, [formData, activeStep, consented]);
 
     const openSnackbar = (message, severity = 'success') => {
         setSnackbar({ open: true, message, severity });
     };
     const closeSnackbar = () => setSnackbar((s) => ({ ...s, open: false }));
 
-    const handleSaveForLater = useCallback(async () => {
-        // 1. Increment draft counter
-        let counter = localStorage.getItem('draftCounter') || '0';
-        counter = String(Number(counter) + 1).padStart(3, '0');
-        localStorage.setItem('draftCounter', counter);
-        setDraftRef(counter);
-        const referenceNo = `DRAFT ${counter}`;
 
-        // helper to 
+    useEffect(() => {
+        if (!consented) return;
+
+        if (draftIdFromUrl) {
+            setLoadingDraft(true);
+            ApplicationsApis.getApplicationDrafts(draftIdFromUrl)
+                .then((fetched) => {
+
+                    setFormData({ ...fetched });
+                    setActiveStep(fetched.draftStep ?? 0);
+                    setInstanceId(fetched.instanceId);
+
+
+                    const fetchedRef = fetched.referenceNo || '';
+                    const numericRef = fetchedRef.startsWith(DRAFT_REF_PREFIX)
+                        ? fetchedRef.replace(DRAFT_REF_PREFIX, '')
+                        : fetchedRef;
+                    setDraftRef(numericRef);
+
+                    openSnackbar(
+                        fetched.referenceNo
+                            ? `Loaded draft ${fetched.referenceNo}.`
+                            : 'Loaded draft (no reference returned).',
+                        'info'
+                    );
+                })
+                .catch((err) => {
+                    console.error('[NewApplication] Failed to load draft:', err);
+                    openSnackbar('Failed to load draft from server.', 'error');
+                })
+                .finally(() => {
+                    setLoadingDraft(false);
+                });
+        }
+    }, [consented, draftIdFromUrl]);
+
+
+    useEffect(() => {
+        if (!consented) return;
+        const timer = setTimeout(() => {
+            handleSaveForLater();
+        }, 20 * 60 * 1000); // 20 minutes
+        return () => clearTimeout(timer);
+    }, [formData, activeStep, consented]);
+
+
+    const handleSaveForLater = useCallback(async () => {
+        setSavingDraft(true);
+
+
+        let newReferenceNo = `DRAFT ${draftRef.padStart(3, '0')}`;
+        if (!instanceId) {
+
+            const timestamp = Date.now().toString().slice(-6);
+            newReferenceNo = `DRAFT ${timestamp}`;
+            setDraftRef(timestamp);
+        } else {
+            newReferenceNo = `DRAFT ${draftRef}`;
+        }
+
+
         const normalizeItemType = (raw) => {
             if (!raw) return null;
             const key = raw.trim().toLowerCase();
@@ -141,90 +176,101 @@ export default function NewApplication() {
             return null;
         };
 
-        // 2. Deep‐clone & normalize
-        const normalizedPayload = {
-            instanceId: formData.instanceId,
-            referenceNo,
+        const draftPayload = {
+            instanceId: instanceId ?? 0,
+            referenceNo: newReferenceNo,
+            draftStep: activeStep,
+            status: 'DRAFTED',
             applicationPurpose: formData.applicationPurpose,
-
             supplierDetails: {
                 ...formData.supplierDetails,
                 applicantLevel:
-                    formData.supplierDetails.applicantLevel?.trim() || null
+                    formData.supplierDetails.applicantLevel?.trim() || null,
             },
-
             clientDetails: {
                 ...formData.clientDetails,
                 clientApplicantLevel:
-                    formData.clientDetails.clientApplicantLevel?.trim() || null
+                    formData.clientDetails.clientApplicantLevel?.trim() || null,
             },
-
             contractDetails: {
                 ...formData.contractDetails,
                 contractCategory:
-                    formData.contractDetails.contractCategory?.trim() || null
+                    formData.contractDetails.contractCategory?.trim() || null,
             },
-
             transactionDetails: {
                 ...formData.transactionDetails,
                 transactionItems:
-                    (formData.transactionDetails.transactionItems || []).map(
-                        (item) => ({
-                            ...item,
-                            itemType: normalizeItemType(item.itemType),
-                            productType: item.productType?.trim() || null,
-                            vehicleStatus: item.vehicleStatus?.trim() || null
-                        })
-                    )
+                    (formData.transactionDetails.transactionItems || []).map((item) => ({
+                        ...item,
+                        itemType: normalizeItemType(item.itemType),
+                        productType: item.productType?.trim() || null,
+                        vehicleStatus: item.vehicleStatus?.trim() || null,
+                    })),
             },
-
             remarks: formData.remarks,
-
             informationRequestDto: {
                 ...formData.informationRequestDto,
                 attachments:
                     Array.isArray(formData.informationRequestDto?.attachments) &&
                         formData.informationRequestDto.attachments.length
                         ? formData.informationRequestDto.attachments
-                        : []
+                        : [],
             },
-
             attachments:
                 Array.isArray(formData.attachments) && formData.attachments.length
                     ? formData.attachments
                     : [],
-
-            status: 'DRAFTED',
-            verificationLevel: formData.verificationLevel,
-            draftStep: activeStep
         };
 
-        console.log(
-            '[Save Draft] payload →',
-            JSON.stringify(normalizedPayload, null, 2)
-        );
-
         try {
-            await ApplicationsApis.createDraftApplication(normalizedPayload);
-            localStorage.setItem(
-                DRAFT_KEY,
-                JSON.stringify({ formData, activeStep, referenceNo })
-            );
-            openSnackbar(`Application ${referenceNo} saved as draft.`, 'success');
+            let savedDraft;
+            if (!instanceId) {
+
+                savedDraft = await ApplicationsApis.createDraftApplication(draftPayload);
+            } else {
+
+                savedDraft = await ApplicationsApis.updateDraftApplication(
+                    instanceId,
+                    draftPayload
+                );
+            }
+
+            setInstanceId(savedDraft.instanceId);
+            const returnedRef = savedDraft.referenceNo ?? newReferenceNo;
+            const numericRef = returnedRef.startsWith(DRAFT_REF_PREFIX)
+                ? returnedRef.replace(DRAFT_REF_PREFIX, '')
+                : returnedRef;
+            setDraftRef(numericRef);
+
+            openSnackbar(`Application ${returnedRef} saved as draft.`, 'success');
         } catch (err) {
-            console.error(err);
+            console.error('[NewApplication] handleSaveForLater Error:', err);
             openSnackbar('Failed to save draft.', 'error');
+        } finally {
+            setSavingDraft(false);
         }
-    }, [formData, activeStep]);
+    }, [activeStep, formData, instanceId, draftRef]);
+
 
     const handleClearDraft = () => {
-        if (window.confirm('Delete your draft?')) {
-            localStorage.removeItem(DRAFT_KEY);
-            setDraftRef('');
-            console.log('[Clear Draft]');
-            openSnackbar('Draft cleared.', 'info');
+        if (!instanceId) {
+            openSnackbar('No draft to clear.', 'info');
+        } else {
+            if (window.confirm('Delete your draft from server?')) {
+                ApplicationsApis.deleteDraftApplication(instanceId)
+                    .then(() => {
+                        setInstanceId(null);
+                        setDraftRef('');
+                        openSnackbar('Draft deleted.', 'info');
+                    })
+                    .catch((err) => {
+                        console.error('[NewApplication] deleteDraft Error:', err);
+                        openSnackbar('Failed to delete draft.', 'error');
+                    });
+            }
         }
     };
+
 
     const handleNext = () => setActiveStep((s) => s + 1);
     const handleBack = () => setActiveStep((s) => s - 1);
@@ -236,12 +282,13 @@ export default function NewApplication() {
                 ...prev.transactionDetails,
                 transactionItems: [
                     ...(prev.transactionDetails.transactionItems || []),
-                    ...bulkRecords
-                ]
-            }
+                    ...bulkRecords,
+                ],
+            },
         }));
         setBulkUploadMode(false);
     };
+
 
     const getStepContent = (step) => {
         switch (step) {
@@ -309,7 +356,7 @@ export default function NewApplication() {
                     <PreviewSubmitStep
                         formData={formData}
                         onDownload={handleDownload}
-                        onSubmit={handleSubmit}
+                        onSubmit={handleFinalSubmit}
                         onBack={handleBack}
                     />
                 );
@@ -317,6 +364,7 @@ export default function NewApplication() {
                 return null;
         }
     };
+
 
     const handleDownload = () => {
         const link = document.createElement('a');
@@ -327,29 +375,52 @@ export default function NewApplication() {
         link.click();
     };
 
-    const handleSubmit = async () => {
+
+    const handleFinalSubmit = async () => {
+        setSubmittingFinal(true);
         const payload = { ...formData, status: 'SUBMITTED' };
-        console.log('[Submit] payload →', JSON.stringify(payload));
+        console.log('[NewApplication] Final submit payload →', payload);
         try {
             await ApplicationsApis.createApplication(payload);
-            localStorage.removeItem(DRAFT_KEY);
+
+            if (instanceId) {
+                await ApplicationsApis.deleteDraftApplication(instanceId);
+            }
+
             openSnackbar('Application submitted successfully.', 'success');
+
+
             setFormData(defaultFormData);
             setActiveStep(0);
+            setInstanceId(null);
+            setDraftRef('');
+            navigate('/applications/all-applications');
         } catch (err) {
-            console.error(err);
+            console.error('[NewApplication] handleFinalSubmit Error:', err);
             openSnackbar('Submission failed.', 'error');
+        } finally {
+            setSubmittingFinal(false);
         }
     };
 
+
     return (
         <>
-            <ApplicationConsent
-                open={!consented}
-                onAgree={() => setConsented(true)}
-            />
 
-            {consented && (
+            <ApplicationConsent open={!consented} onAgree={() => setConsented(true)} />
+
+
+            {!consented && null}
+
+
+            {consented && loadingDraft && (
+                <Backdrop open>
+                    <CircularProgress color="inherit" />
+                </Backdrop>
+            )}
+
+
+            {consented && !loadingDraft && (
                 <Box
                     sx={{
                         position: 'relative',
@@ -358,7 +429,7 @@ export default function NewApplication() {
                         display: 'flex',
                         justifyContent: 'center',
                         alignItems: 'flex-start',
-                        pt: { xs: 6, md: 10 }
+                        pt: { xs: 6, md: 10 },
                     }}
                 >
                     <Box
@@ -373,7 +444,7 @@ export default function NewApplication() {
                             objectFit: 'cover',
                             opacity: 0.4,
                             pointerEvents: 'none',
-                            zIndex: -1
+                            zIndex: -1,
                         }}
                     />
 
@@ -385,7 +456,7 @@ export default function NewApplication() {
                             borderRadius: 3,
                             backgroundColor: 'grey.50',
                             backgroundImage:
-                                'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
+                                'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)',
                         }}
                         elevation={4}
                     >
@@ -399,6 +470,7 @@ export default function NewApplication() {
                             EACOP Transaction-Certificate Application
                         </Typography>
 
+
                         <Stepper
                             alternativeLabel
                             activeStep={activeStep}
@@ -407,34 +479,56 @@ export default function NewApplication() {
                         >
                             {steps.map((label) => (
                                 <Step key={label}>
-                                    <StepLabel StepIconComponent={ColorStepIcon}>
-                                        {label}
-                                    </StepLabel>
+                                    <StepLabel StepIconComponent={ColorStepIcon}>{label}</StepLabel>
                                 </Step>
                             ))}
                         </Stepper>
 
+
                         <Paper
                             variant="outlined"
-                            sx={{ p: 3, borderRadius: 1, borderColor: 'grey.300', mb: 2 }}
+                            sx={{
+                                p: 3,
+                                borderRadius: 1,
+                                borderColor: 'grey.300',
+                                mb: 2,
+                                minHeight: '300px',
+                            }}
                         >
                             {getStepContent(activeStep)}
                         </Paper>
 
+
                         <Box
-                            sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, pt: 1 }}
+                            sx={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                gap: 1,
+                                pt: 1,
+                            }}
                         >
-                            {activeStep > 0 && activeStep < steps.length && (
+                            {activeStep < steps.length && (
                                 <>
-                                    <Button variant="outlined" onClick={handleSaveForLater}>
-                                        Save & Submit Later
+                                    <Button
+                                        variant="outlined"
+                                        onClick={handleSaveForLater}
+                                        disabled={savingDraft}
+                                        startIcon={
+                                            savingDraft ? (
+                                                <CircularProgress color="inherit" size={20} />
+                                            ) : null
+                                        }
+                                    >
+                                        {savingDraft ? 'Saving...' : 'Save & Submit Later'}
                                     </Button>
                                     <Button color="error" onClick={handleClearDraft}>
                                         Clear Draft
                                     </Button>
                                 </>
                             )}
+
                             <Box flexGrow={1} />
+
                             {activeStep < steps.length - 1 && (
                                 <Button variant="contained" onClick={handleNext}>
                                     Next
@@ -445,16 +539,26 @@ export default function NewApplication() {
                 </Box>
             )}
 
+
             <Snackbar
                 anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
                 open={snackbar.open}
                 autoHideDuration={4000}
                 onClose={closeSnackbar}
             >
-                <Alert onClose={closeSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
+                <Alert
+                    onClose={closeSnackbar}
+                    severity={snackbar.severity}
+                    sx={{ width: '100%' }}
+                >
                     {snackbar.message}
                 </Alert>
             </Snackbar>
+
+
+            <Backdrop open={submittingFinal} sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
+                <CircularProgress color="inherit" />
+            </Backdrop>
         </>
     );
 }

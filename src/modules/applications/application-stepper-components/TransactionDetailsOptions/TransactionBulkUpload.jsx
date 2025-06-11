@@ -1,4 +1,4 @@
-// src/pages/TransactionBulkUpload.jsx
+
 
 import React, { useState } from 'react';
 import {
@@ -49,12 +49,11 @@ const CURRENCY_OPTIONS = [
     { value: 'UGX', label: 'UGX' },
     { value: 'TZS', label: 'TZS' },
     { value: 'USD', label: 'USD' },
-    // { value: 'EUR', label: 'EUR' },
-    // { value: 'GBR', label: 'GBR' }
+
 ];
 const BULK_CACHE_KEY = 'lsft-bulk-items';
 
-// CSV → rows
+
 const parseCsv = txt => {
     const [hdr, ...lines] = txt.trim().split('\n');
     const headers = hdr.split(',').map(h => h.trim());
@@ -95,7 +94,7 @@ export default function TransactionBulkUpload({ onCancel }) {
 
     const showAlert = (msg, sev = 'info') => setAlert({ open: true, msg, severity: sev });
 
-    // validate a single EFRIS code
+
     const validateRow = (idx, code) => {
         setRows(r => {
             const c = [...r]; c[idx].efrisLoading = true; return c;
@@ -120,7 +119,7 @@ export default function TransactionBulkUpload({ onCancel }) {
 
     const validateAll = arr => arr.forEach((_, i) => validateRow(i, arr[i].efrisCode));
 
-    // file selected
+
     const handleChoose = e => {
         const f = e.target.files[0];
         if (!f) return;
@@ -134,7 +133,7 @@ export default function TransactionBulkUpload({ onCancel }) {
         reader.readAsText(f);
     };
 
-    // cell update
+
     const update = (i, field, value) => {
         setRows(r => {
             const c = [...r];
@@ -172,7 +171,7 @@ export default function TransactionBulkUpload({ onCancel }) {
         URL.revokeObjectURL(url);
     };
 
-    // confirm bulk submission
+
     const confirmSave = () => {
         if (!allValid) {
             showAlert('Please correct errors in red rows before submitting.', 'warning');
@@ -348,7 +347,7 @@ export default function TransactionBulkUpload({ onCancel }) {
                 </TableContainer>
             )}
 
-            {/* Actions */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
                 <Button
                     variant="outlined"
@@ -369,8 +368,7 @@ export default function TransactionBulkUpload({ onCancel }) {
             </Box>
 
 
-            {/* Confirm Dialog */}
-            {/* ---------- confirm-submission dialog ---------- */}
+
             <Dialog
                 open={confirmOpen}
                 onClose={() => setConfirmOpen(false)}
@@ -390,7 +388,7 @@ export default function TransactionBulkUpload({ onCancel }) {
                     </DialogTitle>
                 </Box>
 
-                {/* decorative divider */}
+
                 <Box
                     sx={{
                         height: 2,
@@ -400,7 +398,7 @@ export default function TransactionBulkUpload({ onCancel }) {
                     }}
                 />
 
-                {/* body */}
+
                 <DialogContent dividers>
                     <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
                         You are about to submit <strong>{rows.length}</strong> record
@@ -409,7 +407,7 @@ export default function TransactionBulkUpload({ onCancel }) {
                     </DialogContentText>
                 </DialogContent>
 
-                {/* actions */}
+
                 <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setConfirmOpen(false)}>Cancel</Button>
                     <Button variant="contained" onClick={confirmSave}>
@@ -419,7 +417,7 @@ export default function TransactionBulkUpload({ onCancel }) {
             </Dialog>
 
 
-            {/* Info Dialog */}
+
             <Dialog
                 open={infoOpen}
                 onClose={() => setInfoOpen(false)}
@@ -446,7 +444,7 @@ export default function TransactionBulkUpload({ onCancel }) {
                 </DialogActions>
             </Dialog>
 
-            {/* Snackbar */}
+
             <Snackbar
                 open={alert.open}
                 autoHideDuration={3000}

@@ -29,7 +29,6 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
     const { user } = useAuth();
     const { supplierDetails } = formData;
 
-    /* pre-fill from Auth0 */
     useEffect(() => {
         if (!user) return;
         const name = `${user.firstName || ''} ${user.lastName || ''}`.trim();

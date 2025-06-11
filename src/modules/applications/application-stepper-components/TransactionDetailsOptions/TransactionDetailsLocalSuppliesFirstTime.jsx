@@ -26,17 +26,16 @@ const fmt = n => (n || n === 0 ? Number(n).toLocaleString('en-US') : '');
 export default function TransactionDetailsLocalSuppliesFirstTime({
     formData, setFormData, onNext, onBack, navigateToBulkUpload
 }) {
-    // optional metadata
+
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [description, setDescription] = useState('');
     const [countryOfUsage, setCountryOfUsage] = useState('');
     const [countryOfPerformance, setCountryOfPerformance] = useState('');
 
-    // core items state
     const [itemRecords, setItemRecords] = useState([]);
 
-    // single-item form
+
     const blank = {
         productType: 'GOODS', efrisCode: '', efrisDesc: '', hsCode: '',
         measureUnit: '', currency: '', unitPrice: '', quantity: '',
@@ -45,11 +44,9 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
     const [itemForm, setItemForm] = useState(blank);
     const [itemEditIdx, setItemEditIdx] = useState(-1);
 
-    // lookup state
     const [efrisLoading, setEfrisLoading] = useState(false);
     const [efrisError, setEfrisError] = useState(false);
 
-    // dialogs
     const [infoOpen, setInfoOpen] = useState(false);
     const [viewItem, setViewItem] = useState(null);
     const [viewOpen, setViewOpen] = useState(false);
@@ -57,13 +54,12 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [proceedOpen, setProceedOpen] = useState(false);
 
-    // compute amount
     const computedAmount = useMemo(() => {
         const p = parseFloat(itemForm.unitPrice), q = parseFloat(itemForm.quantity);
         return (!isNaN(p) && !isNaN(q) ? p * q : 0);
     }, [itemForm.unitPrice, itemForm.quantity]);
 
-    // on mount: pull in any bulk-uploaded items
+
     useEffect(() => {
         const raw = localStorage.getItem(BULK_CACHE_KEY);
         if (raw) {
@@ -74,12 +70,12 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
         }
     }, []);
 
-    // log anytime itemRecords change
+
     useEffect(() => {
         console.log('[TransactionDetails] itemRecords updated:', JSON.stringify(itemRecords, null, 2));
     }, [itemRecords]);
 
-    // lookup EFRIS code on-the-fly
+
     useEffect(() => {
         const code = itemForm.efrisCode.trim();
         if (code.length === 8) {
@@ -107,7 +103,6 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
         }
     }, [itemForm.efrisCode]);
 
-    // form validation
     const isItemValid = () => {
         if (!itemForm.efrisCode) { alert('EFRIS code required'); return false; }
         if (efrisError) { alert('Invalid EFRIS code'); return false; }
@@ -119,7 +114,6 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
         return true;
     };
 
-    // add/update row
     const pushRow = () => {
         if (!isItemValid()) return;
         const row = {
@@ -211,7 +205,6 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 background: 'linear-gradient(135deg,#2196f3 0%,#bbdefb 35%,#e3f2fd 100%)'
             }} />
 
-            {/* Optional metadata */}
             <Grid container spacing={1.5}>
                 <Grid item xs={12} sm={4}>
                     <TextField
@@ -272,7 +265,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
 
             <Divider sx={{ my: 2 }} />
 
-            {/* Item Form */}
+
             <Paper elevation={3} sx={{
                 p: 3, mb: 3, borderRadius: 2,
                 borderLeft: '5px solid', borderColor: 'primary.main'
@@ -412,7 +405,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 </Box>
             </Paper>
 
-            {/* Rendered Table */}
+
             {itemRecords.length ? (
                 <TableContainer component={Paper} sx={{ mb: 2 }}>
                     <Table size="small">
@@ -467,7 +460,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 </Paper>
             )}
 
-            {/* Navigation */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" disabled={!mainValid} onClick={handleProceed}>
@@ -476,7 +469,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
             </Box>
 
 
-            {/* Info Dialog */}
+
             <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="md" fullWidth>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
                     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
@@ -556,7 +549,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 </DialogActions>
             </Dialog>
 
-            {/* View Item Dialog */}
+
             <Dialog open={viewOpen} onClose={() => setViewOpen(false)} fullWidth maxWidth="md">
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
                     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
@@ -611,7 +604,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 </DialogActions>
             </Dialog>
 
-            {/* Delete Confirmation Dialog */}
+
             <Dialog
                 open={deleteOpen}
                 onClose={() => setDeleteOpen(false)}
@@ -619,7 +612,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 fullWidth
                 aria-labelledby="delete-confirm-title"
             >
-                {/* Header with icon and title */}
+
                 <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
                     <InfoOutlinedIcon sx={{ color: 'error.main', mr: 1 }} />
                     <DialogTitle
@@ -630,7 +623,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     </DialogTitle>
                 </Box>
 
-                {/* Gradient divider */}
+
                 <Box
                     sx={{
                         height: 2,
@@ -640,14 +633,13 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     }}
                 />
 
-                {/* Content */}
+
                 <DialogContent dividers>
                     <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
                         Are you sure you want to delete this record? This action cannot be undone.
                     </DialogContentText>
                 </DialogContent>
 
-                {/* Action buttons */}
                 <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
                     <Button
@@ -663,8 +655,6 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 </DialogActions>
             </Dialog>
 
-            {/* Proceed Confirmation Dialog */}
-            {/* ---------- confirm-proceed dialog ---------- */}
             <Dialog
                 open={proceedOpen}
                 onClose={() => setProceedOpen(false)}
@@ -672,7 +662,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                 fullWidth
                 aria-labelledby="proceed-confirm-title"
             >
-                {/* header */}
+
                 <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
                     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
                     <DialogTitle
@@ -683,7 +673,6 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     </DialogTitle>
                 </Box>
 
-                {/* gradient divider */}
                 <Box
                     sx={{
                         height: 2,
@@ -693,14 +682,14 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     }}
                 />
 
-                {/* body */}
+
                 <DialogContent dividers>
                     <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
                         You are about to submit the transaction details.&nbsp;Please confirm.
                     </DialogContentText>
                 </DialogContent>
 
-                {/* actions */}
+
                 <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setProceedOpen(false)}>Cancel</Button>
                     <Button

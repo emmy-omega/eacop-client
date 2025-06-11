@@ -1,4 +1,4 @@
-// src/pages/AllApplications.jsx
+
 import React, { useEffect, useState } from 'react';
 import {
     Box,
@@ -43,12 +43,12 @@ export default function AllApplications() {
         async function fetchAll() {
             setLoading(true);
             try {
-                // get all (no pagination)
+
                 const payload = await getProcessingQueueAll({ status: 'open', page: 0, size: 10000 });
                 const data = Array.isArray(payload) ? payload : payload.content || [];
                 setAllApps(data);
 
-                // compute counts
+
                 const c = {};
                 STATUSES.forEach(s => { c[s] = 0; });
                 data.forEach(app => {
@@ -176,7 +176,7 @@ export default function AllApplications() {
                                         {status.replace(/_/g, ' ')}
                                     </Typography>
 
-                                    {/* vertical gradient divider */}
+
                                     <Box
                                         sx={{
                                             width: 2,

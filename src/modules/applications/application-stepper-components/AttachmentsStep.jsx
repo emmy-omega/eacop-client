@@ -1,4 +1,4 @@
-// AttachmentsStep.jsx
+
 import React, { useState, useMemo } from 'react';
 import {
     Box, Typography, Grid, FormControl, InputLabel, Select, MenuItem,
@@ -13,7 +13,7 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import ImageIcon from '@mui/icons-material/Image';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 
-/* -------- icon helper -------- */
+
 const extIcon = ext => {
     switch (ext) {
         case 'pdf': return { icon: <PictureAsPdfIcon />, color: '#d32f2f' };
@@ -25,7 +25,7 @@ const extIcon = ext => {
     }
 };
 
-/* -------- option groups -------- */
+
 const importVehicleDocs = [
     { type: 'COMMERCIAL_INVOICE', mandatory: false },
     { type: 'CONTRACT', mandatory: false },
@@ -48,20 +48,20 @@ const localSuppliesDocs = [
     { type: 'OTHERS', mandatory: false }
 ];
 
-/* -------- component -------- */
+
 export default function AttachmentsStep({ formData, setFormData, onNext, onBack }) {
 
     const { applicationPurpose = '', modeOfImportation = '' } = formData;
-    const attachments = formData.attachments ?? [];  // always an array, initially []
+    const attachments = formData.attachments ?? [];
 
-    /* pick list */
+
     const isVehiclePurpose = [
         'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
         'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL'
     ].includes(applicationPurpose);
     let docOptions = isVehiclePurpose ? importVehicleDocs : localSuppliesDocs;
 
-    /* mandatory per mode */
+
     const mandatoryDocType = useMemo(() => {
         switch (modeOfImportation) {
             case 'Rail': return 'RAILWAY_CONSIGNMENT_NOTE';
@@ -72,18 +72,15 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
         }
     }, [modeOfImportation]);
 
-    /* tag mandatory in options */
+
     docOptions = docOptions.map(opt =>
         mandatoryDocType && opt.type === mandatoryDocType
             ? { ...opt, mandatory: true }
             : opt
     );
 
-    /* remove mandatory option if already attached */
     const mandatoryUsed = attachments.some(a => a.attachmentType === mandatoryDocType);
     const availableDocOptions = docOptions.filter(d => !(d.mandatory && mandatoryUsed));
-
-    /* local state */
     const [attachmentForm, setAttachmentForm] = useState({
         attachmentType: '', file: null, fileDescription: ''
     });
@@ -92,7 +89,6 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
     const [infoOpen, setInfoOpen] = useState(false);
     const maxSize = 5 * 1024 * 1024;
 
-    /* helper class */
     class Doc {
         #file;
         constructor(file, type) {
@@ -111,7 +107,7 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
         }
     }
 
-    /* handlers */
+
     const pickFile = e => {
         const f = e.target.files[0];
         if (!f) return;
@@ -152,7 +148,7 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
         a.href = `data:${mime};base64,${b64}`; a.download = name; a.click();
     };
 
-    /* validation */
+
     const mandatoryPresent = mandatoryDocType
         ? attachments.some(a => a.attachmentType === mandatoryDocType)
         : attachments.length > 0;
@@ -161,10 +157,10 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
         ? `You must attach at least the ${mandatoryDocType.replace(/_/g, ' ')} document to proceed.`
         : 'You must attach at least one document to proceed.';
 
-    /* render */
+
     return (
         <Box>
-            {/* header */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <AttachFileIcon sx={{ color: 'primary.main', mr: 1 }} />
                 <Typography variant="h6" fontWeight="bold" flexGrow={1}>Step 6 : Attachments</Typography>
@@ -178,7 +174,7 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                 <Typography variant="body2" color="error" sx={{ mb: 2 }}>{bannerText}</Typography>
             )}
 
-            {/* upload row */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={4}>
                     <FormControl fullWidth size="small">
@@ -217,7 +213,7 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                 </Button>
             </Box>
 
-            {/* list or empty notice */}
+
             {attachments.length === 0 ? (
                 <Paper variant="outlined" sx={{ mt: 3, p: 3, textAlign: 'center', fontStyle: 'italic' }}>
                     No attachments yet — please attach a document to proceed.
@@ -279,14 +275,11 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                 </Box>
             )}
 
-            {/* nav buttons */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" disabled={!mandatoryPresent} onClick={onNext}>Next</Button>
             </Box>
-
-            {/* delete confirmation dialog */}
-            {/* ---------- confirm-delete dialog ---------- */}
             <Dialog
                 open={delIdx !== null}
                 onClose={() => setDelIdx(null)}
@@ -294,9 +287,9 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                 fullWidth
                 aria-labelledby="delete-confirm-title"
             >
-                {/* header */}
+
                 <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
-                    {/* choose any ‘warning/delete’ icon you like; using InfoOutlined for consistency */}
+
                     <InfoOutlinedIcon sx={{ color: 'error.main', mr: 1 }} />
                     <DialogTitle
                         id="delete-confirm-title"
@@ -306,7 +299,7 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                     </DialogTitle>
                 </Box>
 
-                {/* gradient divider */}
+
                 <Box
                     sx={{
                         height: 2,
@@ -316,14 +309,14 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                     }}
                 />
 
-                {/* body */}
+
                 <DialogContent dividers>
                     <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
                         Are you sure you want to delete this attachment?
                     </DialogContentText>
                 </DialogContent>
 
-                {/* actions */}
+
                 <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button onClick={() => setDelIdx(null)}>Cancel</Button>
                     <Button variant="contained" color="error" onClick={deleteAttachment}>
@@ -333,7 +326,7 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
             </Dialog>
 
 
-            {/* info dialog */}
+
             <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="md" fullWidth>
                 <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
                     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />

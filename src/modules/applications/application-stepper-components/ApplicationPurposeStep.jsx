@@ -45,7 +45,7 @@ const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
 
     return (
         <Box sx={{ p: 3 }}>
-            {/* header */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <DescriptionIcon sx={{ color: 'primary.main', mr: 1 }} />
                 <Typography

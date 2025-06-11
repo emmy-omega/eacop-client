@@ -26,14 +26,13 @@ import trial2 from 'assets/images/eacop background3.png';
 import oil2 from 'assets/images/uganda_oil.png';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 
-// Carousel slides
+
 const slides = [
     { img: pipelineMap, caption: 'Your gateway to managing EACOP certificates online' },
     { img: trial2, caption: 'Easily apply, upload documents, track status, and pay fees—all in one portal' },
     { img: oil2, caption: 'Secure portal serving five East African nations' }
 ];
 
-// Full‐viewport container
 const FullContainer = styled(Box)({
     height: '100vh',
     width: '100vw',
@@ -44,7 +43,7 @@ const FullContainer = styled(Box)({
     overflow: 'hidden'
 });
 
-// Carousel image box
+
 const ImgBox = styled(Box)({
     width: '100%',
     height: '90%',
@@ -52,7 +51,7 @@ const ImgBox = styled(Box)({
     backgroundPosition: 'center'
 });
 
-// Glass-effect card with gradient border
+
 const GlassCard = styled(Card)(({ theme }) => ({
     backdropFilter: 'blur(12px)',
     backgroundColor: 'rgba(255,255,255,0.15)',
@@ -65,7 +64,7 @@ const GlassCard = styled(Card)(({ theme }) => ({
     margin: 'auto'
 }));
 
-// Direct-grant login helper
+
 async function loginDirectGrant({ username, password }) {
     const kc = keycloak;
     const base = kc.authServerUrl || kc.url;
@@ -105,11 +104,11 @@ export default function EacopLoginPage() {
     const navigate = useNavigate();
     const { dispatch } = useAuth();
 
-    // Carousel controls
+
     const prevSlide = () => setSlideIndex(i => (i - 1 + slides.length) % slides.length);
     const nextSlide = () => setSlideIndex(i => (i + 1) % slides.length);
 
-    // Login submit
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(''); setLoading(true);
@@ -140,7 +139,7 @@ export default function EacopLoginPage() {
     return (
         <FullContainer>
             <Grid container sx={{ height: '100%' }}>
-                {/* Left: Carousel & Links */}
+
                 <Grid
                     item xs={12} md={5}
                     sx={{ display: 'flex', flexDirection: 'column', bgcolor: '#f0f4fa' }}
@@ -179,7 +178,7 @@ export default function EacopLoginPage() {
                     </Box>
                 </Grid>
 
-                {/* Right: Login */}
+
                 <Grid
                     item xs={12} md={7}
                     sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}

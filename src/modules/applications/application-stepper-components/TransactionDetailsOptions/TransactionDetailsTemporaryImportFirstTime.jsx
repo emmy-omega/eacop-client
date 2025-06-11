@@ -34,19 +34,17 @@ const DUTY_OPTIONS = [
 export default function TransactionDetailsTemporaryImportFirstTime({
     formData, setFormData, onNext, onBack
 }) {
-    // optional metadata
+
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [description, setDescription] = useState('');
     const [infoOpen, setInfoOpen] = useState(false);
-    // ---- no record on initial load ----
+
     const [record, setRecord] = useState(null);
     const [isEditing, setIsEditing] = useState(false);
 
-    // for the “View” modal
     const [viewOpen, setViewOpen] = useState(false);
 
-    // form state
     const blankForm = {
         owner: '',
         make: '',
@@ -59,10 +57,8 @@ export default function TransactionDetailsTemporaryImportFirstTime({
         duties: []
     };
     const [vehicleForm, setVehicleForm] = useState(blankForm);
-
-    // validation errors
     const [errors, setErrors] = useState({});
-    // snackbar
+
     const [alert, setAlert] = useState({ open: false, message: '', severity: 'success' });
 
     const currentYear = new Date().getFullYear();
@@ -141,7 +137,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
     };
 
     const handleView = () => {
-        console.log('👁️ handleView, record =', record);
+        console.log('handleView, record =', record);
         setViewOpen(true);
     };
 
@@ -152,7 +148,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
 
     return (
         <Box sx={{ p: 2 }}>
-            {/* Header */}
+
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                 <DirectionsCarIcon color="primary" sx={{ mr: 1 }} />
                 <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 'bold' }}>
@@ -174,7 +170,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                 background: 'linear-gradient(135deg,#2196f3 0%,#bbdefb 35%,#e3f2fd 100%)'
             }} />
 
-            {/* Optional metadata */}
+
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={4}>
                     <TextField
@@ -203,7 +199,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
 
             <Divider sx={{ my: 2 }} />
 
-            {/* Add / Edit Form */}
+
             {(!record || isEditing) && (
                 <Paper elevation={3} sx={{ p: 3, mb: 3, borderLeft: '5px solid', borderColor: 'primary.main' }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
@@ -318,7 +314,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                 </Paper>
             )}
 
-            {/* When a record exists and not editing */}
+
             {record && !isEditing && (
                 <Box>
                     <TableContainer component={Paper} sx={{ mb: 2 }}>
@@ -356,7 +352,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                 </Box>
             )}
 
-            {/* Empty-state prompt */}
+
             {!record && (
                 <Paper elevation={0} sx={{
                     py: 4, mb: 2,
@@ -369,15 +365,14 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                 </Paper>
             )}
 
-            {/* Navigation */}
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" disabled={!record} onClick={handleNext}>Next</Button>
             </Box>
 
-            {/* View Modal */}
             <Dialog open={viewOpen} onClose={() => setViewOpen(false)} fullWidth maxWidth="md">
-                {/* Title section with icon */}
+
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
                     <DirectionsCarIcon sx={{ color: 'primary.main', mr: 1 }} />
                     <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>
@@ -385,7 +380,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                     </DialogTitle>
                 </Box>
 
-                {/* Decorative line */}
+
                 <Box
                     sx={{
                         height: '2px',
@@ -395,7 +390,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                     }}
                 />
 
-                {/* Dialog body content */}
+
                 <DialogContent dividers>
                     <Grid container spacing={2}>
                         {[
@@ -430,7 +425,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                     </Grid>
                 </DialogContent>
 
-                {/* Action button */}
+
                 <DialogActions sx={{ bgcolor: 'grey.50' }}>
                     <Button variant="contained" onClick={() => setViewOpen(false)}>
                         Close
@@ -438,7 +433,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                 </DialogActions>
             </Dialog>
 
-            {/*info for this page */}
+
             <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="md" fullWidth>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
                     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
@@ -518,7 +513,6 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                 </DialogActions>
             </Dialog>
 
-            {/* Snackbar */}
             <Snackbar
                 open={alert.open}
                 autoHideDuration={3000}

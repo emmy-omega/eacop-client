@@ -1,4 +1,4 @@
-// src/modules/level-1-verification/tables/ApprovedApplicationsTable.jsx
+
 import React, { useEffect, useState, useMemo } from 'react';
 import {
     Box,
@@ -32,7 +32,7 @@ import { getProcessingQueueAll } from 'modules/level-1-verification/Verification
 
 const ROWS_PER_PAGE = 20;
 
-// Map statuses to MUI chip colors
+
 const STATUS_COLORS = {
     DRAFTED: 'default',
     SUBMITTED: 'primary',
@@ -49,23 +49,23 @@ const STATUS_COLORS = {
 };
 
 export default function ApprovedApplicationsTable() {
-    // Data states
+
     const [rows, setRows] = useState([]);
     const [pageInfo, setPageInfo] = useState({ page: 0, size: ROWS_PER_PAGE, total: 0 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    // Filters & sorting
+
     const [statusFilter, setStatusFilter] = useState('');
     const [purposeFilter, setPurposeFilter] = useState('');
     const [sortField, setSortField] = useState('referenceNo');
     const [sortOrder, setSortOrder] = useState('asc');
 
-    // Modal
+
     const [detailOpen, setDetailOpen] = useState(false);
     const [selected, setSelected] = useState(null);
 
-    // Fetch on mount
+
     useEffect(() => {
         async function fetchData() {
             setLoading(true);
@@ -206,7 +206,7 @@ export default function ApprovedApplicationsTable() {
                 </Button>
             </Box>
 
-            {/* Table */}
+
             <TableContainer>
                 <Table size="small">
                     <TableHead>
@@ -256,7 +256,7 @@ export default function ApprovedApplicationsTable() {
                 </Table>
             </TableContainer>
 
-            {/* Pagination */}
+
             <TablePagination
                 component="div"
                 count={filteredSorted.length}
@@ -270,7 +270,7 @@ export default function ApprovedApplicationsTable() {
                 rowsPerPageOptions={[5, 10, 20, 50]}
             />
 
-            {/* Detail Modal */}
+
             <Dialog open={detailOpen} onClose={() => setDetailOpen(false)} maxWidth="sm" fullWidth>
                 <DialogTitle>Application Details</DialogTitle>
                 <DialogContent dividers>
@@ -281,7 +281,7 @@ export default function ApprovedApplicationsTable() {
                             <DialogContentText><strong>Status:</strong> {selected.status}</DialogContentText>
                             <DialogContentText><strong>Supplier:</strong> {selected.supplierDetails?.legalName}</DialogContentText>
                             <DialogContentText><strong>Client TIN:</strong> {selected.clientDetails?.clientTIN}</DialogContentText>
-                            {/* add more fields as needed */}
+
                         </>
                     ) : (
                         <CircularProgress size={24} />

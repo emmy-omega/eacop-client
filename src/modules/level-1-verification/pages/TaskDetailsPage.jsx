@@ -51,7 +51,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 
 import {
     getApplicationByTask,
-    verifyContractor
+    confirmApplication
 } from '../VerificationApis';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
@@ -214,17 +214,17 @@ export default function TaskDetailsPage() {
         doc.save(`task-${taskId}.pdf`);
     };
 
-    const submitVerification = async (verified) => {
+    const submitVerification = async (confirmed) => {
         const payload = {
             taskId,
-            verified,
+            confirmed,
             remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '')
         };
         setSubmitting(true);
         try {
-            await verifyContractor(payload);    // <-- new endpoint
+            await confirmApplication(payload);    // <-- new endpoint
             // dynamic confirmation:
-            if (verified) {
+            if (confirmed) {
                 setSnack({
                     show: true,
                     type: 'success',
@@ -237,8 +237,8 @@ export default function TaskDetailsPage() {
                     message: `Application ${app.referenceNo} was rejected for reason "${remarks.trim()}" and sent back to L2 Supplier.`
                 });
             }
-            // auto‐navigate after brief delay
-            setTimeout(() => nav('/verifications/lvl1-verification'), 2500);
+
+            setTimeout(() => nav('/verifications/eacop-verification'), 2500);
         } catch (e) {
             console.error(e);
             alert('Submission failed – please try again.');
@@ -263,7 +263,7 @@ export default function TaskDetailsPage() {
             </Box>
         );
 
-    /* ——— UI ——— */
+
     return (
         <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
 
