@@ -32,6 +32,11 @@ import {
 } from '@mui/material';
 import InfoIcon from '@mui/icons-material/Info';
 import CloseIcon from '@mui/icons-material/Close';
+import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import BadgeIcon from '@mui/icons-material/Badge';
+import LabelImportantIcon from '@mui/icons-material/LabelImportant';
+import PersonIcon from '@mui/icons-material/Person'
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 
 
@@ -253,12 +258,23 @@ export default function MyApplications() {
 
 
             {!loading && filteredApplications.length > 0 && (
-                <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 3 }}>
+                <TableContainer component={Paper}
+                    sx={{
+                        borderRadius: 1,
+                        boxShadow: 2,
+                        overflow: 'hidden',
+                    }}>
                     <Table>
                         <TableHead>
                             <TableRow
                                 sx={{
-                                    background: 'linear-gradient(to right, #e3f2fd, #ffffff)',
+                                    background: '#e3f2fd',
+                                    fontSize: 6,
+                                    height: 10,
+                                    fontWeight: 400,
+                                    letterSpacing: 0.2,
+                                    borderBottom: '2px solid #90caf9',
+                                    color: '#184488'
                                 }}
                             >
                                 <TableCell sx={{ fontWeight: 'bold' }}>Reference No</TableCell>
@@ -329,82 +345,150 @@ export default function MyApplications() {
 
             <Divider
                 sx={{
-                    my: 3,
+                    my: 2,
                     height: '3px',
                     background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
                 }}
             />
 
 
-            <Dialog open={modalOpen} onClose={handleCloseModal} fullWidth maxWidth="sm">
-                <DialogTitle
+
+
+            <Dialog
+                open={modalOpen}
+                onClose={handleCloseModal}
+                fullWidth
+                maxWidth="sm"
+                PaperProps={{
+                    sx: {
+                        borderRadius: 2,
+                        overflow: 'hidden',
+                        boxShadow: '0 8px 36px 0 rgba(33, 44, 135, 0.15)'
+                    }
+                }}
+            >
+
+                <Box
                     sx={{
-                        background: 'linear-gradient(to right, #90caf9, #e3f2fd)',
-                        color: '#0d47a1',
-                        fontWeight: 'bold',
+                        background: 'linear-gradient(90deg, #2196f3 0%, #90caf9 100%)',
+                        px: 2,
+                        py: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        position: 'relative'
                     }}
                 >
-                    Application Details
+                    <DescriptionRoundedIcon sx={{ color: '#fff', fontSize: 32, mr: 2 }} />
+                    <Typography variant="h6" color="#fff" fontWeight={700} sx={{ flex: 1, letterSpacing: 0.5 }}>
+                        Application Details
+                    </Typography>
                     <IconButton
                         aria-label="close"
                         onClick={handleCloseModal}
                         sx={{
+                            color: '#fff',
                             position: 'absolute',
-                            right: 8,
-                            top: 8,
-                            color: (theme) => theme.palette.grey[500],
+                            right: 12,
+                            top: 12,
+                            '&:hover': { background: 'rgba(255,255,255,0.07)' }
                         }}
                     >
                         <CloseIcon />
                     </IconButton>
-                </DialogTitle>
-                <DialogContent dividers>
+                </Box>
+
+
+                <DialogContent
+                    dividers
+                    sx={{
+                        background: 'rgba(249,251,253,0.98)',
+                        px: { xs: 2, md: 5 },
+                        py: { xs: 2, md: 4 }
+                    }}
+                >
                     {selectedApp ? (
-                        <Box sx={{ mb: 2 }}>
-                            <Typography variant="subtitle2" color="textSecondary">
-                                Created On:
-                            </Typography>
-                            <Typography gutterBottom>
-                                {formatDate(selectedApp.createdOn)}
-                            </Typography>
+                        <Box
+                            sx={{
+                                display: 'grid',
+                                gap: 2,
+                                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }
+                            }}
+                        >
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <PersonIcon color="primary" />
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Name
+                                    </Typography>
+                                    <Typography fontWeight={600}>
+                                        {selectedApp.supplierDetails?.legalName || '—'}
+                                    </Typography>
+                                </Box>
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <CalendarMonthIcon color="primary" />
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Created On
+                                    </Typography>
+                                    <Typography fontWeight={600}>{formatDate(selectedApp.createdOn)}</Typography>
+                                </Box>
+                            </Box>
 
-                            <Typography variant="subtitle2" color="textSecondary">
-                                Reference No:
-                            </Typography>
-                            <Typography gutterBottom>
-                                {selectedApp.referenceNo || '—'}
-                            </Typography>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <BadgeIcon color="primary" />
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Reference No
+                                    </Typography>
+                                    <Typography fontWeight={600}>{selectedApp.referenceNo || '—'}</Typography>
+                                </Box>
+                            </Box>
 
-                            <Typography variant="subtitle2" color="textSecondary">
-                                Application Purpose:
-                            </Typography>
-                            <Typography gutterBottom>
-                                {formatEnumLabel(selectedApp.applicationPurpose)}
-                            </Typography>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <LabelImportantIcon color="primary" />
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Application Purpose
+                                    </Typography>
+                                    <Typography fontWeight={600}>
+                                        {formatEnumLabel(selectedApp.applicationPurpose)}
+                                    </Typography>
+                                </Box>
+                            </Box>
 
-                            <Typography variant="subtitle2" color="textSecondary">
-                                Status:
-                            </Typography>
-                            <Chip
-                                variant="outlined"
-                                size="small"
-                                {...getStatusChipProps(selectedApp.status)}
-                                sx={{ borderRadius: '16px', mb: 1 }}
-                            />
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <LabelImportantIcon color="primary" />
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Status
+                                    </Typography>
+                                    <Chip
+                                        variant="outlined"
+                                        size="small"
+                                        {...getStatusChipProps(selectedApp.status)}
+                                        sx={{ borderRadius: '16px', fontWeight: 600 }}
+                                    />
+                                </Box>
+                            </Box>
 
-                            <Typography variant="subtitle2" color="textSecondary">
-                                Name:
-                            </Typography>
-                            <Typography gutterBottom>
-                                {selectedApp.supplierDetails?.legalName || '—'}
-                            </Typography>
+
                         </Box>
                     ) : (
-                        <Typography>Loading details...</Typography>
+                        <Box sx={{ py: 7, textAlign: 'center' }}>
+                            <CircularProgress size={36} color="primary" />
+                            <Typography sx={{ mt: 2 }} color="text.secondary">
+                                Loading details...
+                            </Typography>
+                        </Box>
                     )}
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={handleCloseModal} color="primary">
+                <DialogActions sx={{
+                    background: 'rgba(249,251,253,0.98)',
+                    px: 1, py: 1,
+                    borderTop: '1px solid #e3eaf3'
+                }}>
+                    <Button onClick={handleCloseModal} color="primary" variant="contained" sx={{ borderRadius: 2, fontWeight: 700 }}>
                         Close
                     </Button>
                 </DialogActions>

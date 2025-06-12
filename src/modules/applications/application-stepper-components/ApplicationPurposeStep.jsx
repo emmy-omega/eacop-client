@@ -12,6 +12,10 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import DirectionsCarFilledOutlinedIcon from '@mui/icons-material/DirectionsCarFilledOutlined';
+import AutorenewIcon from '@mui/icons-material/Autorenew';
+
 
 const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
     const isValid = !!formData.applicationPurpose;
@@ -107,7 +111,7 @@ const InfoDialog = ({ open, onClose }) => {
                 sx: {
                     width: { xs: '90vw', sm: 520 },
                     borderTop: '8px solid', borderColor: 'primary.main',
-                    px: { xs: 2, sm: 3 }, py: 2
+                    px: { xs: 1, sm: 2 }, py: 1
                 }
             }}
             aria-labelledby="purpose-title"
@@ -139,39 +143,95 @@ const InfoDialog = ({ open, onClose }) => {
                             <CheckCircleOutlineIcon color="success" />
                         </ListItemIcon>
                         <ListItemText
-                            primary={<Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                                Local Supplies — First&nbsp;Time
-                            </Typography>}
+                            primary={
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                    Local Supplies — First Time
+                                </Typography>
+                            }
                             secondary={
                                 <Typography variant="body2">
                                     Choose this if <b>you have never obtained</b> an EACOP Transaction
                                     Certificate for local supplies. You’ll complete all seven steps,
                                     attach every mandatory document, and submit for reviews.
-                                </Typography>}
+                                </Typography>
+                            }
                         />
                     </ListItem>
-                    <ListItem alignItems="flex-start">
+                    <ListItem sx={{ mb: 1, alignItems: 'flex-start' }}>
                         <ListItemIcon sx={{ minWidth: 34, mt: 0.3 }}>
                             <EditNoteIcon color="action" />
                         </ListItemIcon>
                         <ListItemText
-                            primary={<Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                                Local Supplies — Amendment
-                            </Typography>}
+                            primary={
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                    Local Supplies — Amendment
+                                </Typography>
+                            }
                             secondary={
                                 <Typography variant="body2">
-                                    Select when you <b>already hold</b> a certificate (or have a
-                                    pending application) and need to correct figures, add or remove
-                                    transaction items, or upload missing attachments. Only the
-                                    amended sections will be re-validated by URA; the certificate
+                                    Select when you <b>already hold</b> a certificate (or have a pending application) and need to correct figures, add or remove
+                                    transaction items, or upload missing attachments. Only the amended sections will be re-validated by URA; the certificate
                                     reference must be quoted in Step&nbsp;5.
-                                </Typography>}
+                                </Typography>
+                            }
+                        />
+                    </ListItem>
+                    <ListItem sx={{ mb: 1, alignItems: 'flex-start' }}>
+                        <ListItemIcon sx={{ minWidth: 34, mt: 0.3 }}>
+                            <LocalShippingIcon color="primary" />
+                        </ListItemIcon>
+                        <ListItemText
+                            primary={
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                    Importation of Goods
+                                </Typography>
+                            }
+                            secondary={
+                                <Typography variant="body2">
+                                    For the import of equipment, materials, or goods intended for use in the EACOP project. Submit all required customs and shipping documents. Only use this purpose for consignments imported for EACOP and ensure all entries are accurate and complete.
+                                </Typography>
+                            }
+                        />
+                    </ListItem>
+                    <ListItem sx={{ mb: 1, alignItems: 'flex-start' }}>
+                        <ListItemIcon sx={{ minWidth: 34, mt: 0.3 }}>
+                            <DirectionsCarFilledOutlinedIcon color="secondary" />
+                        </ListItemIcon>
+                        <ListItemText
+                            primary={
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                    Temporary Importation of Motor Vehicles — First Time
+                                </Typography>
+                            }
+                            secondary={
+                                <Typography variant="body2">
+                                    Select this option when bringing a vehicle into the country for EACOP project purposes on a <b>first-time</b> temporary basis. You will need to provide all relevant registration and ownership documents. The validity period and all required information must be clearly indicated.
+                                </Typography>
+                            }
+                        />
+                    </ListItem>
+                    <ListItem sx={{ alignItems: 'flex-start' }}>
+                        <ListItemIcon sx={{ minWidth: 34, mt: 0.3 }}>
+                            <AutorenewIcon color="success" />
+                        </ListItemIcon>
+                        <ListItemText
+                            primary={
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                    Temporary Importation of Motor Vehicles — Renewal
+                                </Typography>
+                            }
+                            secondary={
+                                <Typography variant="body2">
+                                    Choose this option if you are <b>renewing a temporary import permit</b> for a motor vehicle previously registered for EACOP activities. Ensure the prior permit/reference is provided and all renewal criteria are fulfilled before proceeding.
+                                </Typography>
+                            }
                         />
                     </ListItem>
                 </List>
+
             </DialogContent>
 
-            <DialogActions sx={{ py: 0.5 }}>
+            <DialogActions sx={{ py: 0 }}>
                 <Button variant="contained" onClick={onClose} fullWidth={fullScreen}>
                     Close
                 </Button>

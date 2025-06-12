@@ -1,70 +1,89 @@
-// src/components/EacopLoginPage.jsx
+
 import React, { useState } from 'react';
 import {
     Box,
-    Grid,
     Typography,
+    Card,
+    CardContent,
     Button,
-    IconButton,
-    Tooltip,
     TextField,
     Avatar,
+    IconButton,
+    InputAdornment,
+    Checkbox,
+    FormControlLabel,
     CircularProgress,
-    Card,
-    CardContent
+    useTheme,
+    useMediaQuery,
+    Fade
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { useNavigate } from 'react-router-dom';
-
+import { Visibility, VisibilityOff } from '@mui/icons-material';
+import LoginRoundedIcon from '@mui/icons-material/LoginRounded';
 import keycloak from 'keycloak';
 import useAuth from 'hooks/useAuth';
 import { LOGIN } from 'contexts/auth-reducer/auth';
+import { useNavigate } from 'react-router-dom';
 
-import pipelineMap from 'assets/images/eacop_client_background_image.png';
-import trial2 from 'assets/images/eacop background3.png';
-import oil2 from 'assets/images/uganda_oil.png';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
-
-
-const slides = [
-    { img: pipelineMap, caption: 'Your gateway to managing EACOP certificates online' },
-    { img: trial2, caption: 'Easily apply, upload documents, track status, and pay fees—all in one portal' },
-    { img: oil2, caption: 'Secure portal serving five East African nations' }
-];
-
-const FullContainer = styled(Box)({
-    height: '100vh',
+//import trial2 from 'assets/images/pexels-ian-panelo-10752598.jpg';
+//import trial2 from 'assets/images/laptopTestImage.png';
+//import trial2 from 'assets/images/pexels-jan-rune-smenes-reite-221584-3192669.jpg';
+//import trial2 from 'assets/images/pexels-yury-kim-181374-585418.jpg';
+import trial2 from 'assets/images/pexels-jan-rune-smenes-reite-221584-3192669.jpg';
+const BackgroundImage = styled(Box)(({ theme }) => ({
+    position: 'fixed',
+    inset: 0,
+    zIndex: -1,
     width: '100vw',
-    backgroundColor: '#e3e8ef',
-    display: 'flex',
-    alignItems: 'stretch',
-    justifyContent: 'stretch',
-    overflow: 'hidden'
-});
+    height: '100vh',
+    background: `url(${trial2}) center center / cover no-repeat`,
+    '&::after': {
+        content: '""',
+        display: 'block',
+        position: 'absolute',
+        inset: 0,
 
-
-const ImgBox = styled(Box)({
-    width: '100%',
-    height: '90%',
-    backgroundSize: 'cover',
-    backgroundPosition: 'center'
-});
-
-
-const GlassCard = styled(Card)(({ theme }) => ({
-    backdropFilter: 'blur(12px)',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    border: '2px solid transparent',
-    borderImage: 'linear-gradient(45deg, #004080, #0055a5) 1',
-    borderRadius: theme.shape.borderRadius * 2,
-    boxShadow: theme.shadows[5],
-    width: '300%',
-    maxWidth: 500,
-    margin: 'auto'
+        background:
+            'linear-gradient(120deg, rgba(26,38,65,0.62) 0%, rgba(24,68,136,0.30) 50%, rgba(44,100,209,0.18) 100%)',
+        zIndex: 1,
+        pointerEvents: 'none'
+    },
+    filter: 'brightness(0.94) blur(0px)'
 }));
 
 
+const CenteredContent = styled(Box)(({ theme }) => ({
+    minHeight: '100vh',
+    width: '100vw',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    zIndex: 2,
+    [theme.breakpoints.down('sm')]: {
+        padding: theme.spacing(2),
+    }
+}));
+
+const GlassCard = styled(Card)(({ theme }) => ({
+    maxWidth: 420,
+    borderRadius: 22,
+    boxShadow: '0 8px 36px 0 rgba(44, 62, 80, 0.23)',
+    background: 'rgba(255,255,255,0.82)',
+    backdropFilter: 'blur(12px) saturate(1.08)',
+    border: '1.5px solid #e7edfb',
+    margin: theme.spacing(3, 0),
+}));
+
+const BrandLogo = styled(Avatar)(({ theme }) => ({
+    width: 60,
+    height: 60,
+    marginBottom: theme.spacing(1.5),
+    border: '2px solid #e7edfb',
+    background: '#fff'
+}));
 async function loginDirectGrant({ username, password }) {
     const kc = keycloak;
     const base = kc.authServerUrl || kc.url;
@@ -92,23 +111,19 @@ async function loginDirectGrant({ username, password }) {
     kc.authenticated = true;
     kc.onTokenExpired = () => kc.updateToken(30);
 }
-
 export default function EacopLoginPage() {
-    const [slideIndex, setSlideIndex] = useState(0);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [hoverUser, setHoverUser] = useState(false);
+    const [showPw, setShowPw] = useState(false);
+    const [remember, setRemember] = useState(true);
     const [loading, setLoading] = useState(false);
+    const [hoverUser, setHoverUser] = useState(false);
     const [error, setError] = useState('');
-
     const navigate = useNavigate();
     const { dispatch } = useAuth();
-
-
-    const prevSlide = () => setSlideIndex(i => (i - 1 + slides.length) % slides.length);
-    const nextSlide = () => setSlideIndex(i => (i + 1) % slides.length);
-
-
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(''); setLoading(true);
@@ -135,80 +150,74 @@ export default function EacopLoginPage() {
             setLoading(false);
         }
     };
-
     return (
-        <FullContainer>
-            <Grid container sx={{ height: '100%' }}>
+        <Box>
+            <BackgroundImage />
+            <CenteredContent>
 
-                <Grid
-                    item xs={12} md={5}
-                    sx={{ display: 'flex', flexDirection: 'column', bgcolor: '#f0f4fa' }}
-                >
-                    <Box sx={{ p: 2, display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button
-                            href="https://ura.go.ug/en/"
-                            target="_blank"
-                            sx={{ color: '#004080', '&:hover': { bgcolor: 'rgba(0,64,128,0.1)' } }}
+                <Fade in>
+                    <Box sx={{ mb: 1.5, textAlign: 'center', color: '#fff', zIndex: 3 }}>
+                        <Typography
+                            variant={isMobile ? "h4" : "h3"}
+                            fontWeight={800}
+                            sx={{
+                                letterSpacing: 1,
+                                textShadow: '0 2px 8px rgba(44,62,80,0.16)',
+                            }}
                         >
-                            HOME
-                        </Button>
-                        <Button
-                            href="https://ura.go.ug/en/domestic-taxes/tin-application/"
-                            target="_blank"
-                            sx={{ color: '#004080', '&:hover': { bgcolor: 'rgba(0,64,128,0.1)' } }}
+                            EACOP Certificate Portal
+                        </Typography>
+                        <Typography
+                            variant="h6"
+                            sx={{
+                                mt: 1,
+                                maxWidth: 440,
+                                mx: 'auto',
+                                color: 'rgba(255,255,255,0.92)',
+                                textShadow: '0 2px 10px rgba(44,62,80,0.19)'
+                            }}
                         >
-                            APPLY FOR TIN
-                        </Button>
+                            Manage your certificates, track application status, and access secure services for all East African partners.
+                        </Typography>
                     </Box>
-                    <Box sx={{ flex: 1 }}>
-                        <ImgBox sx={{ backgroundImage: `url(${slides[slideIndex].img})` }} />
-                        <Box sx={{ p: 2, textAlign: 'center', bgcolor: 'rgba(0,0,0,0.6)' }}>
-                            <Typography variant="h6" color="#fff">
-                                {slides[slideIndex].caption}
-                            </Typography>
-                            <Box sx={{ mt: 1 }}>
-                                <Button size="small" onClick={prevSlide} sx={{ color: '#fff', mr: 1 }}>
-                                    ‹ Prev
-                                </Button>
-                                <Button size="small" onClick={nextSlide} sx={{ color: '#fff' }}>
-                                    Next ›
-                                </Button>
-                            </Box>
-                        </Box>
-                    </Box>
-                </Grid>
+                </Fade>
 
-
-                <Grid
-                    item xs={12} md={7}
-                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}
-                >
+                <Fade in>
                     <GlassCard>
-                        <CardContent sx={{ p: 4 }}>
-                            <Box sx={{ textAlign: 'center', mb: 3 }}>
-                                <Avatar
-                                    src={URALogo}
-                                    alt="URA Logo"
-                                    sx={{ width: 80, height: 80, mx: 'auto' }}
-                                />
+                        <CardContent sx={{ py: isMobile ? 3 : 5, px: isMobile ? 2 : 5 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 2 }}>
+                                <BrandLogo src={URALogo} />
+
                                 <Typography variant="h4" fontWeight={700} sx={{ mt: 1, color: '#004080' }}>
-                                    EACOP Certificate System
+                                    URA EACOP Certificate System
                                 </Typography>
                                 <Typography variant="subtitle1" color="text.secondary">
                                     Sign in with your URA TIN & Password
                                 </Typography>
                             </Box>
-                            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'grid', gap: 2 }}>
+                            <Box
+                                component="form"
+                                autoComplete="off"
+                                onSubmit={handleSubmit}
+                                sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+                            >
                                 <TextField
-                                    label="Username (TIN)"
+                                    label="URA TIN"
+                                    autoFocus
+                                    required
                                     value={username}
                                     onChange={e => setUsername(e.target.value)}
-                                    required
-                                    fullWidth
-                                    onMouseEnter={() => setHoverUser(true)}
-                                    onMouseLeave={() => setHoverUser(false)}
-                                    helperText={hoverUser ? 'Use your official URA TIN' : ' '}
-                                    FormHelperTextProps={{ sx: { color: '#004080' } }}
+                                    variant="outlined"
+
+
+                                    size="medium"
+                                    InputProps={{
+                                        startAdornment: (
+                                            <InputAdornment position="start">
+                                                <LoginRoundedIcon color="primary" />
+                                            </InputAdornment>
+                                        )
+                                    }}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             borderRadius: 2,
@@ -219,11 +228,30 @@ export default function EacopLoginPage() {
                                 />
                                 <TextField
                                     label="Password"
-                                    type="password"
+                                    required
+                                    type={showPw ? 'text' : 'password'}
                                     value={password}
                                     onChange={e => setPassword(e.target.value)}
-                                    required
-                                    fullWidth
+                                    autoComplete="current-password"
+                                    InputProps={{
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton
+                                                    tabIndex={-1}
+                                                    onClick={() => setShowPw(x => !x)}
+                                                    edge="end"
+                                                    aria-label="toggle password visibility"
+                                                    size="small"
+                                                    sx={{
+                                                        color: showPw ? '#1976d2' : '#adb0b7',
+                                                        transition: 'color 0.16s'
+                                                    }}
+                                                >
+                                                    {showPw ? <VisibilityOff /> : <Visibility />}
+                                                </IconButton>
+                                            </InputAdornment>
+                                        )
+                                    }}
                                     sx={{
                                         '& .MuiOutlinedInput-root': {
                                             borderRadius: 2,
@@ -233,33 +261,70 @@ export default function EacopLoginPage() {
                                     }}
                                 />
                                 {error && (
-                                    <Typography color="error" variant="body2">
+                                    <Typography color="error" variant="body2" sx={{ mt: -1, mb: -1 }}>
                                         {error}
                                     </Typography>
                                 )}
+                                <Box sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    mt: 0.5, mb: 1,
+                                }}>
+                                    <FormControlLabel
+                                        control={
+                                            <Checkbox
+                                                checked={remember}
+                                                onChange={e => setRemember(e.target.checked)}
+                                                color="primary"
+                                            />
+                                        }
+                                        label={<Typography fontSize={14} color="text.secondary">Remember me</Typography>}
+                                        sx={{ userSelect: 'none' }}
+                                    />
+                                    <Button
+                                        href="https://ura.go.ug/en/etax-login/"
+                                        target="_blank"
+                                        size="small"
+                                        sx={{
+                                            textTransform: 'none',
+                                            fontWeight: 500,
+                                            fontSize: 13,
+                                            color: '#2264d1'
+                                        }}
+                                    >
+                                        Forgot password?
+                                    </Button>
+                                </Box>
                                 <Box sx={{ position: 'relative', mt: 1 }}>
                                     <Button
                                         type="submit"
                                         variant="contained"
                                         fullWidth
+                                        size="large"
                                         disabled={loading}
                                         sx={{
-                                            py: 1.5,
-                                            fontWeight: 600,
+                                            fontWeight: 700,
+                                            letterSpacing: 1,
+                                            fontSize: 17,
+                                            py: 1.3,
                                             borderRadius: 2,
-                                            background: 'linear-gradient(45deg, #004080, #0055a5)',
+                                            background: 'linear-gradient(90deg,#2463eb 30%,#2dcce4 100%)',
+                                            boxShadow: '0 2px 14px 0 rgba(33,150,243,0.10)',
+                                            transition: 'box-shadow 0.16s,background 0.13s',
                                             '&:hover': {
-                                                background: 'linear-gradient(45deg, #0055a5, #004080)'
+                                                background: 'linear-gradient(90deg,#2dcce4 20%,#2463eb 100%)',
+                                                boxShadow: '0 8px 24px 0 rgba(33,150,243,0.15)'
                                             }
                                         }}
                                     >
-                                        {loading ? 'Signing in…' : 'Sign In'}
+                                        {loading ? 'Signing in...' : 'Sign In'}
                                     </Button>
                                     {loading && (
                                         <CircularProgress
-                                            size={24}
+                                            size={30}
                                             sx={{
-                                                color: '#fff',
+                                                color: '#1976d2',
                                                 position: 'absolute',
                                                 top: '50%',
                                                 left: '50%',
@@ -269,17 +334,15 @@ export default function EacopLoginPage() {
                                     )}
                                 </Box>
                             </Box>
-                            <Box sx={{ mt: 2, textAlign: 'right' }}>
-                                <Tooltip title="Use your URA TIN & password. If forgotten, visit your nearest URA service center.">
-                                    <IconButton>
-                                        <InfoOutlinedIcon color="primary" />
-                                    </IconButton>
-                                </Tooltip>
+                            <Box sx={{ mt: 4, textAlign: 'center' }}>
+                                <Typography variant="caption" color="text.secondary">
+                                    Powered by Uganda Revenue Authority &mdash; <b>ITID</b>
+                                </Typography>
                             </Box>
                         </CardContent>
                     </GlassCard>
-                </Grid>
-            </Grid>
-        </FullContainer>
+                </Fade>
+            </CenteredContent>
+        </Box>
     );
 }

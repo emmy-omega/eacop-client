@@ -30,7 +30,8 @@ import {
   Alert,
   Tooltip
 } from '@mui/material';
-
+import { Slide } from '@mui/material';
+import InsertDriveFileRoundedIcon from '@mui/icons-material/InsertDriveFileRounded';
 import { alpha } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -60,20 +61,20 @@ export default function HomePage() {
   const nav = useNavigate();
   const downSm = useMediaQuery(theme.breakpoints.down('sm'));
 
-  // State for the “Continue Drafts” modal
+  const [undoDraftId, setUndoDraftId] = useState(null);
   const [draftsModalOpen, setDraftsModalOpen] = useState(false);
   const [loadingDrafts, setLoadingDrafts] = useState(false);
-  const [draftList, setDraftList] = useState([]); // should always be an array
+  const [draftList, setDraftList] = useState([]);
   const [refreshToggle, setRefreshToggle] = useState(false);
 
-  // Snackbar state
+
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
     severity: 'info'
   });
 
-  // Services cards
+
   const services = [
     {
       title: 'New Application',
@@ -113,16 +114,14 @@ export default function HomePage() {
     }
   ];
 
-  // ——————————————————————————————————————————
-  // Fetch all drafts whenever the modal is opened or refresh toggles
-  // ——————————————————————————————————————————
+
   useEffect(() => {
     if (!draftsModalOpen) return;
 
     setLoadingDrafts(true);
     ApplicationsApis.getApplicationDrafts()
       .then((data) => {
-        // Ensure we store an array. If data is object, attempt data.data, else empty.
+
         let arrayData = [];
         if (Array.isArray(data)) {
           arrayData = data;
@@ -140,52 +139,47 @@ export default function HomePage() {
       });
   }, [draftsModalOpen, refreshToggle]);
 
-  // ——————————————————————————————————————————
-  // Handle “Delete” action for one draft
-  // ——————————————————————————————————————————
-  const handleDeleteDraft = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this draft?'))
-      return;
 
-    try {
-      await ApplicationsApis.deleteDraftApplication(id);
-      openSnackbar('Draft deleted.', 'info');
-      setRefreshToggle((prev) => !prev);
-    } catch (err) {
-      console.error('[HomePage] deleteDraft Error:', err);
-      openSnackbar('Failed to delete draft.', 'error');
-    }
+  const handleDeleteDraft = async (id) => {
+
+    setUndoDraftId(id);
+    setDraftList((prev) => prev.filter((d) => d.instanceId !== id));
+    openSnackbar('Draft deleted.', 'info', true);
+
+    setTimeout(async () => {
+      if (undoDraftId === id) {
+        try {
+          await ApplicationsApis.deleteDraftApplication(id);
+          setUndoDraftId(null);
+          setRefreshToggle((prev) => !prev);
+        } catch (err) {
+          setUndoDraftId(null);
+          openSnackbar('Failed to delete draft.', 'error');
+        }
+      }
+    }, 4000);
   };
 
-  // ——————————————————————————————————————————
-  // Handle “Edit” action for one draft
-  // ——————————————————————————————————————————
   const handleEditDraft = (id) => {
     setDraftsModalOpen(false);
     nav(`/applications/new-application?draftId=${id}`);
   };
 
-  // ——————————————————————————————————————————
-  // Snackbar helpers
-  // ——————————————————————————————————————————
+
   const openSnackbar = (message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
   };
   const closeSnackbar = () =>
     setSnackbar((prev) => ({ ...prev, open: false }));
 
-  // ——————————————————————————————————————————
-  // UI helper to format a date/time string
-  // ——————————————————————————————————————————
+
   const formatDate = (isoString) => {
     if (!isoString) return '—';
     const d = new Date(isoString);
     return d.toLocaleString();
   };
 
-  // ——————————————————————————————————————————
-  // MAIN RENDER
-  // ——————————————————————————————————————————
+
   return (
     <>
       <Grid item xs={12}>
@@ -242,6 +236,12 @@ export default function HomePage() {
                 <Button
                   variant="contained"
                   fullWidth
+                  sx={{
+                    background: 'linear-gradient(93deg,#2463eb 20%,#1976d2 100%)',
+                    fontWeight: 600,
+                    fontSize: 14,
+                    borderRadius: 2
+                  }}
                   onClick={() => nav('/verifications/lvl1-verification')}
                 >
                   Contractor Verification
@@ -250,6 +250,12 @@ export default function HomePage() {
                   <Button
                     variant="contained"
                     fullWidth
+                    sx={{
+                      background: 'linear-gradient(93deg,#2463eb 20%,#1976d2 100%)',
+                      fontWeight: 600,
+                      fontSize: 14,
+                      borderRadius: 2
+                    }}
                     onClick={() => nav('/verifications/eacop-verification')}
                   >
                     EACOP Verification
@@ -292,7 +298,7 @@ export default function HomePage() {
                             'transform 0.2s, box-shadow 0.3s, background 0.3s',
                           '&:hover': {
                             transform: 'translateY(-4px)',
-                            boxShadow: `0 4px 20px ${theme.palette.primary.main}33`,
+                            boxShadow: '0 4px 24px 0 rgba(33, 150, 243, 0.07)',
                             background: `linear-gradient(
                               500deg,
                               ${alpha(theme.palette.primary.light, 0.5)} 0%,
@@ -346,7 +352,7 @@ export default function HomePage() {
         </Box>
       </Box>
 
-      {/* Spacer */}
+
       <Box sx={{ height: 32 }} />
 
 
@@ -358,63 +364,92 @@ export default function HomePage() {
         <MyApplicationsTable /></Card>
 
 
-      {/* ———————————————————————————————————————————— */}
-      {/* DRAFTS MODAL */}
-      {/* ———————————————————————————————————————————— */}
+
       <Dialog
         open={draftsModalOpen}
         onClose={() => setDraftsModalOpen(false)}
         fullWidth
-        maxWidth="lg"
+        maxWidth="md"
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            overflow: 'hidden',
+            boxShadow: '0 10px 36px 0 rgba(33, 44, 135, 0.16)'
+          }
+        }}
+        TransitionComponent={Slide}
+        TransitionProps={{ direction: "down" }}
       >
-        <DialogTitle
+        <Box
           sx={{
-            background: 'linear-gradient(to right, #90caf9, #e3f2fd)',
-            color: '#0d47a1',
-            fontWeight: 'bold',
+            background: 'linear-gradient(92deg, #1976d2 0%, #42a5f5 100%)',
+            px: 1,
+            py: 1,
+            display: 'flex',
+            alignItems: 'center',
+            position: 'sticky',
+            top: 0,
+            zIndex: 2
           }}
         >
-          SAved Draft Applications
-          <IconButton
-            aria-label="close"
-
-            sx={{
-              position: 'absolute',
-              right: 8,
-              top: 8,
-              color: (theme) => theme.palette.grey[500],
-            }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent>
+          <InsertDriveFileRoundedIcon sx={{ fontSize: 36, color: '#fff', mr: 2 }} />
+          <Typography variant="h5" color="#fff" fontWeight={700} sx={{ flex: 1 }}>
+            Saved Draft Applications
+          </Typography>
+          <Tooltip title="Close">
+            <IconButton
+              aria-label="close"
+              onClick={() => setDraftsModalOpen(false)}
+              sx={{
+                color: '#fff',
+                ml: 1,
+                '&:hover': { background: 'rgba(255,255,255,0.08)' }
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Tooltip>
+        </Box>
+        <DialogContent sx={{ position: 'relative', bgcolor: 'rgba(248,250,252,0.94)', minHeight: 300 }}>
           <Backdrop
             open={loadingDrafts}
             sx={{
               position: 'absolute',
               zIndex: (theme) => theme.zIndex.drawer + 1,
-              color: '#fff'
+              color: '#fff',
+              background: 'rgba(33,44,135,0.10)'
             }}
           >
             <CircularProgress color="inherit" />
           </Backdrop>
 
+
           {!loadingDrafts && draftList.length === 0 && (
-            <Typography
-              variant="body1"
-              align="center"
-              sx={{ mt: 2, mb: 2 }}
-            >
-              No saved drafts found.
-            </Typography>
+            <Box sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              py: 8,
+              color: 'text.secondary'
+            }}>
+              <InsertDriveFileRoundedIcon sx={{ fontSize: 56, mb: 1, color: '#90caf9' }} />
+              <Typography variant="h6" sx={{ mb: 1 }}>No saved drafts found.</Typography>
+              <Typography variant="body2" sx={{ maxWidth: 380, textAlign: 'center' }}>
+                Start a new application and your progress will be saved here automatically as a draft.
+              </Typography>
+            </Box>
           )}
 
+          {/* Table State */}
           {!loadingDrafts && draftList.length > 0 && (
-            <TableContainer component={Paper} sx={{ mt: 2, mb: 2 }}>
+            <TableContainer
+              component={Paper}
+              sx={{
+                mt: 2, mb: 2, borderRadius: 3, boxShadow: '0 2px 12px 0 rgba(24,68,136,0.09)'
+              }}>
               <Table size={downSm ? 'small' : 'medium'}>
                 <TableHead>
-                  <TableRow>
+                  <TableRow sx={{ background: 'rgba(25,118,210,0.07)' }}>
                     <TableCell align="left">Reference No</TableCell>
                     <TableCell align="left">Purpose</TableCell>
                     <TableCell align="left">Last Updated</TableCell>
@@ -423,29 +458,32 @@ export default function HomePage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {draftList.map((draft) => (
-                    <TableRow key={draft.instanceId}>
-                      <TableCell align="left">
+                  {draftList.map((draft, idx) => (
+                    <TableRow
+                      key={draft.instanceId}
+                      hover
+                      sx={{
+                        background: idx % 2 === 0 ? 'rgba(66,165,245,0.03)' : 'transparent',
+                        transition: 'background 0.18s'
+                      }}
+                    >
+                      <TableCell align="left" sx={{ fontWeight: 600 }}>
                         {draft.referenceNo || '—'}
                       </TableCell>
+                      <TableCell align="left">{draft.applicationPurpose || '—'}</TableCell>
+                      <TableCell align="left">{formatDate(draft.lastUpdatedOn)}</TableCell>
                       <TableCell align="left">
-                        {draft.applicationPurpose || '—'}
-                      </TableCell>
-                      <TableCell align="left">
-                        {formatDate(draft.lastUpdatedOn)}
-                      </TableCell>
-                      <TableCell align="left">
-                        {draft.draftStep != null
-                          ? steps[draft.draftStep]
-                          : '—'}
+                        {draft.draftStep != null ? steps[draft.draftStep] : '—'}
                       </TableCell>
                       <TableCell align="center">
                         <Tooltip title="Edit Draft">
                           <IconButton
                             color="primary"
-                            onClick={() =>
-                              handleEditDraft(draft.instanceId)
-                            }
+                            onClick={() => handleEditDraft(draft.instanceId)}
+                            sx={{
+                              mx: 0.5,
+                              '&:hover': { bgcolor: 'rgba(33,150,243,0.09)' }
+                            }}
                           >
                             <VisibilityIcon />
                           </IconButton>
@@ -453,9 +491,11 @@ export default function HomePage() {
                         <Tooltip title="Delete Draft">
                           <IconButton
                             color="error"
-                            onClick={() =>
-                              handleDeleteDraft(draft.instanceId)
-                            }
+                            onClick={() => handleDeleteDraft(draft.instanceId)}
+                            sx={{
+                              mx: 0.5,
+                              '&:hover': { bgcolor: 'rgba(229,57,53,0.09)' }
+                            }}
                           >
                             <DeleteIcon />
                           </IconButton>
@@ -468,11 +508,20 @@ export default function HomePage() {
             </TableContainer>
           )}
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{
+          bgcolor: 'rgba(248,250,252,0.94)',
+          px: 1, pb: 1,
+          borderTop: '1px solid #e3eaf3'
+        }}>
           <Button
             onClick={() => setDraftsModalOpen(false)}
             color="primary"
             variant="outlined"
+            sx={{
+              fontWeight: 500,
+              borderRadius: 2,
+              borderWidth: 2
+            }}
           >
             Close
           </Button>
@@ -481,13 +530,18 @@ export default function HomePage() {
             startIcon={<RefreshIcon />}
             color="primary"
             variant="contained"
+            sx={{
+              fontWeight: 700,
+              borderRadius: 2,
+              boxShadow: '0 2px 8px rgba(33,150,243,0.08)'
+            }}
           >
             Refresh
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Centralized Snackbar */}
+
       <Snackbar
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
         open={snackbar.open}
@@ -506,7 +560,7 @@ export default function HomePage() {
   );
 }
 
-// Keep the same steps array so “Step Reached” is human‐readable
+
 const steps = [
   'Application Purpose',
   'Supplier Details',
@@ -517,10 +571,7 @@ const steps = [
   'Preview & Submit'
 ];
 
-/**
- * @param {string} isoString – an ISO Date string (e.g. "2025-06-05T05:15:20.650Z")
- * @returns {string} – localized string (e.g., "6/5/2025, 5:15:20 AM")
- */
+
 function formatDate(isoString) {
   if (!isoString) return '—';
   const d = new Date(isoString);
