@@ -22,10 +22,11 @@ import {
     DialogActions,
     Divider,
     TextField,
-    useTheme,
+    useTheme, styled,
     alpha,
     Chip
 } from '@mui/material';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import {
     ArrowBack,
@@ -39,6 +40,9 @@ import {
     Timeline as TimelineIcon,
     AttachFile as AttachFileIcon
 } from '@mui/icons-material';
+import Slide from '@mui/material/Slide';
+
+
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
@@ -54,7 +58,28 @@ import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
 
 const labelise = k => k.replace(/([A-Z])/g, ' $1').toUpperCase();
-
+const labelises = (str = '') => {
+    if (str === 'efrisCode') return 'EFRIS/HS CODE';
+    if (str === 'hsCode') return 'EFRIS/HS DESCRIPTION';
+    if (str === 'description') return 'USER DESCRIPTION';
+    return str
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/[_\-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+};
+function formatEnumReadable(str = '') {
+    return str.replace(/_/g, ' ').toUpperCase();
+}
+const HIDDEN_FIELDS = [
+    'instanceId',
+    'internalId',
+    'reviews',
+    'customsDuty',
+    'currency',
+    'amount'
+];
 const fmt = v =>
     v == null
         ? '—'
@@ -71,6 +96,32 @@ const formatNumber = v => {
     return Number.isNaN(n) ? fmt(v) : n.toLocaleString();
 };
 
+function SmartLines({ k, v }) {
+    if (v == null || v === '') return null;
+    return (
+        <Box sx={{
+            display: 'flex',
+            gap: 2,
+            alignItems: 'center',
+            py: 0.2
+        }}>
+            <Typography
+                variant="body2"
+                fontWeight={700}
+                sx={{ color: 'text.secondary', minWidth: 160, letterSpacing: 0.4, fontSize: 14 }}
+            >
+                {formatKeyLabel(k)}:
+            </Typography>
+            <Typography
+                variant="body2"
+                fontWeight={600}
+                sx={{ letterSpacing: 0.3, color: 'primary.main', fontSize: 14, wordBreak: 'break-word' }}
+            >
+                {typeof v === 'string' ? v.toUpperCase() : v}
+            </Typography>
+        </Box>
+    );
+}
 
 const SmartLine = ({ k, v }) => (
     <Grid container sx={{ mb: 1 }}>
@@ -86,7 +137,19 @@ const SmartLine = ({ k, v }) => (
         </Grid>
     </Grid>
 );
-
+const formatKeyLabel = (str = '') =>
+    str.replace(/([A-Z])/g, ' $1')
+        .replace(/[_\-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+const IconButtonCircle = styled(IconButton)(({ theme }) => ({
+    background: theme.palette.background.paper,
+    boxShadow: theme.shadows[2],
+    '&:hover': {
+        background: theme.palette.grey[100],
+    },
+}));
 
 const Pane = ({ title, icon, children }) => (
     <Paper
@@ -143,7 +206,21 @@ export default function ApplicationDetailsPage() {
     const [name, setName] = useState('');
     const [verifying, setVerifying] = useState(false);
     const [proceedBusy, setProceedBusy] = useState(false);
+    const entries = Object.entries(currentItem || {})
+        .filter(([k, v]) =>
+            v !== null && v !== undefined && v !== '' &&
+            !HIDDEN_FIELDS.includes(k)
+        );
+    const safeItem = currentItem || {};
+    const amount =
+        safeItem.currency && safeItem.amount != null
+            ? `${safeItem.currency} ${formatNumber(safeItem.amount)}`
+            : null;
 
+    const unitPrice =
+        safeItem.currency && safeItem.unitPrice != null
+            ? `${safeItem.currency} ${formatNumber(safeItem.unitPrice)}`
+            : formatNumber(safeItem.unitPrice);
 
     const [openSuccess, setOpenSuccess] = useState(false);
     const [successType, setSuccessType] = useState('approve');
@@ -207,7 +284,26 @@ export default function ApplicationDetailsPage() {
         return [...withoutEntry, 'entryNumber'];
     }, [columns]);
 
-
+    const tableColLabel = (col) => {
+        if (col === 'hsCode') return 'CODE DESCRIPTION';
+        if (col === 'description') return 'USER DESCRIPTION';
+        if (col === 'amount') return 'AMOUNT';
+        if (col === 'entryNumber') return 'Mode of Importation';
+        // add more as needed, else fallback:
+        return col.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase();
+    };
+    const tableColumns = [
+        { key: 'productType', label: 'PRODUCT TYPE' },
+        { key: 'description', label: 'USER DESCRIPTION' },
+        { key: 'efrisCode', label: 'EFRIS CODE' },
+        { key: 'hsCode', label: 'CODE DESCRIPTION' },
+        { key: 'measureUnit', label: 'MEASURE UNIT' },
+        { key: 'unitPrice', label: 'UNIT PRICE' },
+        { key: 'quantity', label: 'QUANTITY' },
+        { key: 'amount', label: 'AMOUNT' },
+        { key: 'entryNumber', label: 'MODE OF IMPORTATION' }
+    ];
+    const columns2 = dataCols.filter(col => col !== 'currency');
     const makePdf = async () => {
         try {
             const canvas = await html2canvas(previewRef.current, { scale: 2 });
@@ -479,11 +575,11 @@ export default function ApplicationDetailsPage() {
                     <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
                     <Box>
                         <Typography variant="h6" fontWeight={700}>
-                            {task.name || 'APPLICATION'} — #{app.referenceNo}
+                            {(task.name || 'APPLICATION').toUpperCase()}&nbsp;&nbsp; — &nbsp; &nbsp;&nbsp;&nbsp;{app.referenceNo}
                         </Typography>
                         {task.owner && (
                             <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                                <Typography variant="body2">Owner:&nbsp;{task.owner}</Typography>
+                                <Typography variant="h6" fontWeight={700}>&nbsp;{task.owner}</Typography>
                                 <Chip
                                     label={app.status}
                                     size="small"
@@ -494,29 +590,37 @@ export default function ApplicationDetailsPage() {
                                                 ? 'error'
                                                 : 'warning'
                                     }
-                                    sx={{ ml: 1 }}
+                                    sx={{
+                                        backgroundColor: '#FFEB3B',
+                                        color: '#000',
+                                        fontWeight: 'bold',
+                                        px: 1.5,
+                                        py: 0.5,
+                                        borderRadius: '8px',
+                                        ml: 1
+                                    }}
                                 />
                             </Box>
                         )}
+
+
                     </Box>
                     <Box flexGrow={1} />
 
 
-                    <Tooltip title="Download full application PDF">
-                        <IconButton sx={{ color: '#fff' }} onClick={makePdf}>
-                            <DownloadIcon />
-                        </IconButton>
+
+                    <Tooltip title="Download PDF Preview">
+                        <IconButtonCircle onClick={makePdf} sx={{ ml: 1 }}>
+                            <PictureAsPdfIcon color="error" />
+                        </IconButtonCircle>
                     </Tooltip>
 
-                    <Tooltip title="Return to preview dashboard">
-                        <Button
-                            startIcon={<ArrowBack />}
-                            variant="outlined"
-                            sx={{ ml: 2, borderColor: '#fff', color: '#fff' }}
-                            onClick={() => nav(-1)}
-                        >
-                            Back
-                        </Button>
+
+                    <Tooltip title="Return to Preview Dashboard">
+                        <IconButtonCircle onClick={() => nav(-1)}
+                            sx={{ ml: 1 }}>
+                            <ArrowBack color="primary" />
+                        </IconButtonCircle>
                     </Tooltip>
                 </Paper>
 
@@ -555,40 +659,80 @@ export default function ApplicationDetailsPage() {
                         <Grid container spacing={2}>
                             <Grid item xs={12} md={6}>
                                 <Pane title="Purpose" icon={<InfoIcon />}>
-                                    <Typography variant="body2" sx={{ mt: 2 }}>
-                                        {app.applicationPurpose}
-                                    </Typography>
-                                    <Typography variant="body2" sx={{ mt: 1 }}>
-                                        <strong>TASK:</strong> {task.name}
-                                    </Typography>
-                                    <Typography variant="body2" sx={{ mt: 1 }}>
-                                        <strong>TASK DESCRIPTION:</strong> {task.description}
-                                    </Typography>
+                                    <Box sx={{ mt: 2, display: 'grid', rowGap: 1.5 }}>
+                                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                                            <Typography variant="body2" fontWeight={700} sx={{ color: 'text.secondary', minWidth: 112 }}>
+                                                PURPOSE:
+                                            </Typography>
+                                            <Typography variant="body2" sx={{ letterSpacing: 0.4, fontWeight: 700, color: 'primary.main' }}>
+                                                {formatEnumReadable(app.applicationPurpose)}
+                                            </Typography>
+                                        </Box>
+                                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                                            <Typography variant="body2" fontWeight={700} sx={{ color: 'text.secondary', minWidth: 112 }}>
+                                                TASK:
+                                            </Typography>
+                                            <Typography variant="body2" fontWeight={700} sx={{ letterSpacing: 0.4 }}>
+                                                {(task.name || '').toUpperCase()}
+                                            </Typography>
+                                        </Box>
+                                        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                                            <Typography variant="body2" fontWeight={700} sx={{ color: 'text.secondary', minWidth: 112 }}>
+                                                TASK DESCRIPTION:
+                                            </Typography>
+                                            <Typography variant="body2" fontWeight={700} sx={{ letterSpacing: 0.4 }}>
+                                                {(task.description || '').toUpperCase()}
+                                            </Typography>
+                                        </Box>
+                                    </Box>
                                 </Pane>
                                 <Box height={16} />
                                 <Pane title="Supplier Details" icon={<BusinessIcon />}>
-                                    {Object.entries(app.supplierDetails || {}).map(([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    ))}
+                                    <Box sx={{ mt: 2, mb: 1 }}>
+                                        {Object.entries(app.supplierDetails || {})
+                                            .filter(([_, v]) => v != null && v !== '')
+                                            .map(([k, v]) => (
+                                                <SmartLines key={k} k={k} v={v} />
+                                            ))}
+                                    </Box>
                                 </Pane>
                                 <Box height={16} />
                                 <Pane title="Client Details" icon={<GroupIcon />}>
-                                    {Object.entries(app.clientDetails || {}).map(([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    ))}
+                                    <Box sx={{ mt: 2, mb: 1 }}>
+                                        {Object.entries(app.clientDetails || {})
+                                            .filter(([_, v]) => v != null && v !== '')
+                                            .map(([k, v]) => (
+                                                <SmartLines key={k} k={k} v={v} />
+                                            ))}
+                                    </Box>
                                 </Pane>
                             </Grid>
                             <Grid item xs={12} md={6}>
                                 <Pane title="Contract Details" icon={<DescriptionIcon />}>
-                                    {Object.entries(app.contractDetails || {}).map(([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    ))}
+
+                                    {'currency' in (app.contractDetails || {}) && 'value' in (app.contractDetails || {}) && (
+                                        <SmartLines
+                                            k="amount"
+                                            v={
+                                                `${app.contractDetails.currency} ${Number(app.contractDetails.value).toLocaleString()
+                                                }`
+                                            }
+                                        />
+                                    )}
+
+                                    {Object.entries(app.contractDetails || {})
+                                        .filter(([k]) => k !== 'currency' && k !== 'value')
+                                        .map(([k, v]) => (
+                                            <SmartLines key={k} k={k} v={v} />
+                                        ))}
                                 </Pane>
                                 <Pane title="Transaction Details" icon={<TimelineIcon />}>
                                     {txDetails2.length > 0 ? (
-                                        txDetails2.map(([k, v]) => (
-                                            <SmartLine key={k} k={k} v={v} />
-                                        ))
+                                        txDetails2
+                                            .filter(([k]) => k !== 'isFirstTimeImport')
+                                            .map(([k, v]) => (
+                                                <SmartLines key={k} k={k} v={v} />
+                                            ))
                                     ) : (
                                         <Typography variant="body2" color="text.secondary">
                                             — No Details provided —
@@ -624,27 +768,19 @@ export default function ApplicationDetailsPage() {
                         <Box height={16} />
                         <Pane title="Transaction Items" icon={<TimelineIcon />}>
                             <Box overflow="auto">
-                                <TableContainer component={Paper} elevation={1} sx={{ minWidth: 600 }}>
-                                    <Table
-                                        size="small"
-                                        stickyHeader
+                                <TableContainer component={Paper} elevation={1} sx={{ minWidth: 800 }}>
+                                    <Table size="small" stickyHeader
                                         sx={{
-                                            '& th': {
-                                                bgcolor: theme.palette.background.default,
-                                                fontWeight: 'bold',
-                                                py: 1.5
-                                            },
+                                            '& th': { bgcolor: theme.palette.background.default, fontWeight: 'bold', py: 1.5 },
                                             '& td': { py: 1 }
                                         }}
                                     >
                                         <TableHead>
                                             <TableRow>
                                                 <TableCell align="center">View</TableCell>
-                                                {dataCols.map(col => (
-                                                    <TableCell key={col}>
-                                                        {col === 'entryNumber'
-                                                            ? 'Mode of Importation'
-                                                            : labelise(col)}
+                                                {tableColumns.map(col => (
+                                                    <TableCell key={col.key}>
+                                                        {col.label}
                                                     </TableCell>
                                                 ))}
                                             </TableRow>
@@ -663,11 +799,29 @@ export default function ApplicationDetailsPage() {
                                                             <VisibilityIcon fontSize="small" />
                                                         </IconButton>
                                                     </TableCell>
-                                                    {dataCols.map(col => {
-                                                        const isAmountCol = col === 'dutiableInvoiceValue';
+                                                    {tableColumns.map(col => {
+                                                        if (col.key === 'amount') {
+                                                            const currency = it.currency || '';
+                                                            const amt = it.amount != null ? Number(it.amount).toLocaleString() : '';
+                                                            return (
+                                                                <TableCell key={col.key} align="right" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                                                                    {currency && amt ? `${currency} ${amt}` : ''}
+                                                                </TableCell>
+                                                            );
+                                                        }
+                                                        if (col.key === 'unitPrice') {
+                                                            // Concatenate currency for unit price if available, and format
+                                                            const currency = it.currency || '';
+                                                            const up = it.unitPrice != null ? Number(it.unitPrice).toLocaleString() : '';
+                                                            return (
+                                                                <TableCell key={col.key}>
+                                                                    {currency && up ? `${currency} ${up}` : up}
+                                                                </TableCell>
+                                                            );
+                                                        }
                                                         return (
-                                                            <TableCell key={col} align={isAmountCol ? 'right' : 'left'}>
-                                                                {isAmountCol ? formatNumber(it[col]) : fmt(it[col])}
+                                                            <TableCell key={col.key}>
+                                                                {it[col.key] ?? ''}
                                                             </TableCell>
                                                         );
                                                     })}
@@ -675,7 +829,7 @@ export default function ApplicationDetailsPage() {
                                             ))}
                                             {items.length === 0 && (
                                                 <TableRow>
-                                                    <TableCell colSpan={dataCols.length + 1} align="center">
+                                                    <TableCell colSpan={tableColumns.length + 1} align="center">
                                                         — No transaction items —
                                                     </TableCell>
                                                 </TableRow>
@@ -743,18 +897,32 @@ export default function ApplicationDetailsPage() {
                     onClose={() => setItemOpen(false)}
                     maxWidth="sm"
                     fullWidth
+                    TransitionComponent={Slide}
+                    TransitionProps={{ direction: 'up' }}
+                    aria-labelledby="transaction-item-dialog-title"
                     PaperProps={{
                         sx: {
-                            borderTop: '6px solid',
-                            borderColor: 'primary.main',
-                            borderRadius: 2,
-                            p: 0
+                            borderRadius: 4,
+                            boxShadow: '0 8px 32px 0 #1976d222',
+                            background: 'rgba(255,255,255,0.98)',
+                            p: 0,
+                            minWidth: { xs: 'unset', sm: 500 }
                         }
                     }}
                 >
                     <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
-                        <InfoOutlinedIcon color="primary" sx={{ mr: 1 }} />
-                        <DialogTitle sx={{ p: 0, flexGrow: 1, fontWeight: 'bold', fontSize: 18 }}>
+                        <InfoOutlinedIcon color="primary" sx={{ mr: 1, fontSize: 28 }} />
+                        <DialogTitle
+                            id="transaction-item-dialog-title"
+                            sx={{
+                                p: 0,
+                                flexGrow: 1,
+                                fontWeight: 800,
+                                fontSize: { xs: 18, sm: 20 },
+                                color: 'primary.main',
+                                letterSpacing: 0.2
+                            }}
+                        >
                             Transaction Item Details
                         </DialogTitle>
                         <IconButton onClick={() => setItemOpen(false)} sx={{ mt: -1 }}>
@@ -762,20 +930,83 @@ export default function ApplicationDetailsPage() {
                         </IconButton>
                     </Box>
                     <Box
-                        sx={{ height: 2, background: 'linear-gradient(90deg,#2196F3 0%,#BBDEFB 100%)' }}
+                        sx={{
+                            height: 3,
+                            width: '100%',
+                            background: 'linear-gradient(93deg,#1976d2 40%,#BBDEFB 100%)',
+                            mb: 2,
+                            borderRadius: 2,
+                            boxShadow: '0 1px 7px #2196f33c'
+                        }}
                     />
-                    <DialogContent dividers sx={{ maxHeight: 450 }}>
-                        {currentItem ? (
-                            <Grid container spacing={1.5}>
-                                {Object.entries(currentItem)
-                                    .filter(
-                                        ([k, v]) =>
-                                            v !== null &&
-                                            v !== undefined &&
-                                            v !== '' &&
-                                            !['instanceId', 'internalId'].includes(k)
-                                    )
-                                    .map(([k, v]) => (
+                    <DialogContent dividers sx={{ maxHeight: 500, px: 4 }}>
+                        {Object.keys(currentItem || {}).length ? (
+                            <Grid container spacing={2}>
+
+                                {amount && (
+                                    <Grid item xs={12} sm={6}>
+                                        <Box>
+                                            <Typography
+                                                variant="caption"
+                                                color="text.secondary"
+                                                sx={{ display: 'block', fontWeight: 500 }}
+                                            >
+                                                AMOUNT
+                                            </Typography>
+                                            <Typography
+                                                variant="body2"
+                                                fontWeight={700}
+                                                sx={{ color: 'primary.main' }}
+                                            >
+                                                {amount}
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+                                )}
+
+                                {'unitPrice' in currentItem && (
+                                    <Grid item xs={12} sm={6}>
+                                        <Box>
+                                            <Typography
+                                                variant="caption"
+                                                color="text.secondary"
+                                                sx={{ display: 'block', fontWeight: 500 }}
+                                            >
+                                                UNIT PRICE
+                                            </Typography>
+                                            <Typography
+                                                variant="body2"
+                                                fontWeight={700}
+                                                sx={{ color: 'primary.main' }}
+                                            >
+                                                {unitPrice}
+                                            </Typography>
+                                        </Box>
+                                    </Grid>
+                                )}
+
+                                {entries.map(([k, v]) =>
+
+                                    k === 'description' ? (
+                                        <Grid key={k} item xs={12}>
+                                            <Box>
+                                                <Typography
+                                                    variant="caption"
+                                                    color="text.secondary"
+                                                    sx={{ display: 'block', fontWeight: 500 }}
+                                                >
+                                                    USER DESCRIPTION
+                                                </Typography>
+                                                <Typography
+                                                    variant="body2"
+                                                    fontWeight={600}
+                                                    sx={{ color: 'text.primary', whiteSpace: 'pre-wrap' }}
+                                                >
+                                                    {v}
+                                                </Typography>
+                                            </Box>
+                                        </Grid>
+                                    ) : (
                                         <Grid key={k} item xs={12} sm={6}>
                                             <Box>
                                                 <Typography
@@ -788,13 +1019,16 @@ export default function ApplicationDetailsPage() {
                                                 <Typography
                                                     variant="body2"
                                                     fontWeight={600}
-                                                    sx={{ color: 'text.primary' }}
+                                                    sx={{ color: 'text.primary', wordBreak: 'break-word' }}
                                                 >
-                                                    {k === 'dutiableInvoiceValue' ? formatNumber(v) : fmt(v)}
+                                                    {k === 'hsCode'
+                                                        ? v
+                                                        : fmt(v)}
                                                 </Typography>
                                             </Box>
                                         </Grid>
-                                    ))}
+                                    )
+                                )}
                             </Grid>
                         ) : (
                             <Typography variant="body2" color="text.secondary">
@@ -802,8 +1036,22 @@ export default function ApplicationDetailsPage() {
                             </Typography>
                         )}
                     </DialogContent>
-                    <DialogActions sx={{ bgcolor: 'grey.100', p: 1 }}>
-                        <Button onClick={() => setItemOpen(false)} variant="contained">
+                    <DialogActions sx={{
+                        py: 2,
+                        px: 2.5,
+                        bgcolor: 'grey.100',
+                        borderBottomLeftRadius: 4,
+                        borderBottomRightRadius: 4
+                    }}>
+                        <Button
+                            onClick={() => setItemOpen(false)}
+                            variant="contained"
+                            sx={{
+                                borderRadius: 2,
+                                fontWeight: 700,
+                                minWidth: 98
+                            }}
+                        >
                             Close
                         </Button>
                     </DialogActions>

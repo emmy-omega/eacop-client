@@ -300,7 +300,7 @@ export default function TaskDetailsPage() {
                     <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
                     <Box>
                         <Typography variant="h6" fontWeight={700}>
-                            Task #{taskId}
+                            Task #{taskId}s
                         </Typography>
                         <Typography variant="body2">Status&nbsp;:&nbsp;{app.status}</Typography>
                     </Box>

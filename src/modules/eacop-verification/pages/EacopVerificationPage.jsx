@@ -38,10 +38,11 @@ import { getAllApplications } from 'modules/level-1-verification/VerificationApi
 import heroImg from 'assets/images/eacop_client_background_image.png';
 
 const filterMeta = {
-    assigned: { label: 'My Assignments', icon: <AssignmentIndIcon fontSize="small" />, Comp: EacopVerificationTable },
-    applications: { label: 'My Applications', icon: <ListAltIcon fontSize="small" />, Comp: MyApplicationsTable },
+    assigned: { label: 'EACOP ASSIGNMENTS', icon: <AssignmentIndIcon fontSize="small" />, Comp: EacopVerificationTable },
+    applications: { label: 'MY APPLICATIONS', icon: <ListAltIcon fontSize="small" />, Comp: MyApplicationsTable },
     approved: { label: 'Approved', icon: <CheckIcon fontSize="small" />, Comp: ApprovedApplicationsTable },
     rejected: { label: 'Rejected', icon: <CancelIcon fontSize="small" />, Comp: RejectedApplicationsTable }
+
 };
 
 export default function EacopVerificationDashboardAlt() {

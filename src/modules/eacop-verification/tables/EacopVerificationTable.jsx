@@ -165,20 +165,66 @@ const EacopVerificationTable = ({ onCount }) => {
 
 
     const handleExportExcel = () => {
-        const exportData = filteredRows.map(t => ({
-            'Reference No': t.application?.referenceNo ?? '',
-            'Purpose': formatEnumLabel(t.application?.applicationPurpose),
-            'Original Client': t.owner ?? '',
-            'Submitted Date': t.application?.createdOn
-                ? new Date(t.application.createdOn).toLocaleDateString()
-                : '',
-            'Status': t.application?.status ?? 'Pending'
-        }));
-        console.log('[EacopVerificationTable] exporting:', JSON.stringify(exportData, null, 2));
+        if (!filteredRows || filteredRows.length === 0) return null;
+
+
+        const safe = (fn, fallback = '') => {
+            try { return fn() ?? fallback; } catch { return fallback; }
+        };
+
+
+        const data = filteredRows.flatMap(a => {
+            const app = a.application ?? {};
+            const supplier = app.supplierDetails ?? {};
+            const client = app.clientDetails ?? {};
+            const contract = app.contractDetails ?? {};
+            const transaction = app.transactionDetails ?? {};
+            const items = transaction.transactionItems ?? [null];
+
+            return (items.length ? items : [null]).map((item, idx) => ({
+                'Reference No': safe(() => app.referenceNo),
+                'Created On': safe(() => app.createdOn),
+                'Status': safe(() => app.status, 'Pending'),
+                'Purpose': formatEnumLabel(safe(() => app.applicationPurpose)),
+                'Supplier Legal Name': safe(() => supplier.legalName),
+                'Supplier TIN': safe(() => supplier.tin),
+                'Supplier Country': safe(() => supplier.countryOfIncorporation),
+                'Supplier Email': safe(() => supplier.emailAddress),
+                'Supplier Mobile': safe(() => supplier.mobileNumber),
+                'Client Legal Name': safe(() => client.clientLegalName),
+                'Client TIN': safe(() => client.clientTIN),
+                'Client Email': safe(() => client.clientEmailAddress),
+                'Contract No': safe(() => contract.number),
+                'Contract Description': safe(() => contract.description),
+                'Contract Currency': safe(() => contract.currency),
+                'Contract Value': contract.value != null ? Number(contract.value).toLocaleString() : '',
+                'Contract Start': safe(() => contract.startDate),
+                'Contract End': safe(() => contract.endDate),
+                'Transaction Description': safe(() => transaction.description),
+                'Transaction Start': safe(() => transaction.transactionStartDate),
+                'Transaction End': safe(() => transaction.transactionEndDate),
+                'Country of Usage': safe(() => transaction.countryOfUsage),
+                'Country of Performance': safe(() => transaction.countryOfPerformance),
+
+                'Item No': item ? (idx + 1) : '',
+                'Item Type': item?.itemType ?? '',
+                'Product Type': item?.productType ?? '',
+                'Item Description': item?.description ?? '',
+                'HS Code': item?.hsCode ?? '',
+                'EFRIS Code': item?.efrisCode ?? '',
+                'Unit of Measure': item?.measureUnit ?? '',
+                'Currency': item?.currency ?? '',
+                'Unit Price': item?.unitPrice != null ? Number(item.unitPrice).toLocaleString() : '',
+                'Quantity': item?.quantity != null ? Number(item.quantity).toLocaleString() : '',
+                'Amount': item?.amount != null ? Number(item.amount).toLocaleString() : '',
+            }));
+        });
+
+        if (!data.length) return null;
 
         const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.json_to_sheet(exportData);
-        XLSX.utils.book_append_sheet(wb, ws, 'EACOP_Verifications');
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Applications');
         XLSX.writeFile(wb, 'eacop_verification_assignments.xlsx');
     };
 

@@ -13,11 +13,11 @@ import {
     Chip,
     Button,
     TablePagination,
-    InputAdornment,
+    InputAdornment, IconButton,
     CircularProgress,
     Typography,
     TextField,
-    Grow,
+    Grow, Tooltip,
     useTheme
 } from '@mui/material';
 import GetAppIcon from '@mui/icons-material/GetApp';
@@ -30,6 +30,7 @@ import {
 import * as XLSX from 'xlsx';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import useAuth from 'hooks/useAuth';
+import DescriptionIcon from '@mui/icons-material/Description';
 import { getApplicationsForProcessing } from '../VerificationApis';
 
 
@@ -136,12 +137,63 @@ const AssignedApplicationsTable = ({ onCount }) => {
     }, [search, dateFrom, dateTo]);
 
     const handleExportExcel = () => {
-        const data = filteredRows.map(a => ({
-            'Reference No': a.application?.referenceNo,
-            'Purpose': formatEnumLabel(a.application?.applicationPurpose),
-            'Status': a.application?.status || 'Pending',
-            'Supplier': a.supplierDetails?.legalName ?? ''
-        }));
+        if (!filteredRows || filteredRows.length === 0) return null;
+
+
+        const safe = (fn, fallback = '') => {
+            try { return fn() ?? fallback; } catch { return fallback; }
+        };
+
+
+        const data = filteredRows.flatMap(a => {
+            const app = a.application ?? {};
+            const supplier = app.supplierDetails ?? {};
+            const client = app.clientDetails ?? {};
+            const contract = app.contractDetails ?? {};
+            const transaction = app.transactionDetails ?? {};
+            const items = transaction.transactionItems ?? [null];
+
+            return (items.length ? items : [null]).map((item, idx) => ({
+                'Reference No': safe(() => app.referenceNo),
+                'Created On': safe(() => app.createdOn),
+                'Status': safe(() => app.status, 'Pending'),
+                'Purpose': formatEnumLabel(safe(() => app.applicationPurpose)),
+                'Supplier Legal Name': safe(() => supplier.legalName),
+                'Supplier TIN': safe(() => supplier.tin),
+                'Supplier Country': safe(() => supplier.countryOfIncorporation),
+                'Supplier Email': safe(() => supplier.emailAddress),
+                'Supplier Mobile': safe(() => supplier.mobileNumber),
+                'Client Legal Name': safe(() => client.clientLegalName),
+                'Client TIN': safe(() => client.clientTIN),
+                'Client Email': safe(() => client.clientEmailAddress),
+                'Contract No': safe(() => contract.number),
+                'Contract Description': safe(() => contract.description),
+                'Contract Currency': safe(() => contract.currency),
+                'Contract Value': contract.value != null ? Number(contract.value).toLocaleString() : '',
+                'Contract Start': safe(() => contract.startDate),
+                'Contract End': safe(() => contract.endDate),
+                'Transaction Description': safe(() => transaction.description),
+                'Transaction Start': safe(() => transaction.transactionStartDate),
+                'Transaction End': safe(() => transaction.transactionEndDate),
+                'Country of Usage': safe(() => transaction.countryOfUsage),
+                'Country of Performance': safe(() => transaction.countryOfPerformance),
+
+                'Item No': item ? (idx + 1) : '',
+                'Item Type': item?.itemType ?? '',
+                'Product Type': item?.productType ?? '',
+                'Item Description': item?.description ?? '',
+                'HS Code': item?.hsCode ?? '',
+                'EFRIS Code': item?.efrisCode ?? '',
+                'Unit of Measure': item?.measureUnit ?? '',
+                'Currency': item?.currency ?? '',
+                'Unit Price': item?.unitPrice != null ? Number(item.unitPrice).toLocaleString() : '',
+                'Quantity': item?.quantity != null ? Number(item.quantity).toLocaleString() : '',
+                'Amount': item?.amount != null ? Number(item.amount).toLocaleString() : '',
+            }));
+        });
+
+        if (!data.length) return null;
+
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.json_to_sheet(data);
         XLSX.utils.book_append_sheet(wb, ws, 'Applications');
@@ -166,7 +218,7 @@ const AssignedApplicationsTable = ({ onCount }) => {
         );
 
     return (
-        <Paper elevation={1} sx={{ p: 2, borderRadius: 2 }}>
+        <Box sx={{ p: 1 }}>
 
             <Box
                 sx={{
@@ -193,7 +245,7 @@ const AssignedApplicationsTable = ({ onCount }) => {
                     }}
                 />
                 <Typography variant="h6" fontWeight={700} color="primary">
-                    Verification Assignments
+                    VERIFICATION ASSIGNMENTS
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                     <TextField
@@ -213,22 +265,24 @@ const AssignedApplicationsTable = ({ onCount }) => {
                         onChange={e => setDateTo(e.target.value)}
                     />
                     <Button
-                        variant="outlined"
+                        variant="contained"
                         onClick={() => {
                             setDateFrom('');
                             setDateTo('');
                         }}
                     >
-                        Clear Dates
+                        Clear Filters
                     </Button>
-                    <Button
-                        variant="outlined"
-                        startIcon={<GetAppIcon />}
-                        onClick={handleExportExcel}
-                        disabled={!filteredRows.length}
-                    >
-                        Export
-                    </Button>
+
+                    <Tooltip title="Export to Excel">
+                        <IconButton
+                            color="success"
+                            onClick={handleExportExcel}
+                            sx={{ p: 0.5 }}
+                        >
+                            <DescriptionIcon />
+                        </IconButton>
+                    </Tooltip>
                 </Box>
             </Box>
 
@@ -289,8 +343,8 @@ const AssignedApplicationsTable = ({ onCount }) => {
                                     <TableCell sx={{ py: 1 }}>
                                         {t.name?.toUpperCase()}
                                     </TableCell>
-                                    <TableCell sx={{ py: 1, maxWidth: 200 }}>
-                                        {formatEnumLabel(t.application?.applicationPurpose)}
+                                    <TableCell sx={{ py: 1, maxWidth: 350 }}>
+                                        {formatEnumLabel(t.application?.applicationPurpose).toUpperCase()}
                                     </TableCell>
                                     <TableCell
                                         sx={{
@@ -329,7 +383,10 @@ const AssignedApplicationsTable = ({ onCount }) => {
                                             />
                                         )}
                                     </TableCell>
-                                    <TableCell sx={{ py: 1 }}>
+                                    <TableCell sx={{
+                                        border: '1px solid #C6D4EB',
+                                        py: 1.5,
+                                    }}>
                                         <Button
                                             size="small"
                                             component={RouterLink}
@@ -356,7 +413,7 @@ const AssignedApplicationsTable = ({ onCount }) => {
                 rowsPerPageOptions={[5, 10, 20]}
                 sx={{ '.MuiTablePagination-toolbar': { pl: 0, pr: 1 } }}
             />
-        </Paper>
+        </Box>
     );
 };
 

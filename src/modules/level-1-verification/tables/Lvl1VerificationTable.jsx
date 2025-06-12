@@ -219,18 +219,69 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
     };
 
     const handleExportExcel = () => {
-        const data = filteredApplications.map((a) => ({
-            'Reference No': a.referenceNo,
-            'Application Purpose': formatEnumLabel(a.applicationPurpose),
-            Name: a.supplierDetails?.legalName ?? '',
-            'Created On': formatDate(a.createdOn),
-            Status: a.status ? formatEnumLabel(a.status) : 'Pending',
-        }));
+        if (!filteredRows || filteredRows.length === 0) return null;
+
+
+        const safe = (fn, fallback = '') => {
+            try { return fn() ?? fallback; } catch { return fallback; }
+        };
+
+
+        const data = filteredRows.flatMap(a => {
+            const app = a.application ?? {};
+            const supplier = app.supplierDetails ?? {};
+            const client = app.clientDetails ?? {};
+            const contract = app.contractDetails ?? {};
+            const transaction = app.transactionDetails ?? {};
+            const items = transaction.transactionItems ?? [null];
+
+            return (items.length ? items : [null]).map((item, idx) => ({
+                'Reference No': safe(() => app.referenceNo),
+                'Created On': safe(() => app.createdOn),
+                'Status': safe(() => app.status, 'Pending'),
+                'Purpose': formatEnumLabel(safe(() => app.applicationPurpose)),
+                'Supplier Legal Name': safe(() => supplier.legalName),
+                'Supplier TIN': safe(() => supplier.tin),
+                'Supplier Country': safe(() => supplier.countryOfIncorporation),
+                'Supplier Email': safe(() => supplier.emailAddress),
+                'Supplier Mobile': safe(() => supplier.mobileNumber),
+                'Client Legal Name': safe(() => client.clientLegalName),
+                'Client TIN': safe(() => client.clientTIN),
+                'Client Email': safe(() => client.clientEmailAddress),
+                'Contract No': safe(() => contract.number),
+                'Contract Description': safe(() => contract.description),
+                'Contract Currency': safe(() => contract.currency),
+                'Contract Value': contract.value != null ? Number(contract.value).toLocaleString() : '',
+                'Contract Start': safe(() => contract.startDate),
+                'Contract End': safe(() => contract.endDate),
+                'Transaction Description': safe(() => transaction.description),
+                'Transaction Start': safe(() => transaction.transactionStartDate),
+                'Transaction End': safe(() => transaction.transactionEndDate),
+                'Country of Usage': safe(() => transaction.countryOfUsage),
+                'Country of Performance': safe(() => transaction.countryOfPerformance),
+                // Transaction Item fields:
+                'Item No': item ? (idx + 1) : '',
+                'Item Type': item?.itemType ?? '',
+                'Product Type': item?.productType ?? '',
+                'Item Description': item?.description ?? '',
+                'HS Code': item?.hsCode ?? '',
+                'EFRIS Code': item?.efrisCode ?? '',
+                'Unit of Measure': item?.measureUnit ?? '',
+                'Currency': item?.currency ?? '',
+                'Unit Price': item?.unitPrice != null ? Number(item.unitPrice).toLocaleString() : '',
+                'Quantity': item?.quantity != null ? Number(item.quantity).toLocaleString() : '',
+                'Amount': item?.amount != null ? Number(item.amount).toLocaleString() : '',
+            }));
+        });
+
+        if (!data.length) return null;
+
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.json_to_sheet(data);
         XLSX.utils.book_append_sheet(wb, ws, 'Applications');
-        XLSX.writeFile(wb, 'my-applications.xlsx');
+        XLSX.writeFile(wb, 'assigned-eacop-applications.xlsx');
     };
+
 
 
     const handleView = (app) => {
@@ -273,13 +324,32 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
                     mb: 2,
                 }}
             >
-
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="h5" fontWeight={700} color="primary">
-                        My Applications
-                    </Typography>
-
-                </Box>
+                <FormControl sx={{ minWidth: 350 }} size="small">
+                    <InputLabel id="status-filter-label">Filter by Status</InputLabel>
+                    <Select
+                        labelId="status-filter-label"
+                        value={statusFilter}
+                        label="Filter by Status"
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                    >
+                        <MenuItem value="">All Statuses</MenuItem>
+                        <MenuItem value="DRAFTED">Drafted</MenuItem>
+                        <MenuItem value="SUBMITTED">Submitted</MenuItem>
+                        <MenuItem value="CONTRACTOR_VERIFIED">Contractor Verified</MenuItem>
+                        <MenuItem value="CONTRACTOR_REJECTED">Contractor Rejected</MenuItem>
+                        <MenuItem value="CONFIRMED">Confirmed</MenuItem>
+                        <MenuItem value="RECOMMENDED">Recommended</MenuItem>
+                        <MenuItem value="NOT_RECOMMENDED">Not Recommended</MenuItem>
+                        <MenuItem value="VERIFIED">Verified</MenuItem>
+                        <MenuItem value="CLARIFICATION_REQUESTED">Clarification Requested</MenuItem>
+                        <MenuItem value="RE_VERIFIED">Re-Verified</MenuItem>
+                        <MenuItem value="REJECTED">Rejected</MenuItem>
+                        <MenuItem value="APPROVED">Approved</MenuItem>
+                    </Select>
+                </FormControl>
+                <Typography variant="h6" fontWeight={700} color="primary">
+                    MY APPLICATIONS TABLE
+                </Typography>
 
 
                 <Box
@@ -292,29 +362,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
                         justifyContent: { xs: 'flex-start', md: 'flex-end' },
                     }}
                 >
-                    <FormControl sx={{ minWidth: 200 }} size="small">
-                        <InputLabel id="status-filter-label">Filter by Status</InputLabel>
-                        <Select
-                            labelId="status-filter-label"
-                            value={statusFilter}
-                            label="Filter by Status"
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                        >
-                            <MenuItem value="">All Statuses</MenuItem>
-                            <MenuItem value="DRAFTED">Drafted</MenuItem>
-                            <MenuItem value="SUBMITTED">Submitted</MenuItem>
-                            <MenuItem value="CONTRACTOR_VERIFIED">Contractor Verified</MenuItem>
-                            <MenuItem value="CONTRACTOR_REJECTED">Contractor Rejected</MenuItem>
-                            <MenuItem value="CONFIRMED">Confirmed</MenuItem>
-                            <MenuItem value="RECOMMENDED">Recommended</MenuItem>
-                            <MenuItem value="NOT_RECOMMENDED">Not Recommended</MenuItem>
-                            <MenuItem value="VERIFIED">Verified</MenuItem>
-                            <MenuItem value="CLARIFICATION_REQUESTED">Clarification Requested</MenuItem>
-                            <MenuItem value="RE_VERIFIED">Re-Verified</MenuItem>
-                            <MenuItem value="REJECTED">Rejected</MenuItem>
-                            <MenuItem value="APPROVED">Approved</MenuItem>
-                        </Select>
-                    </FormControl>
+
 
                     <TextField
                         label="From Date"
@@ -357,14 +405,23 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
             </Box>
 
 
-            <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 3 }}>
+            <TableContainer component={Paper}
+                sx={{
+                    borderRadius: 1,
+                    boxShadow: 2,
+                    overflow: 'hidden',
+                }}>
                 <Table>
                     <TableHead>
-                        <TableRow
-                            sx={{
-                                background: 'linear-gradient(to right, #e3f2fd, #ffffff)',
-                            }}
-                        >
+                        <TableRow sx={{
+                            background: '#e3f2fd',
+                            fontSize: 6,
+                            height: 10,
+                            fontWeight: 400,
+                            letterSpacing: 0.2,
+                            borderBottom: '2px solid #90caf9',
+                            color: '#184488'
+                        }}>
                             {[
                                 'Reference No',
                                 'Application Purpose',
@@ -436,7 +493,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
 
 
                                     <TableCell sx={{ py: 0.5 }}>
-                                        {formatEnumLabel(app.applicationPurpose)}
+                                        {(formatEnumLabel(app.applicationPurpose) || '').toUpperCase()}
                                     </TableCell>
 
 
@@ -454,7 +511,12 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
                                         <Chip
                                             variant="outlined"
                                             size="small"
-                                            {...getStatusChipProps(app.status)}
+                                            {
+                                            ...{
+                                                ...getStatusChipProps(app.status),
+                                                label: getStatusChipProps(app.status).label?.toUpperCase(),
+                                            }
+                                            }
                                             sx={{ borderRadius: '16px' }}
                                         />
                                     </TableCell>
