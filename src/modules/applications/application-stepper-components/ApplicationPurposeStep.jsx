@@ -91,7 +91,13 @@ const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
                     Next
                 </Button>
             </Box>
-
+            <Divider
+                sx={{
+                    my: 2,
+                    height: '3px',
+                    background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                }}
+            />
 
             <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
         </Box>

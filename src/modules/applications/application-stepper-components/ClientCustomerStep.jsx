@@ -23,6 +23,8 @@ import GroupIcon from '@mui/icons-material/Group';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
+
+import { Slide } from '@mui/material';
 import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroid';
 import TinValidateApi from '../apis/TinValidationApi';
 
@@ -195,6 +197,13 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                 <Button variant="contained" disabled={!canProceed} onClick={onNext}>Next</Button>
             </Box>
 
+            <Divider
+                sx={{
+                    my: 2,
+                    height: '3px',
+                    background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                }}
+            />
 
             <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
 
@@ -252,46 +261,98 @@ const labelMap = {
 
 
 const InfoDialog = ({ open, onClose }) => (
-    <Dialog open={open} onClose={onClose}>
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
-            <InfoOutlinedIcon sx={{ mr: 1, color: 'primary.main' }} />
-            <DialogTitle id="client-info-title" sx={{ p: 0, fontWeight: 'bold' }}>
+    <Dialog
+        open={open}
+        onClose={onClose}
+        TransitionComponent={Slide}
+        TransitionProps={{ direction: 'up' }}
+        PaperProps={{
+            sx: {
+                borderRadius: 4,
+                boxShadow: '0 8px 32px 0 #1976d228',
+                minWidth: { xs: '90vw', sm: 420 },
+                background: 'rgba(255,255,255,0.98)'
+            }
+        }}
+    >
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5, mt: 2, px: 3 }}>
+            <InfoOutlinedIcon sx={{ mr: 1, color: 'primary.main', fontSize: 28 }} />
+            <DialogTitle
+                id="client-info-title"
+                sx={{
+                    p: 0,
+                    fontWeight: 800,
+                    fontSize: { xs: 18, sm: 21 },
+                    color: 'primary.main',
+                    letterSpacing: 0.2
+                }}
+            >
                 Client / Applicant Instructions
             </DialogTitle>
         </Box>
-        <Box sx={{
-            height: 2,
-            width: '100%',
-            background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)',
-            mb: 2
-        }} />
-        <DialogContent dividers>
-            <Typography variant="subtitle1" sx={{ mb: 1 }}>
+        <Box
+            sx={{
+                height: 3,
+                width: '100%',
+                background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
+                mb: 2,
+                borderRadius: 2,
+                boxShadow: '0 1px 7px #2196f33c'
+            }}
+        />
+
+        <DialogContent dividers sx={{ pb: 2.5 }}>
+            <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600, color: 'primary.dark' }}>
                 For Applicant Level “L1”:
             </Typography>
-            <List>
+            <List dense>
                 <ListItem>
-                    <ListItemIcon><PersonOutlineIcon /></ListItemIcon>
-                    <ListItemText primary="Client details are auto-filled and locked." />
+                    <ListItemIcon>
+                        <PersonOutlineIcon color="info" />
+                    </ListItemIcon>
+                    <ListItemText
+                        primary="Client details are auto-filled and locked."
+                        primaryTypographyProps={{ fontSize: 15 }}
+                    />
                 </ListItem>
             </List>
 
-            <Typography variant="subtitle1" sx={{ mt: 3, mb: 1 }}>
+            <Typography variant="subtitle1" sx={{ mt: 3, mb: 1, fontWeight: 600, color: 'primary.dark' }}>
                 For Applicant Level “L2”:
             </Typography>
-            <List>
+            <List dense>
                 <ListItem>
-                    <ListItemIcon><AssignmentIndIcon /></ListItemIcon>
-                    <ListItemText primary="Enter client’s TIN and click 'Validate' to auto-fill client information." />
+                    <ListItemIcon>
+                        <AssignmentIndIcon sx={{ color: '#1976d2' }} />
+                    </ListItemIcon>
+                    <ListItemText
+                        primary="Enter client’s TIN and click 'Validate' to auto-fill client information."
+                        primaryTypographyProps={{ fontSize: 15 }}
+                    />
                 </ListItem>
                 <ListItem>
-                    <ListItemIcon><PhoneAndroidIcon /></ListItemIcon>
-                    <ListItemText primary="Phone number is editable (digits only)." />
+                    <ListItemIcon>
+                        <PhoneAndroidIcon color="success" />
+                    </ListItemIcon>
+                    <ListItemText
+                        primary="Phone number is editable (digits only)."
+                        primaryTypographyProps={{ fontSize: 15 }}
+                    />
                 </ListItem>
             </List>
         </DialogContent>
-        <DialogActions sx={{ bgcolor: 'grey.50' }}>
-            <Button variant="contained" onClick={onClose}>
+
+        <DialogActions sx={{ py: 1, px: 1, bgcolor: 'grey.50', borderBottomLeftRadius: 4, borderBottomRightRadius: 4 }}>
+            <Button
+                variant="contained"
+                onClick={onClose}
+                sx={{
+                    borderRadius: 1,
+                    fontWeight: 700,
+                    fontSize: 16,
+                    boxShadow: '0 2px 8px #1976d218'
+                }}
+            >
                 Close
             </Button>
         </DialogActions>

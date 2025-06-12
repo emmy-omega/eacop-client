@@ -8,6 +8,12 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import PaidIcon from '@mui/icons-material/Paid';
+
+import StarIcon from '@mui/icons-material/Star';
+import { Slide } from '@mui/material';
+
 const CURRENCY_OPTS = [
     { value: 'UGX', label: 'UGX' },
     { value: 'USD', label: 'USD' },
@@ -87,7 +93,7 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2
             }} />
 
-            {/* form grid */}
+
             <Grid container spacing={1.5}>
 
                 <Grid item xs={12} sm={6}>
@@ -250,79 +256,138 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
                 <Button variant="outlined" onClick={onBack}>Back</Button>
                 <Button variant="contained" disabled={!isValid} onClick={onNext}>Next</Button>
             </Box>
-
-            <Dialog open={infoOpen} onClose={() => setInfoOpen(false)}>
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
-                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
-                    <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>
-                        Contract Details – Guidance
+            <Divider
+                sx={{
+                    my: 2,
+                    height: '3px',
+                    background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                }}
+            />
+            <Dialog
+                open={infoOpen}
+                onClose={() => setInfoOpen(false)}
+                TransitionComponent={Slide}
+                TransitionProps={{ direction: 'up' }}
+                PaperProps={{
+                    sx: {
+                        borderRadius: 4,
+                        boxShadow: '0 8px 32px 0 #1976d220',
+                        minWidth: { xs: '92vw', sm: 520 },
+                        background: 'rgba(255,255,255,0.99)'
+                    }
+                }}
+            >
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5, mt: 2, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 30 }} />
+                    <DialogTitle
+                        sx={{
+                            p: 0,
+                            fontWeight: 800,
+                            fontSize: { xs: 18, sm: 22 },
+                            color: 'primary.main',
+                            letterSpacing: 0.2,
+                        }}
+                    >
+                        Contract Details – Guide
                     </DialogTitle>
                 </Box>
 
                 <Box
                     sx={{
-                        height: '2px',
+                        height: 3,
                         width: '100%',
-                        background: 'linear-gradient(135deg, #2196F3 0%, #FFF9C4 100%)',
-                        mb: 2
+                        background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
+                        mb: 2,
+                        borderRadius: 2,
+                        boxShadow: '0 1px 7px #2196f33c'
                     }}
                 />
 
-                <DialogContent dividers>
+                <DialogContent dividers sx={{ pb: 2.5 }}>
                     <Typography variant="body2" sx={{ mb: 2 }}>
                         Please follow the instructions carefully when filling the <strong>Contract Details</strong> section:
                     </Typography>
 
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                        1. Contract Category
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 2 }}>
-                        • You must first select a <strong>Contract Category</strong> (Contract, Purchase Order, or Others).
-                        <br />
-                        • Based on the selected category, different fields will appear.
-                        <br />
-                        • <em>This selection is mandatory and drives the form logic.</em>
-                    </Typography>
+                    {/* 1. Contract Category */}
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
+                        <AssignmentIcon color="primary" sx={{ mt: '3px', mr: 1 }} />
+                        <Box>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
+                                1. Contract Category
+                            </Typography>
+                            <Typography variant="body2">
+                                • You must first select a <strong>Contract Category</strong> (<b>Contract</b>, <b>Purchase Order</b>, or <b>Others</b>).<br />
+                                • Based on the selected category, different fields will appear.<br />
+                                • <em>This selection is mandatory for the user to proceed.</em>
+                            </Typography>
+                        </Box>
+                    </Box>
 
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                        2. Fields for Purchase Orders
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 2 }}>
-                        • <strong>Currency</strong> and <strong>Amount</strong> are <em>mandatory</em> for Purchase Orders.
-                        <br />
-                        • Ensure the amount is tax-exclusive and properly formatted with comma separators if needed (e.g., 10,000).
-                        <br />
-                        • You will also be asked if the Purchase Order is linked to a Contract. If yes, provide the contract number.
-                    </Typography>
+                    {/* 2. Fields for Purchase Orders */}
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
+                        <PaidIcon color="success" sx={{ mt: '3px', mr: 1 }} />
+                        <Box>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
+                                2. Fields for Purchase Orders
+                            </Typography>
+                            <Typography variant="body2">
+                                • <strong>Currency</strong> and <strong>Amount</strong> are <em>mandatory</em> for Purchase Orders.<br />
 
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                        3. Contract or Other Types
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 2 }}>
-                        • For standard Contracts or Other categories:
-                        <br />
-                        - A <strong>Reference Number</strong> and a <strong>clear Description</strong> are required.
-                        <br />
-                        - Descriptions allow up to two lines for better clarity.
-                    </Typography>
+                                • You will also be asked if the Purchase Order is linked to a Contract. If yes, provide the contract number.<br />
+                                <span style={{ color: '#d32f2f', fontWeight: 700 }}>
+                                    • Ensure the amount is <strong>tax-exclusive</strong>.
+                                </span>
+                            </Typography>
 
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                        4. Special Note for Level 2 Contractors
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 2 }}>
-                        • If you are a <strong>Level 2 Contractor</strong>, you must quote your associated
-                        <strong> EACOP Transaction Certificate reference</strong> from your Level 1 contractor.
-                        <br />
-                        • This is mandatory for tracking transaction lineage.
-                    </Typography>
+                        </Box>
+
+                    </Box>
+
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
+                        <DescriptionIcon color="action" sx={{ mt: '3px', mr: 1 }} />
+                        <Box>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
+                                3. Contract or Other Types
+                            </Typography>
+                            <Typography variant="body2">
+                                • For standard Contracts or Other categories:<br />
+                                - A <strong>Reference Number</strong> and a <strong>clear Description</strong> are required.<br />
+                                - Descriptions allow up to two lines for better clarity.
+                            </Typography>
+                        </Box>
+                    </Box>
+
+                    {/* 4. Special Note for Level 2 Contractors */}
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
+                        <StarIcon sx={{ color: '#ff0000 ', mt: '3px', mr: 1 }} />
+                        <Box>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
+                                4. Special Note for Level 2 Contractors
+                            </Typography>
+                            <Typography variant="body2">
+                                • If you are a <strong>Level 2 Contractor</strong>, you must quote your associated
+                                <strong> EACOP Transaction Certificate reference</strong> from your Level 1 contractor.<br />
+                                • This is mandatory for tracking transaction lineage.
+                            </Typography>
+                        </Box>
+                    </Box>
 
                     <Typography variant="body2" sx={{ mt: 3 }}>
                         Please ensure all mandatory fields are properly filled before proceeding to avoid validation errors.
                     </Typography>
                 </DialogContent>
 
-                <DialogActions sx={{ bgcolor: 'grey.50' }}>
-                    <Button variant="contained" onClick={() => setInfoOpen(false)}>
+                <DialogActions sx={{ py: 1.5, bgcolor: 'grey.50', borderBottomLeftRadius: 4, borderBottomRightRadius: 4 }}>
+                    <Button
+                        variant="contained"
+                        onClick={() => setInfoOpen(false)}
+                        sx={{
+                            borderRadius: 2,
+                            fontWeight: 700,
+                            fontSize: 16,
+                            boxShadow: '0 2px 8px #1976d218'
+                        }}
+                    >
                         Close
                     </Button>
                 </DialogActions>

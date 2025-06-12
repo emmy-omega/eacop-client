@@ -11,6 +11,10 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DescriptionIcon from '@mui/icons-material/Description';
 import ImageIcon from '@mui/icons-material/Image';
+
+
+import DoneAllIcon from '@mui/icons-material/DoneAll';
+import { Slide } from '@mui/material';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 
 
@@ -215,9 +219,15 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
 
 
             {attachments.length === 0 ? (
-                <Paper variant="outlined" sx={{ mt: 3, p: 3, textAlign: 'center', fontStyle: 'italic' }}>
-                    No attachments yet — please attach a document to proceed.
-                </Paper>
+                <>
+
+                    <Paper elevation={0} sx={{
+                        py: 4, mb: 2, border: '1px dashed', fontStyle: 'italic', borderColor: 'primary.light',
+                        textAlign: 'center', color: 'text.secondary'
+                    }}>
+                        (No attachments yet — please attach a document to proceed.)
+                    </Paper>
+                </>
             ) : (
                 <Box mt={3}>
                     <Typography variant="subtitle1" gutterBottom>Attached Documents</Typography>
@@ -327,30 +337,108 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
 
 
 
-            <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="md" fullWidth>
-                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
-                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
-                    <DialogTitle sx={{ p: 0, fontWeight: 'bold' }}>Attachments – Guidance</DialogTitle>
+            <Dialog
+                open={infoOpen}
+                onClose={() => setInfoOpen(false)}
+                maxWidth="md"
+                fullWidth
+                TransitionComponent={Slide}
+                TransitionProps={{ direction: 'up' }}
+                PaperProps={{
+                    sx: {
+                        borderRadius: 4,
+                        boxShadow: '0 8px 32px 0 #1976d220',
+                        background: 'rgba(255,255,255,0.99)'
+                    }
+                }}
+            >
+                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, mb: 1.5, px: 3 }}>
+                    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
+                    <DialogTitle
+                        sx={{
+                            p: 0,
+                            fontWeight: 800,
+                            fontSize: { xs: 18, sm: 22 },
+                            color: 'primary.main',
+                            letterSpacing: 0.2
+                        }}
+                    >
+                        Attachments – Guidance
+                    </DialogTitle>
                 </Box>
-                <Box sx={{ height: 2, background: 'linear-gradient(135deg,#2196F3 0%, #FFF9C4 100%)', mb: 2 }} />
-                <DialogContent dividers>
-                    <Typography variant="body2" sx={{ mb: 2 }}>
-                        Maximum file size <strong>5 MB</strong>. Mandatory document depends on the selected
-                        <strong> Mode of Importation</strong>:
-                    </Typography>
-                    {['Rail', 'Air', 'Road', 'Sea'].map(m => (
-                        <Typography key={m} variant="body2" sx={{ mb: 1 }}>
-                            • For <strong>{m}</strong> imports attach: <strong>{
-                                { Rail: 'RAILWAY_CONSIGNMENT_NOTE', Air: 'AIRWAY_BILL', Road: 'ROAD_CONSIGNMENT_NOTE', Sea: 'BILL_OF_LADING' }[m]
-                            }</strong>
+                <Box
+                    sx={{
+                        height: 3,
+                        width: '100%',
+                        background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
+                        mb: 2,
+                        borderRadius: 2,
+                        boxShadow: '0 1px 7px #2196f33c'
+                    }}
+                />
+
+                <DialogContent dividers sx={{ pb: 2.5 }}>
+                    <Box sx={{
+                        display: 'flex', alignItems: 'center', gap: 1.3, mb: 2,
+                        background: 'rgba(244,248,255,0.7)', borderRadius: 2, px: 2, py: 1.3
+                    }}>
+                        <InsertDriveFileIcon color="primary" sx={{ fontSize: 24 }} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                            <span style={{ color: '#d32f2f', fontWeight: 600 }}> Maximum file size is <strong>5 MB</strong>. </span>
                         </Typography>
-                    ))}
-                    <Typography variant="body2" sx={{ mt: 2 }}>
-                        You may edit or delete attachments until you click <strong>Next</strong>.
+                    </Box>
+
+                    <Typography variant="body2" sx={{ mb: 2 }}>
+                        Mandatory document depends on the selected <strong>Mode of Importation</strong>:
                     </Typography>
+
+                    {/* Import Modes List */}
+                    <Box sx={{ ml: { xs: 0, sm: 2 }, mb: 1 }}>
+                        {[
+                            { mode: 'Rail', doc: 'RAILWAY_CONSIGNMENT_NOTE' },
+                            { mode: 'Air', doc: 'AIRWAY_BILL' },
+                            { mode: 'Road', doc: 'ROAD_CONSIGNMENT_NOTE' },
+                            { mode: 'Sea', doc: 'BILL_OF_LADING' }
+                        ].map(({ mode, doc }) => (
+                            <Box key={mode} sx={{ display: 'flex', alignItems: 'center', mb: 1, gap: 1.1 }}>
+                                <DoneAllIcon color="success" sx={{ fontSize: 19 }} />
+                                <Typography variant="body2">
+                                    For <strong>{mode}</strong> imports attach: <strong>{doc.replace(/_/g, ' ')}</strong>
+                                </Typography>
+                            </Box>
+                        ))}
+                    </Box>
+
+                    <Box sx={{
+                        display: 'flex', alignItems: 'center', gap: 1.2, mt: 3,
+                        background: 'rgba(233,242,255,0.8)', borderRadius: 2, px: 2, py: 1
+                    }}>
+                        <InfoOutlinedIcon color="info" sx={{ fontSize: 20 }} />
+                        <Typography variant="body2">
+                            You may <strong>edit or delete attachments</strong> until you click <strong>Next</strong>.
+                        </Typography>
+                    </Box>
                 </DialogContent>
-                <DialogActions sx={{ bgcolor: 'grey.50' }}>
-                    <Button variant="contained" onClick={() => setInfoOpen(false)}>Close</Button>
+
+                <DialogActions sx={{
+                    py: 1.5,
+                    px: 2.5,
+                    bgcolor: 'grey.50',
+                    borderBottomLeftRadius: 4,
+                    borderBottomRightRadius: 4
+                }}>
+                    <Button
+                        variant="contained"
+                        onClick={() => setInfoOpen(false)}
+                        sx={{
+                            borderRadius: 2,
+                            fontWeight: 700,
+                            fontSize: 16,
+                            boxShadow: '0 2px 8px #1976d218'
+                        }}
+                    >
+                        Close
+                    </Button>
                 </DialogActions>
             </Dialog>
         </Box>

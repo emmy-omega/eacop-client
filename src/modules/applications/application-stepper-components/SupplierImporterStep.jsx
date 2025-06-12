@@ -5,12 +5,21 @@ import {
     Button, Tooltip, RadioGroup, FormControlLabel, Radio, Paper, Snackbar, Alert, AlertTitle,
     Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
     CircularProgress, Divider, useTheme, useMediaQuery, List, ListItem,
-    ListItemIcon, ListItemText, alpha
+    ListItemIcon, ListItemText, alpha, Fade,
 } from '@mui/material';
 import BusinessIcon from '@mui/icons-material/Business';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import EditNoteIcon from '@mui/icons-material/EditNote';
+import ReportGmailerrorredIcon from '@mui/icons-material/ReportGmailerrorred';
+
+import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
+
+import DialpadIcon from '@mui/icons-material/Dialpad';
+import PhoneAndroidIcon from '@mui/icons-material/PhoneAndroid';
+import StarIcon from '@mui/icons-material/Star';
+import { Slide } from '@mui/material';
+
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 import useAuth from 'hooks/useAuth';
 import TinValidateApi from '../apis/TinValidationApi';
@@ -104,6 +113,7 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
         setOpenInvalid(true);
     };
     const theme = useTheme();
+    const downSm = useMediaQuery(theme.breakpoints.down('sm'));
     return (
         <Box sx={{ p: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -113,24 +123,27 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
                 </Typography>
                 <Typography
                     component="span"
-                    variant="h6"
+                    variant="subtitle1"
                     sx={{
-                        fontWeight: 500,
-                        px: 1.5,
-                        py: 0.5,
-                        bgcolor: 'grey.100',
+                        fontWeight: 600,
+                        px: 1.5, py: 0.7,
+                        bgcolor: 'grey.50',
                         color: 'text.primary',
                         borderRadius: 1,
-                        boxShadow: 1,
-                        letterSpacing: 0.2
+                        boxShadow: '0 2px 6px 0 #1976d218',
+                        letterSpacing: 0.3,
+                        fontSize: 15,
                     }}
                 >
                     {supplierDetails.legalName || '—'}
                 </Typography>
                 <Box sx={{ flexGrow: 1 }} />
-                <Tooltip title="Instructions">
+                <Tooltip title="Step Instructions">
                     <Button size="small" variant="outlined"
-                        startIcon={<InfoOutlinedIcon />} onClick={() => setOpenInfo(true)}>
+                        startIcon={<InfoOutlinedIcon />} onClick={() => setOpenInfo(true)} sx={{
+                            fontWeight: 500,
+                            letterSpacing: 0.2
+                        }}>
                         Info
                     </Button>
                 </Tooltip>
@@ -203,6 +216,12 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
                         <Button variant="outlined" onClick={handleValidateTin}
                             disabled={tinLoading}
                             startIcon={tinLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />}
+                            sx={{
+                                fontWeight: 600,
+                                minWidth: 120,
+                                ml: 1,
+                                boxShadow: '0 2px 8px 0 #1976d22a'
+                            }}
                         >
                             {tinLoading ? 'Validating…' : 'Validate'}
                         </Button>
@@ -312,25 +331,98 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
                     Next
                 </Button>
             </Box>
+            <Divider
+                sx={{
+                    my: 2,
+                    height: '3px',
+                    background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                }}
+            />
             <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
 
-            <Dialog open={openInvalid} onClose={() => setOpenInvalid(false)}>
-                <DialogTitle sx={{ bgcolor: 'error.main', color: '#fff' }}>Cannot Continue</DialogTitle>
-                <DialogContent dividers>
-                    <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
-                        <Typography variant="subtitle2" gutterBottom>
+            <Dialog
+                open={openInvalid}
+                onClose={() => setOpenInvalid(false)}
+                TransitionComponent={Slide}
+                TransitionProps={{ direction: 'up' }}
+                PaperProps={{
+                    sx: {
+                        borderRadius: 4,
+                        boxShadow: '0 8px 32px 0 #d32f2f33',
+                        minWidth: 340,
+                        background: 'rgba(255,250,250,0.99)'
+                    }
+                }}
+            >
+                <Box
+                    sx={{
+                        pt: 3,
+                        pb: 1.5,
+                        px: 4,
+                        bgcolor: 'error.main',
+                        display: 'flex',
+                        alignItems: 'center',
+                        borderTopLeftRadius: 4,
+                        borderTopRightRadius: 4,
+                        color: '#fff'
+                    }}
+                >
+                    <ReportGmailerrorredIcon sx={{ mr: 1, fontSize: 32 }} />
+                    <DialogTitle
+                        sx={{
+                            p: 0,
+                            color: 'inherit',
+                            fontWeight: 800,
+                            fontSize: 20,
+                            letterSpacing: 0.4,
+                            bgcolor: 'transparent'
+                        }}
+                    >
+                        Cannot Continue
+                    </DialogTitle>
+                </Box>
+
+                <DialogContent dividers sx={{ px: 3, py: 2.5, background: 'rgba(253,232,232,0.13)' }}>
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            p: 2,
+                            bgcolor: 'rgba(255,255,255,0.95)',
+                            borderRadius: 3,
+                            border: '1.5px solid #ffcdd2',
+                            boxShadow: '0 2px 10px #d32f2f14'
+                        }}
+                    >
+                        <Typography variant="subtitle2" sx={{ mb: 1, color: 'error.dark', fontWeight: 700 }}>
                             Please fix the following:
                         </Typography>
                         <List dense>
                             {invalidList.map((t, i) => (
-                                <ListItem key={i}><ListItemIcon sx={{ minWidth: 24 }}><EditNoteIcon color="error" /></ListItemIcon>
+                                <ListItem key={i}>
+                                    <ListItemIcon sx={{ minWidth: 28 }}>
+                                        <EditNoteIcon color="error" />
+                                    </ListItemIcon>
                                     <ListItemText primary={t} />
                                 </ListItem>
                             ))}
                         </List>
                     </Paper>
                 </DialogContent>
-                <DialogActions><Button onClick={() => setOpenInvalid(false)}>OK</Button></DialogActions>
+                <DialogActions sx={{ py: 2, px: 3 }}>
+                    <Button
+                        variant="contained"
+                        onClick={() => setOpenInvalid(false)}
+                        sx={{
+                            borderRadius: 2,
+                            fontWeight: 600,
+                            minWidth: 110,
+                            boxShadow: '0 2px 8px #d32f2f18'
+                        }}
+                        color="error"
+                    >
+                        OK
+                    </Button>
+                </DialogActions>
             </Dialog>
         </Box>
     );
@@ -369,37 +461,100 @@ const InfoDialog = ({ open, onClose }) => {
 
     return (
         <Dialog
-            open={open} onClose={onClose} fullScreen={fullScreen}
+            open={open}
+            onClose={onClose}
+            fullScreen={fullScreen}
+            TransitionComponent={Slide}
+            TransitionProps={{ direction: 'up' }}
             PaperProps={{
                 sx: {
-                    width: { xs: '90vw', sm: 520 }, borderTop: '8px solid',
-                    borderColor: 'primary.main', px: { xs: 2, sm: 3 }, py: 2
+                    width: { xs: '94vw', sm: 520 },
+                    borderRadius: 4,
+                    borderTop: '8px solid',
+                    borderColor: 'primary.main',
+                    boxShadow: '0 8px 32px 0 #1976d220',
+                    px: { xs: 2, sm: 4 },
+                    py: 2.5,
+                    background: 'rgba(255,255,255,0.97)'
                 }
             }}
         >
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                <InfoOutlinedIcon color="primary" sx={{ mr: 1 }} />
-                <DialogTitle sx={{ p: 0, fontWeight: 700, fontSize: { xs: 18, sm: 20 }, flexGrow: 1 }}>
-                    Supplier&nbsp;Details&nbsp;Guide
+            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
+                <InfoOutlinedIcon color="primary" sx={{ mr: 1, fontSize: 30 }} />
+                <DialogTitle
+                    sx={{
+                        p: 0,
+                        fontWeight: 800,
+                        fontSize: { xs: 18, sm: 22 },
+                        letterSpacing: 0.2,
+                        flexGrow: 1,
+                        color: 'primary.main'
+                    }}
+                >
+                    Supplier Details Guide
                 </DialogTitle>
             </Box>
-            <Box sx={{
-                height: 2, width: '100%',
-                background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2
-            }} />
-            <DialogContent dividers>
-                <DialogContentText component="div" sx={{ fontSize: 12, lineHeight: 1.6 }}>
-                    <ul style={{ paddingLeft: '18px', margin: 0 }}>
-                        <li><b>Contractor Level</b>: select <em>L1</em> or <em>L2</em> before filling anything else.</li>
-                        <li><b>TIN validation</b>: enter the 10-digit TIN then click&nbsp;<em>Validate</em>. Legal and contact fields will lock once confirmed.</li>
-                        <li><b>Business Registration No.</b>: must be <b>12 numeric digits</b>.</li>
-                        <li>Contact numbers should be digits only; include country code if applicable.</li>
-                        <li>All mandatory fields (marked *) must be correct to enable the <em>Next</em> button.</li>
-                    </ul>
-                </DialogContentText>
+
+            <Box
+                sx={{
+                    height: 3,
+                    width: '100%',
+                    background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
+                    mb: 2,
+                    borderRadius: 3,
+                    boxShadow: '0 1px 7px #2196f33c'
+                }}
+            />
+
+            <DialogContent dividers sx={{ pb: 2.5, background: 'rgba(250,251,252,0.07)' }}>
+                <Box component="ul" sx={{ pl: 0, m: 0, listStyle: 'none' }}>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', mb: 1.5 }}>
+                        <AssignmentTurnedInIcon color="primary" sx={{ mt: '3px', mr: 1 }} />
+                        <Typography variant="body2">
+                            <b>Contractor Level:</b> Select <em>L1</em> or <em>L2</em> before filling anything else.
+                        </Typography>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', mb: 1.5 }}>
+                        <CheckCircleOutlineIcon color="success" sx={{ mt: '3px', mr: 1 }} />
+                        <Typography variant="body2">
+                            <b>TIN validation:</b> Enter the 10-digit TIN then click <em>Validate</em>. Legal and contact fields will lock once confirmed.
+                        </Typography>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', mb: 1.5 }}>
+                        <DialpadIcon color="action" sx={{ mt: '3px', mr: 1 }} />
+                        <Typography variant="body2">
+                            <b>Business Registration No.:</b> Must be <b>12 numeric digits</b>.
+                        </Typography>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', mb: 1.5 }}>
+                        <PhoneAndroidIcon color="info" sx={{ mt: '3px', mr: 1 }} />
+                        <Typography variant="body2">
+                            Contact numbers should be digits only; include country code if applicable.
+                        </Typography>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', mb: 1 }}>
+                        <StarIcon sx={{ color: '#ff0000 ', mt: '3px', mr: 1 }} />
+                        <Typography variant="body2">
+                            All mandatory fields (<b>marked *</b>) must be correct to enable the <em>Next</em> button.
+                        </Typography>
+                    </Box>
+                </Box>
             </DialogContent>
-            <DialogActions sx={{ py: 0.5 }}>
-                <Button variant="contained" onClick={onClose} fullWidth={fullScreen}>Close</Button>
+
+            <DialogActions sx={{ py: 1 }}>
+                <Button
+                    variant="contained"
+                    onClick={onClose}
+                    fullWidth={fullScreen}
+                    sx={{
+                        borderRadius: 1,
+                        fontWeight: 700,
+                        fontSize: 16,
+                        boxShadow: '0 2px 8px #1976d218'
+                    }}
+                >
+                    Close
+                </Button>
             </DialogActions>
         </Dialog>
     );

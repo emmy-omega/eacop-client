@@ -529,11 +529,11 @@ export default function NewApplication() {
 
                             <Box flexGrow={1} />
 
-                            {activeStep < steps.length - 1 && (
+                            {/* {activeStep < steps.length - 1 && (
                                 <Button variant="contained" onClick={handleNext}>
                                     Next
                                 </Button>
-                            )}
+                            )} */}
                         </Box>
                     </Paper>
                 </Box>
