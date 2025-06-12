@@ -166,11 +166,7 @@ export default function MyApplications() {
     }, [applications, statusFilter, dateFrom, dateTo]);
 
     return (
-        <Box sx={{ p: 1 }}>
-
-            <Typography variant="h6" fontWeight={700} color="primary">
-                My Applications
-            </Typography>
+        <Box sx={{ p: 2 }}>
 
 
             <Box
@@ -182,6 +178,12 @@ export default function MyApplications() {
                     alignItems: 'center',
                 }}
             >
+
+
+                <Typography variant="h6" fontWeight={700} color="primary">
+                    My Applications
+                </Typography>
+
                 <FormControl sx={{ minWidth: 200 }} size="small">
                     <InputLabel id="status-filter-label">Filter by Status</InputLabel>
                     <Select
@@ -322,7 +324,10 @@ export default function MyApplications() {
                                         <Chip
                                             variant="outlined"
                                             size="small"
-                                            {...getStatusChipProps(app.status)}
+                                            {...{
+                                                ...getStatusChipProps(app.status),
+                                                label: getStatusChipProps(app.status).label?.toUpperCase(),
+                                            }}
                                             sx={{ borderRadius: '16px' }}
                                         />
                                     </TableCell>

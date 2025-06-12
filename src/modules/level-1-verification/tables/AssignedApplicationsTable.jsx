@@ -179,7 +179,7 @@ const AssignedApplicationsTable = ({ onCount }) => {
                 }}
             >
                 <TextField
-                    label="Search applications…"
+                    label="Search by ReferenceNo…"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     size="small"
@@ -233,12 +233,25 @@ const AssignedApplicationsTable = ({ onCount }) => {
             </Box>
 
 
-            <TableContainer component={Paper}>
+            <TableContainer component={Paper}
+                sx={{
+                    borderRadius: 1,
+                    boxShadow: 2,
+                    overflow: 'hidden',
+                }}>
                 <Table>
                     <TableHead>
-                        <TableRow sx={{ background: 'linear-gradient(to right, #90caf9, #e3f2fd)' }}>
+                        <TableRow sx={{
+                            background: '#e3f2fd',
+                            fontSize: 6,
+                            height: 10,
+                            fontWeight: 400,
+                            letterSpacing: 0.2,
+                            borderBottom: '2px solid #90caf9',
+                            color: '#184488'
+                        }}>
                             {['Reference No', 'Task', 'Purpose', 'Owner', 'Status', 'Action'].map(h => (
-                                <TableCell key={h} sx={{ color: '#fff', fontWeight: 600 }}>
+                                <TableCell key={h} sx={{ color: '#000000', fontWeight: 'bold' }}>
                                     {h}
                                 </TableCell>
                             ))}
@@ -257,13 +270,12 @@ const AssignedApplicationsTable = ({ onCount }) => {
                             .map((t, idx) => (
                                 <TableRow
                                     key={t.id}
-                                    hover
                                     sx={{
                                         backgroundColor:
                                             idx % 2 === 0
                                                 ? theme.palette.background.default
                                                 : theme.palette.action.hover,
-                                        '&:hover': { backgroundColor: theme.palette.action.selected }
+                                        '&:hover': { backgroundColor: theme.palette.action.selected },
                                     }}
                                 >
                                     <TableCell sx={{ py: 1 }}>
