@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState, forwardRef } from 'react';
+import React, { useEffect, useState, useMemo ,forwardRef } from 'react';
 import {
     Box,
     Typography,
@@ -26,7 +26,7 @@ import {
     Divider,
     Snackbar,
     Alert,
-    useTheme,
+    useTheme,styled,Chip,
     alpha
 } from '@mui/material';
 import {
@@ -53,7 +53,7 @@ import {
     getApplicationByTask,
     confirmApplication
 } from '../VerificationApis';
-
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import pipelineBg from 'assets/images/eacop_client_background_image.png';
 
@@ -73,7 +73,9 @@ const formatNumber = v => {
     const n = typeof v === 'number' ? v : Number(v);
     return Number.isNaN(n) ? fmt(v) : n.toLocaleString();
 };
-
+function formatEnumReadable(str = '') {
+    return str.replace(/_/g, ' ').toUpperCase();
+}
 const SmartLine = ({ k, v }) => (
     <Grid container sx={{ mb: 1 }}>
         <Grid item xs={5} sm={4}>
@@ -130,7 +132,45 @@ const Pane = ({ title, icon, children }) => (
         {children}
     </Paper>
 );
-
+function SmartLines({ k, v }) {
+    if (v == null || v === '') return null;
+    return (
+        <Box sx={{
+            display: 'flex',
+            gap: 2,
+            alignItems: 'center',
+            py: 0.2
+        }}>
+            <Typography
+                variant="body2"
+                fontWeight={700}
+                sx={{ color: 'text.secondary', minWidth: 160, letterSpacing: 0.4, fontSize: 14 }}
+            >
+                {formatKeyLabel(k)}:
+            </Typography>
+            <Typography
+                variant="body2"
+                fontWeight={600}
+                sx={{ letterSpacing: 0.3, color: 'primary.main', fontSize: 14, wordBreak: 'break-word' }}
+            >
+                {typeof v === 'string' ? v.toUpperCase() : v}
+            </Typography>
+        </Box>
+    );
+}
+const formatKeyLabel = (str = '') =>
+    str.replace(/([A-Z])/g, ' $1')
+        .replace(/[_\-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+const IconButtonCircle = styled(IconButton)(({ theme }) => ({
+    background: theme.palette.background.paper,
+    boxShadow: theme.shadows[2],
+    '&:hover': {
+        background: theme.palette.grey[100],
+    },
+}));
 const CardShell = forwardRef(({ children }, ref) => (
     <Box
         ref={ref}
@@ -170,7 +210,18 @@ export default function TaskDetailsPage() {
 
     const [snack, setSnack] = useState({ show: false, type: 'success' });
 
-
+   
+      const uniqueAttachments = useMemo(() => {
+        // if app isn't loaded yet, return an empty list
+        const list = app?.attachments ?? [];
+        const map = new Map();
+        list.forEach(att => {
+          if (!map.has(att.fileName)) {
+            map.set(att.fileName, att);
+          }
+        });
+        return Array.from(map.values());
+      }, [app?.attachments]);
     useEffect(() => {
         const ctrl = new AbortController();
         getApplicationByTask(taskId, ctrl.signal)
@@ -179,13 +230,31 @@ export default function TaskDetailsPage() {
             .finally(() => setLoading(false));
         return () => ctrl.abort();
     }, [taskId]);
-
-
     const tx = app?.transactionDetails || {};
     const items = Array.isArray(tx.transactionItems) ? tx.transactionItems : [];
-    const allCols = items.length ? Object.keys(items[0]) : [];
+    const allCols = items.length > 0 ? Object.keys(items[0]) : [];
+    const excluded = ['instanceId', 'customsDuty', 'itemType', 'reviews'];
+    const columns = allCols.filter(c => !excluded.includes(c));
+    const dataCols = useMemo(() => {
+        const withoutEntry = columns.filter(c => c !== 'entryNumber');
+        return [...withoutEntry, 'entryNumber'];
+    }, [columns]);
+   
+    
+   
     const cols = allCols.filter(c => !['instanceId', 'reviews'].includes(c));
-
+    const tableColumns = [
+        { key: 'productType', label: 'PRODUCT TYPE' },
+        { key: 'description', label: 'USER DESCRIPTION' },
+        { key: 'efrisCode', label: 'EFRIS CODE' },
+        { key: 'hsCode', label: 'CODE DESCRIPTION' },
+        { key: 'measureUnit', label: 'MEASURE UNIT' },
+        { key: 'unitPrice', label: 'UNIT PRICE' },
+        { key: 'quantity', label: 'QUANTITY' },
+        { key: 'amount', label: 'AMOUNT' },
+        { key: 'entryNumber', label: 'MODE OF IMPORTATION' }
+    ];
+    const columns2 = dataCols.filter(col => col !== 'currency');
 
     const downloadJSON = () => {
         const blob = new Blob([JSON.stringify(app, null, 2)], { type: 'application/json' });
@@ -263,7 +332,8 @@ export default function TaskDetailsPage() {
             </Box>
         );
 
-
+        const txDetails = app.transactionDetails || {};
+        const txDetails2 = Object.entries(txDetails).filter(([k]) => k !== 'transactionItems');
     return (
         <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
 
@@ -285,7 +355,7 @@ export default function TaskDetailsPage() {
 
             <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
 
-                <Paper
+                 <Paper
                     elevation={3}
                     sx={{
                         p: 2,
@@ -298,30 +368,37 @@ export default function TaskDetailsPage() {
                     }}
                 >
                     <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
-                    <Box>
-                        <Typography variant="h6" fontWeight={700}>
-                            Task #{taskId}s
+                    <Box display="flex" alignItems="center" gap={1}>
+  
+  <Typography variant="h6" fontWeight={700}>
+  {app.referenceNo}
                         </Typography>
-                        <Typography variant="body2">Status&nbsp;:&nbsp;{app.status}</Typography>
-                    </Box>
+  <Chip
+    label={app.status}
+    size="small"
+    color={
+      app.status === 'Verified' ? 'success'
+      : app.status === 'Rejected' ? 'error'
+      : 'warning'
+    }
+  />
+</Box>
                     <Box flexGrow={1} />
-                    <Tooltip title="Download JSON">
-                        <IconButton sx={{ color: '#fff' }} onClick={downloadJSON}>
-                            <JsonIcon />
-                        </IconButton>
+                    <Tooltip title="Download PDF Preview">
+                        <IconButtonCircle onClick={exportPDF} sx={{ ml: 1 }}>
+                            <PictureAsPdfIcon color="error" />
+                        </IconButtonCircle>
                     </Tooltip>
-                    <Tooltip title="Export PDF">
-                        <IconButton sx={{ color: '#fff' }} onClick={exportPDF}>
-                            <DownloadIcon />
-                        </IconButton>
+
+
+                    <Tooltip title="Return to Preview Dashboard">
+                        <IconButtonCircle onClick={() => nav(-1)}
+                            sx={{ ml: 1 }}>
+                            <ArrowBack color="primary" />
+                        </IconButtonCircle>
                     </Tooltip>
-                    <Button
-                        startIcon={<ArrowBack />}
-                        sx={{ ml: 2, color: '#fff' }}
-                        onClick={() => nav(-1)}
-                    >
-                        Back
-                    </Button>
+                   
+                 
                 </Paper>
 
                 <Tabs
@@ -332,11 +409,10 @@ export default function TaskDetailsPage() {
                     sx={{ mb: 3 }}
                 >
                     <Tab icon={<InfoIcon />} label="Summary" />
-                    <Tab icon={<BusinessIcon />} label="Supplier" />
-                    <Tab icon={<GroupIcon />} label="Client" />
-                    <Tab icon={<DescriptionIcon />} label="Contract" />
-                    <Tab icon={<TimelineIcon />} label="Transaction" />
-                    <Tab icon={<AttachFileIcon />} label="Attachments" />
+                   
+                    
+                    <Tab icon={<TimelineIcon />} label={`Transaction Items (${items.length})`}  />
+                    <Tab icon={<AttachFileIcon />} label={`Attachments (${(app.attachments || []).length})`} />
                     <Tab icon={<InfoIcon />} label="Remarks" />
                 </Tabs>
 
@@ -355,80 +431,117 @@ export default function TaskDetailsPage() {
                         <Grid container spacing={2}>
                             <Grid item xs={12} md={6}>
                                 <Pane title="Purpose" icon={<InfoIcon />}>
-                                    <Typography variant="body2">{app.applicationPurpose}</Typography>
+                                    <Typography variant="body2">{formatEnumReadable(app.applicationPurpose)}</Typography>
                                 </Pane>
 
                                 <Pane title="Supplier Details" icon={<BusinessIcon />}>
-                                    {Object.entries(app.supplierDetails || {}).map(([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    ))}
+                                    <Box sx={{ mt: 2, mb: 1 }}>
+                                        {Object.entries(app.supplierDetails || {})
+                                            .filter(([_, v]) => v != null && v !== '')
+                                            .map(([k, v]) => (
+                                                <SmartLines key={k} k={k} v={v} />
+                                            ))}
+                                    </Box>
                                 </Pane>
 
                                 <Pane title="Client Details" icon={<GroupIcon />}>
-                                    {Object.entries(app.clientDetails || {}).map(([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    ))}
+                                    <Box sx={{ mt: 2, mb: 1 }}>
+                                        {Object.entries(app.clientDetails || {})
+                                            .filter(([_, v]) => v != null && v !== '')
+                                            .map(([k, v]) => (
+                                                <SmartLines key={k} k={k} v={v} />
+                                            ))}
+                                    </Box>
                                 </Pane>
                             </Grid>
 
                             <Grid item xs={12} md={6}>
-                                <Pane title="Contract Details" icon={<DescriptionIcon />}>
-                                    {Object.entries(app.contractDetails || {}).map(([k, v]) => (
-                                        <SmartLine key={k} k={k} v={v} />
-                                    ))}
-                                </Pane>
+                            <Pane title="Contract Details" icon={<DescriptionIcon />}>
+
+{'currency' in (app.contractDetails || {}) && 'value' in (app.contractDetails || {}) && (
+    <SmartLines
+        k="amount"
+        v={
+            `${app.contractDetails.currency} ${Number(app.contractDetails.value).toLocaleString()
+            }`
+        }
+    />
+)}
+
+{Object.entries(app.contractDetails || {})
+    .filter(([k]) => k !== 'currency' && k !== 'value')
+    .map(([k, v]) => (
+        <SmartLines key={k} k={k} v={v} />
+    ))}
+</Pane>
+<Pane title="Transaction Details" icon={<TimelineIcon fontSize="medium" color="primary" />}>
+      {txDetails2.length > 0 ? (
+        txDetails2
+          .filter(([k]) => k !== 'isFirstTimeImport')
+          .map(([k, v]) => (
+            <SmartLines key={k} k={k} v={v} />
+          ))
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          — No Details provided —
+        </Typography>
+      )}
+    </Pane>
                             </Grid>
                         </Grid>
                     </Paper>
                 )}
 
 
-                {tab === 1 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {Object.entries(app.supplierDetails || {}).map(([k, v]) => (
-                            <SmartLine key={k} k={k} v={v} />
-                        ))}
-                    </Paper>
-                )}
+            
 
 
-                {tab === 2 && (
+                {/* {tab === 2 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                         {Object.entries(app.clientDetails || {}).map(([k, v]) => (
                             <SmartLine key={k} k={k} v={v} />
                         ))}
                     </Paper>
-                )}
+                )} */}
 
 
-                {tab === 3 && (
+                {/* {tab === 3 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                         {Object.entries(app.contractDetails || {}).map(([k, v]) => (
                             <SmartLine key={k} k={k} v={v} />
                         ))}
                     </Paper>
-                )}
+                )} */}
 
 
-                {tab === 4 && (
+                {tab === 1 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        <Pane title="Transaction Details" icon={<TimelineIcon />}>
-                            {Object.entries(tx)
-                                .filter(([k]) => k !== 'transactionItems')
-                                .map(([k, v]) => (
-                                    <SmartLine key={k} k={k} v={v} />
-                                ))}
+                       <Pane title="Transaction Details" icon={<TimelineIcon />}>
+                            {txDetails2.length > 0 ? (
+                                txDetails2.map(([k, v]) => <SmartLine key={k} k={k} v={v} />)
+                            ) : (
+                                <Typography variant="body2" color="text.secondary">
+                                    — No Details provided —
+                                </Typography>
+                            )}
                         </Pane>
 
                         <Pane title={`Transaction Items (${items.length})`} icon={<TimelineIcon />}>
-                            <Box overflow="auto">
-                                <TableContainer component={Paper} elevation={1} sx={{ minWidth: 600 }}>
-                                    <Table size="small" stickyHeader>
+                        <Box overflow="auto">
+                                <TableContainer component={Paper} elevation={1} sx={{ minWidth: 800 }}>
+                                    <Table size="small" stickyHeader
+                                        sx={{
+                                            '& th': { bgcolor: theme.palette.background.default, fontWeight: 'bold', py: 1.5 },
+                                            '& td': { py: 1 }
+                                        }}
+                                    >
                                         <TableHead>
                                             <TableRow>
                                                 <TableCell align="center">View</TableCell>
-                                                {cols.map(c => (
-                                                    <TableCell key={c}>{toHeaderLabel(c)}</TableCell>
+                                                {tableColumns.map(col => (
+                                                    <TableCell key={col.key}>
+                                                        {col.label}
+                                                    </TableCell>
                                                 ))}
                                             </TableRow>
                                         </TableHead>
@@ -436,23 +549,47 @@ export default function TaskDetailsPage() {
                                             {items.map(it => (
                                                 <TableRow key={it.instanceId} hover>
                                                     <TableCell align="center">
-                                                        <IconButton size="small" onClick={() => { setCurrentItem(it); setItemOpen(true); }}>
+                                                        <IconButton
+                                                            size="small"
+                                                            onClick={() => {
+                                                                setCurrentItem(it);
+                                                                setItemOpen(true);
+                                                            }}
+                                                        >
                                                             <VisibilityIcon fontSize="small" />
                                                         </IconButton>
                                                     </TableCell>
-                                                    {cols.map(c => (
-                                                        <TableCell
-                                                            key={c}
-                                                            align={c.toLowerCase() === 'amount' ? 'right' : 'left'}
-                                                        >
-                                                            {c.toLowerCase() === 'amount' ? formatNumber(it[c]) : fmt(it[c])}
-                                                        </TableCell>
-                                                    ))}
+                                                    {tableColumns.map(col => {
+                                                        if (col.key === 'amount') {
+                                                            const currency = it.currency || '';
+                                                            const amt = it.amount != null ? Number(it.amount).toLocaleString() : '';
+                                                            return (
+                                                                <TableCell key={col.key} align="right" sx={{ fontWeight: 600, color: 'primary.main' }}>
+                                                                    {currency && amt ? `${currency} ${amt}` : ''}
+                                                                </TableCell>
+                                                            );
+                                                        }
+                                                        if (col.key === 'unitPrice') {
+                                                            // Concatenate currency for unit price if available, and format
+                                                            const currency = it.currency || '';
+                                                            const up = it.unitPrice != null ? Number(it.unitPrice).toLocaleString() : '';
+                                                            return (
+                                                                <TableCell key={col.key}>
+                                                                    {currency && up ? `${currency} ${up}` : up}
+                                                                </TableCell>
+                                                            );
+                                                        }
+                                                        return (
+                                                            <TableCell key={col.key}>
+                                                                {it[col.key] ?? ''}
+                                                            </TableCell>
+                                                        );
+                                                    })}
                                                 </TableRow>
                                             ))}
                                             {items.length === 0 && (
                                                 <TableRow>
-                                                    <TableCell colSpan={cols.length + 1} align="center">
+                                                    <TableCell colSpan={tableColumns.length + 1} align="center">
                                                         — No transaction items —
                                                     </TableCell>
                                                 </TableRow>
@@ -466,47 +603,56 @@ export default function TaskDetailsPage() {
                 )}
 
 
-                {tab === 5 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {(app.attachments || []).length === 0 ? (
-                            <Typography variant="body2">— No files —</Typography>
-                        ) : (
-                            <TableContainer>
-                                <Table size="small">
-                                    <TableHead>
-                                        <TableRow>
-                                            {['#', 'Type', 'File name', 'Description', 'Action'].map(h => (
-                                                <TableCell key={h}>{h}</TableCell>
-                                            ))}
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        {app.attachments.map((att, i) => (
-                                            <TableRow key={i}>
-                                                <TableCell>{i + 1}</TableCell>
-                                                <TableCell>{att.attachmentType}</TableCell>
-                                                <TableCell>{att.fileName}</TableCell>
-                                                <TableCell>{att.fileDescription ?? '—'}</TableCell>
-                                                <TableCell>
-                                                    <Button
-                                                        size="small"
-                                                        startIcon={<DownloadIcon />}
-                                                        onClick={() => console.log('Download file', att.fileName)}
-                                                    >
-                                                        Download
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
-                        )}
-                    </Paper>
-                )}
+{tab === 2 && (
+        <Paper sx={{ p: 3, borderRadius: 3 }}>
+          {uniqueAttachments.length > 0 ? (
+            <Grid container spacing={2}>
+              {uniqueAttachments.map((att, i) => (
+                <Grid key={i} item xs={12} sm={6}>
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      p: 2,
+                      borderRadius: 2,
+                      backgroundColor: theme => theme.palette.grey[50],
+                    }}
+                  >
+                    <InsertDriveFileIcon
+                      sx={{ color: 'primary.main', fontSize: 32, mr: 2, mt: 0.5 }}
+                    />
+                    <Box sx={{ flexGrow: 1 }}>
+                      <Typography
+                        variant="subtitle2"
+                        sx={{ fontWeight: 600, wordBreak: 'break-word' }}
+                      >
+                        {att.fileName}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                        {att.fileDescription || '— No description —'}
+                      </Typography>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<DownloadIcon />}
+                        onClick={() => downloadBase64(att.content, att.fileName, att.mimeType)}
+                      >
+                        Download
+                      </Button>
+                    </Box>
+                  </Paper>
+                </Grid>
+              ))}
+            </Grid>
+          ) : (
+            <Typography variant="body2">— No files —</Typography>
+          )}
+        </Paper>
+      )}
 
 
-                {tab === 6 && (
+                {tab === 3 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                         {(Array.isArray(app.remarks) ? app.remarks : []).length ? (
                             app.remarks.map((r, i) => (

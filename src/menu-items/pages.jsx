@@ -68,14 +68,14 @@ const pages = {
           // A plus or “add” style icon:
           icon: icons.AddCircleOutlineIcon
         },
-        {
-          id: 'trial-application',
-          title: 'Non Resident Application',
-          type: 'item',
-          url: '/applications/trial-application',
-          // Could use an upload or form-related icon:
-          icon: icons.FileUploadIcon
-        },
+        // {
+        //   id: 'trial-application',
+        //   title: 'Non Resident Application',
+        //   type: 'item',
+        //   url: '/applications/trial-application',
+        //   // Could use an upload or form-related icon:
+        //   icon: icons.FileUploadIcon
+        // },
         {
           id: 'lvl1-verification',
           title: 'L1 Verification',
@@ -89,7 +89,7 @@ const pages = {
           title: 'EACOP Verification',
           type: 'item',
           url: '/verifications/eacop-verification',
-          // Another verification-related icon:
+          requiredPermissions: ['EACOP_APPROVER'],
           icon: icons.VerifiedUserIcon
         },
         {

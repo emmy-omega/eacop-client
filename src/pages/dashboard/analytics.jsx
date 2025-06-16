@@ -110,7 +110,9 @@ export default function HomePage() {
       title: 'Pay PRN',
       Icon: ReceiptLongIcon,
       desc: 'Search and pay your PRNs here',
-      onClick: () => nav('/licences')
+      onClick: () => {
+        window.open('https://ura.go.ug/en/domestic-taxes/make-a-payment/generate-a-payment-slip/', '_blank');
+      }
     }
   ];
 

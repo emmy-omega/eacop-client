@@ -726,19 +726,19 @@ export default function ApplicationDetailsPage() {
                                             <SmartLines key={k} k={k} v={v} />
                                         ))}
                                 </Pane>
-                                <Pane title="Transaction Details" icon={<TimelineIcon />}>
-                                    {txDetails2.length > 0 ? (
-                                        txDetails2
-                                            .filter(([k]) => k !== 'isFirstTimeImport')
-                                            .map(([k, v]) => (
-                                                <SmartLines key={k} k={k} v={v} />
-                                            ))
-                                    ) : (
-                                        <Typography variant="body2" color="text.secondary">
-                                            — No Details provided —
-                                        </Typography>
-                                    )}
-                                </Pane>
+                                <Pane title="Transaction Details" icon={<TimelineIcon fontSize="medium" color="primary" />}>
+      {txDetails2.length > 0 ? (
+        txDetails2
+          .filter(([k]) => k !== 'isFirstTimeImport')
+          .map(([k, v]) => (
+            <SmartLines key={k} k={k} v={v} />
+          ))
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          — No Details provided —
+        </Typography>
+      )}
+    </Pane>
                             </Grid>
                         </Grid>
                     </Paper>

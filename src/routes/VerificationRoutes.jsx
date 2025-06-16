@@ -35,7 +35,7 @@ const VerificationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<Lvl1Verification />}
-                        //requiredPermissions={['EACOP_L1_Client']}
+                        requiredPermissions={['EACOP_L1_Client']}
                         />
                     ),
                 },
@@ -44,7 +44,7 @@ const VerificationRoutes = {
                     element: (
                         <ProtectedRoute
                             element={<Level1VerificationDetailPage />}
-                        //requiredPermissions={['EACOP_L1_Client']}
+                        requiredPermissions={['EACOP_L1_Client']}
                         />
                     ),
                 },

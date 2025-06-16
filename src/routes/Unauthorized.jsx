@@ -85,7 +85,7 @@ const Unauthorized = () => {
                                     </Typography>
                                     <Typography variant="body5">Go to the Bridge and click on the IT portal</Typography>
                                     <Typography variant="body5">
-                                        or visit:{' '}
+                                         or visit:{' '}
                                         <a href="https://itservices.ura.go.ug/HEAT/" target="_blank" rel="noopener noreferrer">
                                             https://itservices.ura.go.ug/HEAT/
                                         </a>
