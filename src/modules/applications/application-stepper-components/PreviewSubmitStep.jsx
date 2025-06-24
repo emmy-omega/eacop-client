@@ -413,9 +413,9 @@ const PreviewSubmitStep = ({ formData, onBack }) => {
                         <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
                             APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE
                         </Typography>
-                        {/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
+                         <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
                             {JSON.stringify(formData, null, 2)}
-                        </pre> */}
+                        </pre> 
                         <Typography variant="subtitle2">
                             Contact: services@ura.go.ug&nbsp;&nbsp;|&nbsp;&nbsp;Tel: 0800&nbsp;117&nbsp;000
                         </Typography>

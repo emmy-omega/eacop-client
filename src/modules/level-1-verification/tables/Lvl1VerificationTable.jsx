@@ -352,16 +352,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
                 </Typography>
 
 
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 2,
-                        flexGrow: 1,
-                        justifyContent: { xs: 'flex-start', md: 'flex-end' },
-                    }}
-                >
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
 
 
                     <TextField
@@ -397,6 +388,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
                             color="success"
                             onClick={handleExportExcel}
                             sx={{ p: 0.5 }}
+                           
                         >
                             <DescriptionIcon />
                         </IconButton>
@@ -450,13 +442,9 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
                     <TableBody>
                         {!filteredApplications.length && (
                             <TableRow>
-                                <TableCell
-                                    colSpan={6}
-                                    align="center"
-                                    sx={{ py: 3 }}
-                                >
-                                    No applications found.
-                                </TableCell>
+                              <TableCell colSpan={6} align="center">
+                                                                  No Applications found.
+                                                              </TableCell>
                             </TableRow>
                         )}
 

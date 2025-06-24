@@ -23,9 +23,9 @@ const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
 
 
     const options = [
-        { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME", label: "Temporary Importation of Motor Vehicles - First Time" },
-        { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL", label: "Temporary Importation of Motor Vehicles - Renewal" },
-        { value: "IMPORTATION_OF_GOODS", label: "Importation of Goods" },
+        // { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME", label: "Temporary Importation of Motor Vehicles - First Time" },
+        // { value: "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL", label: "Temporary Importation of Motor Vehicles - Renewal" },
+        // { value: "IMPORTATION_OF_GOODS", label: "Importation of Goods" },
         { value: 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME', label: 'Local Supplies – First Time' },
         { value: 'LOCAL_SUPPLY_PAYMENT_AMENDMENT', label: 'Local Supplies – Amendment' }
     ];

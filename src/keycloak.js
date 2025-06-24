@@ -11,6 +11,8 @@ export const initKeycloak = () =>
   keycloak.init({
     onLoad: 'check-sso',
     checkLoginIframe: false,
-    enableLogging: true
+    enableLogging: true,
+    pkceMethod: 'S256',
+    tokenMinValidity: 30000
   });
 export default keycloak;

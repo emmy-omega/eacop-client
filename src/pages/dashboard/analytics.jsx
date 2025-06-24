@@ -57,6 +57,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const roles = user?.roles || [];
   const canVerify = roles.includes('EACOP_approver') || roles.includes('admin');
+  const canContractorVerify = roles.includes('EACOP_L1_Client') || roles.includes('admin');
   const theme = useTheme();
   const nav = useNavigate();
   const downSm = useMediaQuery(theme.breakpoints.down('sm'));
@@ -215,7 +216,7 @@ export default function HomePage() {
                 variant="h3"
                 sx={{ fontWeight: 700, color: theme.palette.primary.main }}
               >
-                URA-EACOP Tax Portal
+                URA-EACOP Tax Portal 
               </Typography>
               <Box
                 sx={{
@@ -235,7 +236,8 @@ export default function HomePage() {
               </Typography>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Button
+                {canContractorVerify && (
+                  <Button
                   variant="contained"
                   fullWidth
                   sx={{
@@ -248,6 +250,8 @@ export default function HomePage() {
                 >
                   Contractor Verification
                 </Button>
+                )}
+                
                 {canVerify && (
                   <Button
                     variant="contained"

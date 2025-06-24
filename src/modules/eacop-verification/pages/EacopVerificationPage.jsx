@@ -39,9 +39,7 @@ import heroImg from 'assets/images/eacop_client_background_image.png';
 
 const filterMeta = {
     assigned: { label: 'EACOP ASSIGNMENTS', icon: <AssignmentIndIcon fontSize="small" />, Comp: EacopVerificationTable },
-    applications: { label: 'MY APPLICATIONS', icon: <ListAltIcon fontSize="small" />, Comp: MyApplicationsTable },
-    approved: { label: 'Approved', icon: <CheckIcon fontSize="small" />, Comp: ApprovedApplicationsTable },
-    rejected: { label: 'Rejected', icon: <CancelIcon fontSize="small" />, Comp: RejectedApplicationsTable }
+    applications: { label: 'MY APPLICATIONS', icon: <ListAltIcon fontSize="small" />, Comp: MyApplicationsTable }
 
 };
 

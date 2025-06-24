@@ -26,6 +26,7 @@ import {
     alpha,
     Chip
 } from '@mui/material';
+
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import {
@@ -95,6 +96,24 @@ const formatNumber = v => {
     const n = typeof v === 'number' ? v : Number(v);
     return Number.isNaN(n) ? fmt(v) : n.toLocaleString();
 };
+const DisplayPair = ({ label, value, full = false }) => (
+    <Grid item xs={12} sm={full ? 12 : 6}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: 'block', fontWeight: 500 }}
+      >
+        {label}
+      </Typography>
+      <Typography
+        variant="body2"
+        fontWeight={700}
+        sx={{ color: 'primary.main', wordBreak: 'break-word' }}
+      >
+        {value ?? '—'}
+      </Typography>
+    </Grid>
+  );
 
 function SmartLines({ k, v }) {
     if (v == null || v === '') return null;
@@ -301,7 +320,7 @@ export default function ApplicationDetailsPage() {
         { key: 'unitPrice', label: 'UNIT PRICE' },
         { key: 'quantity', label: 'QUANTITY' },
         { key: 'amount', label: 'AMOUNT' },
-        { key: 'entryNumber', label: 'MODE OF IMPORTATION' }
+        //{ key: 'entryNumber', label: 'MODE OF IMPORTATION' }
     ];
     const columns2 = dataCols.filter(col => col !== 'currency');
     const makePdf = async () => {
@@ -747,9 +766,22 @@ export default function ApplicationDetailsPage() {
 
                 {tab === 1 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {Object.entries(app.contractDetails || {}).map(([k, v]) => (
-                            <SmartLine key={k} k={k} v={v ?? '—'} />
-                        ))}
+                      
+                      {'currency' in (app.contractDetails || {}) && 'value' in (app.contractDetails || {}) && (
+                                        <SmartLines
+                                            k="amount"
+                                            v={
+                                                `${app.contractDetails.currency} ${Number(app.contractDetails.value).toLocaleString()
+                                                }`
+                                            }
+                                        />
+                                    )}
+
+                                    {Object.entries(app.contractDetails || {})
+                                        .filter(([k]) => k !== 'currency' && k !== 'value')
+                                        .map(([k, v]) => (
+                                            <SmartLines key={k} k={k} v={v} />
+                                        ))}
                     </Paper>
                 )}
 
@@ -758,7 +790,7 @@ export default function ApplicationDetailsPage() {
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                         <Pane title="Transaction Details" icon={<TimelineIcon />}>
                             {txDetails2.length > 0 ? (
-                                txDetails2.map(([k, v]) => <SmartLine key={k} k={k} v={v} />)
+                                txDetails2.map(([k, v]) => <SmartLines key={k} k={k} v={v} />)
                             ) : (
                                 <Typography variant="body2" color="text.secondary">
                                     — No Details provided —
@@ -892,170 +924,139 @@ export default function ApplicationDetailsPage() {
                 )}
 
 
-                <Dialog
-                    open={itemOpen}
-                    onClose={() => setItemOpen(false)}
-                    maxWidth="sm"
-                    fullWidth
-                    TransitionComponent={Slide}
-                    TransitionProps={{ direction: 'up' }}
-                    aria-labelledby="transaction-item-dialog-title"
-                    PaperProps={{
-                        sx: {
-                            borderRadius: 4,
-                            boxShadow: '0 8px 32px 0 #1976d222',
-                            background: 'rgba(255,255,255,0.98)',
-                            p: 0,
-                            minWidth: { xs: 'unset', sm: 500 }
-                        }
-                    }}
-                >
-                    <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
-                        <InfoOutlinedIcon color="primary" sx={{ mr: 1, fontSize: 28 }} />
-                        <DialogTitle
-                            id="transaction-item-dialog-title"
-                            sx={{
-                                p: 0,
-                                flexGrow: 1,
-                                fontWeight: 800,
-                                fontSize: { xs: 18, sm: 20 },
-                                color: 'primary.main',
-                                letterSpacing: 0.2
-                            }}
-                        >
-                            Transaction Item Details
-                        </DialogTitle>
-                        <IconButton onClick={() => setItemOpen(false)} sx={{ mt: -1 }}>
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-                    <Box
-                        sx={{
-                            height: 3,
-                            width: '100%',
-                            background: 'linear-gradient(93deg,#1976d2 40%,#BBDEFB 100%)',
-                            mb: 2,
-                            borderRadius: 2,
-                            boxShadow: '0 1px 7px #2196f33c'
-                        }}
-                    />
-                    <DialogContent dividers sx={{ maxHeight: 500, px: 4 }}>
-                        {Object.keys(currentItem || {}).length ? (
-                            <Grid container spacing={2}>
+<Dialog
+  open={itemOpen}
+  onClose={() => setItemOpen(false)}
+  maxWidth="sm"
+  fullWidth
+  TransitionComponent={Slide}
+  TransitionProps={{ direction: 'up' }}
+  aria-labelledby="transaction-item-dialog-title"
+  PaperProps={{
+    sx: {
+      borderRadius: 0,                           // flatten corners (uniform look)
+      boxShadow: '0 8px 32px 0 #1976d222',
+      background: 'rgba(255,255,255,0.98)',
+      minWidth: { xs: 'unset', sm: 500 }
+    }
+  }}
+>
+  {/* ---------- Header ---------- */}
+  <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
+    <DialogTitle
+      id="transaction-item-dialog-title"
+      sx={{
+        p: 0,
+        flexGrow: 1,
+        fontWeight: 800,
+        fontSize: { xs: 18, sm: 20 },
+        color: 'primary.main',
+        letterSpacing: 0.2
+      }}
+    >
+      Transaction&nbsp;Item&nbsp;Details
+    </DialogTitle>
+    <IconButton onClick={() => setItemOpen(false)} sx={{ mt: -1 }}>
+      <CloseIcon />
+    </IconButton>
+  </Box>
 
-                                {amount && (
-                                    <Grid item xs={12} sm={6}>
-                                        <Box>
-                                            <Typography
-                                                variant="caption"
-                                                color="text.secondary"
-                                                sx={{ display: 'block', fontWeight: 500 }}
-                                            >
-                                                AMOUNT
-                                            </Typography>
-                                            <Typography
-                                                variant="body2"
-                                                fontWeight={700}
-                                                sx={{ color: 'primary.main' }}
-                                            >
-                                                {amount}
-                                            </Typography>
-                                        </Box>
-                                    </Grid>
-                                )}
+  {/* accent bar */}
+  <Box
+    sx={{
+      height: 3,
+      width: '100%',
+      background: 'linear-gradient(93deg,#1976d2 40%,#BBDEFB 100%)',
+      mb: 2,
+      borderRadius: 2,
+      boxShadow: '0 1px 7px #2196f33c'
+    }}
+  />
 
-                                {'unitPrice' in currentItem && (
-                                    <Grid item xs={12} sm={6}>
-                                        <Box>
-                                            <Typography
-                                                variant="caption"
-                                                color="text.secondary"
-                                                sx={{ display: 'block', fontWeight: 500 }}
-                                            >
-                                                UNIT PRICE
-                                            </Typography>
-                                            <Typography
-                                                variant="body2"
-                                                fontWeight={700}
-                                                sx={{ color: 'primary.main' }}
-                                            >
-                                                {unitPrice}
-                                            </Typography>
-                                        </Box>
-                                    </Grid>
-                                )}
+  {/* ---------- Content ---------- */}
+  <DialogContent dividers sx={{ maxHeight: 500, px: 4 }}>
+    {Object.keys(currentItem || {}).length ? (
+      <Grid container spacing={2}>
+        {/* Amount & Unit price first ---------------------------------- */}
+        {amount && (
+          <DisplayPair label="AMOUNT" value={amount} />
+        )}
+        {'unitPrice' in currentItem && (
+          <DisplayPair label="UNIT PRICE" value={unitPrice} />
+        )}
 
-                                {entries.map(([k, v]) =>
+        {/* Iterate other fields (skip description, benefits, hsCode) --- */}
+        {entries
+          .filter(([k]) => !['description', 'benefits', 'hsCode'].includes(k))
+          .map(([k, v]) => (
+            <DisplayPair key={k} label={labelise(k)} value={k === 'hsCode' ? v : fmt(v)} />
+          ))}
 
-                                    k === 'description' ? (
-                                        <Grid key={k} item xs={12}>
-                                            <Box>
-                                                <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                    sx={{ display: 'block', fontWeight: 500 }}
-                                                >
-                                                    USER DESCRIPTION
-                                                </Typography>
-                                                <Typography
-                                                    variant="body2"
-                                                    fontWeight={600}
-                                                    sx={{ color: 'text.primary', whiteSpace: 'pre-wrap' }}
-                                                >
-                                                    {v}
-                                                </Typography>
-                                            </Box>
-                                        </Grid>
-                                    ) : (
-                                        <Grid key={k} item xs={12} sm={6}>
-                                            <Box>
-                                                <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                    sx={{ display: 'block', fontWeight: 500 }}
-                                                >
-                                                    {labelise(k)}
-                                                </Typography>
-                                                <Typography
-                                                    variant="body2"
-                                                    fontWeight={600}
-                                                    sx={{ color: 'text.primary', wordBreak: 'break-word' }}
-                                                >
-                                                    {k === 'hsCode'
-                                                        ? v
-                                                        : fmt(v)}
-                                                </Typography>
-                                            </Box>
-                                        </Grid>
-                                    )
-                                )}
-                            </Grid>
-                        ) : (
-                            <Typography variant="body2" color="text.secondary">
-                                — No details available —
-                            </Typography>
-                        )}
-                    </DialogContent>
-                    <DialogActions sx={{
-                        py: 2,
-                        px: 2.5,
-                        bgcolor: 'grey.100',
-                        borderBottomLeftRadius: 4,
-                        borderBottomRightRadius: 4
-                    }}>
-                        <Button
-                            onClick={() => setItemOpen(false)}
-                            variant="contained"
-                            sx={{
-                                borderRadius: 2,
-                                fontWeight: 700,
-                                minWidth: 98
-                            }}
-                        >
-                            Close
-                        </Button>
-                    </DialogActions>
-                </Dialog>
+        {/* CODE DESCRIPTION (formerly hsCode) ------------------------ */}
+        {'hsCode' in currentItem && (
+          <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
+        )}
+
+        {/* User description (full-width, pre-wrap) ------------------- */}
+        {'description' in currentItem && (
+          <Grid item xs={12}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+              USER DESCRIPTION
+            </Typography>
+            <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'pre-wrap' }}>
+              {currentItem.description}
+            </Typography>
+          </Grid>
+        )}
+
+        {/* Benefits list (chips) ------------------------------------- */}
+        {Array.isArray(currentItem.benefits) && currentItem.benefits.length > 0 && (
+          <Grid item xs={12}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+              BENEFITS
+            </Typography>
+            <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: 'wrap' }}>
+              {currentItem.benefits.map(b => (
+                <Chip
+                  key={b}
+                  label={b}
+                  size="small"
+                  color="success"
+                  sx={{ fontWeight: 600, mb: 0.5 }}
+                  variant="outlined"
+                />
+              ))}
+            </Stack>
+          </Grid>
+        )}
+      </Grid>
+    ) : (
+      <Typography variant="body2" color="text.secondary">
+        — No details available —
+      </Typography>
+    )}
+  </DialogContent>
+
+  {/* ---------- Footer ---------- */}
+  <DialogActions
+    sx={{
+      py: 1,
+      px: 1,
+      bgcolor: 'grey.100',
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0
+    }}
+  >
+    <Button
+      onClick={() => setItemOpen(false)}
+      variant="contained"
+      sx={{ borderRadius: 2, fontWeight: 700, minWidth: 98 }}
+    >
+      Close
+    </Button>
+  </DialogActions>
+</Dialog>
 
 
                 <Box

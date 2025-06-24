@@ -51,7 +51,7 @@ export default function BaseStatusTable({
                         {rows.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={4} align="center">
-                                    No records found.
+                                    No records found
                                 </TableCell>
                             </TableRow>
                         )}

@@ -24,7 +24,7 @@ import {
     DialogActions,
     TextField,
     Divider,
-    Snackbar,
+    Snackbar,Stack,
     Alert,
     useTheme,styled,Chip,
     alpha
@@ -46,8 +46,26 @@ import TimelineIcon from '@mui/icons-material/Timeline';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import { jsPDF } from 'jspdf';
+import Fade from '@mui/material/Fade';
+import Backdrop from '@mui/material/Backdrop'; 
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import html2canvas from 'html2canvas';
 import { useParams, useNavigate } from 'react-router-dom';
+import Slide from '@mui/material/Slide';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CancelIcon from '@mui/icons-material/Cancel';
+import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
+
+import {
+    Timeline,
+    TimelineItem,
+    TimelineSeparator,
+    TimelineConnector,
+    TimelineContent,
+    TimelineDot
+  } from '@mui/lab';
+  import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
+
 
 import {
     getApplicationByTask,
@@ -90,6 +108,17 @@ const SmartLine = ({ k, v }) => (
         </Grid>
     </Grid>
 );
+
+const DisplayPair = ({ label, value }) => (
+    <Grid item xs={12} sm={6}>
+      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+        {label}
+      </Typography>
+      <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+        {value ?? '—'}
+      </Typography>
+    </Grid>
+  );
 
 const toHeaderLabel = str =>
     str
@@ -252,7 +281,7 @@ export default function TaskDetailsPage() {
         { key: 'unitPrice', label: 'UNIT PRICE' },
         { key: 'quantity', label: 'QUANTITY' },
         { key: 'amount', label: 'AMOUNT' },
-        { key: 'entryNumber', label: 'MODE OF IMPORTATION' }
+        // { key: 'entryNumber', label: 'MODE OF IMPORTATION' }
     ];
     const columns2 = dataCols.filter(col => col !== 'currency');
 
@@ -518,7 +547,9 @@ export default function TaskDetailsPage() {
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
                        <Pane title="Transaction Details" icon={<TimelineIcon />}>
                             {txDetails2.length > 0 ? (
-                                txDetails2.map(([k, v]) => <SmartLine key={k} k={k} v={v} />)
+                                txDetails2
+                                .filter(([k]) => k !== 'isFirstTimeImport')
+                                .map(([k, v]) => <SmartLines key={k} k={k} v={v} />)
                             ) : (
                                 <Typography variant="body2" color="text.secondary">
                                     — No Details provided —
@@ -652,26 +683,99 @@ export default function TaskDetailsPage() {
       )}
 
 
-                {tab === 3 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {(Array.isArray(app.remarks) ? app.remarks : []).length ? (
-                            app.remarks.map((r, i) => (
-                                <Box key={i} sx={{ mb: 2 }}>
-                                    <Typography variant="subtitle2" fontWeight={600}>
-                                        {r.author}&nbsp;—&nbsp;
-                                        <Typography component="span" color="text.secondary">
-                                            {new Date(r.timestamp).toLocaleString()}
-                                        </Typography>
-                                    </Typography>
-                                    <Typography variant="body2" sx={{ ml: 2 }}>{r.message}</Typography>
-                                    {i < app.remarks.length - 1 && <Divider sx={{ my: 2 }} />}
-                                </Box>
-                            ))
-                        ) : (
-                            <Typography variant="body2">— No remarks —</Typography>
-                        )}
-                    </Paper>
+{tab === 3 && (
+  <Paper sx={{ p: 3, borderRadius: 3 }}>
+    {(Array.isArray(app.remarks) ? app.remarks : []).length ? (
+      <Timeline sx={{ p: 0 }}>
+        {app.remarks.map((r, i) => (
+          <TimelineItem key={i} sx={{ '&::before': { flex: 0, p: 0 } }}>
+            {/* dot + connector */}
+            <TimelineSeparator>
+              <TimelineDot
+                sx={{
+                  bgcolor: 'primary.main',
+                  color: '#fff',
+                  width: 36,
+                  height: 36,
+                  fontSize: 16,
+                  fontWeight: 700
+                }}
+              >
+                {r.author?.charAt(0).toUpperCase() || '?'}
+              </TimelineDot>
+              {i < app.remarks.length - 1 && <TimelineConnector />}
+            </TimelineSeparator>
+
+            {/* content */}
+            <TimelineContent sx={{ pb: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, mr: 1 }}>
+                  {/* {r.author} */}
+                  {/* {app.clientDetails.clientLegalName} */}
+                 { <Chip
+                    label={app.clientDetails.clientLegalName}
+                    size="small"
+                    color="info"
+                    variant="outlined"
+                    sx={{ fontWeight: 600, mr: 1 }}
+                  />}
+                </Typography>
+
+                {r.role && (
+                  <Chip
+                    label={r.role}
+                    size="small"
+                    color="info"
+                    variant="outlined"
+                    sx={{ fontWeight: 600, mr: 1 }}
+                  />
                 )}
+
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ ml: 'auto' }}
+                >
+                  {/* {new Date(r.timestamp).toLocaleString()}  */}
+                  {app.createdOn}
+                </Typography>
+              </Box>
+
+              <Paper
+                variant="outlined"
+                sx={{
+                  bgcolor: 'rgba(33,150,243,0.04)',
+                  borderRadius: 2,
+                  p: 1.5,
+                  pl: 2,
+                  borderLeft: '4px solid',
+                  borderColor: 'primary.light'
+                }}
+              >
+                <Typography
+                  variant="body2"
+                  sx={{ whiteSpace: 'pre-line', color: 'text.primary' }}
+                >
+                  {r.message}
+                </Typography>
+              </Paper>
+            </TimelineContent>
+          </TimelineItem>
+        ))}
+      </Timeline>
+    ) : (
+      <Box sx={{ textAlign: 'center', py: 4 }}>
+        <ChatBubbleOutlineIcon
+          color="disabled"
+          sx={{ fontSize: 48, mb: 1 }}
+        />
+        <Typography variant="body2" color="text.secondary">
+          — No remarks —
+        </Typography>
+      </Box>
+    )}
+  </Paper>
+)}
 
 
                 <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
@@ -697,60 +801,270 @@ export default function TaskDetailsPage() {
             </Box>
 
 
-            <Dialog open={verifyDlg.open} onClose={() => setVerifyDlg({ open: false, type: null })} maxWidth="sm" fullWidth>
-                <DialogTitle>
-                    {verifyDlg.type === 'approve' ? 'Approve Application' : 'Reject Application'}
-                </DialogTitle>
-                <Divider />
-                <DialogContent dividers>
-                    <TextField
-                        label={verifyDlg.type === 'approve'
-                            ? 'Remarks (optional)' : 'Reason (required) *'}
-                        fullWidth multiline rows={3}
-                        value={remarks}
-                        onChange={e => setRemarks(e.target.value)}
-                        required={verifyDlg.type === 'reject'}
+            <Dialog
+  open={verifyDlg.open}
+  onClose={() => setVerifyDlg({ open: false, type: null })}
+  maxWidth="sm"
+  fullWidth
+  TransitionComponent={Slide}
+  TransitionProps={{ direction: 'up' }}
+  aria-labelledby="verify-title"
+  PaperProps={{
+    sx: {
+      borderRadius: 0,
+      boxShadow: '0 8px 32px 0 #1976d222',
+      background: 'rgba(255,255,255,0.98)'
+    }
+  }}
+>
+  {/* ---- header ---- */}
+  <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
+    <DialogTitle
+      id="verify-title"
+      sx={{ p: 0, fontWeight: 800, fontSize: { xs: 18, sm: 20 }, color: 'primary.main' }}
+    >
+      {verifyDlg.type === 'approve' ? 'Approve Application' : 'Reject Application'}
+    </DialogTitle>
+  </Box>
+
+  <Box
+    sx={{
+      height: 3,
+      width: '100%',
+      background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
+      mb: 2,
+      borderRadius: 2,
+      boxShadow: '0 1px 7px #2196f33c'
+    }}
+  />
+
+  {/* ---- body ---- */}
+  <DialogContent dividers sx={{ pb: 3 }}>
+    <TextField
+      label={
+        verifyDlg.type === 'approve'
+          ? 'Remarks (optional)'
+          : 'Reason (required) *'
+      }
+      fullWidth
+      multiline
+      rows={3}
+      value={remarks}
+      onChange={e => setRemarks(e.target.value)}
+      required={verifyDlg.type === 'reject'}
+    />
+
+    <TextField
+      label="Your name (optional)"
+      fullWidth
+      sx={{ mt: 2 }}
+      value={name}
+      onChange={e => setName(e.target.value)}
+    />
+  </DialogContent>
+
+  {/* ---- actions ---- */}
+  <DialogActions
+    sx={{
+      py: 2,
+      px: 2.5,
+      bgcolor: 'grey.50',
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0
+    }}
+  >
+    <Button onClick={() => setVerifyDlg({ open: false, type: null })}>Cancel</Button>
+
+    <Button
+      variant="contained"
+      color={verifyDlg.type === 'approve' ? 'success' : 'error'}
+      disabled={submitting || (verifyDlg.type === 'reject' && !remarks.trim())}
+      startIcon={
+        submitting ? <HourglassEmptyIcon /> :
+        verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
+      }
+      onClick={async () => {
+        await submitVerification(verifyDlg.type === 'approve');
+        // quick “done” icon/animation, then auto-close
+        setVerifyDlg(v => ({ ...v, justDone: true }));
+        setTimeout(() => setVerifyDlg({ open: false, type: null }), 1000);
+      }}
+    >
+      {submitting
+        ? 'Submitting…'
+        : verifyDlg.type === 'approve'
+          ? 'Approve'
+          : 'Reject'}
+    </Button>
+  </DialogActions>
+
+  {/* ---- mini success/error overlay ---- */}
+  {verifyDlg.justDone && (
+    <Fade in>
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          bgcolor: 'rgba(255,255,255,0.8)',
+          zIndex: 1200
+        }}
+      >
+        {verifyDlg.type === 'approve' ? (
+          <CheckCircleIcon sx={{ fontSize: 72, color: 'success.main' }} />
+        ) : (
+          <CancelIcon sx={{ fontSize: 72, color: 'error.main' }} />
+        )}
+      </Box>
+    </Fade>
+  )}
+</Dialog>
+            <Modal
+  open={itemOpen}
+  onClose={() => setItemOpen(false)}
+  closeAfterTransition
+  slots={{ backdrop: Backdrop }}
+  slotProps={{ backdrop: { timeout: 400 } }}
+>
+  <Fade in={itemOpen}>
+    <CardShell
+      sx={{
+        width: { xs: '90vw', sm: 520 },
+        maxHeight: '85vh',
+        overflow: 'hidden',
+        borderRadius: 0,
+        boxShadow: '0 8px 32px 0 #1976d222',
+        bgcolor: 'rgba(255,255,255,0.98)',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
+    >
+      {/* Header … accent bar stays the same */}
+      <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+        <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
+        <Typography
+          variant="h6"
+          sx={{ flexGrow: 1, fontWeight: 800, letterSpacing: 0.2, color: 'primary.main' }}
+        >
+          Item&nbsp;Details
+        </Typography>
+        <IconButton onClick={() => setItemOpen(false)} sx={{ mt: -1 }}>
+          <CloseIcon />
+        </IconButton>
+      </Box>
+      <Box
+        sx={{
+          height: 3,
+          width: '100%',
+          background: 'linear-gradient(93deg,#1976d2 40%,#BBDEFB 100%)',
+          mb: 2,
+          borderRadius: 2,
+          boxShadow: '0 1px 7px #2196f33c'
+        }}
+      />
+
+      {/* ---------- Scrollable Body ---------- */}
+      <Box sx={{ px: 4, pb: 3, flexGrow: 1, overflowY: 'auto' }}>
+        {currentItem && Object.keys(currentItem).length ? (
+          <Grid container spacing={2}>
+            {/* 1 ▸ Amount / Unit price -------------------------------- */}
+            {currentItem.amount && (
+              <DisplayPair label="AMOUNT" value={fmt(currentItem.amount)} />
+            )}
+            {'unitPrice' in currentItem && (
+              <DisplayPair label="UNIT PRICE" value={fmt(currentItem.unitPrice)} />
+            )}
+
+            {/* 2 ▸ Other simple fields ------------------------------- */}
+            {Object.entries(currentItem).filter(
+              ([k]) => !['amount', 'unitPrice', 'description', 'benefits', 'hsCode'].includes(k)
+            )
+            .map(([k, v]) => (
+              <DisplayPair
+                key={k}
+                label={k === 'hsCode' ? 'CODE DESCRIPTION' : labelise(k)}
+                value={k === 'hsCode' ? v : fmt(v)}
+              />
+            ))}
+
+            {/* 3 ▸ User description (full-width) --------------------- */}
+            {'description' in currentItem && (
+              <Grid item xs={12}>
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                  USER DESCRIPTION
+                </Typography>
+                <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'pre-wrap' }}>
+                  {currentItem.description}
+                </Typography>
+              </Grid>
+            )}
+
+            {/* 4 ▸ Benefits chips (full-width) ----------------------- */}
+            <Grid item xs={12}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                BENEFITS
+              </Typography>
+              {Array.isArray(currentItem.benefits) && currentItem.benefits.length ? (
+                <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: 'wrap' }}>
+                  {currentItem.benefits.map(b => (
+                    <Chip
+                      key={b}
+                      label={b}
+                      size="small"
+                      color="success"
+                      variant="outlined"
+                      sx={{ fontWeight: 600, mb: 0.5 }}
                     />
-                    <TextField
-                        label="Your name (optional)"
-                        fullWidth sx={{ mt: 2 }}
-                        value={name}
-                        onChange={e => setName(e.target.value)}
-                    />
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setVerifyDlg({ open: false, type: null })}>Cancel</Button>
-                    <Button
-                        variant="contained"
-                        color={verifyDlg.type === 'approve' ? 'success' : 'error'}
-                        disabled={submitting || (verifyDlg.type === 'reject' && !remarks.trim())}
-                        onClick={() => submitVerification(verifyDlg.type === 'approve')}
-                    >
-                        {submitting
-                            ? 'Submitting…'
-                            : verifyDlg.type === 'approve'
-                                ? 'Approve'
-                                : 'Reject'}
-                    </Button>
-                </DialogActions>
-            </Dialog>
+                  ))}
+                </Stack>
+              ) : (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  — None —
+                </Typography>
+              )}
+            </Grid>
+          </Grid>
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            — No details available —
+          </Typography>
+        )}
+      </Box>
 
+      <Divider sx={{ m: 0 }} />
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          py: 1,
+          px: 1,
+          bgcolor: 'grey.50'
+        }}
+      >
+        <Button
+          onClick={() => setItemOpen(false)}
+          variant="contained"
+          sx={{
+            borderRadius: 2,
+            fontWeight: 700,
+            minWidth: 98,
+            background: 'linear-gradient(93deg,#2463eb 40%,#1976d2 100%)',
+            '&:hover': {
+              background: 'linear-gradient(93deg,#1976d2 10%,#2463eb 100%)'
+            }
+          }}
+        >
+          Close
+        </Button>
+      </Box>
+    </CardShell>
+  </Fade>
+</Modal>
 
-            <Modal open={itemOpen} onClose={() => setItemOpen(false)}>
-                <CardShell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                        <Typography variant="h6" flexGrow={1}>Item Details</Typography>
-                        <IconButton size="small" onClick={() => setItemOpen(false)}><CloseIcon /></IconButton>
-                    </Box>
-                    <Divider />
-                    <Box sx={{ maxHeight: 400, overflowY: 'auto', mt: 2 }}>
-                        {currentItem && Object.entries(currentItem).map(([k, v]) => (
-                            <SmartLine key={k} k={k} v={v} />
-                        ))}
-                    </Box>
-                </CardShell>
-            </Modal>
-
+   
 
             <Snackbar
                 open={snack.show}

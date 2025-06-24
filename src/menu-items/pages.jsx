@@ -81,7 +81,7 @@ const pages = {
           title: 'L1 Verification',
           type: 'item',
           url: '/verifications/lvl1-verification',
-          // A check to signify “verify”:
+          requiredPermissions: ['EACOP_L1_Client','EACOP_APPROVER'],
           icon: icons.CheckCircleIcon
         },
         {

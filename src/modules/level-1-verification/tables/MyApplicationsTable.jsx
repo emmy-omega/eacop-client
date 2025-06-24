@@ -23,21 +23,26 @@ import {
     Paper,
     Chip,
     Divider,
-    FormControl,
+    FormControl,DialogContentText,
     InputLabel,
     Select,
     MenuItem,
     TextField,
     useTheme,
 } from '@mui/material';
+import Slide from '@mui/material/Slide';
+import {
+    Visibility as VisibilityIcon} from '@mui/icons-material';
 import InfoIcon from '@mui/icons-material/Info';
 import CloseIcon from '@mui/icons-material/Close';
+import SearchOffIcon from '@mui/icons-material/SearchOff';
 import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import BadgeIcon from '@mui/icons-material/Badge';
 import LabelImportantIcon from '@mui/icons-material/LabelImportant';
 import PersonIcon from '@mui/icons-material/Person'
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
+import { useNavigate } from 'react-router-dom';
 
 
 function formatEnumLabel(enumValue) {
@@ -137,7 +142,7 @@ export default function MyApplications() {
         setSelectedApp(app);
         setModalOpen(true);
     };
-
+    const nav = useNavigate();
     const handleCloseModal = () => {
         setModalOpen(false);
         setSelectedApp(null);
@@ -166,23 +171,24 @@ export default function MyApplications() {
     }, [applications, statusFilter, dateFrom, dateTo]);
 
     return (
-        <Box sx={{ p: 2 }}>
+        <Box sx={{ p: 1 }}>
 
 
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 2,
-                    mb: 2,
-                    alignItems: 'center',
-                }}
-            >
+           <Box
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        flexWrap: 'wrap',
+                                        gap: 2,
+                                        mb: 2,
+                                    }}
+                                >
 
 
-                <Typography variant="h6" fontWeight={700} color="primary">
-                    My Applications
-                </Typography>
+<Typography variant="h6" fontWeight={700} color="primary">
+                                                 MY APPLICATIONS
+                                              </Typography>
 
                 <FormControl sx={{ minWidth: 200 }} size="small">
                     <InputLabel id="status-filter-label">Filter by Status</InputLabel>
@@ -255,8 +261,33 @@ export default function MyApplications() {
 
 
             {!loading && filteredApplications.length === 0 && (
-                <Typography>No applications found.</Typography>
-            )}
+  <Box
+    display="flex"
+    flexDirection="column"
+    alignItems="center"
+    justifyContent="center"
+    textAlign="center"
+    mt={6}
+    px={2}
+  >
+    <SearchOffIcon sx={{ fontSize: 64, color: '#90caf9', mb: 2 }} />
+    <Typography variant="h6" color="text.secondary" gutterBottom>
+      No applications found
+    </Typography>
+    <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: 360 }}>
+      It looks like there aren’t any applications matching your criteria.
+      Try clearing your filters or start a new application below.
+    </Typography>
+    <Button
+      variant="contained"
+      size="medium"
+      onClick={() => nav('/applications/new-application')}
+     
+    >
+      + New Application
+    </Button>
+  </Box>
+)}
 
 
             {!loading && filteredApplications.length > 0 && (
@@ -309,7 +340,7 @@ export default function MyApplications() {
                                         {app.referenceNo || '—'}
                                     </TableCell>
                                     <TableCell sx={{ py: 0.5 }}>
-                                        {formatEnumLabel(app.applicationPurpose)}
+                                        {formatEnumLabel(app.applicationPurpose).toUpperCase()}
                                     </TableCell>
                                     <TableCell sx={{ py: 0.5 }}>
                                         {app.supplierDetails?.legalName || '—'}
@@ -331,7 +362,7 @@ export default function MyApplications() {
                                             sx={{ borderRadius: '16px' }}
                                         />
                                     </TableCell>
-                                    <TableCell align="center" sx={{ py: 0.5 }}>
+                                    {/* <TableCell align="center" sx={{ py: 0.5 }}>
                                         <IconButton
                                             color="primary"
                                             onClick={() => handleOpenModal(app)}
@@ -339,7 +370,13 @@ export default function MyApplications() {
                                         >
                                             <InfoIcon />
                                         </IconButton>
-                                    </TableCell>
+                                        
+                                    </TableCell> */}
+                                     <TableCell sx={{ border: '1px solid #C6D4EB', py: 0.5}}>
+                                                                            <Button size="small" startIcon={<VisibilityIcon />}  onClick={() => handleOpenModal(app)}>
+                                                                                View
+                                                                            </Button>
+                                                                        </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -359,145 +396,131 @@ export default function MyApplications() {
 
 
 
-            <Dialog
-                open={modalOpen}
-                onClose={handleCloseModal}
-                fullWidth
-                maxWidth="sm"
-                PaperProps={{
-                    sx: {
-                        borderRadius: 2,
-                        overflow: 'hidden',
-                        boxShadow: '0 8px 36px 0 rgba(33, 44, 135, 0.15)'
-                    }
-                }}
-            >
+<Dialog
+  open={modalOpen}
+  onClose={handleCloseModal}
+  fullWidth
+  maxWidth="sm"
+  TransitionComponent={Slide}
+  TransitionProps={{ direction: 'up' }}
+  aria-labelledby="app-details-title"
+  PaperProps={{
+    sx: {
+      borderRadius: 0,                           // match your other dialog
+      boxShadow: '0 8px 32px 0 #1976d222',
+      background: 'rgba(255,255,255,0.98)'
+    }
+  }}
+>
+  {/* ---------- Header ---------- */}
+  <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+    <DescriptionRoundedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
+    <DialogTitle
+      id="app-details-title"
+      sx={{
+        p: 0,
+        fontWeight: 800,
+        fontSize: { xs: 18, sm: 20 },
+        color: 'primary.main',
+        letterSpacing: 0.2
+      }}
+    >
+      Application&nbsp;Details
+    </DialogTitle>
+  </Box>
 
-                <Box
-                    sx={{
-                        background: 'linear-gradient(90deg, #2196f3 0%, #90caf9 100%)',
-                        px: 2,
-                        py: 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        position: 'relative'
-                    }}
-                >
-                    <DescriptionRoundedIcon sx={{ color: '#fff', fontSize: 32, mr: 2 }} />
-                    <Typography variant="h6" color="#fff" fontWeight={700} sx={{ flex: 1, letterSpacing: 0.5 }}>
-                        Application Details
-                    </Typography>
-                    <IconButton
-                        aria-label="close"
-                        onClick={handleCloseModal}
-                        sx={{
-                            color: '#fff',
-                            position: 'absolute',
-                            right: 12,
-                            top: 12,
-                            '&:hover': { background: 'rgba(255,255,255,0.07)' }
-                        }}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
+  {/* decorative accent bar */}
+  <Box
+    sx={{
+      height: 3,
+      width: '100%',
+      background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
+      mb: 2,
+      borderRadius: 2,
+      boxShadow: '0 1px 7px #2196f33c'
+    }}
+  />
 
+  {/* ---------- Content ---------- */}
+  <DialogContent dividers>
+    {selectedApp ? (
+      <Box
+        sx={{
+          p: 2,
+          borderRadius: 3,
+          bgcolor: 'rgba(33,150,243,0.07)',
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+          columnGap: 2,
+          rowGap: 1.5
+        }}
+      >
+        <DialogContentText>
+          <strong>Reference&nbsp;No:</strong>&nbsp;{selectedApp.referenceNo}
+        </DialogContentText>
 
-                <DialogContent
-                    dividers
-                    sx={{
-                        background: 'rgba(249,251,253,0.98)',
-                        px: { xs: 2, md: 5 },
-                        py: { xs: 2, md: 4 }
-                    }}
-                >
-                    {selectedApp ? (
-                        <Box
-                            sx={{
-                                display: 'grid',
-                                gap: 2,
-                                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }
-                            }}
-                        >
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <PersonIcon color="primary" />
-                                <Box>
-                                    <Typography variant="caption" color="text.secondary">
-                                        Name
-                                    </Typography>
-                                    <Typography fontWeight={600}>
-                                        {selectedApp.supplierDetails?.legalName || '—'}
-                                    </Typography>
-                                </Box>
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <CalendarMonthIcon color="primary" />
-                                <Box>
-                                    <Typography variant="caption" color="text.secondary">
-                                        Created On
-                                    </Typography>
-                                    <Typography fontWeight={600}>{formatDate(selectedApp.createdOn)}</Typography>
-                                </Box>
-                            </Box>
+        <DialogContentText>
+          <strong>Application&nbsp;Purpose:</strong>&nbsp;
+          {formatEnumLabel(selectedApp.applicationPurpose).toUpperCase()}
+        </DialogContentText>
 
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <BadgeIcon color="primary" />
-                                <Box>
-                                    <Typography variant="caption" color="text.secondary">
-                                        Reference No
-                                    </Typography>
-                                    <Typography fontWeight={600}>{selectedApp.referenceNo || '—'}</Typography>
-                                </Box>
-                            </Box>
+        <DialogContentText>
+          <strong>Name:</strong>&nbsp;{selectedApp.supplierDetails?.legalName || '—'}
+        </DialogContentText>
 
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <LabelImportantIcon color="primary" />
-                                <Box>
-                                    <Typography variant="caption" color="text.secondary">
-                                        Application Purpose
-                                    </Typography>
-                                    <Typography fontWeight={600}>
-                                        {formatEnumLabel(selectedApp.applicationPurpose)}
-                                    </Typography>
-                                </Box>
-                            </Box>
+        <DialogContentText>
+          <strong>Created&nbsp;On:</strong>&nbsp;{formatDate(selectedApp.createdOn)}
+        </DialogContentText>
 
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <LabelImportantIcon color="primary" />
-                                <Box>
-                                    <Typography variant="caption" color="text.secondary">
-                                        Status
-                                    </Typography>
-                                    <Chip
-                                        variant="outlined"
-                                        size="small"
-                                        {...getStatusChipProps(selectedApp.status)}
-                                        sx={{ borderRadius: '16px', fontWeight: 600 }}
-                                    />
-                                </Box>
-                            </Box>
+        {/* status chip row spans full width on small screens */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gridColumn: '1 / -1', gap: 1 }}>
+          <strong>Status:&nbsp;</strong>
+          <Chip
+            variant="outlined"
+            size="small"
+            {...getStatusChipProps(selectedApp.status)}
+            sx={{ borderRadius: 2, fontWeight: 600 }}
+          />
+        </Box>
+      </Box>
+    ) : (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+        <CircularProgress />
+      </Box>
+    )}
+  </DialogContent>
 
-
-                        </Box>
-                    ) : (
-                        <Box sx={{ py: 7, textAlign: 'center' }}>
-                            <CircularProgress size={36} color="primary" />
-                            <Typography sx={{ mt: 2 }} color="text.secondary">
-                                Loading details...
-                            </Typography>
-                        </Box>
-                    )}
-                </DialogContent>
-                <DialogActions sx={{
-                    background: 'rgba(249,251,253,0.98)',
-                    px: 1, py: 1,
-                    borderTop: '1px solid #e3eaf3'
-                }}>
-                    <Button onClick={handleCloseModal} color="primary" variant="contained" sx={{ borderRadius: 2, fontWeight: 700 }}>
-                        Close
-                    </Button>
-                </DialogActions>
-            </Dialog>
+  {/* ---------- Footer ---------- */}
+  <DialogActions
+    sx={{
+      py: 1,
+      px: 2,
+      bgcolor: 'grey.50',
+      borderBottomLeftRadius: 4,
+      borderBottomRightRadius: 4
+    }}
+  >
+    <Button
+      onClick={handleCloseModal}
+      startIcon={<CloseIcon />}
+      variant="contained"
+      color="primary"
+      sx={{
+        borderRadius: 2,
+        fontWeight: 700,
+        minWidth: 100,
+        fontSize: 16,
+        boxShadow: '0 2px 8px #1976d218',
+        background: 'linear-gradient(93deg,#2463eb 40%,#1976d2 100%)',
+        '&:hover': {
+          background: 'linear-gradient(93deg,#1976d2 10%,#2463eb 100%)'
+        }
+      }}
+    >
+      Close
+    </Button>
+  </DialogActions>
+</Dialog>
 
 
             <Snackbar

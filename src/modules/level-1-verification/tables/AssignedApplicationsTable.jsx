@@ -16,7 +16,7 @@ import {
     InputAdornment, IconButton,
     CircularProgress,
     Typography,
-    TextField,
+    TextField,Divider,
     Grow, Tooltip,
     useTheme
 } from '@mui/material';
@@ -295,15 +295,15 @@ const AssignedApplicationsTable = ({ onCount }) => {
                 }}>
                 <Table>
                     <TableHead>
-                        <TableRow sx={{
-                            background: '#e3f2fd',
-                            fontSize: 6,
-                            height: 10,
-                            fontWeight: 400,
-                            letterSpacing: 0.2,
-                            borderBottom: '2px solid #90caf9',
-                            color: '#184488'
-                        }}>
+                        <TableRow  sx={{
+                                    background: '#e3f2fd',
+                                    fontSize: 6,
+                                    height: 10,
+                                    fontWeight: 400,
+                                    letterSpacing: 0.2,
+                                    borderBottom: '2px solid #90caf9',
+                                    color: '#184488'
+                                }}>
                             {['Reference No', 'Task', 'Purpose', 'Owner', 'Status', 'Action'].map(h => (
                                 <TableCell key={h} sx={{ color: '#000000', fontWeight: 'bold' }}>
                                     {h}
@@ -315,7 +315,7 @@ const AssignedApplicationsTable = ({ onCount }) => {
                         {!filteredRows.length && (
                             <TableRow>
                                 <TableCell colSpan={6} align="center">
-                                    No applications found.
+                                    No Applications found.
                                 </TableCell>
                             </TableRow>
                         )}
@@ -385,7 +385,7 @@ const AssignedApplicationsTable = ({ onCount }) => {
                                     </TableCell>
                                     <TableCell sx={{
                                         border: '1px solid #C6D4EB',
-                                        py: 1.5,
+                                        py: 0.5,
                                     }}>
                                         <Button
                                             size="small"
@@ -413,6 +413,15 @@ const AssignedApplicationsTable = ({ onCount }) => {
                 rowsPerPageOptions={[5, 10, 20]}
                 sx={{ '.MuiTablePagination-toolbar': { pl: 0, pr: 1 } }}
             />
+            <Divider
+                            sx={{
+                                my: 3,
+                                height: '3px',
+                                background:
+                                    'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                            }}
+                        />
+            
         </Box>
     );
 };

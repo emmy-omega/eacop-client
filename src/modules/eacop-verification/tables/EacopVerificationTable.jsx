@@ -21,7 +21,7 @@ import {
     MenuItem,
     FormControl, Button,
     InputLabel,
-    Tooltip,
+    Tooltip,Divider,
     Stack,
     useTheme
 } from '@mui/material';
@@ -35,6 +35,7 @@ import {
 import * as XLSX from 'xlsx';
 import { useNavigate } from 'react-router-dom';
 import useAuth from 'hooks/useAuth';
+import DescriptionIcon from '@mui/icons-material/Description';
 import { getApplicationsForProcessing } from 'modules/level-1-verification/VerificationApis';
 
 
@@ -336,7 +337,7 @@ const EacopVerificationTable = ({ onCount }) => {
 
                 <Stack direction="row" spacing={1}>
                     <Button
-                        variant="outlined"
+                        variant="contained"
                         onClick={() => {
                             setSearch('');
                             setStatusFilter('');
@@ -347,36 +348,62 @@ const EacopVerificationTable = ({ onCount }) => {
                     >
                         Clear Filters
                     </Button>
-                    <Tooltip title="Export to Excel">
-                        <IconButton
-                            onClick={handleExportExcel}
-                            sx={{ color: 'green' }}
-                            disabled={!filteredRows.length}
-                        >
-                            <GetAppIcon />
-                        </IconButton>
-                    </Tooltip>
+                   
+                     <Tooltip title="Export to Excel">
+                                            <IconButton
+                                                color="success"
+                                                onClick={handleExportExcel}
+                                                sx={{ p: 0.5 }}
+                                                disabled={!filteredRows.length}
+                                            >
+                                                <DescriptionIcon />
+                                            </IconButton>
+                                        </Tooltip>
                 </Stack>
             </Box>
 
 
-            <TableContainer component={Paper}>
+          <TableContainer component={Paper}
+                          sx={{
+                              borderRadius: 1,
+                              boxShadow: 2,
+                              overflow: 'hidden',
+                          }}>
                 <Table size="small">
                     <TableHead>
-                        <TableRow sx={{ background: 'linear-gradient(to right, #90caf9, #e3f2fd)' }}>
-                            {[
-                                'Reference',
-                                'Purpose',
-                                'Original Client',
-                                'Submitted Date',
-                                'Status',
-                                'Action'
-                            ].map(header => (
-                                <TableCell key={header} sx={{ color: '#fff', fontWeight: 600, py: 1 }}>
-                                    {header}
-                                </TableCell>
-                            ))}
-                        </TableRow>
+                    <TableRow
+  sx={{
+    background: '#e3f2fd',
+    fontSize: 6,
+    height: 10,
+    fontWeight: 400,
+    letterSpacing: 0.2,
+    borderBottom: '2px solid #90caf9',
+    color: '#184488'
+  }}
+>
+  {[
+    'Reference No',
+    'Application Purpose',
+    'Name',
+    'Created On',
+    'Status',
+    'Action'
+  ].map((header, idx) => (
+    <TableCell
+      key={header}
+      sx={{
+        fontWeight: 'bold',
+        textTransform: 'uppercase',
+        letterSpacing: 0.4,
+        py: 1.5,
+        borderRight: idx < 5 ? '1px solid rgba(0,0,0,0.1)' : 'none'
+      }}
+    >
+      {header}
+    </TableCell>
+  ))}
+</TableRow>
                     </TableHead>
                     <TableBody>
                         {!filteredRows.length && (
@@ -433,7 +460,7 @@ const EacopVerificationTable = ({ onCount }) => {
                                         </TableCell>
 
 
-                                        <TableCell sx={{ py: 0.75 }}>{purpose}</TableCell>
+                                        <TableCell sx={{ py: 0.75 }}>{purpose.toUpperCase()}</TableCell>
 
 
                                         <TableCell sx={{ py: 0.75 }}>{t.owner ?? '—'}</TableCell>
@@ -503,6 +530,14 @@ const EacopVerificationTable = ({ onCount }) => {
                 rowsPerPageOptions={[5, 10, 20]}
                 sx={{ '.MuiTablePagination-toolbar': { pl: 0, pr: 1 } }}
             />
+             <Divider
+                            sx={{
+                                my: 3,
+                                height: '3px',
+                                background:
+                                    'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                            }}
+                        />
         </Paper>
     );
 };

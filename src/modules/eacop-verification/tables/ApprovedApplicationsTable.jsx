@@ -9,16 +9,16 @@ import {
     TableContainer,
     TableHead,
     TableRow,
-    TablePagination,
+    TablePagination,IconButton,Tooltip,
     CircularProgress,
     Typography,
     Button,
     Select,
-    MenuItem,
+    MenuItem,Divider,
     TextField,
     InputLabel,
     FormControl,
-    Chip,
+    Chip,useTheme,
     Dialog,
     DialogTitle,
     DialogContent,
@@ -26,7 +26,13 @@ import {
     DialogActions
 } from '@mui/material';
 import * as XLSX from 'xlsx';
+import DescriptionIcon from '@mui/icons-material/Description';
 import GetAppIcon from '@mui/icons-material/GetApp';
+import SearchOffIcon from '@mui/icons-material/SearchOff';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import CloseIcon from '@mui/icons-material/Close';
+import AssignmentIcon from '@mui/icons-material/Assignment'; 
+import { Slide } from '@mui/material';
 import { Visibility as VisibilityIcon } from '@mui/icons-material';
 import { getProcessingQueueAll } from 'modules/level-1-verification/VerificationApis';
 
@@ -55,7 +61,7 @@ export default function ApprovedApplicationsTable() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-
+ const theme = useTheme();
     const [statusFilter, setStatusFilter] = useState('');
     const [purposeFilter, setPurposeFilter] = useState('');
     const [sortField, setSortField] = useState('referenceNo');
@@ -140,14 +146,16 @@ export default function ApprovedApplicationsTable() {
 
     return (
         <Paper elevation={1} sx={{ p: 1, borderRadius: 1 }}>
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    mb: 2
-                }}
-            >
+           <Box
+                           sx={{
+                               display: 'flex',
+                               alignItems: 'center',
+                               justifyContent: 'space-between',
+                               flexWrap: 'wrap',
+                               gap: 2,
+                               mb: 2,
+                           }}
+                       >
                 <FormControl size="small" sx={{ minWidth: 300 }}>
                     <InputLabel>Status</InputLabel>
                     <Select
@@ -194,16 +202,26 @@ export default function ApprovedApplicationsTable() {
                     </Select>
                 </FormControl>
                 <Typography variant="h6" fontWeight={700} color="primary">
-                    All Applications
-                </Typography>
-                <Button
-                    variant="outlined"
+                                   ALL APPLICATIONS TABLE
+                               </Typography>
+                {/* <Button
+                    variant="contained"
                     startIcon={<GetAppIcon />}
                     onClick={handleExportExcel}
                     disabled={!filteredSorted.length}
                 >
                     Export to Excel
-                </Button>
+                </Button> */}
+                 <Tooltip title="Export to Excel">
+                                                        <IconButton
+                                                            color="success"
+                                                            onClick={handleExportExcel}
+                                                            sx={{ p: 0.5 }}
+                                                            disabled={!filteredSorted.length}
+                                                        >
+                                                            <DescriptionIcon />
+                                                        </IconButton>
+                                                    </Tooltip>
             </Box>
 
 
@@ -219,16 +237,37 @@ export default function ApprovedApplicationsTable() {
                     </TableHead>
                     <TableBody>
                         {pageData.length === 0 && (
-                            <TableRow>
-                                <TableCell colSpan={4} align="center">No records found.</TableCell>
-                            </TableRow>
+                           <Box
+                           display="flex"
+                           flexDirection="column"
+                           alignItems="center"
+                           justifyContent="center"
+                           textAlign="center"
+                           mt={0}
+                           px={1}
+                         >
+                           <SearchOffIcon sx={{ fontSize: 64, color: '#90caf9', mb: 2 }} />
+                           <Typography variant="h6" color="text.secondary" gutterBottom>
+                             No applications found
+                           </Typography>
+                           <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: 360 }}>
+                             It looks like there aren’t any records matching your criteria.
+                             Try clearing your filters and search again.
+                           </Typography>
+                          
+                         </Box>
                         )}
-                        {pageData.map(app => (
-                            <TableRow key={app.instanceId} hover>
+                        {pageData.map((app, idx) => (
+                            <TableRow key={app.instanceId} hover  sx={{
+                                backgroundColor: idx % 2 ? '#E9F0FA' : '#fff',
+                                '&:hover': { backgroundColor: theme.palette.action.hover 
+                                    
+                                }
+                            }}>
                                 <TableCell>{app.referenceNo}</TableCell>
                                 <TableCell>
                                     <Box sx={{ whiteSpace: 'normal', wordWrap: 'break-word', maxWidth: 200 }}>
-                                        {app.applicationPurpose}
+                                        {app.applicationPurpose?.replace(/_/g, ' ')}
                                     </Box>
                                 </TableCell>
                                 <TableCell>
@@ -269,28 +308,121 @@ export default function ApprovedApplicationsTable() {
                 }}
                 rowsPerPageOptions={[5, 10, 20, 50]}
             />
+             <Divider
+                            sx={{
+                                my: 3,
+                                height: '3px',
+                                background:
+                                    'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                            }}
+                        />
 
+<Dialog
+  open={detailOpen}
+  onClose={() => setDetailOpen(false)}
+  maxWidth="sm"
+  fullWidth
+  TransitionComponent={Slide}
+  TransitionProps={{ direction: 'up' }}
+  aria-labelledby="app-details-title"
+  PaperProps={{
+    sx: {
+      borderRadius: 0,
+      boxShadow: '0 8px 32px 0 #1976d222',
+      background: 'rgba(255,255,255,0.98)'
+    }
+  }}
+>
+  {/* ---- Header ---- */}
+  <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+    <AssignmentIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
+    <DialogTitle
+      id="app-details-title"
+      sx={{
+        p: 0,
+        fontWeight: 800,
+        fontSize: { xs: 18, sm: 20 },
+        color: 'primary.main',
+        letterSpacing: 0.2
+      }}
+    >
+      Application&nbsp;Details
+    </DialogTitle>
+  </Box>
 
-            <Dialog open={detailOpen} onClose={() => setDetailOpen(false)} maxWidth="sm" fullWidth>
-                <DialogTitle>Application Details</DialogTitle>
-                <DialogContent dividers>
-                    {selected ? (
-                        <>
-                            <DialogContentText><strong>Reference No:</strong> {selected.referenceNo}</DialogContentText>
-                            <DialogContentText><strong>Purpose:</strong> {selected.applicationPurpose}</DialogContentText>
-                            <DialogContentText><strong>Status:</strong> {selected.status}</DialogContentText>
-                            <DialogContentText><strong>Supplier:</strong> {selected.supplierDetails?.legalName}</DialogContentText>
-                            <DialogContentText><strong>Client TIN:</strong> {selected.clientDetails?.clientTIN}</DialogContentText>
+  {/* Decorative bar */}
+  <Box
+    sx={{
+      height: 3,
+      width: '100%',
+      background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
+      mb: 2,
+      borderRadius: 2,
+      boxShadow: '0 1px 7px #2196f33c'
+    }}
+  />
 
-                        </>
-                    ) : (
-                        <CircularProgress size={24} />
-                    )}
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setDetailOpen(false)}>Close</Button>
-                </DialogActions>
-            </Dialog>
+  {/* ---- Content ---- */}
+  <DialogContent dividers>
+    {selected ? (
+      <Box
+        sx={{
+          p: 2,
+          borderRadius: 3,
+          bgcolor: 'rgba(33,150,243,0.07)',
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+          columnGap: 2,
+          rowGap: 1.5
+        }}
+      >
+        <DialogContentText><strong>Reference&nbsp;No:</strong>&nbsp;{selected.referenceNo}</DialogContentText>
+        <DialogContentText>
+  <strong>Purpose:</strong>&nbsp;
+  {selected.applicationPurpose?.replace(/_/g, ' ')}
+</DialogContentText>
+        <DialogContentText><strong>Status:</strong>&nbsp;{selected.status}</DialogContentText>
+        <DialogContentText><strong>Supplier:</strong>&nbsp;{selected.supplierDetails?.legalName}</DialogContentText>
+        <DialogContentText><strong>Client&nbsp;TIN:</strong>&nbsp;{selected.clientDetails?.clientTIN}</DialogContentText>
+      </Box>
+    ) : (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+        <CircularProgress />
+      </Box>
+    )}
+  </DialogContent>
+
+  {/* ---- Actions ---- */}
+  <DialogActions
+    sx={{
+      py: 1,
+      px: 2,
+      bgcolor: 'grey.50',
+      borderBottomLeftRadius: 4,
+      borderBottomRightRadius: 4
+    }}
+  >
+    <Button
+      onClick={() => setDetailOpen(false)}
+      startIcon={<CloseIcon />}
+      variant="contained"
+      color="primary"
+      sx={{
+        borderRadius: 2,
+        fontWeight: 700,
+        minWidth: 128,
+        fontSize: 16,
+        boxShadow: '0 2px 8px #1976d218',
+        background: 'linear-gradient(93deg,#2463eb 40%,#1976d2 100%)',
+        '&:hover': {
+          background: 'linear-gradient(93deg,#1976d2 10%,#2463eb 100%)'
+        }
+      }}
+    >
+      Close
+    </Button>
+  </DialogActions>
+</Dialog>
         </Paper>
     );
 }

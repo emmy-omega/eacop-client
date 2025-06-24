@@ -9,8 +9,8 @@ import {
     TableHead,
     TableRow,
     Paper,
-    Chip,
-    Button,
+    Chip,Tooltip,Divider,
+    Button,IconButton,
     TablePagination,
     InputAdornment,
     CircularProgress,
@@ -19,6 +19,7 @@ import {
     useTheme,
     Grow
 } from '@mui/material';
+import DescriptionIcon from '@mui/icons-material/Description';
 import * as XLSX from 'xlsx';
 import SearchIcon from '@mui/icons-material/Search';
 import {
@@ -140,16 +141,18 @@ const MyApplicationsTable = ({ onView, onCount }) => {
     };
 
     return (
-        <Paper elevation={1} sx={{ p: 1, borderRadius: 1 }}>
+         <Box sx={{ p: 1 }}>
 
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    mb: 2
-                }}
-            >
+          <Box
+                          sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: 2,
+                              mb: 2,
+                          }}
+                      >
                 <TextField
                     label="Search here"
                     value={search}
@@ -166,42 +169,55 @@ const MyApplicationsTable = ({ onView, onCount }) => {
                     }}
                 />
                 <Typography variant="h6" fontWeight={700} color="primary">
-                    EACOP Self Applications
-                </Typography>
-                <Button variant="outlined" startIcon={<GetAppIcon />} onClick={handleExportExcel}>
+                                   EACOP SELF APPLICATIONS
+                               </Typography>
+                {/* <Button variant="outlined" startIcon={<GetAppIcon />} onClick={handleExportExcel}>
                     Export to Excel
-                </Button>
+                </Button> */}
+                  <Tooltip title="Export to Excel">
+                                        <IconButton
+                                            color="success"
+                                            onClick={handleExportExcel}
+                                            sx={{ p: 0.5 }}
+                                            disabled={!filteredRows.length}
+                                        >
+                                            <DescriptionIcon />
+                                        </IconButton>
+                                    </Tooltip>
             </Box>
 
 
-            <TableContainer
-                sx={{
-                    maxHeight: 440,
-                    border: '1px solid #C6D4EB',
-                    borderRadius: 1,
-                    boxShadow: theme.shadows[1],
-                    mb: 2,
-                    '& .MuiTable-root': { borderCollapse: 'collapse' }
-                }}
-            >
+           <TableContainer component={Paper}
+                          sx={{
+                              borderRadius: 1,
+                              boxShadow: 2,
+                              overflow: 'hidden',
+                          }}>
                 <Table >
                     <TableHead>
-                        <TableRow sx={{ backgroundColor: 'primary.main' }}>
-                            {['ID No', 'Purpose', 'Status', 'Supplier', 'Action'].map(h => (
-                                <TableCell
-                                    key={h}
-                                    sx={{
-                                        color: theme.palette.common.white,
-                                        fontWeight: 700,
-                                        borderRight: '1px solid rgba(255,255,255,0.15)',
-                                        textTransform: 'uppercase',
-                                        letterSpacing: 0.4,
-                                        py: 1.5,
-                                        '&:last-of-type': { borderRight: 'none' }
-                                    }}
-                                >
-                                    {h}
-                                </TableCell>
+                       <TableRow sx={{
+                                                   background: '#e3f2fd',
+                                                   fontSize: 6,
+                                                   height: 10,
+                                                   fontWeight: 400,
+                                                   letterSpacing: 0.2,
+                                                   borderBottom: '2px solid #90caf9',
+                                                   color: '#184488'
+                                               }}>
+                            {['ID No', 'Purpose', 'Status', 'Supplier', 'Action'].map((h, idx) => (
+                                                            <TableCell
+                                                                key={h}
+                                                                sx={{
+                                                                    fontWeight: 'bold',
+                                                                    textTransform: 'uppercase',
+                                                                    letterSpacing: 0.4,
+                                                                    py: 1.5,
+                                                                    borderRight:
+                                                                        idx < 5 ? '1px solid rgba(0,0,0,0.1)' : 'none',
+                                                                }}
+                                                            >
+                                                                {h}
+                                                            </TableCell>
                             ))}
                         </TableRow>
                     </TableHead>
@@ -209,9 +225,9 @@ const MyApplicationsTable = ({ onView, onCount }) => {
                     <TableBody>
                         {!filteredRows.length && (
                             <TableRow>
-                                <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
-                                    No applications found.
-                                </TableCell>
+                                <TableCell colSpan={6} align="center">
+                                                                                                 No Applications found.
+                                                                                             </TableCell>
                             </TableRow>
                         )}
                         {filteredRows
@@ -279,7 +295,15 @@ const MyApplicationsTable = ({ onView, onCount }) => {
                 rowsPerPageOptions={[5, 10, 20]}
                 sx={{ '.MuiTablePagination-toolbar': { pl: 0, pr: 1 } }}
             />
-        </Paper>
+             <Divider
+                            sx={{
+                                my: 3,
+                                height: '3px',
+                                background:
+                                    'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
+                            }}
+                        />
+        </Box>
     );
 };
 

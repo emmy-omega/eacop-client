@@ -67,6 +67,7 @@ const CenteredContent = styled(Box)(({ theme }) => ({
     }
 }));
 
+
 const GlassCard = styled(Card)(({ theme }) => ({
     maxWidth: 420,
     borderRadius: 22,
@@ -153,6 +154,7 @@ export default function EacopLoginPage() {
     return (
         <Box>
             <BackgroundImage />
+            
             <CenteredContent>
 
                 <Fade in>
