@@ -74,6 +74,7 @@ import {
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import pipelineBg from 'assets/images/eacop_client_background_image.png';
+import useAuth from 'hooks/useAuth';
 
 
 
@@ -222,6 +223,8 @@ const CardShell = forwardRef(({ children }, ref) => (
 
 
 export default function TaskDetailsPage() {
+  const { user } = useAuth();
+const currentUser = user?.username || user?.id || 'Unknown User';
     const { taskId } = useParams();
     const nav = useNavigate();
     const theme = useTheme();
@@ -313,38 +316,54 @@ export default function TaskDetailsPage() {
     };
 
     const submitVerification = async (confirmed) => {
-        const payload = {
-            taskId,
-            confirmed,
-            remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '')
+      const newRemarkText = remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
+      const payload = {
+        taskId,
+        confirmed,
+        remarks: newRemarkText // <-- as string, as backend expects!
+      };
+      console.log("[submitVerification] Submitting payload:", JSON.stringify(payload, null, 2));
+      setSubmitting(true);
+      try {
+        await confirmApplication(payload);
+    
+        // Update local UI remarks history for audit trail
+        const newRemark = {
+          message: newRemarkText,
+          author: currentUser,
+          applicationStatus: confirmed ? "CONTRACTOR_VERIFIED" : "REJECTED",
+          // instanceId: ... // optional
         };
-        setSubmitting(true);
-        try {
-            await confirmApplication(payload);    // <-- new endpoint
-            // dynamic confirmation:
-            if (confirmed) {
-                setSnack({
-                    show: true,
-                    type: 'success',
-                    message: `Application ${app.referenceNo} has been successfully sent to EACOP for verification.`
-                });
-            } else {
-                setSnack({
-                    show: true,
-                    type: 'error',
-                    message: `Application ${app.referenceNo} was rejected for reason "${remarks.trim()}" and sent back to L2 Supplier.`
-                });
-            }
-
-            setTimeout(() => nav('/verifications/eacop-verification'), 2500);
-        } catch (e) {
-            console.error(e);
-            alert('Submission failed – please try again.');
-        } finally {
-            setSubmitting(false);
-            setVerifyDlg({ open: false, type: null });
+        setApp(prev =>
+          prev
+            ? { ...prev, remarks: [...(Array.isArray(prev.remarks) ? prev.remarks : []), newRemark] }
+            : prev
+        );
+    
+        if (confirmed) {
+          setSnack({
+            show: true,
+            type: 'success',
+            message: `Application ${app.referenceNo} has been successfully sent to EACOP for verification.`
+          });
+        } else {
+          setSnack({
+            show: true,
+            type: 'error',
+            message: `Application ${app.referenceNo} was rejected for reason "${remarks.trim()}" and sent back to L2 Supplier.`
+          });
         }
+        setTimeout(() => nav('/verifications/eacop-verification'), 2500);
+      } catch (e) {
+        console.error('[submitVerification] Submission failed:', e, payload);
+        alert('Submission failed – please try again.');
+      } finally {
+        setSubmitting(false);
+        setVerifyDlg({ open: false, type: null });
+      }
     };
+    
+  
 
 
     if (loading)
@@ -713,7 +732,7 @@ export default function TaskDetailsPage() {
                   {/* {r.author} */}
                   {/* {app.clientDetails.clientLegalName} */}
                  { <Chip
-                    label={app.clientDetails.clientLegalName}
+                    label={app.supplierDetails.legalName}
                     size="small"
                     color="info"
                     variant="outlined"

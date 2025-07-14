@@ -9,7 +9,7 @@ import {
     TextField,
     Avatar,
     IconButton,
-    InputAdornment,
+    InputAdornment,Tooltip,
     Checkbox,
     FormControlLabel,
     CircularProgress,
@@ -24,13 +24,22 @@ import keycloak from 'keycloak';
 import useAuth from 'hooks/useAuth';
 import { LOGIN } from 'contexts/auth-reducer/auth';
 import { useNavigate } from 'react-router-dom';
-
+import Link from '@mui/material/Link';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 //import trial2 from 'assets/images/pexels-ian-panelo-10752598.jpg';
 //import trial2 from 'assets/images/laptopTestImage.png';
 //import trial2 from 'assets/images/pexels-jan-rune-smenes-reite-221584-3192669.jpg';
 //import trial2 from 'assets/images/pexels-yury-kim-181374-585418.jpg';
 import trial2 from 'assets/images/pexels-jan-rune-smenes-reite-221584-3192669.jpg';
+import BottomNavigation from '@mui/material/BottomNavigation';
+import BottomNavigationAction from '@mui/material/BottomNavigationAction';
+import PublicIcon from '@mui/icons-material/Public';
+import SchoolIcon from '@mui/icons-material/School';
+import SpeedDial from '@mui/material/SpeedDial';
+import SpeedDialIcon from '@mui/material/SpeedDialIcon';
+import SpeedDialAction from '@mui/material/SpeedDialAction';
+import DomainIcon from '@mui/icons-material/Domain';
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 const BackgroundImage = styled(Box)(({ theme }) => ({
     position: 'fixed',
     inset: 0,
@@ -115,7 +124,7 @@ async function loginDirectGrant({ username, password }) {
 export default function EacopLoginPage() {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-
+    const [navValue, setNavValue] = useState(0);
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [showPw, setShowPw] = useState(false);
@@ -271,19 +280,9 @@ export default function EacopLoginPage() {
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'space-between',
-                                    mt: 0.5, mb: 1,
+                                    mt: 0.5, mb: 0.5,
                                 }}>
-                                    <FormControlLabel
-                                        control={
-                                            <Checkbox
-                                                checked={remember}
-                                                onChange={e => setRemember(e.target.checked)}
-                                                color="primary"
-                                            />
-                                        }
-                                        label={<Typography fontSize={14} color="text.secondary">Remember me</Typography>}
-                                        sx={{ userSelect: 'none' }}
-                                    />
+                                   
                                     <Button
                                         href="https://ura.go.ug/en/etax-login/"
                                         target="_blank"
@@ -336,15 +335,85 @@ export default function EacopLoginPage() {
                                     )}
                                 </Box>
                             </Box>
-                            <Box sx={{ mt: 4, textAlign: 'center' }}>
+                            <Box
+  sx={{
+    mt: 3,
+    display: 'flex',
+    justifyContent: 'center',
+    gap: 6
+  }}
+>
+  <Tooltip title="Go to EACOP Portal">
+    <Box
+      component="a"
+      href="https://www.eacop.com/"
+      target="_blank"
+      rel="noopener"
+      sx={{
+        textAlign: 'center',
+        color: 'primary.main',
+        textDecoration: 'none',
+        '&:hover': { opacity: 0.8 }
+      }}
+    >
+      <PublicIcon  sx={{ mb: 0.5 }} />
+      <Typography variant="subtitle2" fontWeight={500}>
+        EACOP Portal
+      </Typography>
+    </Box>
+  </Tooltip>
+
+  <Tooltip title="Go to PAU Portal">
+    <Box
+      component="a"
+      href="https://www.pau.go.ug/the-east-african-crude-oil-pipeline-eacop-project/"
+      target="_blank"
+      rel="noopener"
+      sx={{
+        textAlign: 'center',
+        color: 'primary.main',
+        textDecoration: 'none',
+        '&:hover': { opacity: 0.8 }
+      }}
+    >
+      <AccountBalanceIcon  sx={{ mb: 0.5 }} />
+      <Typography variant="subtitle2" fontWeight={500}>
+        PAU Portal
+      </Typography>
+    </Box>
+  </Tooltip>
+</Box>
+         
+                            {/* <Box sx={{ mt: 4, textAlign: 'center' }}>
                                 <Typography variant="caption" color="text.secondary">
                                     Powered by Uganda Revenue Authority &mdash; <b>ITID</b>
                                 </Typography>
-                            </Box>
+                            </Box> */}
                         </CardContent>
                     </GlassCard>
                 </Fade>
+                <Box
+  sx={{
+    mt: 0.5,
+    textAlign: 'center',
+    color: 'rgba(255,255,255,0.85)',    
+    py: 2,
+    px: 1,
+    backgroundColor: 'rgba(0,0,0,0.2)',   
+    borderTop: '1px solid rgba(255,255,255,0.3)',
+    borderRadius: 1,
+    maxWidth: 360,
+    mx: 'auto'
+  }}
+>
+  <Typography variant="caption" sx={{ display: 'block', fontStyle: 'italic' }}>
+    Powered by Uganda Revenue Authority-ITID
+  </Typography>
+ 
+</Box>
             </CenteredContent>
+
+    
         </Box>
     );
 }

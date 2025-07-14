@@ -101,43 +101,43 @@ const SupplierImporterStep = ({ formData, setFormData, onNext, onBack }) => {
     //     setTinLoading(false);
     // };
     const handleValidateTin = () => {
-        if (!supplierDetails.tin) {
-            setTinMsg('Enter TIN first');
-            return;
-        }
-        if (!isTin) {
-            setTinMsg('TIN must be exactly 10 digits');
-            return;
-        }
+    //     if (!supplierDetails.tin) {
+    //         setTinMsg('Enter TIN first');
+    //         return;
+    //     }
+    //     if (!isTin) {
+    //         setTinMsg('TIN must be exactly 10 digits');
+    //         return;
+    //     }
     
-        setTinLoading(true);
+    //     setTinLoading(true);
     
-        setTimeout(() => {
-            const dummyData = {
-                registrationStatus: 'ACTIVE',
-                tin: supplierDetails.tin,
-                taxpayerName: 'Dummy Taxpayer Ltd.',
-                taxpayerEmail: 'dummy@example.com',
-                contact: '0777123456'
-            };
+    //     setTimeout(() => {
+    //         const dummyData = {
+    //             registrationStatus: 'ACTIVE',
+    //             tin: supplierDetails.tin,
+    //             taxpayerName: 'Dummy Taxpayer Ltd.',
+    //             taxpayerEmail: 'dummy@example.com',
+    //             contact: '0777123456'
+    //         };
     
-            setFormData(prev => ({
-                ...prev,
-                supplierDetails: {
-                    ...prev.supplierDetails,
-                    tin: dummyData.tin,
-                    legalName: dummyData.taxpayerName,
-                    tradingName: dummyData.taxpayerName,
-                    emailAddress: dummyData.taxpayerEmail,
-                    mobileNumber: dummyData.contact
-                }
-            }));
+    //         setFormData(prev => ({
+    //             ...prev,
+    //             supplierDetails: {
+    //                 ...prev.supplierDetails,
+    //                 tin: dummyData.tin,
+    //                 legalName: dummyData.taxpayerName,
+    //                 tradingName: dummyData.taxpayerName,
+    //                 emailAddress: dummyData.taxpayerEmail,
+    //                 mobileNumber: dummyData.contact
+    //             }
+    //         }));
     
-            setTinValidated(true);
-            setTinMsg(`TIN valid – ${dummyData.taxpayerName}`);
-            setTinLoading(false);
-        }, 1500); // simulate delay
-    };
+    //         setTinValidated(true);
+    //         setTinMsg(`TIN valid – ${dummyData.taxpayerName}`);
+    //         setTinLoading(false);
+    //     }, 1500); // simulate delay
+    // };
     const handleNext = () => {
         if (isFormValid) return onNext();
         const errs = [];
