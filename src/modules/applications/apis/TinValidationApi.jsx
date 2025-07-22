@@ -1,18 +1,12 @@
-// src/api/TinValidateApi.js
 
 import axios from 'axios';
 
-// Grab your VITE variables from import.meta.env
-const TIN_API_BASE = import.meta.env.VITE_APP_TIN_API; // e.g. http://10.1.70.219:9099/etax-ws/api/v1/taxpayer/view
 
-/**
- * Fetch TIN details from URA’s TIN API.
- * @param {string} tin
- * @returns {Promise<object>} data_item
- */
+const TIN_API_BASE = import.meta.env.VITE_APP_TIN_API; 
+
 async function getTinDetails(tin) {
   try {
-    // Build the URL against your VITE_APP_TIN_API base
+    
     const url = `${TIN_API_BASE}/taxpayer-details?tin=${encodeURIComponent(tin)}`;
 
     const response = await axios.get(url);

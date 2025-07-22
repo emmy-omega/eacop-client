@@ -25,6 +25,10 @@ import useAuth from 'hooks/useAuth';
 import { LOGIN } from 'contexts/auth-reducer/auth';
 import { useNavigate } from 'react-router-dom';
 import Link from '@mui/material/Link';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 //import trial2 from 'assets/images/pexels-ian-panelo-10752598.jpg';
 //import trial2 from 'assets/images/laptopTestImage.png';
@@ -39,7 +43,16 @@ import SpeedDial from '@mui/material/SpeedDial';
 import SpeedDialIcon from '@mui/material/SpeedDialIcon';
 import SpeedDialAction from '@mui/material/SpeedDialAction';
 import DomainIcon from '@mui/icons-material/Domain';
+import Slide from '@mui/material/Slide';
+import Divider from '@mui/material/Divider';
+import CloseIcon from '@mui/icons-material/Close';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
+import MailOutlineIcon from '@mui/icons-material/MailOutline';
+import SupportAgentIcon from '@mui/icons-material/SupportAgent';
+import PhoneInTalkRoundedIcon from '@mui/icons-material/PhoneInTalkRounded';
+import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
+
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 const BackgroundImage = styled(Box)(({ theme }) => ({
     position: 'fixed',
     inset: 0,
@@ -131,6 +144,7 @@ export default function EacopLoginPage() {
     const [remember, setRemember] = useState(true);
     const [loading, setLoading] = useState(false);
     const [hoverUser, setHoverUser] = useState(false);
+    const [forgotOpen, setForgotOpen] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
     const { dispatch } = useAuth();
@@ -284,7 +298,8 @@ export default function EacopLoginPage() {
                                 }}>
                                    
                                     <Button
-                                        href="https://ura.go.ug/en/etax-login/"
+                                        //href="https://ura.go.ug/en/etax-login/"
+                                        onClick={() => setForgotOpen(true)}
                                         target="_blank"
                                         size="small"
                                         sx={{
@@ -411,6 +426,128 @@ export default function EacopLoginPage() {
   </Typography>
  
 </Box>
+<Dialog
+  open={forgotOpen}
+  onClose={() => setForgotOpen(false)}
+  maxWidth="xs"
+  fullWidth
+  TransitionComponent={Slide}
+  TransitionProps={{ direction: 'up' }}
+  aria-labelledby="forgot-password-title"
+  PaperProps={{
+    sx: {
+      borderRadius: 4,
+      p: 0,
+      boxShadow: '0 12px 36px 0 #1976d240, 0 0 0 6px #E3F2FD',
+      background: 'linear-gradient(140deg,#f5faff 60%,#e1ecff 100%)',
+      overflow: 'hidden'
+    }
+  }}
+>
+ 
+  <Box
+    sx={{
+      width: '100%',
+      height: 7,
+      background: 'linear-gradient(90deg,#2264d1,#FFD600 60%,#12c8ed 100%)',
+      borderTopLeftRadius: 16,
+      borderTopRightRadius: 16,
+      boxShadow: '0 2px 8px #2264d126'
+    }}
+  />
+  <DialogTitle
+    id="forgot-password-title"
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      p: 2.2,
+      pb: 1,
+      fontWeight: 900,
+      fontSize: 20,
+      color: '#15315b',
+      letterSpacing: 0.15
+    }}
+  >
+    <Box
+      sx={{
+        background: 'linear-gradient(135deg,#1976d2 40%,#FFD600 100%)',
+        boxShadow: '0 2px 8px #1976d230',
+        borderRadius: '50%',
+        width: 38,
+        height: 38,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        mr: 1.5
+      }}
+    >
+      <SupportAgentIcon sx={{ color: '#fff', fontSize: 24 }} />
+    </Box>
+    Need Your Password Reset?
+    <IconButton
+      aria-label="close"
+      onClick={() => setForgotOpen(false)}
+      sx={{ ml: 'auto', color: '#90a4ae', transition: 'color 0.2s', '&:hover': { color: '#15315b' } }}
+      size="small"
+    >
+      <CloseIcon />
+    </IconButton>
+  </DialogTitle>
+  <Divider />
+  <DialogContent sx={{ py: 3, px: 3, background: 'rgba(255,255,255,0.94)' }}>
+    <Typography variant="body1" sx={{ mb: 1.7, color: '#163973', fontWeight: 600 }}>
+      For security, kindly reset your eTax password from  the <span style={{ color: '#2264d1', fontWeight: 700 }}>URA Web Portal</span>  
+   
+    </Typography>
+   
+    <Button
+                                        href="https://ura.go.ug/en/etax-login/"
+                                       
+                                        target="_blank"
+                                        size="small"
+                                        sx={{
+                                            textTransform: 'none',
+                                            fontWeight: 500,
+                                            fontSize: 13,
+                                            color: '#2264d1'
+                                        }}
+                                    >
+                                        Click here to go to web portal 
+                                    </Button>
+    <Typography
+      variant="caption"
+      color="text.secondary"
+      sx={{
+        mt: 1.5,
+        mb: 0.5,
+        display: 'block',
+        fontWeight: 400,
+        fontSize: 13,
+        letterSpacing: 0.1
+      }}
+    >
+      <InfoOutlinedIcon sx={{ color: '#FFD600', fontSize: 17, mb: '-3px', mr: '3px' }} />
+      Password resets are only handled by the IT Help Desk for your account’s security.
+    </Typography>
+  </DialogContent>
+  <DialogActions sx={{ px: 3, pb: 2.5, bgcolor: 'rgba(240,245,250,0.75)' }}>
+    <Button
+      onClick={() => setForgotOpen(false)}
+      variant="contained"
+      color="primary"
+      size="large"
+      sx={{
+        borderRadius: 99,
+        px: 4,
+        fontWeight: 700,
+        background: 'linear-gradient(90deg,#2264d1 70%,#12c8ed 100%)',
+        boxShadow: '0 2px 10px #1976d233'
+      }}
+    >
+      OK, Got it!
+    </Button>
+  </DialogActions>
+</Dialog>
             </CenteredContent>
 
     

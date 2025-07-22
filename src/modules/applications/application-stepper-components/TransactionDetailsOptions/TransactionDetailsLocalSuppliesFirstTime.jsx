@@ -93,7 +93,17 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
         return (!isNaN(p) && !isNaN(q) ? p * q : 0);
     }, [itemForm.unitPrice, itemForm.quantity]);
 
-
+    useEffect(() => {
+        if (formData?.transactionDetails) {
+          const t = formData.transactionDetails;
+          setStartDate(t.transactionStartDate || '');
+          setEndDate(t.transactionEndDate || '');
+          setDescription(t.description || '');
+          setCountryOfUsage(t.countryOfUsage || '');
+          setCountryOfPerformance(t.countryOfPerformance || '');
+        }
+      }, [formData]);
+      
     useEffect(() => {
         const raw = localStorage.getItem(BULK_CACHE_KEY);
         if (raw) {

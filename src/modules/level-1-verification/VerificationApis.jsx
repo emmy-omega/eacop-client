@@ -119,31 +119,22 @@ export const verifyContractor2 = async (payload, signal) => {
     console.log('[verifyContractor] response', res.data);
     return res.data;
 };
-
 export const verifyContractor = async (payload, signal) => {
-    console.log('[verifyContractor] calling /process/verify_contractor', payload);
-
-
-    if (!payload?.taskId) {
-        throw new Error('verifyContractor → "taskId" is required');
-    }
-    if (typeof payload.verified !== 'boolean') {
-        throw new Error('verifyContractor → "verified" must be true|false');
-    }
-    if (typeof payload.remarks !== 'string') {
-        throw new Error('verifyContractor → "remarks" must be a string');
-    }
-
-    const res = await axiosInstance.put(
-        '/process/verify_contractor',
-        payload,
-        { signal }
+    console.log('[verifyContractor]', payload);
+  
+    if (!payload.taskId) throw new Error('taskId required');
+    if (typeof payload.verified !== 'boolean')
+      throw new Error('verified must be true|false');
+    if (typeof payload.remarks !== 'string')
+      throw new Error('remarks must be a string');
+  
+    return axiosInstance.put(
+      '/process/verify_contractor',
+      payload,
+      { signal }
     );
-
-    console.log('[verifyContractor] response', res.data);
-    return res.data;
-};
-
+  };
+  
 export const getApplicationTasks = async (signal) => {
     console.log('[getApplicationTasks] GET /process/applications');
 

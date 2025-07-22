@@ -18,7 +18,7 @@ import {
     IconButton,
     Dialog,
     DialogTitle,
-    DialogContent,
+    DialogContent,Stack,
     DialogActions,
     Divider,
     TextField,
@@ -509,6 +509,7 @@ export default function ApplicationDetailsPage() {
 
 
         const verified = verifyOpen.type === 'approve';
+      
 
 
         if (!verified && !remarks.trim()) {
@@ -537,7 +538,7 @@ export default function ApplicationDetailsPage() {
             setTimeout(() => {
                 setProceedBusy(false);
                 setOpenSuccess(true);
-            }, 500);
+            }, 500);    
         } catch (e) {
             console.error('[handleVerify] verifyContractor ERROR', e);
             alert('Failed to submit verification');

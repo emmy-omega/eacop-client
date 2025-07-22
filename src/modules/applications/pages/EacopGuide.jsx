@@ -37,13 +37,13 @@ import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
 const guidelines = [
     'Always validate the Supplier TIN before submission.',
-    'Attach signed contracts for values above USD 50 000.',
-    'Use the latest currency rates as published by the Bank of Uganda.',
+    'Attach signed contracts for transactions that involve amounts',
+    'For foreign currency,Use the latest currency rates as published by the Bank of Uganda.',
     'One application → one contract; do not mix multiple contracts in one request.'
 ];
 
 const navigationSteps = [
-    'Login with your corporate Keycloak account.',
+    'Login with your eTax account credentials',
     'Choose the application purpose (Import / Local Supply / Export).',
     'Complete Applicant Details – most fields auto‑populate from your profile.',
     'Provide Client/Customer information (auto for L1, manual for L2).',
@@ -62,7 +62,7 @@ const faqs = [
     },
     {
         q: 'Can I edit an application after submission?',
-        a: 'No. However, you may withdraw a pending request and re‑submit a corrected version.'
+        a: 'No. However, one may save a draft and edit for later.'
     },
     {
         q: 'What file formats are accepted for attachments?',
@@ -334,7 +334,7 @@ export default function EacopGuide() {
                                         </ListItemIcon>
                                         <ListItemText
                                             primary="eacop.support@ura.go.ug"
-                                            secondary="Response within 1 business day"
+                                            secondary="Response within 2 business days"
                                         />
                                     </ListItem>
                                     <ListItem>

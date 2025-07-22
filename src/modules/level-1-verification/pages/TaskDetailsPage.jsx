@@ -162,6 +162,20 @@ const Pane = ({ title, icon, children }) => (
         {children}
     </Paper>
 );
+function downloadBase64(base64Data, fileName, mimeType) {
+  // build a data: URL from the parts
+  const href = `data:${mimeType};base64,${base64Data}`;
+
+  // create a temporary <a> to trigger the download
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = fileName;
+
+  // For Firefox it’s necessary to add it into the DOM
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 function SmartLines({ k, v }) {
     if (v == null || v === '') return null;
     return (
@@ -732,7 +746,7 @@ const currentUser = user?.username || user?.id || 'Unknown User';
                   {/* {r.author} */}
                   {/* {app.clientDetails.clientLegalName} */}
                  { <Chip
-                    label={app.supplierDetails.legalName}
+                    label={app.clientDetails.clientLegalName}
                     size="small"
                     color="info"
                     variant="outlined"
@@ -750,14 +764,21 @@ const currentUser = user?.username || user?.id || 'Unknown User';
                   />
                 )}
 
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ ml: 'auto' }}
-                >
-                  {/* {new Date(r.timestamp).toLocaleString()}  */}
-                  {app.createdOn}
-                </Typography>
+<Typography
+  variant="caption"
+  color="text.secondary"
+  sx={{ ml: 'auto' }}
+>
+  {app.createdOn &&
+    new Date(app.createdOn).toLocaleString('en-US', {
+      day:    '2-digit',   
+      month:  'short',     
+      year:   'numeric',   
+      hour:   'numeric',   
+      minute: '2-digit',   
+      hour12: true        
+    })}
+</Typography>
               </Box>
 
               <Paper
