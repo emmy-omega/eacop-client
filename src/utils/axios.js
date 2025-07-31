@@ -8,9 +8,11 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   async (config) => {
     try {
-      if (keycloak.isTokenExpired()) {
+      if (keycloak.isTokenExpired(30)) {
         console.log('[Keycloak] token expired → refreshing…');
-        await keycloak.updateToken(60);
+        await (refreshingPromise ||= keycloak.updateToken(70))
+        .catch(() => keycloak.login()) 
+        .finally(() => (refreshingPromise = null));
         console.log('[Keycloak] token refreshed');
       }
     } catch (err) {

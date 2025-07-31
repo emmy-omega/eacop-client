@@ -13,7 +13,7 @@ import {
     Alert,
     IconButton,
     Button,
-    Typography,
+    Typography,List,ListItem,ListItemText,
     Table,
     TableBody,
     TableCell,
@@ -441,7 +441,7 @@ export default function MyApplications() {
     }}
   />
 
-  {/* ---------- Content ---------- */}
+ 
   <DialogContent dividers>
     {selectedApp ? (
       <Box
@@ -466,13 +466,14 @@ export default function MyApplications() {
 
         <DialogContentText>
           <strong>Name:</strong>&nbsp;{selectedApp.supplierDetails?.legalName || '—'}
+          
         </DialogContentText>
 
         <DialogContentText>
           <strong>Created&nbsp;On:</strong>&nbsp;{formatDate(selectedApp.createdOn)}
         </DialogContentText>
 
-        {/* status chip row spans full width on small screens */}
+       
         <Box sx={{ display: 'flex', alignItems: 'center', gridColumn: '1 / -1', gap: 1 }}>
           <strong>Status:&nbsp;</strong>
           <Chip
@@ -482,6 +483,18 @@ export default function MyApplications() {
             sx={{ borderRadius: 2, fontWeight: 600 }}
           />
         </Box>
+        {selectedApp?.remarks?.length > 0 && (
+  <Box sx={{ gridColumn: '1 / -1' }}>
+    <strong>Remarks&nbsp;Given:</strong>
+    <List dense sx={{ mt: 0.5 }}>
+      {selectedApp.remarks.map((r) => (
+        <ListItem key={r.instanceId} disableGutters sx={{ pl: 0 }}>
+          <ListItemText primary={r.message} />
+        </ListItem>
+      ))}
+    </List>
+  </Box>
+)}
       </Box>
     ) : (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -490,7 +503,7 @@ export default function MyApplications() {
     )}
   </DialogContent>
 
-  {/* ---------- Footer ---------- */}
+  
   <DialogActions
     sx={{
       py: 1,

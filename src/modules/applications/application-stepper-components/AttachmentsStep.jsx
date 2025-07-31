@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import {
     Box, Typography, Grid, FormControl, InputLabel, Select, MenuItem,
     Input, TextField, Button, Divider, Paper, Table, TableHead, TableRow,
-    TableCell, TableBody, TableContainer, Tooltip, IconButton,
+    TableCell, TableBody, TableContainer, Tooltip, IconButton,Snackbar,Alert ,
     Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText
 } from '@mui/material';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
@@ -91,7 +91,11 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
     const [editIdx, setEditIdx] = useState(-1);
     const [delIdx, setDelIdx] = useState(null);
     const [infoOpen, setInfoOpen] = useState(false);
+    const [snack, setSnack] = useState({ open: false, msg: '', severity: 'info' });
+    const showSnack = (msg, severity = 'info') =>
+      setSnack({ open: true, msg, severity });
     const maxSize = 5 * 1024 * 1024;
+    const maxSizeMB = (maxSize / 1024 / 1024).toFixed(0);
 
     class Doc {
         #file;
@@ -112,34 +116,65 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
     }
 
 
-    const pickFile = e => {
+    const pickFile = (e) => {
         const f = e.target.files[0];
         if (!f) return;
-        if (f.size > maxSize) { alert('File exceeds 5 MB.'); return; }
-        setAttachmentForm(prev => ({ ...prev, file: f }));
-    };
+    
+        if (f.size > maxSize) {
+          const actual = (f.size / 1024 / 1024).toFixed(2);
+          showSnack(
+            `“${f.name}” is ${actual} MB – exceeds the ${maxSizeMB} MB limit.Please compress or attach another smaller document `,
+            'error'
+          );
+          return;
+        }
+        setAttachmentForm((prev) => ({ ...prev, file: f }));
+      };
 
-    const saveAttachment = async () => {
+      const saveAttachment = async () => {
         const { attachmentType: fileType, file, fileDescription } = attachmentForm;
-        if (!fileType || !file) { alert('Select type & choose file.'); return; }
-        if (fileType === 'OTHERS' && !fileDescription.trim()) { alert('Add description.'); return; }
+      
+       
+        if (!fileType || !file) {
+          showSnack('Choose an attachment type and select a file first.', 'warning');
+          return;
+        }
+        if (fileType === 'OTHERS' && !fileDescription.trim()) {
+          showSnack('Please add a short description for “OTHERS” files.', 'warning');
+          return;
+        }
+      
         try {
-            const d = new Doc(file, fileType); await d.load();
-            const rec = {
-                attachmentType: fileType,
-                fileName: file.name,
-                fileDescription,
-                fileType: d.fileType,
-                fileContent: d.fileContent
-            };
-            const list = [...attachments];
-            editIdx > -1 ? list.splice(editIdx, 1, rec) : list.push(rec);
-            setFormData({ ...formData, attachments: list });
-            console.log('Attachments JSON =>', JSON.stringify(list, null, 2));
-            setAttachmentForm({ attachmentType: '', file: null, fileDescription: '' });
-            setEditIdx(-1);
-        } catch (e) { console.error(e); alert('File read failed.'); }
-    };
+          const d = new Doc(file, fileType);
+          await d.load();
+      
+          const rec = {
+            attachmentType: fileType,
+            fileName: file.name,
+            fileDescription,
+            fileType: d.fileType,
+            fileContent: d.fileContent,
+          };
+      
+          const list = [...attachments];
+          editIdx > -1 ? list.splice(editIdx, 1, rec) : list.push(rec);
+          setFormData({ ...formData, attachments: list });
+      
+        
+          showSnack(
+            `Attachment “${file.name}” ${editIdx > -1 ? 'updated' : 'added'} successfully.`,
+            'success'
+          );
+      
+          /* reset form */
+          setAttachmentForm({ attachmentType: '', file: null, fileDescription: '' });
+          setEditIdx(-1);
+        } catch (e) {
+          console.error(e);
+          showSnack('Could not read the file – please try again.', 'error');
+        }
+      };
+      
 
     const deleteAttachment = () => {
         const list = attachments.filter((_, i) => i !== delIdx);
@@ -441,6 +476,21 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                     </Button>
                 </DialogActions>
             </Dialog>
+
+            <Snackbar
+        open={snack.open}
+        autoHideDuration={6000}
+        onClose={() => setSnack({ ...snack, open: false })}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setSnack({ ...snack, open: false })}
+          severity={snack.severity}
+          sx={{ width: '100%' }}
+        >
+          {snack.msg}
+        </Alert>
+      </Snackbar>
         </Box>
     );
 }

@@ -20,6 +20,9 @@ const CURRENCY_OPTS = [
     { value: 'TZS', label: 'TZS' }
 ];
 const NUMERIC = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
+const DESC_LIMIT = 180;
+const PO_DESC_LIMIT = 180;
+const CO_DESC_LIMIT = 180;
 
 const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
     const { contractDetails = {}, supplier = {} } = formData;
@@ -39,21 +42,30 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
         return !(startDate && endDate) || new Date(endDate) >= new Date(startDate);
     }, [contractDetails]);
 
+    const descLen   = (contractDetails.description || '').length;
+    const poDescLen = (contractDetails.purchaseOrderDescription || '').length;
+    const coDescLen = (contractDetails.callOffOrderDescription || '').length;
 
     let isValid = !!contractDetails.contractCategory && currencyValid && amountValid && dateValid;
 
     if (isContract || isOthers) {
-        isValid &&= (contractDetails.number || '').trim() && (contractDetails.description || '').trim();
-    } else if (isPO) {
-        const poNum = (contractDetails.purchaseOrderNumber || '').trim();
-        const poDesc = (contractDetails.purchaseOrderDescription || '').trim();
-        const radio = !!contractDetails.hasPOContractNumber;
-        const contractNumOk =
-            contractDetails.hasPOContractNumber === 'yes'
-                ? (contractDetails.number || '').trim()
-                : true;
-        isValid &&= poNum && poDesc && radio && contractNumOk;
-    }
+    isValid &&=
+      (contractDetails.number || '').trim() &&
+      (contractDetails.description || '').trim() &&
+      descLen <= DESC_LIMIT;
+  }
+
+  /* Purchase order mandatory + len */
+  if (isPO) {
+    const poNum     = (contractDetails.purchaseOrderNumber || '').trim();
+    const poDescOK  = poDescLen > 0 && poDescLen <= PO_DESC_LIMIT;
+    const radio     = !!contractDetails.hasPOContractNumber;
+    const contractNumOk =
+      contractDetails.hasPOContractNumber === 'yes'
+        ? (contractDetails.number || '').trim()
+        : true;
+    isValid &&= poNum && poDescOK && radio && contractNumOk;
+  }
 
     const update = (obj) => setFormData({
         ...formData, contractDetails: { ...contractDetails, ...obj }
@@ -118,87 +130,98 @@ const ContractDetailsStep = ({ formData, setFormData, onNext, onBack }) => {
 
 
                 {isContract && (
-                    <>
-                        <Grid item xs={12} sm={6}>
-                            <TextField size="small" label="Contract Number *" fullWidth
-                                value={contractDetails.number || ''}
-                                onChange={(e) => update({ number: e.target.value })}
-                                error={!(contractDetails.number || '').trim()} />
-                        </Grid>
-                        <Grid item xs={12}>
-                            <TextField size="small" label="Contract Description *" fullWidth multiline rows={2}
-                                value={contractDetails.description || ''}
-                                onChange={(e) => update({ description: e.target.value })}
-                                error={!(contractDetails.description || '').trim()} />
-                        </Grid>
-                    </>
-                )}
+          <>
+            <Grid item xs={12} sm={6}>
+              <TextField size="small" label="Contract Number *" fullWidth
+                value={contractDetails.number || ''}
+                onChange={(e) => update({ number: e.target.value })}
+                error={!(contractDetails.number || '').trim()} />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField size="small" label="Contract Description *" fullWidth multiline rows={2}
+                inputProps={{ maxLength: DESC_LIMIT }}
+                value={contractDetails.description || ''}
+                onChange={(e) => update({ description: e.target.value })}
+                error={!(contractDetails.description || '').trim() || descLen > DESC_LIMIT}
+                helperText={`${descLen}/${DESC_LIMIT}`} />
+            </Grid>
+          </>
+        )}
 
-                {isPO && (
-                    <>
-                        <Grid item xs={12} sm={6}>
-                            <TextField size="small" label="Purchase Order Number *" fullWidth
-                                value={contractDetails.purchaseOrderNumber || ''}
-                                onChange={(e) => update({ purchaseOrderNumber: e.target.value })}
-                                error={!(contractDetails.purchaseOrderNumber || '').trim()} />
-                        </Grid>
-                        <Grid item xs={12}>
-                            <TextField size="small" label="Purchase Order Description *" fullWidth multiline rows={2}
-                                value={contractDetails.purchaseOrderDescription || ''}
-                                onChange={(e) => update({ purchaseOrderDescription: e.target.value })}
-                                error={!(contractDetails.purchaseOrderDescription || '').trim()} />
-                        </Grid>
-                        <Grid item xs={12}>
-                            <FormControl component="fieldset">
-                                <Typography sx={{ fontWeight: 'bold', mb: .5 }}>
-                                    Does this Purchase Order have a contract number?
-                                </Typography>
-                                <RadioGroup row value={contractDetails.hasPOContractNumber || ''}
-                                    onChange={(e) => update({ hasPOContractNumber: e.target.value, number: '' })}>
-                                    <FormControlLabel value="yes" control={<Radio size="small" />} label="Yes" />
-                                    <FormControlLabel value="no" control={<Radio size="small" />} label="No" />
-                                </RadioGroup>
-                            </FormControl>
-                        </Grid>
-                        {contractDetails.hasPOContractNumber === 'yes' && (
-                            <Grid item xs={12} sm={6}>
-                                <TextField size="small" label="Contract Number *" fullWidth
-                                    value={contractDetails.number || ''}
-                                    onChange={(e) => update({ number: e.target.value })}
-                                    error={!(contractDetails.number || '').trim()} />
-                            </Grid>
-                        )}
-                    </>
-                )}
+{isPO && (
+          <>
+            <Grid item xs={12} sm={6}>
+              <TextField size="small" label="Purchase Order Number *" fullWidth
+                value={contractDetails.purchaseOrderNumber || ''}
+                onChange={(e) => update({ purchaseOrderNumber: e.target.value })}
+                error={!(contractDetails.purchaseOrderNumber || '').trim()} />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField size="small" label="Purchase Order Description *" fullWidth multiline rows={2}
+                inputProps={{ maxLength: PO_DESC_LIMIT }}
+                value={contractDetails.purchaseOrderDescription || ''}
+                onChange={(e) => update({ purchaseOrderDescription: e.target.value })}
+                error={poDescLen === 0 || poDescLen > PO_DESC_LIMIT}
+                helperText={`${poDescLen}/${PO_DESC_LIMIT}`} />
+            </Grid>
 
-                {isOthers && (
-                    <>
-                        <Grid item xs={12} sm={6}>
-                            <TextField size="small" label="Reference Number *" fullWidth
-                                value={contractDetails.number || ''}
-                                onChange={(e) => update({ number: e.target.value })}
-                                error={!(contractDetails.number || '').trim()} />
-                        </Grid>
-                        <Grid item xs={12}>
-                            <TextField size="small" label="Description *" fullWidth multiline rows={2}
-                                value={contractDetails.description || ''}
-                                onChange={(e) => update({ description: e.target.value })}
-                                error={!(contractDetails.description || '').trim()} />
-                        </Grid>
-                    </>
-                )}
+            {/* radio + optional contract number */}
+            <Grid item xs={12}>
+              <FormControl component="fieldset">
+                <Typography sx={{ fontWeight: 'bold', mb: .5 }}>
+                  Does this Purchase Order have a contract number?
+                </Typography>
+                <RadioGroup row value={contractDetails.hasPOContractNumber || ''}
+                  onChange={(e) => update({ hasPOContractNumber: e.target.value, number: '' })}>
+                  <FormControlLabel value="yes" control={<Radio size="small" />} label="Yes" />
+                  <FormControlLabel value="no" control={<Radio size="small" />} label="No" />
+                </RadioGroup>
+              </FormControl>
+            </Grid>
+            {contractDetails.hasPOContractNumber === 'yes' && (
+              <Grid item xs={12} sm={6}>
+                <TextField size="small" label="Contract Number *" fullWidth
+                  value={contractDetails.number || ''}
+                  onChange={(e) => update({ number: e.target.value })}
+                  error={!(contractDetails.number || '').trim()} />
+              </Grid>
+            )}
+          </>
+        )}
+
+{isOthers && (
+          <>
+            <Grid item xs={12} sm={6}>
+              <TextField size="small" label="Reference Number *" fullWidth
+                value={contractDetails.number || ''}
+                onChange={(e) => update({ number: e.target.value })}
+                error={!(contractDetails.number || '').trim()} />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField size="small" label="Description *" fullWidth multiline rows={2}
+                inputProps={{ maxLength: DESC_LIMIT }}
+                value={contractDetails.description || ''}
+                onChange={(e) => update({ description: e.target.value })}
+                error={!(contractDetails.description || '').trim() || descLen > DESC_LIMIT}
+                helperText={`${descLen}/${DESC_LIMIT}`} />
+            </Grid>
+          </>
+        )}
 
 
-                <Grid item xs={12} sm={6}>
-                    <TextField size="small" label="Call-off Order Number" fullWidth
-                        value={contractDetails.callOffOrderNumber || ''}
-                        onChange={(e) => update({ callOffOrderNumber: e.target.value })} />
-                </Grid>
-                <Grid item xs={12}>
-                    <TextField size="small" label="Call-off Order Description" fullWidth multiline rows={2}
-                        value={contractDetails.callOffOrderDescription || ''}
-                        onChange={(e) => update({ callOffOrderDescription: e.target.value })} />
-                </Grid>
+<Grid item xs={12} sm={6}>
+          <TextField size="small" label="Call‑off Order Number"
+            fullWidth value={contractDetails.callOffOrderNumber || ''}
+            onChange={(e) => update({ callOffOrderNumber: e.target.value })} />
+        </Grid>
+        <Grid item xs={12}>
+          <TextField size="small" label="Call‑off Order Description" fullWidth multiline rows={2}
+            inputProps={{ maxLength: CO_DESC_LIMIT }}
+            value={contractDetails.callOffOrderDescription || ''}
+            onChange={(e) => update({ callOffOrderDescription: e.target.value })}
+            error={coDescLen > CO_DESC_LIMIT}
+            helperText={`${coDescLen}/${CO_DESC_LIMIT}`} />
+        </Grid>
 
 
                 <Grid item xs={12} sm={6}>

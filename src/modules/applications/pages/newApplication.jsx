@@ -450,9 +450,9 @@ export default function NewApplication() {
 
                     <Paper
                         sx={{
-                            p: { xs: 2, md: 4 },
-                            width: { xs: '95%', sm: '90%', md: '85%', lg: '80%' },
-                            maxWidth: 1280,
+                            p: { xs: 2, md: 2 },
+                            width: { xs: '100%', sm: '95s%', md: '85%', lg: '80%' },
+                            maxWidth: 3000,
                             borderRadius: 3,
                             backgroundColor: 'grey.50',
                             backgroundImage:

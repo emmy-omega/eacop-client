@@ -1,41 +1,42 @@
+import axios from "axios";
 
-import axios from 'axios';
+const TIN_API_BASE = import.meta.env.VITE_APP_TIN_API;
 
-
-const TIN_API_BASE = import.meta.env.VITE_APP_TIN_API; 
-
+/**
+ * GET /utility/taxpayer_details?tin=…
+ *
+ * - Returns the raw payload when:
+ *     • errorCode === "0"
+ *     • registrationStatus === "ACTIVE"
+ *   Otherwise throws a descriptive Error.
+ */
 async function getTinDetails(tin) {
+  const url = `${TIN_API_BASE}/utility/taxpayer_details?tin=${encodeURIComponent(
+    tin
+  )}`;
+
   try {
-    
-    const url = `${TIN_API_BASE}/taxpayer-details?tin=${encodeURIComponent(tin)}`;
+    const { data } = await axios.get(url);
 
-    const response = await axios.get(url);
-    const { data } = response;
-
-    if (
-      data &&
-      data.status &&
-      data.status.response_code === "OK-0000" &&
-      Array.isArray(data.data) &&
-      data.data.length > 0
-    ) {
-      const dataItem = data.data[0].data_item;
-      if (dataItem.registrationStatus === "ACTIVE") {
-        return dataItem;
-      } else {
-        throw new Error("TIN is inactive. Please try again or contact URA.");
-      }
-    } else {
-      throw new Error("TIN validation failed. Please try again or contact URA.");
+    // ❶ Basic shape / happy-path checks – adjust if the endpoint changes
+    if (!data || data.errorCode !== "0") {
+      throw new Error(
+        data?.errorDescription ||
+          "TIN validation failed. Please try again or contact URA."
+      );
     }
-  } catch (error) {
-    console.error("Error fetching TIN details:", error);
-    throw error;
+
+    if (data.registrationStatus !== "ACTIVE") {
+      throw new Error("TIN is inactive. Please try again or contact URA.");
+    }
+
+    return data; // ← contains tin, brn, nin, taxpayerType, etc.
+  } catch (err) {
+    console.error("Error fetching TIN details:", err);
+    throw err;
   }
 }
 
-export const TinValidateApi = {
+export default {
   getTinDetails,
 };
-
-export default TinValidateApi;

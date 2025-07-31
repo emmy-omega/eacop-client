@@ -213,7 +213,19 @@ export const deleteDraftApplication = async (instanceId, signal) => {
     }
 };
 
-
+export const getMyApplications2 = async (params = {}, signal) => {
+    console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
+    try {
+      const config = { params };
+      if (signal) config.signal = signal; 
+      const res = await axiosInstance.get('/applications', config);
+      
+      return res.data?.data ?? res.data;
+    } catch (error) {
+      console.error('[ApplicationsApis.getMyApplications] Error:', error);
+      throw error;
+    }
+  };
 
 const ApplicationsApis = {
     createApplication,
@@ -226,6 +238,7 @@ const ApplicationsApis = {
     deleteDraftApplication,
     getMyApplications,
     getMyApplicationsLevelOne,
+    getMyApplications2,
 };
 
 export default ApplicationsApis;

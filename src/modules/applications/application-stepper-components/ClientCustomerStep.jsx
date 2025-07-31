@@ -66,73 +66,40 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
         }
     }, [supplierLevel]);
     const theme = useTheme();
-    //  const handleValidateTin = async () => {
+      const handleValidateTin = async () => {
 
-    //      const tin = client.clientTIN?.trim();
-    //      if (!tinRegex.test(tin)) {
-    //          setAlert({ open: true, sev: 'warning', msg: 'Enter a valid 10-digit TIN.' });
-    //          return;
-    //      }
-    //      setLoading(true);
-    //      try {
-    //          const res = await TinValidateApi.getTinDetails(tin);
-    //          if (res.registrationStatus === 'ACTIVE') {
-    //              setFormData((prev) => ({
-    //                  ...prev,
-    //                  clientDetails: {
-    //                      ...prev.clientDetails,
-    //                      clientTIN: res.tin,
-    //                      clientLegalName: res.taxpayerName,
-    //                      clientEmailAddress: res.taxpayerEmail,
-    //                      phoneNumber: res.contact ?? ''
-    //                  }
-    //              }));
-    //              setTinValidated(true);
-    //          } else {
-    //              setAlert({ open: true, sev: 'error', msg: res.message || 'TIN not valid or inactive.' });
-    //              setTinValidated(false);
-    //          }
-    //      } catch (err) {
-    //          console.error(err);
-    //          setAlert({ open: true, sev: 'error', msg: 'TIN lookup failed.' });
-    //          setTinValidated(false);
-    //      }
-    //      setLoading(false);
-    //  };
-     const handleValidateTin = () => {
-         const tin = client.clientTIN?.trim();
-    
-         if (!tinRegex.test(tin)) {
-             setAlert({ open: true, sev: 'warning', msg: 'Enter a valid 10-digit TIN.' });
-             return;
-         }
-    
-         setLoading(true);
-    
-         setTimeout(() => {
-             const dummyResponse = {
-                 registrationStatus: 'ACTIVE',
-                 tin: '1023431297',
-                 taxpayerName: 'CHINA PETROLEUM PIPELINE ENGINEERING CO LTD',
-                 taxpayerEmail: 'cppetaxtest@ura.go.ug',
-                 contact: '0777123456'
-             };
-    
-             setFormData(prev => ({
-                 ...prev,
-                 clientDetails: {
-                     ...prev.clientDetails,
-                     clientTIN: dummyResponse.tin,
-                     clientLegalName: dummyResponse.taxpayerName,
-                     clientEmailAddress: dummyResponse.taxpayerEmail,
-                     phoneNumber: dummyResponse.contact
-                 }
-             }));
-    
-             setTinValidated(true);
-             setLoading(false);
-         }, 1500); // Simulate API delay
-     };
+          const tin = client.clientTIN?.trim();
+          if (!tinRegex.test(tin)) {
+              setAlert({ open: true, sev: 'warning', msg: 'Enter a valid 10-digit TIN.' });
+              return;
+          }
+          setLoading(true);
+          try {
+              const res = await TinValidateApi.getTinDetails(tin);
+              if (res.registrationStatus === 'ACTIVE') {
+                  setFormData((prev) => ({
+                      ...prev,
+                      clientDetails: {
+                          ...prev.clientDetails,
+                          clientTIN: res.tin,
+                          clientLegalName: res.taxpayerName,
+                          clientEmailAddress: res.taxpayerEmail,
+                          phoneNumber: res.mobileNumber ?? ''
+                      }
+                  }));
+                  setTinValidated(true);
+              } else {
+                  setAlert({ open: true, sev: 'error', msg: res.message || 'TIN not valid or inactive.' });
+                  setTinValidated(false);
+              }
+          } catch (err) {
+              console.error(err);
+              setAlert({ open: true, sev: 'error', msg: 'TIN lookup failed.' });
+              setTinValidated(false);
+          }
+          setLoading(false);
+      };
+   
     const phoneOk = client.phoneNumber === '' || numericRegex.test(client.phoneNumber);
     const canProceed = supplierLevel === 'L1' ? true : tinValidated && phoneOk;
 
@@ -201,6 +168,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                                         clientTIN: client.clientTIN,
                                         clientLegalName: client.clientLegalName,
                                         clientEmailAddress: client.clientEmailAddress
+                                        
                                     }}
                                 />
                             </Grid>
@@ -291,6 +259,7 @@ const labelMap = {
     clientLegalName: 'Client Legal Name',
     clientEmailAddress: 'Client Email',
     phoneNumber: 'Phone Number'
+  
 };
 
 

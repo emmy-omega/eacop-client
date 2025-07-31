@@ -19,7 +19,7 @@ const CURRENCY_OPTIONS = [
     { value: 'GBP', label: '  GBP (£) ' },
     { value: 'EUR', label: 'EUR (€ )' }
 ];
-const MODE_OPTIONS = ['Air', 'Land', 'Rail', 'Sea'];
+const MODE_OPTIONS = ['AIR', 'ROAD', 'RAIL', 'SEA'];
 const DUTY_OPTIONS = [
     { label: 'Import Duty', value: 'IMPORT_DUTY' },
     { label: 'Excise Duty', value: 'EXCISE_DUTY' },
@@ -478,7 +478,7 @@ export default function TransactionDetailsTemporaryImportFirstTime({
                         3. Import Details
                     </Typography>
                     <Typography variant="body2" sx={{ mb: 2 }}>
-                        • Choose a <strong>Mode of Importation</strong>: Air, Land, Rail, or Sea.
+                        • Choose a <strong>Mode of Importation</strong>: Air, Road, Rail, or Sea.
                         <br />
                         • Select one or more <strong>Duty Categories</strong> applicable to the import (e.g., Import duty, VAT, Excise duty).
                     </Typography>

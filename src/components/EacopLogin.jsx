@@ -1,4 +1,4 @@
-
+import keycloak from 'keycloak';
 import React, { useState } from 'react';
 import {
     Box,
@@ -20,7 +20,7 @@ import {
 import { styled } from '@mui/material/styles';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 import LoginRoundedIcon from '@mui/icons-material/LoginRounded';
-import keycloak from 'keycloak';
+
 import useAuth from 'hooks/useAuth';
 import { LOGIN } from 'contexts/auth-reducer/auth';
 import { useNavigate } from 'react-router-dom';
@@ -153,6 +153,7 @@ export default function EacopLoginPage() {
         setError(''); setLoading(true);
         try {
             await loginDirectGrant({ username, password });
+            // startTokenRefresh(); 
             const profile = await keycloak.loadUserProfile();
             dispatch({
                 type: LOGIN,

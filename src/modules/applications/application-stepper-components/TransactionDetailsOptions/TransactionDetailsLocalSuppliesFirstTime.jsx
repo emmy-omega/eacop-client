@@ -596,7 +596,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                             <NumbersIcon color="info" sx={{ mt: '3px', mr: 1 }} />
                             <Box>
                                 <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
-                                    2. HS Code and Description
+                                    2. EFRIS Code and Description
                                 </Typography>
                                 <Typography variant="body2">
                                     • Enter a valid <strong>8-digit EFRIS/HS Code</strong> and allow the system to auto-fetch the product description.<br />
