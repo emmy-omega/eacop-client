@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState, useMemo ,forwardRef } from 'react';
+import React, { useEffect, useState,useRef, useMemo ,forwardRef } from 'react';
 import {
     Box,
     Typography,
@@ -45,7 +45,8 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import TimelineIcon from '@mui/icons-material/Timeline';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import { jsPDF } from 'jspdf';
+ import { jsPDF }   from 'jspdf';
+ import autoTable   from 'jspdf-autotable'; 
 import Fade from '@mui/material/Fade';
 import Backdrop from '@mui/material/Backdrop'; 
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -120,6 +121,41 @@ const DisplayPair = ({ label, value }) => (
       </Typography>
     </Grid>
   );
+  const URA_COLORS = {
+    yellow:   '#F6E94F',
+    blueDark: '#002F6C',
+    blue:     '#1E4F91',
+    blueMid:  '#2E6ACB',
+    blueLight:'#7EC8F1'
+  };
+  
+  const glassGradient = `linear-gradient(115deg,
+    ${URA_COLORS.blueDark} 0%,
+    ${URA_COLORS.blue} 32%,
+    ${URA_COLORS.blueMid} 68%,
+    ${URA_COLORS.yellow} 130%)`;
+
+
+    // keys we never want to show at all
+const HIDDEN_TX_FIELDS = ['instanceId', 'customsDuty', 'itemType', 'reviews'];
+
+/** All keys that appear *and* have a non-empty value anywhere              */
+
+
+
+
+const CORE_KEYS = [
+  'productType',
+  'description',
+  'efrisCode',
+  'hsCode',
+  'measureUnit',
+  'quantity',
+  'unitPrice',
+  'amount'
+];
+
+
 
 const toHeaderLabel = str =>
     str
@@ -208,6 +244,66 @@ const formatKeyLabel = (str = '') =>
         .replace(/\s+/g, ' ')
         .trim()
         .toUpperCase();
+
+        const prettyKey = raw => {
+          // 1 .  split the path into pieces without the indexes
+          const parts = raw
+            .replace(/\[(\d+)]/g, (_, n) => `|${+n + 1}`)   //  [0] → |1
+            .split(/[.|]/);
+        
+          // 2 .  camelCase / snake_case → Title Case
+          const toTitle = s =>
+            s
+              .replace(/([a-z0-9])([A-Z])/g, '$1 $2')          // camel → camel split
+              .replace(/[_\-]+/g, ' ')                         // snake / kebab
+              .replace(/\b\w/g, c => c.toUpperCase())          // Title Case
+              .trim();
+        
+          // 3 .  assemble a concise label
+          const labelParts = parts.map(p =>
+            /^\d+$/.test(p) ? `Item ${p}` : toTitle(p)
+          );
+        
+          // Common prefixes you don’t want to show to the user
+          const blacklist = new Set([
+            'Transaction Details',
+            'Supplier Details',
+            'Client Details',
+            'Contract Details'
+          ]);
+        
+          // Drop leading “Transaction Details”, “Supplier Details”, etc.
+          while (labelParts.length && blacklist.has(labelParts[0])) labelParts.shift();
+        
+          return labelParts.join(' – ');
+        };
+        /** Recursively flattens an object so it can be fed to autoTable */
+        const objectToRows = (obj, prefix = '') =>
+          Object.entries(obj ?? {}).flatMap(([k, v]) => {
+            const key = prefix ? `${prefix}.${k}` : k;
+        
+            // ── 1.  Arrays ──────────────────────────────────────────────────────────
+            if (Array.isArray(v)) {
+              if (!v.length) return [[key, '—']];
+        
+              // ◽ a) all primitives  → one comma-separated line
+              if (v.every(item => item === null || typeof item !== 'object')) {
+                return [[key, v.map(item => String(item)).join(', ')]];   // "1, 2, 3"
+              }
+        
+              // ◽ b) array of objects → recurse with index notation
+              return v.flatMap((item, idx) => objectToRows(item, `${key}[${idx}]`));
+            }
+        
+            // ── 2.  Nested object → recurse
+            if (typeof v === 'object' && v !== null) {
+              return objectToRows(v, key);
+            }
+        
+            // ── 3.  Primitive value
+            return [[prettyKey(key), String(v ?? '—')]];
+        });
+
 const IconButtonCircle = styled(IconButton)(({ theme }) => ({
     background: theme.palette.background.paper,
     boxShadow: theme.shadows[2],
@@ -248,7 +344,7 @@ const currentUser = user?.username || user?.id || 'Unknown User';
     const [tab, setTab] = useState(0);
     const [itemOpen, setItemOpen] = useState(false);
     const [currentItem, setCurrentItem] = useState(null);
-
+    const previewRef = useRef(null);
     const [verifyDlg, setVerifyDlg] = useState({ open: false, type: null });
     const [remarks, setRemarks] = useState('');
     const [name, setName] = useState('');
@@ -286,20 +382,23 @@ const currentUser = user?.username || user?.id || 'Unknown User';
         return [...withoutEntry, 'entryNumber'];
     }, [columns]);
    
-    
+    const handleAttachmentClick = (att) => {
+      if (!att.fileContent) {
+          toast('No file content', 'warning'); return;
+      }
+      try {
+          const blob = new Blob([Uint8Array.from(atob(att.fileContent), c => c.charCodeAt(0))],
+              { type: `application/${att.fileType}` });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = att.fileName; a.click();
+          URL.revokeObjectURL(url);
+      } catch (e) { toast('Download failed', 'error'); }
+  };
    
     const cols = allCols.filter(c => !['instanceId', 'reviews'].includes(c));
-    const tableColumns = [
-        { key: 'productType', label: 'PRODUCT TYPE' },
-        { key: 'description', label: 'USER DESCRIPTION' },
-        { key: 'efrisCode', label: 'EFRIS CODE' },
-        { key: 'hsCode', label: 'CODE DESCRIPTION' },
-        { key: 'measureUnit', label: 'MEASURE UNIT' },
-        { key: 'unitPrice', label: 'UNIT PRICE' },
-        { key: 'quantity', label: 'QUANTITY' },
-        { key: 'amount', label: 'AMOUNT' },
-        // { key: 'entryNumber', label: 'MODE OF IMPORTATION' }
-    ];
+    
+    
     const columns2 = dataCols.filter(col => col !== 'currency');
 
     const downloadJSON = () => {
@@ -311,24 +410,43 @@ const currentUser = user?.username || user?.id || 'Unknown User';
         a.click();
     };
 
-    const exportPDF = async () => {
-        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-        doc.setFontSize(14).text('CONTRACTOR VERIFICATION', 40, 50);
-        doc.setFontSize(11)
-            .text(`Task ID   : ${taskId}`, 40, 80)
-            .text(`Reference : ${app.referenceNo}`, 40, 95)
-            .text(`Status    : ${app.status}`, 40, 110);
-        const node = document.getElementById('summary-pane');
-        if (node) {
-            const canvas = await html2canvas(node, { scale: 1, backgroundColor: '#fff' });
-            const img = canvas.toDataURL('image/png');
-            const w = 500;
-            const h = (canvas.height / canvas.width) * w;
-            doc.addImage(img, 'PNG', 40, 140, w, h);
-        }
-        doc.save(`task-${taskId}.pdf`);
-    };
+   
+    const presentKeys = useMemo(() => {
+      const set = new Set();
+      items.forEach(rec => {
+        Object.entries(rec).forEach(([k, v]) => {
+          if (
+            !HIDDEN_TX_FIELDS.includes(k) &&
+            v !== null &&
+            v !== '' &&
+            !(Array.isArray(v) && v.length === 0)
+          ) {
+            set.add(k);
+          }
+        });
+      });
+      return [...set];                    // → array keeps order of first occurrence
+    }, [items]);
 
+    // Anything in CORE_KEYS that is also present
+const coreInData = CORE_KEYS.filter(k => presentKeys.includes(k));
+
+// Whatever is left (sorted by first appearance)
+const extraKeys  = presentKeys.filter(k => !coreInData.includes(k));
+
+// Final sequence shown in <Table>:  core first, then the rest
+const tableKeys  = [...coreInData, ...extraKeys];
+
+const tableColumns = useMemo(
+  () =>
+    tableKeys.map(k => ({
+      key: k,
+      label: toHeaderLabel(k)        // re-uses your helper
+    })),
+  [tableKeys]
+);
+
+const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
     const submitVerification = async (confirmed) => {
       const newRemarkText = remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
       const payload = {
@@ -393,7 +511,129 @@ const currentUser = user?.username || user?.id || 'Unknown User';
                 <Button variant="outlined" onClick={() => nav(-1)}>Back</Button>
             </Box>
         );
+        const makePdf = () => {
+          try {
+            const pdf        = new jsPDF('p', 'mm', 'a4');
+            const pageWidth  = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            let   y          = 12;                        // running Y-cursor
+            const MARGIN     = 12;
+        
+            /* ---------- HEADER / HERO ---------- */
+            pdf.addImage(URALogo, 'JPEG', MARGIN, y - 2, 32, 16);
+            pdf.setFont('helvetica', 'bold')
+               .setFontSize(14)
+               .text('EACOP – Transaction Certificate Preview', MARGIN + 38, y + 3);
+            y += 18;
+            pdf.setDrawColor(100).setLineWidth(0.4)
+               .line(MARGIN, y, pageWidth - MARGIN, y);
+            y += 6;
+        
+            /* ---------- TOP-LEVEL FIELDS ---------- */
+            const topLevelRows = objectToRows(
+              {
+                taskId,
+                referenceNo:   app.referenceNo,
+                status:        app.status,
+                purpose:       app.applicationPurpose,
+                createdOn:     app.createdOn,
+              }
+            );
+            autoTable(pdf, {
+              startY: y,
+              margin: { left: MARGIN },
+              head: [['FIELD', 'VALUE']],
+              body: topLevelRows,
+              styles: { fontSize: 9 },
+            });
+            y = pdf.lastAutoTable.finalY + 8;
+        
+            /* helper to add an object section quickly */
+            const addSection = (title, data) => {
+              pdf.setFont('helvetica', 'bold').setFontSize(11).text(title, MARGIN, y);
+              y += 5;
+              autoTable(pdf, {
+                startY: y,
+                margin: { left: MARGIN },
+                head: [['FIELD', 'VALUE']],
+                body: objectToRows(data),
+                styles: { fontSize: 8 },
+                theme: 'striped',
+              });
+              y = pdf.lastAutoTable.finalY + 8;
+            };
+        
+            addSection('Supplier Details',    app.supplierDetails);
+            addSection('Client Details',      app.clientDetails);
+            addSection('Contract Details',    app.contractDetails);
+            addSection('Transaction Details', app.transactionDetails);
+            pdf.setFont('helvetica', 'bold').setFontSize(11).text('Transaction Items', MARGIN, y);
+  y += 5;
+  autoTable(pdf, {
+    startY : y,
+    margin : { left: MARGIN },
+    head   : [['#', 'Description', 'Amount']],
+    body   : (app.transactionDetails?.transactionItems || []).map((it, i) => [
+      i + 1,
+      it.description || '—',
+      (it.amount ?? '').toLocaleString(undefined, { minimumFractionDigits: 2 })
+    ]),
+    styles : { fontSize: 8 },
+    theme  : 'striped'
+  });
+  y = pdf.lastAutoTable.finalY + 8;
 
+  /* ---------- TRANSACTION META (everything except items) ---------- */
+  // clone without the huge array so objectToRows stays readable
+  const { transactionItems, ...txMeta } = app.transactionDetails || {};
+  addSection('Transaction Details', txMeta);
+
+  /* ---------- ATTACHMENTS (file names only) ---------- */
+  pdf.setFont('helvetica', 'bold').setFontSize(11).text('Attachments', MARGIN, y);
+  y += 5;
+  autoTable(pdf, {
+    startY : y,
+    margin : { left: MARGIN },
+    head   : [['#', 'File name']],
+    body   : (app.attachments || []).map((a, i) => [i + 1, a.fileName]),
+    styles : { fontSize: 8 },
+    theme  : 'striped'
+  });
+  y = pdf.lastAutoTable.finalY + 8;
+        
+   /* ---------- REMARKS (if any) ---------- */
+    if (Array.isArray(app.remarks) && app.remarks.length) {
+      pdf.setFont('helvetica', 'bold').setFontSize(11).text('Remarks', MARGIN, y);
+      y += 5;
+      autoTable(pdf, {
+        startY : y,
+        margin : { left: MARGIN },
+        head   : [['#', 'Author', 'Message']],
+        body   : app.remarks.map((r, i) => [
+          i + 1,
+          r.author ?? '—',
+          r.message ?? '—'
+        ]),
+        styles : { fontSize: 8 },
+        theme  : 'striped'
+      });
+      y = pdf.lastAutoTable.finalY + 8;
+    }
+           
+        
+            /* ---------- FOOTER ---------- */
+            pdf.setPage(1);                               // go back to first page
+            pdf.setFontSize(8)
+               .text(`© ${new Date().getFullYear()} Uganda Revenue Authority`,
+                     MARGIN, pageHeight - 8);
+        
+            pdf.save(`${app.referenceNo || 'preview'}.pdf`);
+          } catch (err) {
+            console.error(err);
+            alert('PDF generation failed – see console for details');
+          }
+        };
+        
         const txDetails = app.transactionDetails || {};
         const txDetails2 = Object.entries(txDetails).filter(([k]) => k !== 'transactionItems');
     return (
@@ -420,13 +660,28 @@ const currentUser = user?.username || user?.id || 'Unknown User';
                  <Paper
                     elevation={3}
                     sx={{
-                        p: 2,
-                        mb: 3,
-                        display: 'flex',
-                        alignItems: 'center',
-                        borderRadius: 3,
-                        background: 'linear-gradient(135deg,#2196F3 0%,#FFF59D 100%)',
-                        color: '#fff'
+                      px: { xs: 2, sm: 3 },
+                      py: { xs: 2, sm: 2.4 },
+                      mb: 3,
+                      borderRadius: 3,
+                      display: 'flex',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 2,
+                      position: 'relative',
+                      overflow: 'hidden',
+                      color: '#fff',
+                      background: glassGradient,
+                      boxShadow: '0 10px 32px rgba(0,0,0,.22)',
+                      backdropFilter: 'blur(10px)',
+                      '&:before': {
+                        content: '""',
+                        position: 'absolute',
+                        inset: 0,
+                        background:
+                          'radial-gradient(circle at 85% -20%, rgba(255,255,255,.28) 0%, transparent 170%)',
+                        pointerEvents: 'none'
+                      }
                     }}
                 >
                     <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
@@ -434,7 +689,7 @@ const currentUser = user?.username || user?.id || 'Unknown User';
   
   <Typography variant="h6" fontWeight={700}>
   {app.referenceNo}
-                        </Typography>
+  </Typography>
   <Chip
     label={app.status}
     size="small"
@@ -447,7 +702,7 @@ const currentUser = user?.username || user?.id || 'Unknown User';
 </Box>
                     <Box flexGrow={1} />
                     <Tooltip title="Download PDF Preview">
-                        <IconButtonCircle onClick={exportPDF} sx={{ ml: 1 }}>
+                        <IconButtonCircle onClick={makePdf} sx={{ ml: 1 }}>
                             <PictureAsPdfIcon color="error" />
                         </IconButtonCircle>
                     </Tooltip>
@@ -610,55 +865,37 @@ const currentUser = user?.username || user?.id || 'Unknown User';
                                             </TableRow>
                                         </TableHead>
                                         <TableBody>
-                                            {items.map(it => (
-                                                <TableRow key={it.instanceId} hover>
-                                                    <TableCell align="center">
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => {
-                                                                setCurrentItem(it);
-                                                                setItemOpen(true);
-                                                            }}
-                                                        >
-                                                            <VisibilityIcon fontSize="small" />
-                                                        </IconButton>
-                                                    </TableCell>
-                                                    {tableColumns.map(col => {
-                                                        if (col.key === 'amount') {
-                                                            const currency = it.currency || '';
-                                                            const amt = it.amount != null ? Number(it.amount).toLocaleString() : '';
-                                                            return (
-                                                                <TableCell key={col.key} align="right" sx={{ fontWeight: 600, color: 'primary.main' }}>
-                                                                    {currency && amt ? `${currency} ${amt}` : ''}
-                                                                </TableCell>
-                                                            );
-                                                        }
-                                                        if (col.key === 'unitPrice') {
-                                                            // Concatenate currency for unit price if available, and format
-                                                            const currency = it.currency || '';
-                                                            const up = it.unitPrice != null ? Number(it.unitPrice).toLocaleString() : '';
-                                                            return (
-                                                                <TableCell key={col.key}>
-                                                                    {currency && up ? `${currency} ${up}` : up}
-                                                                </TableCell>
-                                                            );
-                                                        }
-                                                        return (
-                                                            <TableCell key={col.key}>
-                                                                {it[col.key] ?? ''}
-                                                            </TableCell>
-                                                        );
-                                                    })}
-                                                </TableRow>
-                                            ))}
-                                            {items.length === 0 && (
-                                                <TableRow>
-                                                    <TableCell colSpan={tableColumns.length + 1} align="center">
-                                                        — No transaction items —
-                                                    </TableCell>
-                                                </TableRow>
-                                            )}
-                                        </TableBody>
+  {items.map(rec => (
+    <TableRow key={rec.instanceId ?? rec.id}>
+      {/* view-button column */}
+      <TableCell align="center">
+        <IconButton size="small" onClick={() => { setCurrentItem(rec); setItemOpen(true); }}>
+          <VisibilityIcon fontSize="small" />
+        </IconButton>
+      </TableCell>
+
+      {/* data cells */}
+      {tableKeys.map(k => {
+        const isMoney = ['amount', 'unitPrice', 'dutiableInvoiceValue'].includes(k);
+        const raw      = rec[k];
+        const value    = isMoney && raw != null
+          ? `${rec.currency || ''} ${Number(raw).toLocaleString()}`
+          : raw ?? '';
+
+        return (
+          <TableCell
+            key={k}
+            align={isMoney ? 'right' : 'left'}
+            sx={isMoney ? { fontWeight: 600, color: 'primary.main' } : {}}
+          >
+            {value}
+          </TableCell>
+        );
+      })}
+    </TableRow>
+  ))}
+</TableBody>
+
                                     </Table>
                                 </TableContainer>
                             </Box>
@@ -700,7 +937,7 @@ const currentUser = user?.username || user?.id || 'Unknown User';
                         size="small"
                         variant="outlined"
                         startIcon={<DownloadIcon />}
-                        onClick={() => downloadBase64(att.content, att.fileName, att.mimeType)}
+                        onClick={() => handleAttachmentClick(att)}
                       >
                         Download
                       </Button>
@@ -969,6 +1206,7 @@ const currentUser = user?.username || user?.id || 'Unknown User';
   slots={{ backdrop: Backdrop }}
   slotProps={{ backdrop: { timeout: 400 } }}
 >
+  
   <Fade in={itemOpen}>
     <CardShell
       sx={{
@@ -982,6 +1220,11 @@ const currentUser = user?.username || user?.id || 'Unknown User';
         flexDirection: 'column'
       }}
     >
+      {/* inside the modal body */}
+{previewOnlyKeys.map(k => (
+  <DisplayPair key={k} label={toHeaderLabel(k)} value={fmt(currentItem[k])} />
+))}
+
       {/* Header … accent bar stays the same */}
       <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
         <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />

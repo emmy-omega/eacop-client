@@ -27,6 +27,8 @@ import {
     Chip
 } from '@mui/material';
 
+import downloadBase64 from 'utils/fileDownload';
+
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import {
@@ -78,9 +80,41 @@ const HIDDEN_FIELDS = [
     'internalId',
     'reviews',
     'customsDuty',
-    'currency',
+   
     'amount'
 ];
+const FIELD_LABELS = {
+    efrisCode:     'EFRIS CODE',
+    hsCode:        'CODE DESCRIPTION',
+    description:   'USER DESCRIPTION',
+    amount:        'AMOUNT',
+    entryNumber:   'MODE OF IMPORTATION',
+    measureUnit:   'MEASURE UNIT',
+    unitPrice:     'UNIT PRICE',
+    productType:   'PRODUCT TYPE',
+    // fallback → automatic pretty-print
+  };
+  
+  const HIDDEN_TX_FIELDS = [
+    'instanceId',
+    'customsDuty',
+   
+    
+  
+  ];
+const URA_COLORS = {
+    yellow:   '#F6E94F',
+    blueDark: '#002F6C',
+    blue:     '#1E4F91',
+    blueMid:  '#2E6ACB',
+    blueLight:'#7EC8F1'
+  };
+  
+  const glassGradient = `linear-gradient(115deg,
+    ${URA_COLORS.blueDark} 0%,
+    ${URA_COLORS.blue} 32%,
+    ${URA_COLORS.blueMid} 68%,
+    ${URA_COLORS.yellow} 130%)`;
 const fmt = v =>
     v == null
         ? '—'
@@ -141,6 +175,7 @@ function SmartLines({ k, v }) {
         </Box>
     );
 }
+
 
 const SmartLine = ({ k, v }) => (
     <Grid container sx={{ mb: 1 }}>
@@ -297,7 +332,19 @@ export default function ApplicationDetailsPage() {
     const excluded = ['instanceId', 'customsDuty', 'itemType', 'reviews'];
     const columns = allCols.filter(c => !excluded.includes(c));
 
-
+    const handleAttachmentClick = (att) => {
+        if (!att.fileContent) {
+            toast('No file content', 'warning'); return;
+        }
+        try {
+            const blob = new Blob([Uint8Array.from(atob(att.fileContent), c => c.charCodeAt(0))],
+                { type: `application/${att.fileType}` });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = att.fileName; a.click();
+            URL.revokeObjectURL(url);
+        } catch (e) { toast('Download failed', 'error'); }
+    };
     const dataCols = useMemo(() => {
         const withoutEntry = columns.filter(c => c !== 'entryNumber');
         return [...withoutEntry, 'entryNumber'];
@@ -311,17 +358,66 @@ export default function ApplicationDetailsPage() {
         // add more as needed, else fallback:
         return col.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase();
     };
-    const tableColumns = [
-        { key: 'productType', label: 'PRODUCT TYPE' },
-        { key: 'description', label: 'USER DESCRIPTION' },
-        { key: 'efrisCode', label: 'EFRIS CODE' },
-        { key: 'hsCode', label: 'CODE DESCRIPTION' },
-        { key: 'measureUnit', label: 'MEASURE UNIT' },
-        { key: 'unitPrice', label: 'UNIT PRICE' },
-        { key: 'quantity', label: 'QUANTITY' },
-        { key: 'amount', label: 'AMOUNT' },
-        //{ key: 'entryNumber', label: 'MODE OF IMPORTATION' }
-    ];
+    const tableColumns = useMemo(() => {
+        if (!Array.isArray(items) || items.length === 0) return [];
+      
+        // collect every key that ever contains a value
+        const present = new Set();
+        items.forEach(rec => {
+          Object.entries(rec).forEach(([k, v]) => {
+            if (
+              !HIDDEN_TX_FIELDS.includes(k) &&
+              v !== null &&
+              v !== '' &&
+              !(Array.isArray(v) && v.length === 0)
+            ) {
+              present.add(k);
+            }
+          });
+        });
+      
+        // convert to [{key,label}] while keeping natural object-key order
+        return [...items[0] ? Object.keys(items[0]) : []]  // preserve original order
+          .filter(k => present.has(k))
+          .map(k => ({
+            key: k,
+            label:
+              FIELD_LABELS[k] ??
+              k.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase(),
+          }));
+      }, [items]);
+
+      const MONEY_KEYS = new Set([
+        'amount',
+        'unitPrice',
+        'dutiableInvoiceValue',   // add more if needed
+      ]);
+
+      const resolveCurrency = (rec, key, fallback = '') => {
+        // try the most specific key first, then generic 'currency'
+        const hintKeys = [
+          `${key}Currency`,          // e.g. dutiableInvoiceValueCurrency
+          'currencyCode',
+          'currency',
+        ];
+        for (const k of hintKeys) {
+          if (rec[k]) return String(rec[k]).toUpperCase();
+        }
+        return fallback;
+      };
+
+      const fmtMoney = (rec, key) => {
+        const raw = rec[key];
+        if (raw == null || raw === '') return '';        
+        const num = Number(raw);
+        const formatted = Number.isNaN(num) ? raw : num.toLocaleString();
+        const cur = rec.currency && rec.currency.trim() !== '' 
+          ? `${rec.currency} ` 
+          : '';                                         
+        return `${cur}${formatted}`;
+      };
+      
+      
     const columns2 = dataCols.filter(col => col !== 'currency');
     const makePdf = async () => {
         try {
@@ -504,56 +600,96 @@ export default function ApplicationDetailsPage() {
     };
 
 
-    const handleVerify = async () => {
-        if (!task?.id) return;
+    // const handleVerify = async () => {
+    //     if (!task?.id) return;
 
 
-        const verified = verifyOpen.type === 'approve';
+    //     const verified = verifyOpen.type === 'approve';
       
 
 
-        if (!verified && !remarks.trim()) {
-            return;
-        }
+    //     if (!verified && !remarks.trim()) {
+    //         return;
+    //     }
 
 
+    //     const payload = {
+    //         taskId: task.id,
+    //         remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
+    //         verified
+    //     };
+
+    //     console.log('[handleVerify] payload →', JSON.stringify(payload));
+
+    //     setVerifying(true);
+    //     setSuccessType(verifyOpen.type);
+
+    //     try {
+    //         await verifyContractor(payload);
+    //         console.log('[handleVerify] verifyContractor resolved');
+    //         setVerifying(false);
+    //         setProceedBusy(true);
+
+
+    //         setTimeout(() => {
+    //             setProceedBusy(false);
+    //             setOpenSuccess(true);
+    //         }, 500);    
+    //     } catch (e) {
+    //         console.error('[handleVerify] verifyContractor ERROR', e);
+    //         alert('Failed to submit verification');
+    //         setVerifying(false);
+    //         setVerifyOpen({ type: null });
+    //     }
+    // };
+
+
+    const handleVerify = async () => {
+        if (!task?.id) return;
+      
+        const isApprove = verifyOpen.type === 'approve';
+        const decision = isApprove ? 'APPROVED' : 'REJECTED';
+      
+        // Some APIs require remarks for BOTH approve & reject.
+        // Ensure it's never empty and append optional name.
+        const remarksClean =
+          (remarks?.trim() || (isApprove ? 'Approved' : 'Rejected')) +
+          (name?.trim() ? ` – ${name.trim()}` : '');
+      
+        // Send multiple, server-friendly fields:
         const payload = {
-            taskId: task.id,
-            remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
-            verified
+          taskId: task.id,
+          decision,                        // preferred by many APIs
+          action: isApprove ? 'approve' : 'reject', // alternative key
+          approved: isApprove,             // alt boolean
+          verified: isApprove,             // keep your old field
+          referenceNo: app?.referenceNo,   // helpful context (often required)
+          remarks: remarksClean
         };
-
-        console.log('[handleVerify] payload →', JSON.stringify(payload));
-
+      
         setVerifying(true);
         setSuccessType(verifyOpen.type);
-
+      
         try {
-            await verifyContractor(payload);
-            console.log('[handleVerify] verifyContractor resolved');
-            setVerifying(false);
-            setProceedBusy(true);
-
-
-            setTimeout(() => {
-                setProceedBusy(false);
-                setOpenSuccess(true);
-            }, 500);    
+          await verifyContractor(payload);
+          setVerifying(false);
+          setVerifyOpen({ type: null });   // close the dialog promptly
+          setProceedBusy(true);
+          setTimeout(() => {
+            setProceedBusy(false);
+            setOpenSuccess(true);
+          }, 400);
         } catch (e) {
-            console.error('[handleVerify] verifyContractor ERROR', e);
-            alert('Failed to submit verification');
-            setVerifying(false);
-            setVerifyOpen({ type: null });
+          console.error('[handleVerify] verifyContractor ERROR', e);
+          alert(
+            isApprove
+              ? 'Approval failed. Please add a remark and try again.'
+              : 'Rejection failed. Please try again.'
+          );
+          setVerifying(false);
+          setVerifyOpen({ type: null });
         }
-    };
-
-
-    const downloadBase64 = (b64, fname, mime = 'application/octet-stream') => {
-        const a = document.createElement('a');
-        a.href = `data:${mime};base64,${b64}`;
-        a.download = fname;
-        a.click();
-    };
+      };
 
 
     const txDetails = app.transactionDetails || {};
@@ -578,19 +714,34 @@ export default function ApplicationDetailsPage() {
                 }}
             />
 
-            <Box ref={previewRef} sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
+            <Box ref={previewRef} sx={{ p: { xs: 2, md: 4 }, maxWidth: 1800, mx: 'auto' }}>
 
                 <Paper
                     elevation={3}
                     sx={{
-                        p: 2,
+                        px: { xs: 2, sm: 3 },
+                        py: { xs: 2, sm: 2.4 },
                         mb: 3,
+                        borderRadius: 3,
                         display: 'flex',
                         alignItems: 'center',
-                        borderRadius: 3,
-                        background: 'linear-gradient(135deg,#2196F3 0%,#FFF59D 100%)',
-                        color: '#fff'
-                    }}
+                        flexWrap: 'wrap',
+                        gap: 2,
+                        position: 'relative',
+                        overflow: 'hidden',
+                        color: '#fff',
+                        background: glassGradient,
+                        boxShadow: '0 10px 32px rgba(0,0,0,.22)',
+                        backdropFilter: 'blur(10px)',
+                        '&:before': {
+                          content: '""',
+                          position: 'absolute',
+                          inset: 0,
+                          background:
+                            'radial-gradient(circle at 85% -20%, rgba(255,255,255,.28) 0%, transparent 170%)',
+                          pointerEvents: 'none'
+                        }
+                      }}
                 >
                     <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
                     <Box>
@@ -599,7 +750,14 @@ export default function ApplicationDetailsPage() {
                         </Typography>
                         {task.owner && (
                             <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                                <Typography variant="h6" fontWeight={700}>&nbsp;{task.owner}</Typography>
+                               <Typography
+  variant="h6"
+  fontWeight={700}
+  sx={{ textTransform: 'uppercase' }}   
+>
+  &nbsp;{task.owner}
+</Typography>
+
                                 <Chip
                                     label={app.status}
                                     size="small"
@@ -819,55 +977,42 @@ export default function ApplicationDetailsPage() {
                                             </TableRow>
                                         </TableHead>
                                         <TableBody>
-                                            {items.map(it => (
-                                                <TableRow key={it.instanceId} hover>
-                                                    <TableCell align="center">
-                                                        <IconButton
-                                                            size="small"
-                                                            onClick={() => {
-                                                                setCurrentItem(it);
-                                                                setItemOpen(true);
-                                                            }}
-                                                        >
-                                                            <VisibilityIcon fontSize="small" />
-                                                        </IconButton>
-                                                    </TableCell>
-                                                    {tableColumns.map(col => {
-                                                        if (col.key === 'amount') {
-                                                            const currency = it.currency || '';
-                                                            const amt = it.amount != null ? Number(it.amount).toLocaleString() : '';
-                                                            return (
-                                                                <TableCell key={col.key} align="right" sx={{ fontWeight: 600, color: 'primary.main' }}>
-                                                                    {currency && amt ? `${currency} ${amt}` : ''}
-                                                                </TableCell>
-                                                            );
-                                                        }
-                                                        if (col.key === 'unitPrice') {
-                                                            // Concatenate currency for unit price if available, and format
-                                                            const currency = it.currency || '';
-                                                            const up = it.unitPrice != null ? Number(it.unitPrice).toLocaleString() : '';
-                                                            return (
-                                                                <TableCell key={col.key}>
-                                                                    {currency && up ? `${currency} ${up}` : up}
-                                                                </TableCell>
-                                                            );
-                                                        }
-                                                        return (
-                                                            <TableCell key={col.key}>
-                                                                {it[col.key] ?? ''}
-                                                            </TableCell>
-                                                        );
-                                                    })}
-                                                </TableRow>
-                                            ))}
-                                            {items.length === 0 && (
-                                                <TableRow>
-                                                    <TableCell colSpan={tableColumns.length + 1} align="center">
-                                                        — No transaction items —
-                                                    </TableCell>
-                                                </TableRow>
-                                            )}
-                                        </TableBody>
+  {items.map(rec => (
+    <TableRow key={rec.instanceId} hover>
+      {/* “View” button cell stays the same */}
+      <TableCell align="center">
+        <IconButton size="small" onClick={() => { setCurrentItem(rec); setItemOpen(true); }}>
+          <VisibilityIcon fontSize="small" />
+        </IconButton>
+      </TableCell>
+
+      {tableColumns.map(col => {
+  const isMoney = MONEY_KEYS.has(col.key);
+  const val = isMoney ? fmtMoney(rec, col.key) : rec[col.key] ?? '';
+
+  return (
+    <TableCell
+      key={col.key}
+      align={isMoney ? 'right' : 'left'}
+      sx={isMoney ? { fontWeight: 600, color: 'primary.main' } : {}}
+    >
+      {val}
+    </TableCell>
+  );
+})}
+
+    </TableRow>
+  ))}
+
+  {items.length === 0 && (
+    <TableRow>
+      <TableCell colSpan={tableColumns.length + 1} align="center">
+        — No transaction items —
+      </TableCell>
+    </TableRow>
+  )}
+</TableBody>
+
                                     </Table>
                                 </TableContainer>
                             </Box>
@@ -909,7 +1054,7 @@ export default function ApplicationDetailsPage() {
                                                     size="small"
                                                     variant="outlined"
                                                     startIcon={<DownloadIcon />}
-                                                    onClick={() => downloadBase64(att.content, att.fileName, att.mimeType)}
+                                                    onClick={() => handleAttachmentClick(att)}
                                                 >
                                                     Download
                                                 </Button>
@@ -975,8 +1120,7 @@ export default function ApplicationDetailsPage() {
     }}
   />
 
-  {/* ---------- Content ---------- */}
-  <DialogContent dividers sx={{ maxHeight: 500, px: 4 }}>
+<DialogContent dividers sx={{ maxHeight: 500, px: 4 }}>
     {Object.keys(currentItem || {}).length ? (
       <Grid container spacing={2}>
         {/* Amount & Unit price first ---------------------------------- */}
@@ -1038,6 +1182,7 @@ export default function ApplicationDetailsPage() {
       </Typography>
     )}
   </DialogContent>
+
 
   {/* ---------- Footer ---------- */}
   <DialogActions
@@ -1247,9 +1392,64 @@ export default function ApplicationDetailsPage() {
                         }}
                     />
                     <DialogContent sx={{ p: 0 }}>
-                        {proceedBusy ? (
-                            <CircularProgress size={50} sx={{ color: 'primary.main', mb: 2 }} />
-                        ) : (
+                    {proceedBusy ? (
+  <Stack alignItems="center" spacing={2}>
+   
+    <Box
+      sx={{
+        position: 'relative',
+        width: 80,
+        height: 80,
+      }}
+    >
+     
+      <CircularProgress
+        size={80}
+        thickness={4}
+        variant="indeterminate"
+        sx={{
+          
+          color: 'transparent',
+          animationDuration: '1.2s',
+          '& .MuiCircularProgress-circle': {
+            stroke: 'url(#busyGradient)',
+          },
+        }}
+      />
+      
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <PictureAsPdfIcon sx={{ fontSize: 32, color: 'primary.main', opacity: 0.8 }} />
+      </Box>
+
+      
+      <svg width="0" height="0">
+        <defs>
+          <linearGradient id="busyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#42A5F5" />
+            <stop offset="100%" stopColor="#1E88E5" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </Box>
+
+    
+    <Typography
+      variant="subtitle1"
+      fontWeight={600}
+      sx={{ letterSpacing: 0.4, color: 'primary.main' }}
+    >
+      Submitting&nbsp;to&nbsp;EACOP…
+    </Typography>
+  </Stack>
+)  : (
                             <>
                                 <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
                                     {successType === 'approve' ? (

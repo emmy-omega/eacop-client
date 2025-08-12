@@ -1,16 +1,18 @@
-
-import React, { useRef, useState } from 'react';
+// PreviewSubmitStep.jsx
+import React, { useRef, useState, useMemo } from 'react';
 import {
-    Box, Typography, Paper, Divider, Button, Grid,
-    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
-    Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-    Snackbar, Alert, Tooltip, IconButton
+  Box, Typography, Paper, Divider, Button, Grid, Chip,
+  Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
+  Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
+  Snackbar, Alert, Tooltip, IconButton, Stack, useMediaQuery
 } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
+import { LoadingButton } from '@mui/lab';
+
 import CircularProgress from '@mui/material/CircularProgress';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import PrintIcon from '@mui/icons-material/Print';
 import DownloadIcon from '@mui/icons-material/Download';
-import LocalPrintshopIcon from '@mui/icons-material/LocalPrintshop';
 import DescriptionIcon from '@mui/icons-material/Description';
 import GroupIcon from '@mui/icons-material/Group';
 import TimelineIcon from '@mui/icons-material/Timeline';
@@ -18,663 +20,932 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import BusinessIcon from '@mui/icons-material/Business';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CloseIcon from '@mui/icons-material/Close';
+import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
+
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import 'jspdf-autotable';
+
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import ApplicationsApis from '../apis/ApplicationsApis';
 import { useNavigate } from 'react-router-dom';
 
-const fmt = n => (n || n === 0 ? Number(n).toLocaleString('en-US') : '');
-
-const PreviewSubmitStep = ({ formData, onBack }) => {
-    const previewRef = useRef(null);
-    const navigate = useNavigate();
-
-    const [openConfirm, setOpenConfirm] = useState(false);
-    const [openSuccess, setOpenSuccess] = useState(false);
-    const [proceedBusy, setProceedBusy] = useState(false);
-    const [snack, setSnack] = useState({ open: false, msg: '', sev: 'info' });
-
-    const toast = (msg, sev = 'info') => setSnack({ open: true, msg, sev });
-    const closeSnack = () => setSnack(s => ({ ...s, open: false }));
-
-
-    const makePdf = async () => {
-        try {
-            const canvas = await html2canvas(previewRef.current, { scale: 2 });
-            const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF('p', 'mm', 'a4');
-
-            const pageWidth = pdf.internal.pageSize.getWidth();
-            const pageHeight = pdf.internal.pageSize.getHeight();
-            let y = 10;
-            const margin = 10;
-
-
-            pdf.addImage(URALogo, 'JPEG', margin, y, 35, 18);
-            pdf.setFontSize(14).setFont('helvetica', 'bold');
-            pdf.text(
-                'APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE',
-                margin + 40,
-                y + 9
-            );
-            y += 25;
-            pdf.setLineWidth(0.5).line(margin, y, pageWidth - margin, y);
-            y += 6;
-
-
-            const header = txt => {
-                pdf.setFont('helvetica', 'bold').setFontSize(12).text(txt, margin, y);
-                y += 6;
-            };
-
-
-            header('PURPOSE OF APPLICATION');
-            pdf.setFont('helvetica', 'normal').text(formData.applicationPurpose, margin + 4, y);
-            y += 8;
-
-
-            header('SECTION B  |  SUPPLIER DETAILS');
-            const sup = formData.supplierDetails;
-            pdf.autoTable({
-                startY: y,
-                margin: { left: margin },
-                styles: { fontSize: 9 },
-                head: [['FIELD', 'DETAIL']],
-                body: [
-                    ['TIN', sup.tin],
-                    ['LEGAL NAME', sup.legalName],
-                    ['TRADING NAME', sup.tradingName],
-                    ['BRN', sup.brn || 'NOT PROVIDED'],
-                    ['COUNTRY', sup.countryOfIncorporation || 'NOT STATED'],
-                    ['EMAIL', sup.emailAddress],
-                    ['MOBILE', sup.mobileNumber],
-                    ['WORK LOCATION', sup.workLocation],
-                    ['LEVEL', sup.applicantLevel]
-                ]
-            });
-            y = pdf.lastAutoTable.finalY + 6;
-
-
-            header('SECTION C  |  CLIENT / APPLICANT DETAILS');
-            const cli = formData.clientDetails;
-            pdf.autoTable({
-                startY: y,
-                margin: { left: margin },
-                styles: { fontSize: 9 },
-                head: [['FIELD', 'DETAIL']],
-                body: [
-                    ['TIN', cli.clientTIN],
-                    ['LEGAL NAME', cli.clientLegalName],
-                    ['EMAIL', cli.clientEmailAddress],
-                    ['PHONE', cli.phoneNumber]
-                ]
-            });
-            y = pdf.lastAutoTable.finalY + 6;
-
-
-            header('SECTION D  |  CONTRACT DETAILS');
-            const cd = formData.contractDetails;
-            pdf.autoTable({
-                startY: y,
-                margin: { left: margin },
-                styles: { fontSize: 9 },
-                head: [['FIELD', 'DETAIL']],
-                body: [
-                    ['CATEGORY', cd.contractCategory],
-                    ['CONTRACT NUMBER', cd.number],
-                    ['DESCRIPTION', cd.description],
-                    ['AMOUNT', `${cd.currency}  ${fmt(cd.value)}` || 'N/A'],
-                    ['START DATE', cd.startDate || 'N/A'],
-                    ['END DATE', cd.endDate || 'N/A']
-                ]
-            });
-            y = pdf.lastAutoTable.finalY + 6;
-
-
-            header('SECTION E  |  TRANSACTION DETAILS (SUMMARY)');
-            const td = formData.transactionDetails;
-            pdf.autoTable({
-                startY: y,
-                margin: { left: margin },
-                styles: { fontSize: 9 },
-                head: [['FIELD', 'DETAIL']],
-                body: [
-                    ['WINDOW', `${td.transactionStartDate} to ${td.transactionEndDate}`],
-                    ['DESCRIPTION', td.description],
-                    ['COUNTRY (Usage / Perf.)', `${td.countryOfUsage} / ${td.countryOfPerformance}`],
-                    ['ORIGINAL CERT. NO.', td.originalCertificateNumber || '-']
-                ]
-            });
-            y = pdf.lastAutoTable.finalY + 6;
-
-
-            header('» TRANSACTION ITEM LIST');
-
-            const items = td.transactionItems || [];
-            const vehicleMode = isVehiclePurposeFn(formData.applicationPurpose);
-
-            if (vehicleMode) {
-
-                pdf.autoTable({
-                    startY: y,
-                    margin: { left: margin },
-                    styles: { fontSize: 8, overflow: 'linebreak' },
-                    theme: 'striped',
-                    head: [[
-                        '#', 'Owner', 'Make', 'Engine No.', 'Chassis No.',
-                        'Year', 'Cur.', 'Invoice Value', 'Mode', 'Duties'
-                    ]],
-                    body: items.map((it, i) => [
-                        i + 1,
-                        it.registeredOwnerName,
-                        it.vehicleMake,
-                        it.vehicleEngineNumber,
-                        it.vehicleChasisNumber,
-                        it.manufactureYear,
-                        it.currency,
-                        fmt(it.dutiableInvoiceValue),
-                        it.modeOfImportation,
-                        (it.duties || []).join('|')
-                    ])
-                });
-            } else {
-
-                pdf.autoTable({
-                    startY: y,
-                    margin: { left: margin },
-                    styles: { fontSize: 8, overflow: 'linebreak' },
-                    theme: 'striped',
-                    head: [[
-                        '#', 'Desc.', 'Code', 'Type', 'Qty', 'Unit',
-                        'Currency', 'Amount', 'Benefits'
-                    ]],
-                    body: items.map((it, i) => [
-                        i + 1,
-                        it.description,
-                        it.efrisCode,
-                        it.productType,
-                        fmt(it.quantity),
-                        it.measureUnit,
-                        it.currency,
-                        fmt(it.amount),
-                        (it.benefits || []).join('|')
-                    ])
-                });
-            }
-            y = pdf.lastAutoTable.finalY + 6;
-
-
-            header('SECTION F  |  ATTACHMENTS');
-            const atts = Array.isArray(formData.attachments) ? formData.attachments : [];
-            if (!atts.length) {
-                pdf.text('No attachments provided.', margin + 4, y);
-            } else {
-                pdf.autoTable({
-                    startY: y,
-                    margin: { left: margin },
-                    styles: { fontSize: 8 },
-                    head: [['Type', 'File Name', 'Description', 'Format']],
-                    body: atts.map(a => [
-                        a.attachmentType,
-                        a.fileName,
-                        a.fileDescription || '-',
-                        a.fileType
-                    ])
-                });
-            }
-
-
-            pdf.setFontSize(8);
-            pdf.text(
-                `© ${new Date().getFullYear()} Uganda Revenue Authority`,
-                margin,
-                pageHeight - 10
-            );
-
-            pdf.save('eacop_application_preview.pdf');
-        } catch (err) {
-            console.error(err);
-            toast('PDF generation failed', 'error');
-        }
-    };
-    const openPrintWindow = () => {
-        const html = previewRef.current.innerHTML;
-        const w = window.open('', '_blank', 'width=900,height=1200,scrollbars=yes');
-
-        w.document.write(`
-    <html>
-    <head>
-      <title>Preview</title>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap">
-      <style>
-        body {
-          font-family: Roboto, Arial, sans-serif;
-          padding: 24px;
-        }
-        table {
-          border-collapse: collapse;
-          width: 100%;
-        }
-        th, td {
-          border: 1px solid #ccc;
-          padding: 4px;
-          font-size: 12px;
-        }
-        th {
-          background: #1976d2;
-          color: #fff;
-        }
-        /* Smaller icon adjustments */
-        svg, img.icon, .material-icons {
-          width: 16px;
-          height: 16px;
-          font-size: 16px;
-          vertical-align: middle;
-        }
-      </style>
-    </head>
-    <body>
-      ${html}
-    </body>
-    </html>
-    `);
-
-        w.document.close();
-        w.focus();
-    };
-
-
-    const handleAttachmentClick = (att) => {
-        if (!att.fileContent) {
-            toast('No file content', 'warning'); return;
-        }
-        try {
-            const blob = new Blob([Uint8Array.from(atob(att.fileContent), c => c.charCodeAt(0))],
-                { type: `application/${att.fileType}` });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = att.fileName; a.click();
-            URL.revokeObjectURL(url);
-        } catch (e) { toast('Download failed', 'error'); }
-    };
-
-
-    const submit = async () => {
-        setOpenConfirm(false); setProceedBusy(true);
-        try {
-            await ApplicationsApis.createApplication(formData);
-            setProceedBusy(false); setOpenSuccess(true);
-        } catch (e) {
-            console.error(e); setProceedBusy(false); toast('Submission failed', 'error');
-        }
-    };
-
-
-    const vehiclePurposes = [
-        'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
-        'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL'
-    ];
-    const isVehiclePurpose = vehiclePurposes.includes(formData.applicationPurpose);
-    const isVehiclePurposeFn = purpose => vehiclePurposes.includes(purpose);
-
-
-    const renderVehicleTable = items => (
-        <TableContainer component={Paper} variant="outlined">
-            <Table size="small">
-                <TableHead sx={{ backgroundColor: 'primary.main' }}>
-                    <TableRow>
-                        {[
-                            '#', 'Owner', 'Make', 'Engine No.', 'Chassis No.',
-                            'Year', 'Currency', 'Invoice Value', 'Mode', 'Duties'
-                        ].map(h => (
-                            <TableCell key={h} sx={{ color: '#fff', py: 0.5 }}>{h}</TableCell>
-                        ))}
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {items.map((it, i) => (
-                        <TableRow key={i}>
-                            <TableCell>{i + 1}</TableCell>
-                            <TableCell>{it.registeredOwnerName}</TableCell>
-                            <TableCell>{it.vehicleMake}</TableCell>
-                            <TableCell>{it.vehicleEngineNumber}</TableCell>
-                            <TableCell>{it.vehicleChasisNumber}</TableCell>
-                            <TableCell>{it.manufactureYear}</TableCell>
-                            <TableCell>{it.currency}</TableCell>
-                            <TableCell>{fmt(it.dutiableInvoiceValue)}</TableCell>
-                            <TableCell>{it.modeOfImportation}</TableCell>
-                            <TableCell>{(it?.duties || []).join(', ')}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-        </TableContainer>
-    );
-
-
-    const renderGenericTable = items => (
-        <TableContainer component={Paper} variant="outlined">
-            <Table size="small">
-                <TableHead sx={{ backgroundColor: 'primary.main' }}>
-                    <TableRow>
-                        {['#', 'Desc.', 'Code', 'Type', 'Qty', 'Unit', 'Cur.', 'Amount', 'Benefits']
-                            .map(h => (
-                                <TableCell key={h} sx={{ color: '#fff', py: 0.5 }}>{h}</TableCell>
-                            ))}
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {items.map((it, i) => (
-                        <TableRow key={i}>
-                            <TableCell>{i + 1}</TableCell>
-                            <TableCell>{it.description}</TableCell>
-                            <TableCell>{it.efrisCode}</TableCell>
-                            <TableCell>{it.productType}</TableCell>
-                            <TableCell>{fmt(it.quantity)}</TableCell>
-                            <TableCell>{it.measureUnit}</TableCell>
-                            <TableCell>{it.currency}</TableCell>
-                            <TableCell>{fmt(it.amount)}</TableCell>
-                            <TableCell>{(it?.benefits || []).join(', ')}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-        </TableContainer>
-    );
-
-    /* -------------------------------------------------- */
-    return (
-        <Box>
-
-
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                <VisibilityOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
-                <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main', flexGrow: 1 }}>
-                    STEP&nbsp;7 / Preview &amp; Submit
-                </Typography>
-                <Tooltip title="Open printable preview">
-                    <IconButton onClick={openPrintWindow}><PrintIcon color="primary" /></IconButton>
-                </Tooltip>
-                <Tooltip title="Download PDF">
-                    <IconButton onClick={makePdf}><PictureAsPdfIcon color="primary" /></IconButton>
-                </Tooltip>
-            </Box>
-            <Box sx={{ height: 2, width: '100%', background: 'linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)', mb: 2 }} />
-
-
-            <Paper variant="outlined" ref={previewRef} sx={{ p: 3, mb: 2 }}>
-
-
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                    <img src={URALogo} alt="URA" style={{ width: 80, marginRight: 16 }} />
-                    <Box>
-                        <Typography variant="h5" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-                            APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE
-                        </Typography>
-                         <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
-                            {JSON.stringify(formData, null, 2)}
-                        </pre> 
-                        <Typography variant="subtitle2">
-                            Contact: services@ura.go.ug&nbsp;&nbsp;|&nbsp;&nbsp;Tel: 0800&nbsp;117&nbsp;000
-                        </Typography>
-
-                    </Box>
-                </Box>
-                <Divider />
-
-                {[
-
-                    {
-                        icon: <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />,
-                        title: 'Purpose of Application',
-                        content: <Typography sx={{ p: 0.5 }}>{formData.applicationPurpose}</Typography>
-                    },
-
-                    {
-                        icon: <BusinessIcon sx={{ color: '#1976d2', mr: 1 }} />,
-                        title: 'Supplier Details',
-                        content: (
-                            <Grid container spacing={1}>
-                                {Object.entries(formData.supplierDetails).map(([k, v]) => (
-                                    <Grid key={k} item xs={6}>
-                                        <Typography variant="body2" sx={{ fontSize: 11 }}>
-                                            <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;</b>{v || '-'}
-                                        </Typography>
-                                    </Grid>
-                                ))}
-                            </Grid>
-                        )
-                    },
-
-                    {
-                        icon: <GroupIcon sx={{ color: '#1976d2', mr: 1 }} />,
-                        title: 'Client / Applicant Details',
-                        content: (
-                            <Grid container spacing={1}>
-                                {Object.entries(formData.clientDetails).map(([k, v]) => (
-                                    <Grid key={k} item xs={6}>
-                                        <Typography variant="body2" sx={{ fontSize: 11 }}>
-                                            <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;</b>{v || '-'}
-                                        </Typography>
-                                    </Grid>
-                                ))}
-                            </Grid>
-                        )
-                    },
-
-                    {
-                        icon: <DescriptionIcon sx={{ color: '#1976d2', mr: 1 }} />,
-                        title: 'Contract Details',
-                        content: (
-                            <Grid container spacing={1}>
-                                {Object.entries(formData.contractDetails).map(([k, v]) => (
-                                    <Grid key={k} item xs={6}>
-                                        <Typography variant="body2" sx={{ fontSize: 11 }}>
-                                            <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;</b>{v || '-'}
-                                        </Typography>
-                                    </Grid>
-                                ))}
-                            </Grid>
-                        )
-                    },
-
-                    {
-                        icon: <TimelineIcon sx={{ color: '#1976d2', mr: 1 }} />,
-                        title: 'Transaction Details',
-                        content: (
-                            <Grid container spacing={1}>
-                                {[
-                                    'description', 'transactionStartDate', 'transactionEndDate',
-                                    'originalCertificateNumber', 'countryOfUsage', 'countryOfPerformance',
-                                    'isFirstTimeImport'
-                                ].map(k => (
-                                    <Grid key={k} item xs={6}>
-                                        <Typography variant="body2">
-                                            <b>{k.replace(/([A-Z])/g, ' $1').toUpperCase()}:&nbsp;</b>
-                                            {formData.transactionDetails[k] || '-'}
-                                        </Typography>
-                                    </Grid>
-                                ))}
-                            </Grid>
-                        )
-                    },
-
-                    {
-                        icon: <InfoOutlinedIcon sx={{ mr: 1 }} />,
-                        title: `Transaction Items (${formData.transactionDetails.transactionItems.length})`,
-                        content: isVehiclePurpose
-                            ? renderVehicleTable(formData.transactionDetails.transactionItems)
-                            : renderGenericTable(formData.transactionDetails.transactionItems)
-                    },
-
-                    {
-                        icon: <AttachFileIcon sx={{ mr: 1 }} />,
-                        title: `Attachments (${(formData.attachments || []).length})`,
-                        content: (() => {
-                            const atts = formData.attachments || [];
-                            if (!atts.length) return <Typography>No attachments.</Typography>;
-                            return (
-                                <TableContainer component={Paper} variant="outlined">
-                                    <Table size="small">
-                                        <TableHead sx={{ backgroundColor: 'primary.main' }}>
-                                            <TableRow>
-                                                {['Type', 'File Name', 'Description', 'Format', 'Download'].map(h => (
-                                                    <TableCell key={h} sx={{ color: '#fff', py: 0.5 }}>{h}</TableCell>
-                                                ))}
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                            {atts.map((a, i) => (
-                                                <TableRow key={i}>
-                                                    <TableCell>{a.attachmentType}</TableCell>
-                                                    <TableCell>{a.fileName}</TableCell>
-                                                    <TableCell>{a.fileDescription || '-'}</TableCell>
-                                                    <TableCell>{a.fileType}</TableCell>
-                                                    <TableCell>
-                                                        <IconButton size="small" color="primary"
-                                                            onClick={() => handleAttachmentClick(a)}>
-                                                            <DownloadIcon fontSize="small" />
-                                                        </IconButton>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-                            );
-                        })()
-                    }
-                ].map((sec, idx) => (
-                    <Box key={idx} sx={{ mb: 3 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                            {sec.icon}
-                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-                                {sec.title.toUpperCase()}
-                            </Typography>
-                        </Box>
-                        {sec.content}
-                    </Box>
-                ))}
-
-            </Paper>
-
-
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                <Button variant="outlined" onClick={onBack}>Back</Button>
-                <Button variant="contained" onClick={() => setOpenConfirm(true)}>
-                    Submit Application
-                </Button>
-            </Box>
-
-
-            <Dialog
-                open={openConfirm}
-                onClose={() => setOpenConfirm(false)}
-                PaperProps={{
-                    sx: {
-                        width: { xs: '90vw', sm: 480 },
-                        borderTop: '8px solid', borderColor: 'primary.main',
-                        borderRadius: 2, p: { xs: 2, sm: 3 }, boxShadow: 6
-                    }
-                }}
-            >
-                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                    <InfoOutlinedIcon color="primary" sx={{ mr: 1 }} />
-                    <DialogTitle sx={{ p: 0, fontWeight: 700, fontSize: { xs: 18, sm: 20 } }}>
-                        Confirm Application Submission
-                    </DialogTitle>
-                </Box>
-                <Box sx={{
-                    height: 2, width: '100%',
-                    background: 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)', mb: 0
-                }} />
-                <DialogContent dividers>
-                    <DialogContentText sx={{ fontSize: 15, lineHeight: 1.7 }}>
-                        You are about to <strong>submit</strong> this application to <strong>EACOP</strong> and&nbsp;
-                        the <strong>Uganda Revenue Authority (URA)</strong> for vetting and approval.<br /><br />
-                        Please carefully review all entered information and uploaded documents before proceeding.<br /><br />
-                        <strong>Note:</strong> After submission, editing will only be possible if URA requests
-                        updates or additional details.
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions sx={{ bgcolor: 'grey.100', mt: 1, p: 2 }}>
-                    <Button variant="outlined" onClick={() => setOpenConfirm(false)}>Cancel</Button>
-                    <Button variant="contained" onClick={submit} sx={{ minWidth: 150 }}>
-                        Submit Application
-                    </Button>
-                </DialogActions>
-            </Dialog>
-
-
-            <Dialog
-                open={proceedBusy || openSuccess}
-                disableEscapeKeyDown
-                PaperProps={{
-                    sx: {
-                        width: { xs: '85vw', sm: 400 },
-                        borderTop: '6px solid',
-                        borderColor: proceedBusy ? 'primary.main' : 'success.main',
-                        p: { xs: 2, sm: 3 }, textAlign: 'center'
-                    }
-                }}
-            >
-                <DialogTitle
-                    sx={{
-                        p: 0, mb: 2, fontWeight: 'bold', fontSize: { xs: 18, sm: 20 },
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1
-                    }}
-                >
-                    {proceedBusy ? 'Submitting Application…' : 'Submission Successful'}
-                </DialogTitle>
-                <Box sx={{
-                    height: 2, width: '100%',
-                    background: proceedBusy
-                        ? 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)'
-                        : 'linear-gradient(90deg,#4CAF50 0%,#81C784 100%)',
-                    mb: 2
-                }} />
-                <DialogContent sx={{ p: 0 }}>
-                    {proceedBusy ? (
-                        <CircularProgress size={50} sx={{ color: 'primary.main', mb: 2 }} />
-                    ) : (
-                        <>
-                            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-                                <img
-                                    src="https://cdn-icons-png.flaticon.com/512/190/190411.png"
-                                    alt="Success" width={80} height={80} style={{ opacity: .9 }}
-                                />
-                            </Box>
-                            <Typography variant="h6" gutterBottom sx={{ color: 'success.main', fontWeight: 600 }}>
-                                Your application has been submitted!
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                A confirmation email will be sent to your registered address shortly.
-                            </Typography>
-                        </>
-                    )}
-                </DialogContent>
-                {!proceedBusy && (
-                    <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
-                        <Button variant="contained" color="success"
-                            onClick={() => { setOpenSuccess(false); navigate('/dashboard'); }}>
-                            Go to Dashboard
-                        </Button>
-                    </DialogActions>
-                )}
-            </Dialog>
-
-
-            <Snackbar open={snack.open} autoHideDuration={4000} onClose={closeSnack}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
-                <Alert severity={snack.sev} onClose={closeSnack} variant="filled">
-                    {snack.msg}
-                </Alert>
-            </Snackbar>
-
-        </Box>
-    );
+/** ——— Helpers */
+const fmt = (n) => (n || n === 0 ? Number(n).toLocaleString('en-US') : '');
+const fmtLabel = (str = '') =>
+  str
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/[_\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toUpperCase();
+
+const vehiclePurposes = [
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL'
+];
+const isVehiclePurposeFn = (purpose) => vehiclePurposes.includes(purpose);
+
+// treat empty: null/undefined/'' (trim), [], {}
+const isEmptyValue = (v) => {
+  if (v === null || v === undefined) return true;
+  if (typeof v === 'string' && v.trim() === '') return true;
+  if (Array.isArray(v) && v.length === 0) return true;
+  if (typeof v === 'object') {
+    const keys = Object.keys(v || {});
+    return keys.length === 0;
+  }
+  return false;
 };
 
-export default PreviewSubmitStep;
+export default function PreviewSubmitStep({ formData, onBack }) {
+  const previewRef = useRef(null);
+  const navigate = useNavigate();
+  const theme = useTheme();
+  const isSm = useMediaQuery(theme.breakpoints.down('sm'));
+
+  const [openConfirm, setOpenConfirm] = useState(false);
+  const [openSuccess, setOpenSuccess] = useState(false);
+  const [proceedBusy, setProceedBusy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [snack, setSnack] = useState({ open: false, msg: '', sev: 'info' });
+
+  const toast = (msg, sev = 'info') => setSnack({ open: true, msg, sev });
+  const closeSnack = () => setSnack((s) => ({ ...s, open: false }));
+
+  const td = formData?.transactionDetails ?? {};
+  const items = td.transactionItems ?? [];
+  const isVehicle = isVehiclePurposeFn(formData?.applicationPurpose);
+
+  // amounts per item (no consolidation)
+  const amountsPerItem = useMemo(() => {
+    if (!Array.isArray(items)) return [];
+    return items
+      .map((it, i) => {
+        const amount = isVehicle ? it?.dutiableInvoiceValue : it?.amount;
+        const currency = it?.currency || '';
+        if (amount == null || amount === '' || isNaN(Number(amount))) return null;
+        return { index: i + 1, currency, amount: Number(amount) };
+      })
+      .filter(Boolean);
+  }, [items, isVehicle]);
+
+  /** ——— PDF (unchanged aesthetics; still fine if currencies differ) */
+  const makePdf = async () => {
+    try {
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const margin = 12;
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+
+      let y = margin;
+
+      pdf.setFillColor(30, 79, 145);
+      pdf.rect(0, 0, pageW, 14, 'F');
+      pdf.addImage(URALogo, 'JPEG', margin, 2.5, 20, 9);
+
+      pdf.setTextColor('#ffffff');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(12);
+      pdf.text('UGANDA REVENUE AUTHORITY', margin + 24, 6.8);
+      pdf.setFontSize(10);
+      pdf.text('APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE', margin + 24, 11.3);
+
+      y = 22;
+
+      const drawSectionTitle = (title) => {
+        pdf.setDrawColor(25, 118, 210);
+        pdf.setFillColor(25, 118, 210, 15);
+        pdf.setTextColor('#000000');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(11);
+        pdf.text(title, margin, y);
+        y += 2;
+        pdf.setLineWidth(0.5);
+        pdf.line(margin, y, pageW - margin, y);
+        y += 4;
+      };
+
+      // PURPOSE
+      drawSectionTitle('PURPOSE OF APPLICATION');
+      if (!isEmptyValue(formData?.applicationPurpose)) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(10);
+        pdf.text(String(formData?.applicationPurpose), margin, y);
+        y += 8;
+      }
+
+      // SUPPLIER (exclude BRN + empty)
+      const supplierEntries = Object.entries(formData?.supplierDetails || {})
+        .filter(([k, v]) => k.toLowerCase() !== 'brn' && !isEmptyValue(v));
+      if (supplierEntries.length) {
+        drawSectionTitle('SECTION B | SUPPLIER DETAILS');
+        pdf.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 9, cellPadding: 2 },
+          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 249, 255] },
+          head: [['FIELD', 'DETAIL']],
+          body: supplierEntries.map(([k, v]) => [fmtLabel(k), v]),
+        });
+        y = pdf.lastAutoTable.finalY + 8;
+      }
+
+      // CLIENT (exclude empty)
+      const clientEntries = Object.entries(formData?.clientDetails || {})
+        .filter(([, v]) => !isEmptyValue(v));
+      if (clientEntries.length) {
+        drawSectionTitle('SECTION C | CLIENT / APPLICANT DETAILS');
+        pdf.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 9, cellPadding: 2 },
+          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 249, 255] },
+          head: [['FIELD', 'DETAIL']],
+          body: clientEntries.map(([k, v]) => [fmtLabel(k), v]),
+        });
+        y = pdf.lastAutoTable.finalY + 8;
+      }
+
+      // CONTRACT (exclude empty)
+      const cd = formData?.contractDetails || {};
+      const contractRows = [
+        ['CATEGORY', cd.contractCategory],
+        ['CONTRACT NUMBER', cd.number],
+        ['DESCRIPTION', cd.description],
+        ['AMOUNT', (cd.value != null && cd.value !== '') ? `${cd.currency || ''}${cd.currency ? ' ' : ''}${fmt(cd.value)}` : ''],
+        ['START DATE', cd.startDate],
+        ['END DATE', cd.endDate],
+      ].filter(([, v]) => !isEmptyValue(v));
+      if (contractRows.length) {
+        drawSectionTitle('SECTION D | CONTRACT DETAILS');
+        pdf.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 9, cellPadding: 2 },
+          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 249, 255] },
+          head: [['FIELD', 'DETAIL']],
+          body: contractRows,
+        });
+        y = pdf.lastAutoTable.finalY + 8;
+      }
+
+      // TRANSACTION SUMMARY (exclude isFirstTimeImport + empty)
+      const txKeys = [
+        'description', 'transactionStartDate', 'transactionEndDate',
+        'originalCertificateNumber', 'countryOfUsage', 'countryOfPerformance'
+        // note: isFirstTimeImport intentionally excluded
+      ];
+      const txRows = txKeys
+        .map((k) => [fmtLabel(k), td?.[k]])
+        .filter(([, v]) => !isEmptyValue(v));
+      if (txRows.length) {
+        drawSectionTitle('SECTION E | TRANSACTION DETAILS (SUMMARY)');
+        pdf.autoTable({
+          startY: y,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 9, cellPadding: 2 },
+          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 249, 255] },
+          head: [['FIELD', 'DETAIL']],
+          body: txRows,
+        });
+      }
+
+      // ITEMS
+      drawSectionTitle('TRANSACTION ITEM LIST');
+      if (isVehicle) {
+        pdf.autoTable({
+          startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 8, cellPadding: 1.5 },
+          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 249, 255] },
+          theme: 'grid',
+          head: [['#', 'OWNER', 'MAKE', 'ENGINE NO.', 'CHASSIS NO.', 'YEAR', 'CUR.', 'INVOICE VALUE', 'MODE', 'DUTIES']],
+          body: (items || []).map((it, i) => [
+            i + 1,
+            it.registeredOwnerName || '—',
+            it.vehicleMake || '—',
+            it.vehicleEngineNumber || '—',
+            it.vehicleChasisNumber || '—',
+            it.manufactureYear || '—',
+            it.currency || '—',
+            fmt(it.dutiableInvoiceValue) || '—',
+            it.modeOfImportation || '—',
+            (it.duties || []).join(' | ') || '—',
+          ]),
+        });
+      } else {
+        pdf.autoTable({
+          startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
+          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 249, 255] },
+          theme: 'grid',
+          head: [['#', 'DESCRIPTION', 'CODE', 'TYPE', 'QTY', 'UNIT', 'CUR.', 'AMOUNT', 'BENEFITS']],
+          body: (items || []).map((it, i) => [
+            i + 1,
+            it.description || '—',
+            it.efrisCode || '—',
+            it.productType || '—',
+            fmt(it.quantity) || '—',
+            it.measureUnit || '—',
+            it.currency || '—',
+            fmt(it.amount) || '—',
+            (it.benefits || []).join(' | ') || '—',
+          ]),
+        });
+      }
+
+      // ATTACHMENTS (exclude empty)
+      const atts = Array.isArray(formData.attachments) ? formData.attachments : [];
+      drawSectionTitle('SECTION F | ATTACHMENTS');
+      const haveAtts = atts.some(a => !isEmptyValue(a?.fileName) || !isEmptyValue(a?.attachmentType));
+      if (!haveAtts) {
+        const nextY = pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 6 : y;
+        pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
+        pdf.text('No attachments provided.', margin, nextY);
+      } else {
+        pdf.autoTable({
+          startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
+          margin: { left: margin, right: margin },
+          styles: { fontSize: 8, cellPadding: 1.5 },
+          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+          alternateRowStyles: { fillColor: [245, 249, 255] },
+          head: [['TYPE', 'FILE NAME', 'DESCRIPTION', 'FORMAT']],
+          body: atts
+            .filter(a => !isEmptyValue(a?.attachmentType) || !isEmptyValue(a?.fileName) || !isEmptyValue(a?.fileDescription) || !isEmptyValue(a?.fileType))
+            .map(a => [
+              a.attachmentType || '—',
+              a.fileName || '—',
+              a.fileDescription || '—',
+              a.fileType || '—',
+            ]),
+        });
+      }
+
+      // Footer
+      const pageCount = pdf.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setTextColor('#666666');
+        pdf.text(`© ${new Date().getFullYear()} Uganda Revenue Authority`, margin, pageH - 8);
+        pdf.text(`Page ${i} of ${pageCount}`, pageW - margin - 30, pageH - 8);
+      }
+
+      pdf.save('eacop_application_preview.pdf');
+    } catch (err) {
+      console.error(err);
+      toast('PDF generation failed', 'error');
+    }
+  };
+
+  /** ——— Print window */
+  const openPrintWindow = () => {
+    try {
+      const html = previewRef.current?.innerHTML ?? '';
+      const w = window.open('', '_blank', 'width=900,height=1200,scrollbars=yes');
+      w.document.write(`
+        <html>
+          <head>
+            <title>Preview</title>
+            <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:400,600,700&display=swap">
+            <style>
+              body { font-family: Inter, Roboto, Arial, sans-serif; padding: 24px; color: #111827; }
+              .brand-bar { height: 8px; background: linear-gradient(90deg,#1E4F91,#2E6ACB,#7EC8F1); border-radius: 4px; margin-bottom: 16px; }
+              table { border-collapse: collapse; width: 100%; }
+              th, td { border: 1px solid #e5e7eb; padding: 6px 8px; font-size: 12px; vertical-align: top; }
+              th { background: #1e4f91; color: #fff; }
+              img { max-width: 100%; }
+            </style>
+          </head>
+          <body>
+            <div class="brand-bar"></div>
+            ${html}
+          </body>
+        </html>
+      `);
+      w.document.close();
+      w.focus();
+    } catch {
+      toast('Print preview failed', 'error');
+    }
+  };
+
+  /** ——— File download (attachments) */
+  const handleAttachmentClick = (att) => {
+    if (!att?.fileContent) { toast('No file content', 'warning'); return; }
+    try {
+      const blob = new Blob([Uint8Array.from(atob(att.fileContent), c => c.charCodeAt(0))],
+        { type: `application/${att.fileType || 'octet-stream'}` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = att.fileName || 'attachment'; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { toast('Download failed', 'error'); }
+  };
+
+  /** ——— Submit */
+  const submit = async () => {
+    setOpenConfirm(false);
+    setProceedBusy(true);
+    setSubmitting(true);
+    try {
+      await ApplicationsApis.createApplication(formData);
+      setProceedBusy(false);
+      setOpenSuccess(true);
+    } catch (e) {
+      console.error(e);
+      setProceedBusy(false);
+      toast('Submission failed', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  /** ——— Reusable pieces */
+  const Section = ({ icon, title, children, mb = 3 }) => (
+    <Box sx={{ mb }}>
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+        {icon}
+        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: 0.3 }}>
+          {String(title || '').toUpperCase()}
+        </Typography>
+      </Stack>
+      {children}
+    </Box>
+  );
+
+  const KeyValueGrid = ({ data = {}, cols = 2, excludeKeys = [] }) => {
+    const entries = Object.entries(data)
+      .filter(([k, v]) => !excludeKeys.includes(k) && !isEmptyValue(v));
+    if (!entries.length) return <Typography variant="body2" color="text.secondary">No data provided.</Typography>;
+    return (
+      <Grid container spacing={1}>
+        {entries.map(([k, v]) => (
+          <Grid item xs={12} sm={12 / cols} key={k}>
+            <Box
+              sx={{
+                p: 1,
+                borderRadius: 1.5,
+                border: `1px dashed ${alpha(theme.palette.primary.main, 0.25)}`,
+                bgcolor: alpha(theme.palette.primary.main, 0.02),
+              }}
+            >
+              <Typography variant="caption" sx={{ opacity: 0.7 }}>{fmtLabel(k)}</Typography>
+              <Typography variant="body2" sx={{ mt: 0.25, wordBreak: 'break-word' }}>
+                {String(v)}
+              </Typography>
+            </Box>
+          </Grid>
+        ))}
+      </Grid>
+    );
+  };
+
+  const SummaryCard = ({ label, value, icon, color = 'primary' }) => (
+    <Paper
+      variant="outlined"
+      sx={{
+        p: 1.5,
+        borderRadius: 2,
+        borderColor: alpha(theme.palette[color].main, 0.25),
+        background: alpha(theme.palette[color].main, 0.04),
+      }}
+    >
+      <Stack direction="row" spacing={1.25} alignItems="center">
+        <Box sx={{
+          p: 1,
+          borderRadius: 1.5,
+          bgcolor: alpha(theme.palette[color].main, 0.15),
+          color: theme.palette[color].main,
+          display: 'grid',
+          placeItems: 'center'
+        }}>
+          {icon}
+        </Box>
+        <Box>
+          <Typography variant="overline" sx={{ opacity: 0.7 }}>{label}</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 800 }}>{value}</Typography>
+        </Box>
+      </Stack>
+    </Paper>
+  );
+
+  /** ——— Transaction tables */
+  const renderVehicleTable = (rows) => (
+    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+      <Table size="small" stickyHeader aria-label="vehicle items">
+        <TableHead>
+          <TableRow sx={{ '& th': { bgcolor: 'primary.main', color: '#fff', py: 0.75 } }}>
+            {['#', 'Owner', 'Make', 'Engine No.', 'Chassis No.', 'Year', 'Cur.', 'Invoice Value', 'Mode', 'Duties']
+              .map(h => <TableCell key={h}>{h}</TableCell>)}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((it, i) => (
+            <TableRow
+              key={i}
+              hover
+              sx={{ '&:nth-of-type(odd)': { bgcolor: alpha(theme.palette.primary.main, 0.02) } }}
+            >
+              <TableCell>{i + 1}</TableCell>
+              <TableCell sx={{ wordBreak: 'break-word' }}>{it.registeredOwnerName}</TableCell>
+              <TableCell>{it.vehicleMake}</TableCell>
+              <TableCell sx={{ wordBreak: 'break-word' }}>{it.vehicleEngineNumber}</TableCell>
+              <TableCell sx={{ wordBreak: 'break-word' }}>{it.vehicleChasisNumber}</TableCell>
+              <TableCell>{it.manufactureYear}</TableCell>
+              <TableCell>{it.currency}</TableCell>
+              <TableCell>{fmt(it.dutiableInvoiceValue)}</TableCell>
+              <TableCell>{it.modeOfImportation}</TableCell>
+              <TableCell sx={{ maxWidth: 220, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                {(it?.duties || []).join(', ')}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+
+  const renderGenericTable = (rows) => (
+    <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+      <Table size="small" stickyHeader aria-label="transaction items">
+        <TableHead>
+          <TableRow sx={{ '& th': { bgcolor: 'primary.main', color: '#fff', py: 0.75 } }}>
+            {['#', 'Description', 'Code', 'Type', 'Qty', 'Unit', 'Cur.', 'Amount', 'Benefits']
+              .map(h => <TableCell key={h}>{h}</TableCell>)}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((it, i) => (
+            <TableRow
+              key={i}
+              hover
+              sx={{ '&:nth-of-type(odd)': { bgcolor: alpha(theme.palette.primary.main, 0.02) } }}
+            >
+              <TableCell>{i + 1}</TableCell>
+              <TableCell
+                sx={{
+                  maxWidth: isSm ? 220 : 360,
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                }}
+              >
+                {it.description}
+              </TableCell>
+              <TableCell>{it.efrisCode}</TableCell>
+              <TableCell>{it.productType}</TableCell>
+              <TableCell>{fmt(it.quantity)}</TableCell>
+              <TableCell>{it.measureUnit}</TableCell>
+              <TableCell>{it.currency}</TableCell>
+              <TableCell>{fmt(it.amount)}</TableCell>
+              <TableCell sx={{ maxWidth: 220, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                {(it?.benefits || []).join(', ')}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+
+  /** ——— UI */
+  return (
+    <Box>
+      {/* Top header */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: 2,
+          mb: 2,
+          borderRadius: 3,
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}`,
+          background: `linear-gradient(135deg, ${alpha('#1E4F91', 0.07)}, ${alpha('#7EC8F1', 0.04)})`,
+        }}
+      >
+        <Stack direction="row" alignItems="center" spacing={1.5}>
+          <img src={URALogo} alt="URA" style={{ width: 56, height: 32, objectFit: 'contain' }} />
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: 0.3, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <VisibilityOutlinedIcon sx={{ color: 'primary.main' }} />
+              STEP 7 · Preview & Submit
+            </Typography>
+            <Typography variant="body2" sx={{ opacity: 0.75 }}>
+              Review all details below before submitting your EACOP Transaction Certificate application.
+            </Typography>
+          </Box>
+
+          <Stack direction="row" spacing={0.5}>
+            <Tooltip title="Open printable preview">
+              <IconButton onClick={openPrintWindow} color="primary">
+                <PrintIcon />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Download PDF">
+              <IconButton onClick={makePdf} color="primary">
+                <PictureAsPdfIcon />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+        </Stack>
+      </Paper>
+
+      {/* Summary cards — Purpose + Items; Total Amount replaced with per-item amounts */}
+      <Grid container spacing={1.5} sx={{ mb: 1 }}>
+        {!isEmptyValue(formData?.applicationPurpose) && (
+          <Grid item xs={12} sm={6} md={4}>
+            <SummaryCard
+              label="Purpose"
+              value={formData?.applicationPurpose}
+              color="primary"
+              icon={<DescriptionIcon fontSize="small" />}
+            />
+          </Grid>
+        )}
+        <Grid item xs={12} sm={6} md={4}>
+          <SummaryCard
+            label="Items"
+            value={items.length}
+            color="info"
+            icon={<TimelineIcon fontSize="small" />}
+          />
+        </Grid>
+      </Grid>
+
+      {/* Amounts per item (no consolidation) */}
+      {amountsPerItem.length > 0 && (
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 1.5,
+            mb: 2,
+            borderRadius: 2,
+            borderColor: alpha(theme.palette.success.main, 0.25),
+            background: alpha(theme.palette.success.main, 0.04)
+          }}
+        >
+          <Typography variant="overline" sx={{ opacity: 0.7 }}>AMOUNTS (PER ITEM)</Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
+            {amountsPerItem.map(({ index, currency, amount }) => (
+              <Chip
+                key={index}
+                size="small"
+                label={`#${index}: ${currency ? currency + ' ' : ''}${fmt(amount)}`}
+                variant="outlined"
+                sx={{ borderRadius: 1 }}
+              />
+            ))}
+          </Stack>
+        </Paper>
+      )}
+{/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
+                                        {JSON.stringify(formData, null, 2)}
+                                    </pre> */}
+      {/* Separator ribbon */}
+      <Box sx={{ height: 3, width: '100%', background: 'linear-gradient(90deg,#1E4F91 0%,#2E6ACB 50%,#7EC8F1 100%)', borderRadius: 2, mb: 2 }} />
+
+      {/* Main preview card */}
+      <Paper
+        variant="outlined"
+        ref={previewRef}
+        sx={{
+          p: { xs: 2, sm: 3 },
+          mb: 2,
+          borderRadius: 3,
+          borderColor: alpha(theme.palette.divider, 0.7),
+        }}
+      >
+        {/* Title row in card */}
+        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
+          <img src={URALogo} alt="URA" style={{ width: 72, marginRight: 8 }} />
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h6" sx={{ fontWeight: 900, letterSpacing: 0.2 }}>
+              APPLICATION FOR AN EACOP TRANSACTION CERTIFICATE
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Contact: services@ura.go.ug &nbsp; | &nbsp; Tel: 0800 117 000
+            </Typography>
+          </Box>
+          <Chip label="Preview" color="primary" variant="outlined" />
+        </Stack>
+
+        <Divider sx={{ mb: 2 }} />
+
+        {/* Purpose (hide if empty) */}
+        {!isEmptyValue(formData?.applicationPurpose) && (
+          <Section
+            icon={<DescriptionIcon sx={{ color: 'primary.main' }} />}
+            title="Purpose of Application"
+          >
+            <Typography variant="body1" sx={{ p: 1, borderRadius: 2, bgcolor: alpha(theme.palette.primary.main, 0.04), border: `1px dashed ${alpha(theme.palette.primary.main, 0.25)}` }}>
+              {formData?.applicationPurpose}
+            </Typography>
+          </Section>
+        )}
+
+        {/* Supplier — exclude BRN + empty */}
+        <Section
+          icon={<BusinessIcon sx={{ color: 'primary.main' }} />}
+          title="Supplier Details"
+        >
+          <KeyValueGrid data={formData?.supplierDetails || {}} cols={2} excludeKeys={['brn', 'BRN']} />
+        </Section>
+
+        {/* Client — exclude empty */}
+        <Section
+          icon={<GroupIcon sx={{ color: 'primary.main' }} />}
+          title="Client / Applicant Details"
+        >
+          <KeyValueGrid data={formData?.clientDetails || {}} cols={2} />
+        </Section>
+
+        {/* Contract — exclude empty */}
+        <Section
+          icon={<DescriptionIcon sx={{ color: 'primary.main' }} />}
+          title="Contract Details"
+        >
+          <KeyValueGrid data={formData?.contractDetails || {}} cols={2} />
+        </Section>
+
+        {/* Transaction summary — exclude isFirstTimeImport + empty */}
+        <Section
+          icon={<TimelineIcon sx={{ color: 'primary.main' }} />}
+          title="Transaction Details"
+        >
+          <Grid container spacing={1}>
+            {[
+              'description', 'transactionStartDate', 'transactionEndDate',
+              'originalCertificateNumber', 'countryOfUsage', 'countryOfPerformance'
+              // isFirstTimeImport intentionally hidden
+            ]
+              .filter((k) => !isEmptyValue(td?.[k]))
+              .map((k) => (
+                <Grid key={k} item xs={12} sm={6}>
+                  <Box
+                    sx={{
+                      p: 1,
+                      borderRadius: 1.5,
+                      border: `1px dashed ${alpha(theme.palette.info.main, 0.25)}`,
+                      bgcolor: alpha(theme.palette.info.main, 0.03),
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ opacity: 0.7 }}>{fmtLabel(k)}</Typography>
+                    <Typography variant="body2" sx={{ mt: 0.25, wordBreak: 'break-word' }}>
+                      {td?.[k]}
+                    </Typography>
+                  </Box>
+                </Grid>
+              ))}
+            {/* Show WINDOW if both dates exist */}
+            {!isEmptyValue(td?.transactionStartDate) && !isEmptyValue(td?.transactionEndDate) && (
+              <Grid item xs={12}>
+                <Box
+                  sx={{
+                    p: 1,
+                    borderRadius: 1.5,
+                    border: `1px dashed ${alpha(theme.palette.info.main, 0.25)}`,
+                    bgcolor: alpha(theme.palette.info.main, 0.03),
+                  }}
+                >
+                  <Typography variant="caption" sx={{ opacity: 0.7 }}>WINDOW</Typography>
+                  <Typography variant="body2" sx={{ mt: 0.25 }}>
+                    {td.transactionStartDate} to {td.transactionEndDate}
+                  </Typography>
+                </Box>
+              </Grid>
+            )}
+          </Grid>
+        </Section>
+
+        {/* Items */}
+        <Section
+          icon={<InfoOutlinedIcon sx={{ color: 'primary.main' }} />}
+          title={`Transaction Items (${items.length})`}
+        >
+          {isVehicle ? renderVehicleTable(items) : renderGenericTable(items)}
+        </Section>
+
+        {/* Attachments — exclude empty */}
+        <Section
+          icon={<AttachFileIcon sx={{ color: 'primary.main' }} />}
+          title={`Attachments (${(formData.attachments || []).length})`}
+        >
+          {!Array.isArray(formData.attachments) || formData.attachments.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No attachments.</Typography>
+          ) : (
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+              <Table size="small" stickyHeader aria-label="attachments">
+                <TableHead>
+                  <TableRow sx={{ '& th': { bgcolor: 'primary.main', color: '#fff', py: 0.75 } }}>
+                    {['Type', 'File Name', 'Description', 'Format', 'Download'].map((h) => (
+                      <TableCell key={h}>{h}</TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {formData.attachments
+                    .filter(a => !isEmptyValue(a?.attachmentType) || !isEmptyValue(a?.fileName) || !isEmptyValue(a?.fileDescription) || !isEmptyValue(a?.fileType))
+                    .map((a, i) => (
+                      <TableRow
+                        key={i}
+                        hover
+                        sx={{ '&:nth-of-type(odd)': { bgcolor: alpha(theme.palette.primary.main, 0.02) } }}
+                      >
+                        <TableCell>{a.attachmentType}</TableCell>
+                        <TableCell sx={{ wordBreak: 'break-word' }}>{a.fileName}</TableCell>
+                        <TableCell sx={{ wordBreak: 'break-word' }}>{a.fileDescription || '—'}</TableCell>
+                        <TableCell>{a.fileType}</TableCell>
+                        <TableCell width={90}>
+                          <Tooltip title="Download">
+                            <IconButton size="small" color="primary" onClick={() => handleAttachmentClick(a)}>
+                              <DownloadIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Section>
+      </Paper>
+
+      {/* Actions bar */}
+      <Stack direction="row" justifyContent="space-between" sx={{ mb: 2 }}>
+        <Button variant="outlined" onClick={onBack} startIcon={<CloseIcon />}>
+          Back
+        </Button>
+        <LoadingButton
+          variant="contained"
+          onClick={() => setOpenConfirm(true)}
+          loading={submitting}
+          startIcon={<CheckCircleIcon />}
+          sx={{
+            minWidth: 180,
+            fontWeight: 700,
+            borderRadius: 2,
+            boxShadow: '0 6px 20px rgba(30,79,145,0.18)',
+            background: 'linear-gradient(93deg,#2E6ACB 0%,#1E4F91 100%)',
+            '&:hover': { background: 'linear-gradient(93deg,#1E4F91 0%,#2E6ACB 100%)' }
+          }}
+        >
+          Submit Application
+        </LoadingButton>
+      </Stack>
+
+      {/* Confirm dialog */}
+      <Dialog
+        open={openConfirm}
+        onClose={() => setOpenConfirm(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            border: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
+            boxShadow: '0 24px 72px 0 rgba(25,118,210,0.22)',
+          }
+        }}
+      >
+        <DialogTitle sx={{ pb: 1.5 }}>
+          <Stack direction="row" alignItems="center" spacing={1.25}>
+            <InfoOutlinedIcon color="primary" />
+            <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: 0.2 }}>
+              Confirm Application Submission
+            </Typography>
+          </Stack>
+          <Box sx={{ mt: 1.25, height: 3, width: '100%', background: 'linear-gradient(93deg,#1976d2 0%,#60a5fa 50%,#FFF9C4 100%)', borderRadius: 2 }} />
+        </DialogTitle>
+        <DialogContent dividers>
+          <Box
+            sx={(t) => ({
+              display: 'flex', alignItems: 'flex-start', gap: 1.4, p: 2, mb: 2,
+              borderRadius: 3,
+              bgcolor: alpha(t.palette.info.main, 0.06),
+              border: `1px dashed ${alpha(t.palette.info.main, 0.35)}`
+            })}
+          >
+            <TaskAltRoundedIcon color="primary" sx={{ fontSize: 28, mt: '2px' }} />
+            <DialogContentText sx={{ fontSize: 15.5, lineHeight: 1.7 }}>
+              You’re about to submit the application for processing by <b>EACOP</b> and the <b>Uganda Revenue Authority</b>.
+              Please ensure all details and attachments are accurate.
+            </DialogContentText>
+          </Box>
+
+          {/* Quick glance (items + amounts per item) */}
+          <Grid container spacing={1}>
+            <Grid item xs={12} sm="auto">
+              <Typography variant="overline" sx={{ opacity: 0.7 }}>Items</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{items.length}</Typography>
+            </Grid>
+            {amountsPerItem.length > 0 && (
+              <Grid item xs={12}>
+                <Typography variant="overline" sx={{ opacity: 0.7 }}>Amounts (per item)</Typography>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
+                  {amountsPerItem.map(({ index, currency, amount }) => (
+                    <Chip key={index} size="small" label={`#${index}: ${currency ? currency + ' ' : ''}${fmt(amount)}`} />
+                  ))}
+                </Stack>
+              </Grid>
+            )}
+          </Grid>
+        </DialogContent>
+        <DialogActions sx={{ bgcolor: 'grey.50', p: 2 }}>
+          <Button variant="outlined" onClick={() => setOpenConfirm(false)} startIcon={<CloseIcon />}>
+            Cancel
+          </Button>
+          <LoadingButton
+            onClick={submit}
+            loading={submitting}
+            startIcon={<CheckCircleIcon />}
+            variant="contained"
+          >
+            Submit Application
+          </LoadingButton>
+        </DialogActions>
+      </Dialog>
+
+      {/* Busy/success dialog */}
+      <Dialog
+        open={proceedBusy || openSuccess}
+        disableEscapeKeyDown
+        PaperProps={{
+          sx: {
+            width: { xs: '85vw', sm: 420 },
+            borderTop: '6px solid',
+            borderColor: proceedBusy ? 'primary.main' : 'success.main',
+            p: { xs: 2, sm: 3 },
+            textAlign: 'center',
+            borderRadius: 3
+          }
+        }}
+      >
+        <DialogTitle
+          sx={{
+            p: 0, mb: 2, fontWeight: 'bold', fontSize: { xs: 18, sm: 20 },
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1
+          }}
+        >
+          {proceedBusy ? 'Submitting Application…' : 'Submission Successful'}
+        </DialogTitle>
+        <Box
+          sx={{
+            height: 3, width: '100%',
+            background: proceedBusy
+              ? 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)'
+              : 'linear-gradient(90deg,#4CAF50 0%,#81C784 100%)',
+            mb: 2, borderRadius: 2
+          }}
+        />
+        <DialogContent sx={{ p: 0 }}>
+          {proceedBusy ? (
+            <CircularProgress size={52} sx={{ color: 'primary.main', mb: 2 }} />
+          ) : (
+            <>
+              <CheckCircleIcon sx={{ fontSize: 64, color: 'success.main', mb: 1 }} />
+              <Typography variant="h6" gutterBottom sx={{ color: 'success.main', fontWeight: 700 }}>
+                Your application has been submitted!
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                A confirmation email will be sent to your registered address shortly.
+              </Typography>
+            </>
+          )}
+        </DialogContent>
+        {!proceedBusy && (
+          <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
+            <Button
+              variant="contained"
+              color="success"
+              onClick={() => { setOpenSuccess(false); navigate('/dashboard'); }}
+            >
+              Go to Dashboard
+            </Button>
+          </DialogActions>
+        )}
+      </Dialog>
+
+      {/* Snackbar */}
+      <Snackbar
+        open={snack.open}
+        autoHideDuration={4000}
+        onClose={closeSnack}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity={snack.sev} onClose={closeSnack} variant="filled">
+          {snack.msg}
+        </Alert>
+      </Snackbar>
+    </Box>
+  );
+}

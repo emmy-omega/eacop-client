@@ -31,10 +31,10 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 //import trial2 from 'assets/images/pexels-ian-panelo-10752598.jpg';
-//import trial2 from 'assets/images/laptopTestImage.png';
-//import trial2 from 'assets/images/pexels-jan-rune-smenes-reite-221584-3192669.jpg';
-//import trial2 from 'assets/images/pexels-yury-kim-181374-585418.jpg';
+
 import trial2 from 'assets/images/pexels-jan-rune-smenes-reite-221584-3192669.jpg';
+//import trial2 from 'assets/images/pexels-yury-kim-181374-585418.jpg';
+//import trial2 from 'assets/images/pexels-jan-rune-smenes-reite-221584-3192669.jpg';
 import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import PublicIcon from '@mui/icons-material/Public';
@@ -374,7 +374,7 @@ export default function EacopLoginPage() {
     >
       <PublicIcon  sx={{ mb: 0.5 }} />
       <Typography variant="subtitle2" fontWeight={500}>
-        EACOP Portal
+        EACOP Site
       </Typography>
     </Box>
   </Tooltip>
@@ -394,7 +394,7 @@ export default function EacopLoginPage() {
     >
       <AccountBalanceIcon  sx={{ mb: 0.5 }} />
       <Typography variant="subtitle2" fontWeight={500}>
-        PAU Portal
+        PAU Site
       </Typography>
     </Box>
   </Tooltip>
@@ -528,7 +528,7 @@ export default function EacopLoginPage() {
       }}
     >
       <InfoOutlinedIcon sx={{ color: '#FFD600', fontSize: 17, mb: '-3px', mr: '3px' }} />
-      Password resets are only handled by the IT Help Desk for your account’s security.
+      Password resets are only handled by the URA IT Help Desk for your account’s security.
     </Typography>
   </DialogContent>
   <DialogActions sx={{ px: 3, pb: 2.5, bgcolor: 'rgba(240,245,250,0.75)' }}>

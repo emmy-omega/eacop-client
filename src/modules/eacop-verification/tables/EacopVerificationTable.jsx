@@ -12,7 +12,7 @@ import {
     Paper,
     Chip,
     IconButton,
-    TablePagination,
+    TablePagination,LinearProgress,
     CircularProgress,
     Typography,
     TextField,
@@ -229,13 +229,50 @@ const EacopVerificationTable = ({ onCount }) => {
         XLSX.writeFile(wb, 'eacop_verification_assignments.xlsx');
     };
 
-    if (loading) {
-        return (
-            <Box sx={{ textAlign: 'center', mt: 6 }}>
-                <CircularProgress />
-            </Box>
-        );
-    }
+     if (loading) {
+           return (
+             <Box
+               sx={{
+                 mt: 8,
+                 display: 'flex',
+                 flexDirection: 'column',
+                 alignItems: 'center',
+                 color: 'text.secondary',
+               }}
+               role="status"
+               aria-label="Loading"
+             >
+               
+               <CircularProgress
+                 size={48}
+                 thickness={4}
+                 sx={{ mb: 2, color: 'primary.main' }}
+               />
+         
+               
+               <Typography variant="subtitle1" fontWeight={500}>
+                 Fetching data… please hold on
+               </Typography>
+         
+             
+               <Typography variant="caption">
+                 This may take a few seconds depending on network speed.
+               </Typography>
+         
+               <LinearProgress
+                 sx={{
+                   mt: 3,
+                   width: '60%',
+                   maxWidth: 280,
+                   height: 4,
+                   borderRadius: 2,
+                   backgroundColor: 'grey.200',
+                   '& .MuiLinearProgress-bar': { backgroundColor: 'primary.light' },
+                 }}
+               />
+             </Box>
+           );
+         }
 
     if (error) {
         return (

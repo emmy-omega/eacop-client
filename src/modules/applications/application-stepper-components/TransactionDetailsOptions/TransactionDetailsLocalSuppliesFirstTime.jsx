@@ -23,6 +23,8 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import { Slide } from '@mui/material';
 import { Snackbar, Alert } from '@mui/material';
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
+import TransactionsTableLocalSuppliesFirstTime from 'modules/applications/tables/TransactionsTableLocalSuppliesFirstTime';
+import TransactionRecordDialog from 'modules/applications/modals/TransactionRecordDialog';
 const USAGE_OPTIONS = ['Uganda', 'Tanzania', 'Uganda and Tanzania'];
 const CURRENCY_OPTIONS = [{ value: 'UGX', label: 'UGX' }, { value: 'TZS', label: 'TZS' }, { value: 'USD', label: 'USD' }];
 const TAX_OPTIONS = ['VAT', 'EXCISE_DUTY', 'WHT0', 'WHT5', 'WHT10'];
@@ -79,6 +81,11 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [proceedOpen, setProceedOpen] = useState(false);
     const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'error' });
+
+    const handleViewRow = (row) => {
+        setViewItem(row);
+        setViewOpen(true);
+      };
 
 
     const showSnackbar = (message, severity = 'error') => {
@@ -463,50 +470,13 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
 
 
                 {itemRecords.length ? (
-                    <TableContainer component={Paper} sx={{ mb: 2 }}>
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    {[
-                                        '#', 'HS Description', 'EFRIS/HS Code ', 'Type', ' Description',
-                                        'Unit Price', 'Qty', 'Amount', 'Benefits', 'Actions'
-                                    ].map(h =>
-                                        <TableCell key={h} sx={{ bgcolor: 'primary.main', color: '#fff', p: 1 }}>
-                                            {h}
-                                        </TableCell>
-                                    )}
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {itemRecords.map((r, i) => (
-                                    <TableRow key={i} hover>
-                                        <TableCell>{i + 1}</TableCell>
-                                        <TableCell>{r.hsCode}</TableCell>
-                                        <TableCell>{r.efrisCode}</TableCell>
-                                        <TableCell>{r.productType}</TableCell>
-                                        <TableCell>{r.description || '—'}</TableCell>
-
-                                        <TableCell>{fmt(r.unitPrice)}</TableCell>
-                                        <TableCell>{fmt(r.quantity)}</TableCell>
-                                        <TableCell>{r.currency}{fmt(r.amount)}</TableCell>
-                                        <TableCell>{r.benefits.join(', ')}</TableCell>
-                                        <TableCell>
-                                            <Button size="small" sx={{ mr: 0.5 }} variant="outlined"
-                                                onClick={() => editRow(i)}><EditIcon fontSize="small" /></Button>
-                                            <Button size="small" sx={{ mr: 0.5 }} variant="outlined"
-                                                onClick={() => { setViewItem(r); setViewOpen(true); }}>
-                                                <VisibilityIcon fontSize="small" />
-                                            </Button>
-                                            <Button size="small" variant="outlined" color="error"
-                                                onClick={() => { setDeleteIdx(i); setDeleteOpen(true); }}>
-                                                <DeleteIcon fontSize="small" />
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                   <TransactionsTableLocalSuppliesFirstTime
+                   itemRecords={itemRecords}
+                   onEditRow={(i) => editRow(i)}
+                   onViewRow={handleViewRow} 
+                //    onViewRow={(row) => { setViewItem(row); setViewOpen(true); }}
+                   onDeleteRow={(i) => { setDeleteIdx(i); setDeleteOpen(true); }}
+                 />
                 ) : (
                     <Paper elevation={0} sx={{
                         py: 4, mb: 2, border: '1px dashed', fontStyle: 'italic', borderColor: 'primary.light',
@@ -532,317 +502,19 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     }}
                 />
 
-                <Dialog
-                    open={infoOpen}
-                    onClose={() => setInfoOpen(false)}
-                    TransitionComponent={Slide}
-                    TransitionProps={{ direction: 'up' }}
-                    maxWidth="md"
-                    fullWidth
-                    PaperProps={{
-                        sx: {
-                            borderRadius: 4,
-                            boxShadow: '0 8px 32px 0 #1976d220',
-                            background: 'rgba(255,255,255,0.99)'
-                        }
-                    }}
-                >
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5, mt: 2, px: 3 }}>
-                        <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 30 }} />
-                        <DialogTitle
-                            sx={{
-                                p: 0,
-                                fontWeight: 800,
-                                fontSize: { xs: 18, sm: 22 },
-                                color: 'primary.main',
-                                letterSpacing: 0.2,
-                            }}
-                        >
-                            Transaction Details Guide
-                        </DialogTitle>
-                    </Box>
-                    <Box
-                        sx={{
-                            height: 3,
-                            width: '100%',
-                            background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
-                            mb: 2,
-                            borderRadius: 2,
-                            boxShadow: '0 1px 7px #2196f33c'
-                        }}
-                    />
-
-                    <DialogContent dividers sx={{ pb: 2.5 }}>
-                        <Typography variant="body2" sx={{ mb: 2 }}>
-                            This section is used to record detailed line items that form part of your transaction (e.g., goods or services). Each item must be entered accurately and completely.
-                        </Typography>
-
-
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                            <ChecklistIcon color="primary" sx={{ mt: '3px', mr: 1 }} />
-                            <Box>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
-                                    1. Required Fields
-                                </Typography>
-                                <Typography variant="body2">
-                                    • All fields are mandatory except <strong>Start/End Dates</strong> and <strong>Description</strong>.<br />
-                                    • Ensure you enter valid, non-empty values before submission.
-                                </Typography>
-                            </Box>
-                        </Box>
-
-
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                            <NumbersIcon color="info" sx={{ mt: '3px', mr: 1 }} />
-                            <Box>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
-                                    2. EFRIS Code and Description
-                                </Typography>
-                                <Typography variant="body2">
-                                    • Enter a valid <strong>8-digit EFRIS/HS Code</strong> and allow the system to auto-fetch the product description.<br />
-                                    • If the description does not populate, verify the code and internet connection.
-                                </Typography>
-                            </Box>
-                        </Box>
-
-
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                            <DescriptionIcon color="secondary" sx={{ mt: '3px', mr: 1 }} />
-                            <Box>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
-                                    3. Quantities and Pricing
-                                </Typography>
-                                <Typography variant="body2">
-                                    • Enter a valid <strong>Quantity</strong> and <strong>Unit Price</strong> (numbers only).<br />
-                                    • Use commas as needed for large numbers (e.g., 1,000).
-                                </Typography>
-                            </Box>
-                        </Box>
-
-
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                            <LocalOfferIcon color="success" sx={{ mt: '3px', mr: 1 }} />
-                            <Box>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
-                                    4. Tax Benefits
-                                </Typography>
-                                <Typography variant="body2">
-                                    • You must select at least one applicable <strong>Tax Benefit</strong> or exemption.<br />
-                                    • Examples include VAT, WHT, Excise, and Import Duty reliefs.
-                                </Typography>
-                            </Box>
-                        </Box>
-
-
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                            <CloudUploadIcon color="primary" sx={{ mt: '3px', mr: 1 }} />
-                            <Box>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
-                                    5. Bulk Uploads
-                                </Typography>
-                                <Typography variant="body2">
-                                    • Use the bulk upload option for large transactions involving multiple items.<br />
-                                    • The uploaded file must match the approved template format.
-                                </Typography>
-                            </Box>
-                        </Box>
-
-                        <Typography variant="body2" sx={{ mt: 3 }}>
-                            All submitted transaction items will be reviewed before submission to URA. Ensure each line item is correct and complete.
-                        </Typography>
-                    </DialogContent>
-
-                    <DialogActions sx={{ py: 1.5, bgcolor: 'grey.50', borderBottomLeftRadius: 4, borderBottomRightRadius: 4 }}>
-                        <Button
-                            variant="contained"
-                            onClick={() => setInfoOpen(false)}
-                            sx={{
-                                borderRadius: 2,
-                                fontWeight: 700,
-                                fontSize: 16,
-                                boxShadow: '0 2px 8px #1976d218'
-                            }}
-                        >
-                            Close
-                        </Button>
-                    </DialogActions>
-                </Dialog>
+             
 
 
 
 
-                <Dialog
-                    open={viewOpen}
-                    onClose={() => setViewOpen(false)}
-                    fullWidth
-                    maxWidth="md"
-                    TransitionComponent={Slide}
-                    TransitionProps={{ direction: 'up' }}
-                    PaperProps={{
-                        sx: {
-                            borderRadius: 4,
-                            boxShadow: '0 8px 32px 0 #1976d220',
-                            background: 'rgba(255,255,255,0.99)',
-                        }
-                    }}
-                >
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5, mt: 2, px: 3 }}>
-                        <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
-                        <DialogTitle
-                            sx={{
-                                p: 0,
-                                fontWeight: 800,
-                                fontSize: { xs: 18, sm: 22 },
-                                color: 'primary.main',
-                                letterSpacing: 0.2
-                            }}
-                        >
-                            Transaction Record Details
-                        </DialogTitle>
-                    </Box>
-                    <Box
-                        sx={{
-                            height: 3,
-                            width: '100%',
-                            background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
-                            mb: 2,
-                            borderRadius: 2,
-                            boxShadow: '0 1px 7px #2196f33c'
-                        }}
-                    />
-
-                    <DialogContent dividers sx={{ background: 'rgba(245,250,255,0.13)', pb: 2.5 }}>
-                        {viewItem ? (
-                            <Box sx={{ width: '100%', maxWidth: 900, mx: 'auto' }}>
-                                {Object.entries(viewItem).map(([key, value]) => {
-
-                                    let label = FIELD_LABELS[key] || key
-                                        .replace(/([A-Z])/g, ' $1')
-                                        .replace(/_/g, ' ')
-                                        .replace(/\b\w/g, c => c.toUpperCase());
-
-
-                                    let displayValue = value;
-                                    if (key === 'taxBenefits' && Array.isArray(value)) {
-                                        displayValue = value.length
-                                            ? value.map((v) => TAX_LABELS[v] || v).join(', ')
-                                            : '—';
-                                    } else if (
-                                        [
-                                            'hsCodeDescription',
-                                            'efrisCodeDescription',
-                                            'hsCode',
-                                            'efrisCode',
-                                        ].includes(key)
-                                    ) {
-                                        displayValue = value || '—';
-                                    } else if (Array.isArray(value)) {
-                                        displayValue = value.length ? value.join(', ') : '—';
-                                    } else if (typeof value === 'number') {
-                                        displayValue = value.toLocaleString();
-                                    } else if (!value) {
-                                        displayValue = '—';
-                                    }
-
-
-                                    if (key === 'efrisCode' && (viewItem.efrisCodeDescription || viewItem.hsCodeDescription)) {
-                                        return (
-                                            <Box
-                                                key={key}
-                                                sx={{
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    borderBottom: '1px solid #e3e9f6',
-                                                    py: 1.2,
-                                                    px: { xs: 0.5, sm: 2 },
-                                                    gap: 2,
-                                                    flexWrap: 'wrap',
-                                                    background: 'rgba(244,248,255,0.7)',
-                                                    borderRadius: 2,
-                                                    mb: 1,
-                                                }}
-                                            >
-                                                <Typography
-                                                    variant="subtitle2"
-                                                    sx={{ flexBasis: 220, minWidth: 120, color: 'primary.dark', fontWeight: 600 }}
-                                                >
-                                                    {FIELD_LABELS['efrisCode'] || 'EFRIS/HS Code'}
-                                                </Typography>
-                                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                                    {viewItem.efrisCode || '—'}
-                                                </Typography>
-                                                <Divider orientation="vertical" flexItem sx={{ mx: 2, display: { xs: 'none', sm: 'block' } }} />
-                                                <Typography
-                                                    variant="subtitle2"
-                                                    sx={{ flexBasis: 220, minWidth: 120, color: 'primary.dark', fontWeight: 600 }}
-                                                >
-                                                    {FIELD_LABELS['efrisCodeDescription'] || FIELD_LABELS['hsCodeDescription'] || 'HS/EFRIS Code Description'}
-                                                </Typography>
-                                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                                    {viewItem.efrisCodeDescription || viewItem.hsCodeDescription || '—'}
-                                                </Typography>
-                                            </Box>
-                                        );
-                                    }
-
-
-                                    return (
-                                        <Box
-                                            key={key}
-                                            sx={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                borderBottom: '1px solid #e3e9f6',
-                                                py: 1.2,
-                                                px: { xs: 0.5, sm: 2 },
-                                                gap: 2,
-                                                flexWrap: 'wrap',
-                                                background: 'rgba(244,248,255,0.4)',
-                                                borderRadius: 2,
-                                                mb: 1,
-                                            }}
-                                        >
-                                            <Typography
-                                                variant="subtitle2"
-                                                sx={{ flexBasis: 220, minWidth: 120, color: 'primary.dark', fontWeight: 600 }}
-                                            >
-                                                {label}
-                                            </Typography>
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                                {displayValue}
-                                            </Typography>
-                                        </Box>
-                                    );
-                                })}
-                            </Box>
-                        ) : (
-                            <Typography sx={{ color: 'text.secondary', textAlign: 'center', py: 3 }}>
-                                No record selected.
-                            </Typography>
-                        )}
-                    </DialogContent>
-
-                    <DialogActions sx={{
-                        py: 1.5,
-                        px: 2.5,
-                        bgcolor: 'grey.50',
-                        borderBottomLeftRadius: 4,
-                        borderBottomRightRadius: 4
-                    }}>
-                        <Button
-                            variant="contained"
-                            onClick={() => setViewOpen(false)}
-                            sx={{
-                                borderRadius: 2,
-                                fontWeight: 700,
-                                fontSize: 16,
-                                boxShadow: '0 2px 8px #1976d218'
-                            }}
-                        >
-                            Close
-                        </Button>
-                    </DialogActions>
-                </Dialog>
+<TransactionRecordDialog
+  open={viewOpen}
+  onClose={() => setViewOpen(false)}
+  record={viewItem}
+  title="Transaction Record Details"
+  FIELD_LABELS={FIELD_LABELS}
+  TAX_LABELS={TAX_LABELS}
+/>
 
 
                 <Dialog
@@ -895,111 +567,129 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
                     </DialogActions>
                 </Dialog>
 
-                <Dialog
-                    open={proceedOpen}
-                    onClose={() => setProceedOpen(false)}
-                    maxWidth="xs"
-                    fullWidth
-                    TransitionComponent={Slide}
-                    TransitionProps={{ direction: 'up' }}
-                    aria-labelledby="proceed-confirm-title"
-                    PaperProps={{
-                        sx: {
-                            borderRadius: 4,
-                            boxShadow: '0 8px 32px 0 #1976d222',
-                            background: 'rgba(255,255,255,0.98)'
-                        }
-                    }}
-                >
-                    <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
-                        <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
-                        <DialogTitle
-                            id="proceed-confirm-title"
-                            sx={{
-                                p: 0,
-                                fontWeight: 800,
-                                fontSize: { xs: 18, sm: 20 },
-                                color: 'primary.main',
-                                letterSpacing: 0.2
-                            }}
-                        >
-                            Confirm Proceed
-                        </DialogTitle>
-                    </Box>
-                    <Box
-                        sx={{
-                            height: 3,
-                            width: '100%',
-                            background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
-                            mb: 2,
-                            borderRadius: 2,
-                            boxShadow: '0 1px 7px #2196f33c'
-                        }}
-                    />
+           {/* Confirm Proceed Dialog (clean version) */}
+<Dialog
+  open={proceedOpen}
+  onClose={() => setProceedOpen(false)}
+  maxWidth="sm"
+  fullWidth
+  TransitionComponent={Slide}
+  aria-labelledby="proceed-confirm-title"
+  PaperProps={{
+    sx: {
+      borderRadius: 4,
+      boxShadow: '0 24px 72px rgba(25,118,210,0.22)',
+      background: 'linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(250,250,255,0.98) 100%)',
+    },
+  }}
+>
+  <DialogTitle id="proceed-confirm-title" sx={{ pb: 1.5, pt: 2 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+      <InfoOutlinedIcon sx={{ color: 'primary.main' }} />
+      <Typography variant="h6" component="span" sx={{ fontWeight: 800, letterSpacing: 0.2 }}>
+        Confirm Submission
+      </Typography>
+      <Box sx={{ flex: 1 }} />
+      <Tooltip title="Close (Esc)">
+        <Button
+          onClick={() => setProceedOpen(false)}
+          size="small"
+          startIcon={<CloseIcon fontSize="small" />}
+        >
+          Close
+        </Button>
+      </Tooltip>
+    </Box>
 
-                    <DialogContent dividers>
-                        <Box sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1.3,
-                            p: 2,
-                            mb: 1.5,
-                            borderRadius: 3,
-                            bgcolor: 'rgba(33,150,243,0.07)'
-                        }}>
-                            <CheckCircleIcon color="primary" sx={{ fontSize: 28 }} />
-                            <DialogContentText sx={{ fontSize: 16, lineHeight: 1.65 }}>
-                                You are about to submit the transaction details.<br />
-                                <span style={{ color: '#1976d2' }}>Please confirm to proceed.</span>
-                            </DialogContentText>
-                        </Box>
-                    </DialogContent>
+    {/* Accent underline */}
+    <Box
+      sx={{
+        mt: 1.25,
+        height: 3,
+        width: '100%',
+        background: 'linear-gradient(93deg,#1976d2 0%,#60a5fa 50%,#FFF9C4 100%)',
+        borderRadius: 2,
+        boxShadow: '0 1px 7px #2196f33c',
+      }}
+    />
+  </DialogTitle>
 
-                    <DialogActions sx={{
-                        py: 2, px: 2.5, bgcolor: 'grey.50',
-                        borderBottomLeftRadius: 4, borderBottomRightRadius: 4
-                    }}>
-                        <Button
-                            onClick={() => setProceedOpen(false)}
-                            startIcon={<CloseIcon />}
-                            variant="outlined"
-                            color="inherit"
-                            sx={{
-                                borderRadius: 2,
-                                fontWeight: 600,
-                                minWidth: 98,
-                                boxShadow: 'none',
-                                bgcolor: 'white',
-                                borderColor: '#eee',
-                                '&:hover': { bgcolor: '#f5f5f5' }
-                            }}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="contained"
-                            onClick={() => {
-                                setProceedOpen(false);
-                                onNext();
-                            }}
-                            startIcon={<CheckCircleIcon />}
-                            color="primary"
-                            sx={{
-                                borderRadius: 2,
-                                fontWeight: 700,
-                                minWidth: 128,
-                                fontSize: 16,
-                                boxShadow: '0 2px 8px #1976d218',
-                                background: 'linear-gradient(93deg,#2463eb 40%,#1976d2 100%)',
-                                '&:hover': {
-                                    background: 'linear-gradient(93deg,#1976d2 10%,#2463eb 100%)'
-                                }
-                            }}
-                        >
-                            Proceed
-                        </Button>
-                    </DialogActions>
-                </Dialog>
+  <DialogContent dividers sx={{ pt: 2 }}>
+    {/* Lead-in message */}
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1.4,
+        p: 2,
+        mb: 2,
+        borderRadius: 3,
+        bgcolor: 'rgba(33,150,243,0.06)',
+        border: '1px dashed rgba(33,150,243,0.35)',
+      }}
+    >
+      <CheckCircleIcon color="primary" sx={{ fontSize: 28, mt: '2px' }} />
+      <DialogContentText sx={{ fontSize: 15.5, lineHeight: 1.7 }}>
+        You’re about to submit the transaction details for processing. Please review and confirm.
+      </DialogContentText>
+    </Box>
+
+  
+  </DialogContent>
+
+  <DialogActions
+    sx={{
+      py: 2,
+      px: 2.5,
+      bgcolor: 'rgba(245,245,245,0.6)',
+      borderTop: '1px solid rgba(0,0,0,0.08)',
+      borderBottomLeftRadius: 16,
+      borderBottomRightRadius: 16,
+    }}
+  >
+    <Button
+      onClick={() => setProceedOpen(false)}
+      startIcon={<CloseIcon />}
+      variant="outlined"
+      color="inherit"
+      sx={{
+        borderRadius: 2,
+        fontWeight: 600,
+        minWidth: 108,
+        bgcolor: 'white',
+        borderColor: '#eee',
+        '&:hover': { bgcolor: '#f7f7f7' },
+      }}
+    >
+      Cancel
+    </Button>
+
+    <Box sx={{ flex: 1 }} />
+
+    <Button
+      onClick={() => {
+        setProceedOpen(false);
+        onNext();
+      }}
+      startIcon={<CheckCircleIcon />}
+      variant="contained"
+      color="primary"
+      autoFocus
+      sx={{
+        borderRadius: 2,
+        fontWeight: 700,
+        minWidth: 140,
+        fontSize: 16,
+        boxShadow: '0 2px 10px rgba(25,118,210,0.18)',
+        background: 'linear-gradient(93deg,#2463eb 40%,#1976d2 100%)',
+        '&:hover': { background: 'linear-gradient(93deg,#1976d2 10%,#2463eb 100%)' },
+      }}
+    >
+      Proceed
+    </Button>
+  </DialogActions>
+</Dialog>
+
 
             </Box>
             <Snackbar
