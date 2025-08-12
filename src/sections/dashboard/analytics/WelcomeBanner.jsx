@@ -10,7 +10,7 @@ import {
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
-import URAEACOPLogo from 'assets/images/ura_eacop_logo.png';
+import URAEACOPLogo from 'assets/images/EacopLogo.png';
 import useAuth from 'hooks/useAuth';
 
 export default function WelcomeBanner() {

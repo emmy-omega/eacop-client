@@ -1,63 +1,98 @@
-import { useMemo } from 'react';
+// src/layout/MainLayout/Header/index.jsx
+import React, { useMemo } from 'react';
 
-
-import { useTheme } from '@mui/material/styles';
+import { useTheme, styled, keyframes } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
-
-import AppBarStyled from './AppBarStyled';
-import HeaderContent from './HeaderContent';
+import Stack from '@mui/material/Stack';
 import IconButton from 'components/@extended/IconButton';
 
 import useConfig from 'hooks/useConfig';
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
 import { MenuOrientation, ThemeMode, DRAWER_WIDTH, MINI_DRAWER_WIDTH } from 'config';
 
-
 import MenuFoldOutlined from '@ant-design/icons/MenuFoldOutlined';
 import MenuUnfoldOutlined from '@ant-design/icons/MenuUnfoldOutlined';
 
+import AppBarStyled from './AppBarStyled';
+import HeaderContent from './HeaderContent';
+
+// Logos
+import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
+import URAEACOPLogo from 'assets/images/EacopLogo.png';
+
+// Optional (if you will wire logout in HeaderContent, you can keep/remove this)
 import { LOGOUT } from 'contexts/auth-reducer/actions';
 import keycloak from 'keycloak';
 
+// ===== Animations =====
+const gradientShift = keyframes`
+  0%   { background-position: 0% 50% }
+  50%  { background-position: 100% 50% }
+  100% { background-position: 0% 50% }
+`;
+
+const crossfade = keyframes`
+  0%, 45%   { opacity: 1; }
+  50%, 95%  { opacity: 0; }
+  100%      { opacity: 1; }
+`;
+
+// ===== Styled bits =====
+const LogoWrap = styled(Box)(({ theme }) => ({
+  position: 'relative',
+  width: 120,
+  height: 36,
+  display: 'grid',
+  placeItems: 'center',
+  overflow: 'hidden',
+  borderRadius: 8,
+  cursor: 'pointer',
+  '& img': {
+    position: 'absolute',
+    height: '100%',
+    width: 'auto',
+    objectFit: 'contain',
+    transition: 'transform .25s ease',
+    userSelect: 'none',
+    pointerEvents: 'none'
+  },
+  '&:hover img': {
+    transform: 'scale(1.04)'
+  },
+  // pause crossfade on hover
+  '&:hover .logo-ura, &:hover .logo-eacop': {
+    animationPlayState: 'paused'
+  }
+}));
+
+const URAImg = styled('img')(({ theme }) => ({
+  zIndex: 2,
+  animation: `${crossfade} 8s infinite ease-in-out`
+}));
+
+const EACOPImg = styled('img')(({ theme }) => ({
+  zIndex: 1,
+  opacity: 0,
+  animation: `${crossfade} 8s -4s infinite ease-in-out` // offset by half for alternating
+}));
 
 export default function Header() {
   const theme = useTheme();
   const downLG = useMediaQuery(theme.breakpoints.down('lg'));
   const { mode, menuOrientation } = useConfig();
-  const handleLogout = async () => {
-    try {
-
-      navigate('/dashboard', { replace: true });
-
-      setTimeout(() => {
-        keycloak.logout();
-        dispatch({
-          type: LOGOUT,
-          isLoggedIn: false,
-          isInitialized: false
-        });
-      }, 100);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const { menuMaster } = useGetMenuMaster();
+
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
-
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
-
-
+  const iconBackColor = mode === ThemeMode.DARK ? 'background.default' : 'grey.100';
   const headerContent = useMemo(() => <HeaderContent />, []);
 
-  const iconBackColor = mode === ThemeMode.DARK ? 'background.default' : 'grey.100';
-
-
+  // ===== Header JSX =====
   const mainHeader = (
     <Toolbar
       sx={{
@@ -66,7 +101,7 @@ export default function Header() {
         transition: 'min-height 0.3s ease'
       }}
     >
-
+      {/* Drawer toggle */}
       {!isHorizontal && (
         <Tooltip title={drawerOpen ? 'Close Menu' : 'Open Menu'} arrow>
           <IconButton
@@ -79,9 +114,7 @@ export default function Header() {
               bgcolor: drawerOpen ? 'transparent' : iconBackColor,
               ml: { xs: 0, lg: -1 },
               transition: 'transform 0.3s ease',
-              '&:hover': {
-                transform: 'scale(1.05)'
-              }
+              '&:hover': { transform: 'scale(1.05)' }
             }}
           >
             {!drawerOpen ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
@@ -89,42 +122,75 @@ export default function Header() {
         </Tooltip>
       )}
 
+      {/* Logos (left) */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1}
+        sx={{ ml: { xs: 1, lg: 0 } }}
+      >
+        <LogoWrap aria-label="URA / EACOP">
+          <URAImg src={URALogo} alt="Uganda Revenue Authority" className="logo-ura" />
+          <EACOPImg src={URAEACOPLogo} alt="EACOP" className="logo-eacop" />
+        </LogoWrap>
+      </Stack>
 
-      <Box sx={{ flexGrow: 1, ml: { xs: 1, lg: -10 }, minWidth: { xs: 200, sm: 400, md: 600 } }}>
-        <Typography
-          variant="h5"
+      {/* Title (center) */}
+      <Box sx={{ flexGrow: 1, minWidth: { xs: 180, sm: 360, md: 520 } }}>
+        <Tooltip title="East African Crude Oil Pipeline Certificate Applications" arrow>
+          <Typography
+            variant="h5"
+            sx={{
+              textAlign: 'center',
+              fontWeight: 800,
+              letterSpacing: 0.3,
+              textTransform: 'uppercase',
+              lineHeight: 1.2,
+              background:
+                'linear-gradient(90deg, rgba(255,255,255,0.95), rgb(225, 230, 170), rgba(255,255,255,0.95))',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+          >
+            URA • EACOP Certificate Applications
+          </Typography>
+        </Tooltip>
+
+        {/* subtle indicator bar */}
+        <Box
           sx={{
-            color: 'white',
-            fontWeight: 'bold',
-            textAlign: 'center',
-            textTransform: 'uppercase',
-            background: 'linear-gradient(to right, rgb(225, 230, 170), rgb(255, 255, 255))',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            whiteSpace: 'nowrap'
+            mt: 0.5,
+            mx: 'auto',
+            height: 3,
+            width: 220,
+            borderRadius: 2,
+            background:
+              'linear-gradient(90deg, #F6E94F 0%, #2E6ACB 50%, #7EC8F1 100%)',
+            boxShadow: '0 1px 8px rgba(0,0,0,0.12)'
           }}
-        >URA EACOP CERTIFICATE APPLICATIONS
-          {/* EAST AFRICAN CRUDE OIL PIPELINE Management System */}
-        </Typography>
+        />
       </Box>
 
-
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-
-
-        {headerContent}
-      </Box>
+      {/* Right content (search, user menu, etc.) */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>{headerContent}</Box>
     </Toolbar>
   );
 
-
-  const appBar = {
+  // Animated AppBar gradient
+  const appBarProps = {
     position: 'fixed',
     color: 'inherit',
     elevation: 0,
     sx: {
-      background: '#003366',
-      boxShadow: '0 4px 100px rgba(0, 0, 0, 0.15)',
+      // animated gradient background
+      background:
+        'linear-gradient(120deg, #002F6C 0%, #1E4F91 35%, #2E6ACB 65%, #7EC8F1 100%)',
+      backgroundSize: '200% 200%',
+      animation: `${gradientShift} 16s ease infinite`,
+      boxShadow: '0 8px 30px rgba(0,0,0,0.18)',
       borderBottom: '5px solid',
       borderBottomColor: 'divider',
       zIndex: 1200,
@@ -136,12 +202,13 @@ export default function Header() {
 
   return (
     <>
+      {/* Use your styled wrapper on desktop so width adjusts with the drawer */}
       {!downLG ? (
-        <AppBarStyled open={drawerOpen} {...appBar}>
+        <AppBarStyled open={drawerOpen} {...appBarProps}>
           {mainHeader}
         </AppBarStyled>
       ) : (
-        <AppBar {...appBar}>{mainHeader}</AppBar>
+        <AppBar {...appBarProps}>{mainHeader}</AppBar>
       )}
     </>
   );
