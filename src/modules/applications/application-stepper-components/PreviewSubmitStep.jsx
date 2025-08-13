@@ -1,4 +1,3 @@
-// PreviewSubmitStep.jsx
 import React, { useRef, useState, useMemo } from 'react';
 import {
   Box, Typography, Paper, Divider, Button, Grid, Chip,
@@ -25,14 +24,13 @@ import CloseIcon from '@mui/icons-material/Close';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import 'jspdf-autotable';
 
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import ApplicationsApis from '../apis/ApplicationsApis';
 import { useNavigate } from 'react-router-dom';
 
-/** ——— Helpers */
+/* ---------------- helpers ---------------- */
 const fmt = (n) => (n || n === 0 ? Number(n).toLocaleString('en-US') : '');
 const fmtLabel = (str = '') =>
   str
@@ -48,7 +46,6 @@ const vehiclePurposes = [
 ];
 const isVehiclePurposeFn = (purpose) => vehiclePurposes.includes(purpose);
 
-// treat empty: null/undefined/'' (trim), [], {}
 const isEmptyValue = (v) => {
   if (v === null || v === undefined) return true;
   if (typeof v === 'string' && v.trim() === '') return true;
@@ -60,6 +57,25 @@ const isEmptyValue = (v) => {
   return false;
 };
 
+// best-effort source for items regardless of where the wizard stored them
+const extractItems = (formData) => {
+  const a = formData?.transactionDetails?.transactionItems;
+  const b = formData?.transactionItems;
+  const c = formData?.finalPayload?.transactionDetails?.transactionItems;
+  if (Array.isArray(a) && a.length) return a;
+  if (Array.isArray(b) && b.length) return b;
+  if (Array.isArray(c) && c.length) return c;
+  return [];
+};
+
+// basic type detector per item
+const isVehicleItem = (it) =>
+  !!(it?.vehicleMake || it?.vehicleChasisNumber || it?.vehicleEngineNumber || it?.manufactureYear);
+
+const isGoodsLikeItem = (it) =>
+  !!(it?.productType || it?.efrisCode || it?.hsCode || it?.measureUnit || it?.quantity);
+
+/* ============================ Component ============================ */
 export default function PreviewSubmitStep({ formData, onBack }) {
   const previewRef = useRef(null);
   const navigate = useNavigate();
@@ -76,23 +92,36 @@ export default function PreviewSubmitStep({ formData, onBack }) {
   const closeSnack = () => setSnack((s) => ({ ...s, open: false }));
 
   const td = formData?.transactionDetails ?? {};
-  const items = td.transactionItems ?? [];
-  const isVehicle = isVehiclePurposeFn(formData?.applicationPurpose);
+  const allItems = extractItems(formData);
+  // prefer explicit purpose, but also tolerate mixed lists by splitting
+  const isVehiclePurpose = isVehiclePurposeFn(formData?.applicationPurpose);
 
-  // amounts per item (no consolidation)
+  const vehicleItems = useMemo(
+    () => allItems.filter(isVehicleItem),
+    [allItems]
+  );
+
+  const goodsItems = useMemo(
+    () => allItems.filter((it) => !isVehicleItem(it) && isGoodsLikeItem(it)),
+    [allItems]
+  );
+
+  const showVehicleTable = isVehiclePurpose ? vehicleItems.length > 0 : vehicleItems.length > 0;
+  const showGoodsTable = goodsItems.length > 0 || (!showVehicleTable && allItems.length > 0);
+
   const amountsPerItem = useMemo(() => {
-    if (!Array.isArray(items)) return [];
-    return items
+    if (!Array.isArray(allItems)) return [];
+    return allItems
       .map((it, i) => {
-        const amount = isVehicle ? it?.dutiableInvoiceValue : it?.amount;
+        const amount = isVehicleItem(it) ? it?.dutiableInvoiceValue : it?.amount;
         const currency = it?.currency || '';
         if (amount == null || amount === '' || isNaN(Number(amount))) return null;
         return { index: i + 1, currency, amount: Number(amount) };
       })
       .filter(Boolean);
-  }, [items, isVehicle]);
+  }, [allItems]);
 
-  /** ——— PDF (unchanged aesthetics; still fine if currencies differ) */
+  /* ---------------- PDF ---------------- */
   const makePdf = async () => {
     try {
       const pdf = new jsPDF('p', 'mm', 'a4');
@@ -149,7 +178,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           headStyles: { fillColor: [25, 118, 210], textColor: 255 },
           alternateRowStyles: { fillColor: [245, 249, 255] },
           head: [['FIELD', 'DETAIL']],
-          body: supplierEntries.map(([k, v]) => [fmtLabel(k), v]),
+          body: supplierEntries.map(([k, v]) => [fmtLabel(k), String(v)]),
         });
         y = pdf.lastAutoTable.finalY + 8;
       }
@@ -166,7 +195,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           headStyles: { fillColor: [25, 118, 210], textColor: 255 },
           alternateRowStyles: { fillColor: [245, 249, 255] },
           head: [['FIELD', 'DETAIL']],
-          body: clientEntries.map(([k, v]) => [fmtLabel(k), v]),
+          body: clientEntries.map(([k, v]) => [fmtLabel(k), String(v)]),
         });
         y = pdf.lastAutoTable.finalY + 8;
       }
@@ -199,7 +228,6 @@ export default function PreviewSubmitStep({ formData, onBack }) {
       const txKeys = [
         'description', 'transactionStartDate', 'transactionEndDate',
         'originalCertificateNumber', 'countryOfUsage', 'countryOfPerformance'
-        // note: isFirstTimeImport intentionally excluded
       ];
       const txRows = txKeys
         .map((k) => [fmtLabel(k), td?.[k]])
@@ -215,63 +243,68 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           head: [['FIELD', 'DETAIL']],
           body: txRows,
         });
+        y = pdf.lastAutoTable.finalY + 8;
       }
 
-      // ITEMS
-      drawSectionTitle('TRANSACTION ITEM LIST');
-      if (isVehicle) {
-        pdf.autoTable({
-          startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
-          margin: { left: margin, right: margin },
-          styles: { fontSize: 8, cellPadding: 1.5 },
-          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
-          alternateRowStyles: { fillColor: [245, 249, 255] },
-          theme: 'grid',
-          head: [['#', 'OWNER', 'MAKE', 'ENGINE NO.', 'CHASSIS NO.', 'YEAR', 'CUR.', 'INVOICE VALUE', 'MODE', 'DUTIES']],
-          body: (items || []).map((it, i) => [
-            i + 1,
-            it.registeredOwnerName || '—',
-            it.vehicleMake || '—',
-            it.vehicleEngineNumber || '—',
-            it.vehicleChasisNumber || '—',
-            it.manufactureYear || '—',
-            it.currency || '—',
-            fmt(it.dutiableInvoiceValue) || '—',
-            it.modeOfImportation || '—',
-            (it.duties || []).join(' | ') || '—',
-          ]),
-        });
-      } else {
-        pdf.autoTable({
-          startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
-          margin: { left: margin, right: margin },
-          styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
-          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
-          alternateRowStyles: { fillColor: [245, 249, 255] },
-          theme: 'grid',
-          head: [['#', 'DESCRIPTION', 'CODE', 'TYPE', 'QTY', 'UNIT', 'CUR.', 'AMOUNT', 'BENEFITS']],
-          body: (items || []).map((it, i) => [
-            i + 1,
-            it.description || '—',
-            it.efrisCode || '—',
-            it.productType || '—',
-            fmt(it.quantity) || '—',
-            it.measureUnit || '—',
-            it.currency || '—',
-            fmt(it.amount) || '—',
-            (it.benefits || []).join(' | ') || '—',
-          ]),
-        });
+      // ITEMS (both kinds if present)
+      if (vehicleItems.length || goodsItems.length) {
+        drawSectionTitle('TRANSACTION ITEM LIST');
+
+        if (vehicleItems.length) {
+          pdf.autoTable({
+            startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
+            margin: { left: margin, right: margin },
+            styles: { fontSize: 8, cellPadding: 1.5 },
+            headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+            alternateRowStyles: { fillColor: [245, 249, 255] },
+            theme: 'grid',
+            head: [['#', 'OWNER', 'MAKE', 'ENGINE NO.', 'CHASSIS NO.', 'YEAR', 'CUR.', 'INVOICE VALUE', 'MODE', 'DUTIES']],
+            body: vehicleItems.map((it, i) => [
+              i + 1,
+              it.registeredOwnerName || '—',
+              it.vehicleMake || '—',
+              it.vehicleEngineNumber || '—',
+              it.vehicleChasisNumber || '—',
+              it.manufactureYear || '—',
+              it.currency || '—',
+              fmt(it.dutiableInvoiceValue) || '—',
+              it.modeOfImportation || '—',
+              Array.isArray(it?.duties) ? it.duties.join(' | ') : '—',
+            ]),
+          });
+        }
+
+        if (goodsItems.length) {
+          pdf.autoTable({
+            startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
+            margin: { left: margin, right: margin },
+            styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
+            headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+            alternateRowStyles: { fillColor: [245, 249, 255] },
+            theme: 'grid',
+            head: [['#', 'DESCRIPTION', 'CODE', 'TYPE', 'QTY', 'UNIT', 'CUR.', 'AMOUNT', 'BENEFITS']],
+            body: goodsItems.map((it, i) => [
+              i + 1,
+              it.description || '—',
+              it.efrisCode || it.hsCode || '—',
+              it.productType || '—',
+              fmt(it.quantity) || '—',
+              it.measureUnit || '—',
+              it.currency || '—',
+              fmt(it.amount) || '—',
+              Array.isArray(it?.benefits) ? it.benefits.join(' | ') : '—',
+            ]),
+          });
+        }
       }
 
       // ATTACHMENTS (exclude empty)
       const atts = Array.isArray(formData.attachments) ? formData.attachments : [];
-      drawSectionTitle('SECTION F | ATTACHMENTS');
       const haveAtts = atts.some(a => !isEmptyValue(a?.fileName) || !isEmptyValue(a?.attachmentType));
+      drawSectionTitle('SECTION F | ATTACHMENTS');
       if (!haveAtts) {
-        const nextY = pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 6 : y;
         pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
-        pdf.text('No attachments provided.', margin, nextY);
+        pdf.text('No attachments provided.', margin, pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 6 : y);
       } else {
         pdf.autoTable({
           startY: pdf.lastAutoTable ? pdf.lastAutoTable.finalY + 4 : y,
@@ -308,7 +341,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
     }
   };
 
-  /** ——— Print window */
+  /* ---------------- Print window ---------------- */
   const openPrintWindow = () => {
     try {
       const html = previewRef.current?.innerHTML ?? '';
@@ -340,12 +373,29 @@ export default function PreviewSubmitStep({ formData, onBack }) {
     }
   };
 
-  /** ——— File download (attachments) */
+  /* ---------------- Attachments ---------------- */
+  const getMimeFromExt = (ext) => {
+    const map = {
+      pdf: 'application/pdf',
+      doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xls: 'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png'
+    };
+    return map[String(ext || '').toLowerCase()] || 'application/octet-stream';
+  };
+
   const handleAttachmentClick = (att) => {
     if (!att?.fileContent) { toast('No file content', 'warning'); return; }
     try {
-      const blob = new Blob([Uint8Array.from(atob(att.fileContent), c => c.charCodeAt(0))],
-        { type: `application/${att.fileType || 'octet-stream'}` });
+      const mime = att.fileType ? getMimeFromExt(att.fileType) : 'application/octet-stream';
+      const byteChars = atob(att.fileContent);
+      const byteNumbers = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = att.fileName || 'attachment'; a.click();
@@ -353,25 +403,43 @@ export default function PreviewSubmitStep({ formData, onBack }) {
     } catch (e) { toast('Download failed', 'error'); }
   };
 
-  /** ——— Submit */
-  const submit = async () => {
-    setOpenConfirm(false);
-    setProceedBusy(true);
-    setSubmitting(true);
-    try {
-      await ApplicationsApis.createApplication(formData);
-      setProceedBusy(false);
-      setOpenSuccess(true);
-    } catch (e) {
-      console.error(e);
-      setProceedBusy(false);
-      toast('Submission failed', 'error');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  /* ---------------- Submit ---------------- */
+ // --- replace your existing submit() with this ---
+const submit = async () => {
+  setOpenConfirm(false);
+  setProceedBusy(true);
+  setSubmitting(true);
 
-  /** ——— Reusable pieces */
+  try {
+    // Prefer the cleaned/constructed payload if present
+    const payload =
+      formData && formData.finalPayload && Object.keys(formData.finalPayload).length
+        ? formData.finalPayload
+        : formData;
+
+    // Debug: log payload before submitting
+    console.group('[PreviewSubmitStep] Final payload to submit');
+    console.log('payload object:', payload);
+    try {
+      console.log('payload JSON:', JSON.stringify(payload, null, 2));
+    } catch (e) {
+      console.warn('Stringify failed (circular/large data?):', e);
+    }
+    console.groupEnd();
+
+    await ApplicationsApis.createApplication(payload);
+    setProceedBusy(false);
+    setOpenSuccess(true);
+  } catch (e) {
+    console.error('[PreviewSubmitStep] Submission error:', e);
+    setProceedBusy(false);
+    toast('Submission failed', 'error');
+  } finally {
+    setSubmitting(false);
+  }
+};
+
+  /* ---------------- Small UI helpers ---------------- */
   const Section = ({ icon, title, children, mb = 3 }) => (
     <Box sx={{ mb }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
@@ -440,7 +508,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
     </Paper>
   );
 
-  /** ——— Transaction tables */
+  /* ---------------- Tables ---------------- */
   const renderVehicleTable = (rows) => (
     <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
       <Table size="small" stickyHeader aria-label="vehicle items">
@@ -458,16 +526,16 @@ export default function PreviewSubmitStep({ formData, onBack }) {
               sx={{ '&:nth-of-type(odd)': { bgcolor: alpha(theme.palette.primary.main, 0.02) } }}
             >
               <TableCell>{i + 1}</TableCell>
-              <TableCell sx={{ wordBreak: 'break-word' }}>{it.registeredOwnerName}</TableCell>
-              <TableCell>{it.vehicleMake}</TableCell>
-              <TableCell sx={{ wordBreak: 'break-word' }}>{it.vehicleEngineNumber}</TableCell>
-              <TableCell sx={{ wordBreak: 'break-word' }}>{it.vehicleChasisNumber}</TableCell>
-              <TableCell>{it.manufactureYear}</TableCell>
-              <TableCell>{it.currency}</TableCell>
-              <TableCell>{fmt(it.dutiableInvoiceValue)}</TableCell>
-              <TableCell>{it.modeOfImportation}</TableCell>
+              <TableCell sx={{ wordBreak: 'break-word' }}>{it.registeredOwnerName || '—'}</TableCell>
+              <TableCell>{it.vehicleMake || '—'}</TableCell>
+              <TableCell sx={{ wordBreak: 'break-word' }}>{it.vehicleEngineNumber || '—'}</TableCell>
+              <TableCell sx={{ wordBreak: 'break-word' }}>{it.vehicleChasisNumber || '—'}</TableCell>
+              <TableCell>{it.manufactureYear || '—'}</TableCell>
+              <TableCell>{it.currency || '—'}</TableCell>
+              <TableCell>{fmt(it.dutiableInvoiceValue) || '—'}</TableCell>
+              <TableCell>{it.modeOfImportation || '—'}</TableCell>
               <TableCell sx={{ maxWidth: 220, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                {(it?.duties || []).join(', ')}
+                {Array.isArray(it?.duties) && it.duties.length ? it.duties.join(', ') : '—'}
               </TableCell>
             </TableRow>
           ))}
@@ -476,7 +544,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
     </TableContainer>
   );
 
-  const renderGenericTable = (rows) => (
+  const renderGoodsTable = (rows) => (
     <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
       <Table size="small" stickyHeader aria-label="transaction items">
         <TableHead>
@@ -500,16 +568,16 @@ export default function PreviewSubmitStep({ formData, onBack }) {
                   wordBreak: 'break-word',
                 }}
               >
-                {it.description}
+                {it.description || '—'}
               </TableCell>
-              <TableCell>{it.efrisCode}</TableCell>
-              <TableCell>{it.productType}</TableCell>
-              <TableCell>{fmt(it.quantity)}</TableCell>
-              <TableCell>{it.measureUnit}</TableCell>
-              <TableCell>{it.currency}</TableCell>
-              <TableCell>{fmt(it.amount)}</TableCell>
+              <TableCell>{it.efrisCode || it.hsCode || '—'}</TableCell>
+              <TableCell>{it.productType || '—'}</TableCell>
+              <TableCell>{fmt(it.quantity) || '—'}</TableCell>
+              <TableCell>{it.measureUnit || '—'}</TableCell>
+              <TableCell>{it.currency || '—'}</TableCell>
+              <TableCell>{fmt(it.amount) || '—'}</TableCell>
               <TableCell sx={{ maxWidth: 220, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                {(it?.benefits || []).join(', ')}
+                {Array.isArray(it?.benefits) && it.benefits.length ? it.benefits.join(', ') : '—'}
               </TableCell>
             </TableRow>
           ))}
@@ -518,7 +586,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
     </TableContainer>
   );
 
-  /** ——— UI */
+  /* ---------------- UI ---------------- */
   return (
     <Box>
       {/* Top header */}
@@ -559,7 +627,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
         </Stack>
       </Paper>
 
-      {/* Summary cards — Purpose + Items; Total Amount replaced with per-item amounts */}
+      {/* Summary cards */}
       <Grid container spacing={1.5} sx={{ mb: 1 }}>
         {!isEmptyValue(formData?.applicationPurpose) && (
           <Grid item xs={12} sm={6} md={4}>
@@ -574,14 +642,34 @@ export default function PreviewSubmitStep({ formData, onBack }) {
         <Grid item xs={12} sm={6} md={4}>
           <SummaryCard
             label="Items"
-            value={items.length}
+            value={allItems.length}
             color="info"
             icon={<TimelineIcon fontSize="small" />}
           />
         </Grid>
+        {vehicleItems.length > 0 && (
+          <Grid item xs={12} sm={6} md={4}>
+            <SummaryCard
+              label="Vehicle Items"
+              value={vehicleItems.length}
+              color="secondary"
+              icon={<TimelineIcon fontSize="small" />}
+            />
+          </Grid>
+        )}
+        {goodsItems.length > 0 && (
+          <Grid item xs={12} sm={6} md={4}>
+            <SummaryCard
+              label="Goods/Services Items"
+              value={goodsItems.length}
+              color="success"
+              icon={<TimelineIcon fontSize="small" />}
+            />
+          </Grid>
+        )}
       </Grid>
 
-      {/* Amounts per item (no consolidation) */}
+      {/* Amounts per item */}
       {amountsPerItem.length > 0 && (
         <Paper
           variant="outlined"
@@ -607,10 +695,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           </Stack>
         </Paper>
       )}
-{/* <pre style={{ backgroundColor: '#f6f8fa', padding: '10px', borderRadius: '5px', width: '100%', overflowX: 'auto' }}>
-                                        {JSON.stringify(formData, null, 2)}
-                                    </pre> */}
-      {/* Separator ribbon */}
+
       <Box sx={{ height: 3, width: '100%', background: 'linear-gradient(90deg,#1E4F91 0%,#2E6ACB 50%,#7EC8F1 100%)', borderRadius: 2, mb: 2 }} />
 
       {/* Main preview card */}
@@ -640,7 +725,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
 
         <Divider sx={{ mb: 2 }} />
 
-        {/* Purpose (hide if empty) */}
+        {/* Purpose */}
         {!isEmptyValue(formData?.applicationPurpose) && (
           <Section
             icon={<DescriptionIcon sx={{ color: 'primary.main' }} />}
@@ -652,7 +737,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           </Section>
         )}
 
-        {/* Supplier — exclude BRN + empty */}
+        {/* Supplier */}
         <Section
           icon={<BusinessIcon sx={{ color: 'primary.main' }} />}
           title="Supplier Details"
@@ -660,7 +745,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           <KeyValueGrid data={formData?.supplierDetails || {}} cols={2} excludeKeys={['brn', 'BRN']} />
         </Section>
 
-        {/* Client — exclude empty */}
+        {/* Client */}
         <Section
           icon={<GroupIcon sx={{ color: 'primary.main' }} />}
           title="Client / Applicant Details"
@@ -668,7 +753,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           <KeyValueGrid data={formData?.clientDetails || {}} cols={2} />
         </Section>
 
-        {/* Contract — exclude empty */}
+        {/* Contract */}
         <Section
           icon={<DescriptionIcon sx={{ color: 'primary.main' }} />}
           title="Contract Details"
@@ -676,7 +761,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           <KeyValueGrid data={formData?.contractDetails || {}} cols={2} />
         </Section>
 
-        {/* Transaction summary — exclude isFirstTimeImport + empty */}
+        {/* Transaction summary */}
         <Section
           icon={<TimelineIcon sx={{ color: 'primary.main' }} />}
           title="Transaction Details"
@@ -685,7 +770,6 @@ export default function PreviewSubmitStep({ formData, onBack }) {
             {[
               'description', 'transactionStartDate', 'transactionEndDate',
               'originalCertificateNumber', 'countryOfUsage', 'countryOfPerformance'
-              // isFirstTimeImport intentionally hidden
             ]
               .filter((k) => !isEmptyValue(td?.[k]))
               .map((k) => (
@@ -705,7 +789,6 @@ export default function PreviewSubmitStep({ formData, onBack }) {
                   </Box>
                 </Grid>
               ))}
-            {/* Show WINDOW if both dates exist */}
             {!isEmptyValue(td?.transactionStartDate) && !isEmptyValue(td?.transactionEndDate) && (
               <Grid item xs={12}>
                 <Box
@@ -726,15 +809,37 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           </Grid>
         </Section>
 
-        {/* Items */}
+        {/* Items — render whichever groups exist */}
         <Section
           icon={<InfoOutlinedIcon sx={{ color: 'primary.main' }} />}
-          title={`Transaction Items (${items.length})`}
+          title={`Transaction Items (${allItems.length})`}
         >
-          {isVehicle ? renderVehicleTable(items) : renderGenericTable(items)}
+          {allItems.length === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              No transaction items.
+            </Typography>
+          )}
+
+          {showVehicleTable && (
+            <Box sx={{ mb: showGoodsTable ? 2 : 0 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+                Vehicle Items ({vehicleItems.length})
+              </Typography>
+              {renderVehicleTable(vehicleItems)}
+            </Box>
+          )}
+
+          {showGoodsTable && (
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+                Goods / Services Items ({goodsItems.length || allItems.length})
+              </Typography>
+              {renderGoodsTable(goodsItems.length ? goodsItems : allItems)}
+            </Box>
+          )}
         </Section>
 
-        {/* Attachments — exclude empty */}
+        {/* Attachments */}
         <Section
           icon={<AttachFileIcon sx={{ color: 'primary.main' }} />}
           title={`Attachments (${(formData.attachments || []).length})`}
@@ -760,10 +865,10 @@ export default function PreviewSubmitStep({ formData, onBack }) {
                         hover
                         sx={{ '&:nth-of-type(odd)': { bgcolor: alpha(theme.palette.primary.main, 0.02) } }}
                       >
-                        <TableCell>{a.attachmentType}</TableCell>
-                        <TableCell sx={{ wordBreak: 'break-word' }}>{a.fileName}</TableCell>
+                        <TableCell>{a.attachmentType || '—'}</TableCell>
+                        <TableCell sx={{ wordBreak: 'break-word' }}>{a.fileName || '—'}</TableCell>
                         <TableCell sx={{ wordBreak: 'break-word' }}>{a.fileDescription || '—'}</TableCell>
-                        <TableCell>{a.fileType}</TableCell>
+                        <TableCell>{a.fileType || '—'}</TableCell>
                         <TableCell width={90}>
                           <Tooltip title="Download">
                             <IconButton size="small" color="primary" onClick={() => handleAttachmentClick(a)}>
@@ -780,7 +885,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
         </Section>
       </Paper>
 
-      {/* Actions bar */}
+      {/* Actions */}
       <Stack direction="row" justifyContent="space-between" sx={{ mb: 2 }}>
         <Button variant="outlined" onClick={onBack} startIcon={<CloseIcon />}>
           Back
@@ -842,11 +947,11 @@ export default function PreviewSubmitStep({ formData, onBack }) {
             </DialogContentText>
           </Box>
 
-          {/* Quick glance (items + amounts per item) */}
+          {/* Quick glance */}
           <Grid container spacing={1}>
             <Grid item xs={12} sm="auto">
               <Typography variant="overline" sx={{ opacity: 0.7 }}>Items</Typography>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{items.length}</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{allItems.length}</Typography>
             </Grid>
             {amountsPerItem.length > 0 && (
               <Grid item xs={12}>

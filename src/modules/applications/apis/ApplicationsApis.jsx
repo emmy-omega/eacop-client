@@ -113,105 +113,65 @@ export const getEfrisCodeDesc = async (code, signal) => {
 
 export const createDraftApplication = async (formData, signal) => {
     console.log('[createDraftApplication] payload →', formData);
-
     try {
-        const response = await axiosInstance.post(
-            '/applications/draft',
-            formData,
-            { signal }
-        );
-
-        console.log('[createDraftApplication] response →', response.data);
-        return response.data;
+      const { data } = await axiosInstance.post('/applications/draft', formData, { signal });
+      console.log('[createDraftApplication] response →', data);
+      return data;
     } catch (error) {
-        console.error('[createDraftApplication] Error saving draft:', error);
+      console.error('[createDraftApplication] Error saving draft:', error);
+      throw error;
+    }
+  };
+  export const getApplicationDrafts = async (optsOrId = {}, signal) => {
+    if (typeof optsOrId === 'number' || typeof optsOrId === 'string') {
+      const id = optsOrId;
+      console.log('[getApplicationDrafts] fetch single →', id);
+      try {
+        const { data } = await axiosInstance.get(`/applications/draft/${id}`, { signal });
+        console.log('[getApplicationDrafts] single response →', data);
+        return data;
+      } catch (error) {
+        console.error('[getApplicationDrafts] Error fetching draft:', error);
         throw error;
+      }
     }
-};
-export const getApplicationDrafts = async (
-    { page = 0, size = 20, sort = [] } = {},
-    signal
-) => {
-    // build params
+  
+    const { page = 0, size = 20, sort = [] } = optsOrId ?? {};
     const params = { page, size };
-    if (Array.isArray(sort) && sort.length) {
-        params.sort = sort;
-    }
-
+    if (Array.isArray(sort) && sort.length) params.sort = sort;
+  
     console.log('[getApplicationDrafts] params →', params);
     try {
-        const response = await axiosInstance.get(
-            '/applications/drafts',
-            {
-                params,
-                signal,
-            }
-        );
-        console.log('[getApplicationDrafts] response →', response.data);
-        return response.data;
+      const { data } = await axiosInstance.get('/applications/drafts', { params, signal });
+      console.log('[getApplicationDrafts] list response →', data);
+      return data;
     } catch (error) {
-        console.error('[getApplicationDrafts] Error fetching drafts:', error);
-        throw error;
+      console.error('[getApplicationDrafts] Error fetching drafts:', error);
+      throw error;
     }
-};
+  };
 export const updateDraftApplication = async (instanceId, formData, signal) => {
-    // Sanity check: ensure instanceId is provided
-    if (instanceId === undefined || instanceId === null) {
-        throw new Error("[updateDraftApplication] instanceId is required.");
-    }
-
-    console.log(
-        `[updateDraftApplication] Updating draft (instanceId=${instanceId}) with payload →`,
-        formData
-    );
-
+    console.log('[updateDraftApplication] id →', instanceId, 'payload →', formData);
     try {
-        const response = await axiosInstance.put(
-            `/applications/draft/${instanceId}`,
-            formData,
-            { signal }
-        );
-
-        console.log(
-            `[updateDraftApplication] Received response for instanceId=${instanceId} →`,
-            response.data
-        );
-        return response.data;
+      const { data } = await axiosInstance.put(`/applications/draft/${instanceId}`, formData, { signal });
+      console.log('[updateDraftApplication] response →', data);
+      return data;
     } catch (error) {
-        console.error(
-            `[updateDraftApplication] Error updating draft (instanceId=${instanceId}):`,
-            error
-        );
-        throw error;
+      console.error('[updateDraftApplication] Error updating draft:', error);
+      throw error;
     }
-};
-export const deleteDraftApplication = async (instanceId, signal) => {
-    if (instanceId === undefined || instanceId === null) {
-        throw new Error("[deleteDraftApplication] instanceId is required.");
-    }
-
-    console.log(`[deleteDraftApplication] Deleting draft with instanceId=${instanceId}`);
-
+  };
+  export const deleteDraftApplication = async (instanceId, signal) => {
+    console.log('[deleteDraftApplication] id →', instanceId);
     try {
-        // Note: the path here is "/applications/drafts" (plural), matching your Swagger screenshot.
-        const response = await axiosInstance.delete(
-            `/applications/drafts/${instanceId}`,
-            { signal }
-        );
-
-        console.log(
-            `[deleteDraftApplication] Successfully deleted draft (instanceId=${instanceId}). Response →`,
-            response.data
-        );
-        return response.data;
+      const { data } = await axiosInstance.delete(`/applications/draft/${instanceId}`, { signal });
+      console.log('[deleteDraftApplication] response →', data);
+      return data;
     } catch (error) {
-        console.error(
-            `[deleteDraftApplication] Error deleting draft (instanceId=${instanceId}):`,
-            error
-        );
-        throw error;
+      console.error('[deleteDraftApplication] Error deleting draft:', error);
+      throw error;
     }
-};
+  };
 
 export const getMyApplications2 = async (params = {}, signal) => {
     console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
@@ -226,7 +186,21 @@ export const getMyApplications2 = async (params = {}, signal) => {
       throw error;
     }
   };
-
+ // src/modules/applications/apis/ApplicationsApis.js
+export const getApplicationByReference = async (referenceNo, signal) => {
+  try {
+    const { data } = await axiosInstance.get('/applications/reference', {
+      params: { referenceNo },
+      signal
+    });
+    return data; // should match the sample shape you shared
+  } catch (e) {
+    console.error('[getApplicationByReference] error', e);
+    throw e;
+  }
+};
+ 
+   
 const ApplicationsApis = {
     createApplication,
     getAllApplications,
@@ -239,6 +213,7 @@ const ApplicationsApis = {
     getMyApplications,
     getMyApplicationsLevelOne,
     getMyApplications2,
+    getApplicationByReference,
 };
 
 export default ApplicationsApis;

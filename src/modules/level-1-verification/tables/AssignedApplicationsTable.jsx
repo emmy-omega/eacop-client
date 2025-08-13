@@ -71,34 +71,53 @@ export default function AssignedApplicationsTable({ onCount }) {
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
-  useEffect(() => {
-    const ctrl = new AbortController();
-    const fetchQueue = async (signal) => {
-      try {
-        setLoading(true);
-        const list = await getApplicationsForProcessing(signal);
-        const mine = list.filter(
-          (t) => t.assignee?.toString() === user.username.toString()
-        );
-        // sort newest first by createdOn if present
-        mine.sort((a, b) => {
-          const A = new Date(a.application?.createdOn || 0).getTime();
-          const B = new Date(b.application?.createdOn || 0).getTime();
-          return B - A;
-        });
-        setRows(mine);
-        setError('');
-        setPage(0);
-      } catch (e) {
-        console.error('[ProcessingQueue] load error', e);
-        setError('Could not load processing queue – please retry.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (user?.username) fetchQueue(ctrl.signal);
-    return () => ctrl.abort();
-  }, [user.username]);
+ // ---- replace your first useEffect with this one ----
+ useEffect(() => {
+  const ctrl = new AbortController();
+
+  const fetchQueue = async () => {
+    try {
+      setLoading(true);
+
+      const list = await getApplicationsForProcessing(ctrl.signal); // raw AbortSignal
+
+      // normalize assignee values (could be string or object)
+      const norm = (v) => {
+        if (!v) return '';
+        if (typeof v === 'string') return v.trim().toLowerCase();
+        if (typeof v === 'object') {
+          return String(v.username || v.name || v.id || '').trim().toLowerCase();
+        }
+        return String(v).trim().toLowerCase();
+      };
+
+      const mine = list.filter((t) => norm(t.assignee) === norm(user?.username));
+
+      // newest first (fall back if createdOn is at different nesting)
+      mine.sort((a, b) => {
+        const A = new Date(a.application?.createdOn || a.createdOn || 0).getTime();
+        const B = new Date(b.application?.createdOn || b.createdOn || 0).getTime();
+        return B - A;
+      });
+
+      setRows(mine);            // <= the missing line
+      setError('');
+      setPage(0);
+    } catch (e) {
+      console.error('[ProcessingQueue] load error', e);
+      setError('Could not load processing queue – please retry.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (user?.username) fetchQueue();
+  return () => ctrl.abort();
+}, [user?.username]);
+
+
+// ---- keep your "new records" effect, but it's fine as-is ----
+
 
   useEffect(() => {
     const prevIds = previousRowsRef.current.map((r) => r.id);
@@ -418,7 +437,8 @@ export default function AssignedApplicationsTable({ onCount }) {
                     <Button
                       size="small"
                       component={RouterLink}
-                      to={`/verifications/application/${t.application.referenceNo}`}
+                      to={`/verifications/application/${t.application?.referenceNo ?? ''}`}
+
                       state={t}
                       startIcon={<VisibilityIcon />}
                     >

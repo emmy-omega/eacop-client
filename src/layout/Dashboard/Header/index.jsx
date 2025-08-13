@@ -1,4 +1,4 @@
-// src/layout/MainLayout/Header/index.jsx
+
 import React, { useMemo } from 'react';
 
 import { useTheme, styled, keyframes } from '@mui/material/styles';
@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
 import Stack from '@mui/material/Stack';
+import Avatar from '@mui/material/Avatar';
 import IconButton from 'components/@extended/IconButton';
 
 import useConfig from 'hooks/useConfig';
@@ -21,15 +22,11 @@ import MenuUnfoldOutlined from '@ant-design/icons/MenuUnfoldOutlined';
 import AppBarStyled from './AppBarStyled';
 import HeaderContent from './HeaderContent';
 
-// Logos
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import URAEACOPLogo from 'assets/images/EacopLogo.png';
 
-// Optional (if you will wire logout in HeaderContent, you can keep/remove this)
-import { LOGOUT } from 'contexts/auth-reducer/actions';
-import keycloak from 'keycloak';
+import useAuth from 'hooks/useAuth';
 
-// ===== Animations =====
 const gradientShift = keyframes`
   0%   { background-position: 0% 50% }
   50%  { background-position: 100% 50% }
@@ -42,7 +39,12 @@ const crossfade = keyframes`
   100%      { opacity: 1; }
 `;
 
-// ===== Styled bits =====
+const floatIn = keyframes`
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+`;
+
+
 const LogoWrap = styled(Box)(({ theme }) => ({
   position: 'relative',
   width: 120,
@@ -61,13 +63,8 @@ const LogoWrap = styled(Box)(({ theme }) => ({
     userSelect: 'none',
     pointerEvents: 'none'
   },
-  '&:hover img': {
-    transform: 'scale(1.04)'
-  },
-  // pause crossfade on hover
-  '&:hover .logo-ura, &:hover .logo-eacop': {
-    animationPlayState: 'paused'
-  }
+  '&:hover img': { transform: 'scale(1.04)' },
+  '&:hover .logo-ura, &:hover .logo-eacop': { animationPlayState: 'paused' }
 }));
 
 const URAImg = styled('img')(({ theme }) => ({
@@ -78,21 +75,77 @@ const URAImg = styled('img')(({ theme }) => ({
 const EACOPImg = styled('img')(({ theme }) => ({
   zIndex: 1,
   opacity: 0,
-  animation: `${crossfade} 8s -4s infinite ease-in-out` // offset by half for alternating
+  animation: `${crossfade} 8s -4s infinite ease-in-out`
+}));
+
+
+const GlassPill = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '6px 10px',
+  borderRadius: 999,
+  background: 'rgba(255,255,255,0.12)',
+  border: '1px solid rgba(255,255,255,0.25)',
+  backdropFilter: 'blur(8px)',
+  WebkitBackdropFilter: 'blur(8px)',
+  boxShadow: '0 6px 20px rgba(0,0,0,0.12)',
+  animation: `${floatIn} .4s ease both`,
+  transition: 'transform .2s ease, background .3s ease',
+  whiteSpace: 'nowrap',
+  '&:hover': {
+    transform: 'translateY(-1px)',
+    background: 'rgba(255,255,255,0.16)'
+  }
+}));
+
+
+const StatusDot = styled('span')(({ theme }) => ({
+  display: 'inline-block',
+  width: 8,
+  height: 8,
+  borderRadius: '50%',
+  background: theme.palette.success.main,
+  boxShadow: `0 0 0 3px ${theme.palette.success.main}22`
 }));
 
 export default function Header() {
   const theme = useTheme();
   const downLG = useMediaQuery(theme.breakpoints.down('lg'));
+  const { user, isLoggedIn } = useAuth();
+
+
+  if (!isLoggedIn || !user) return null;
+
   const { mode, menuOrientation } = useConfig();
   const { menuMaster } = useGetMenuMaster();
 
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
   const iconBackColor = mode === ThemeMode.DARK ? 'background.default' : 'grey.100';
+
   const headerContent = useMemo(() => <HeaderContent />, []);
 
-  // ===== Header JSX =====
+  const firstName = user.firstName || user.given_name || user.username || '';
+  const fullName =
+    [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
+
+  const initials = useMemo(() => {
+    const base = fullName.trim();
+    if (!base) return 'U';
+    const parts = base.split(' ').filter(Boolean);
+    const [a = '', b = ''] = [parts[0], parts[1]];
+    return (a[0] || '').toUpperCase() + (b[0] || '').toUpperCase();
+  }, [fullName]);
+
+  const greeting = useMemo(() => {
+    const h = new Date().getHours();
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
+
+ 
   const mainHeader = (
     <Toolbar
       sx={{
@@ -101,7 +154,7 @@ export default function Header() {
         transition: 'min-height 0.3s ease'
       }}
     >
-      {/* Drawer toggle */}
+      
       {!isHorizontal && (
         <Tooltip title={drawerOpen ? 'Close Menu' : 'Open Menu'} arrow>
           <IconButton
@@ -122,20 +175,15 @@ export default function Header() {
         </Tooltip>
       )}
 
-      {/* Logos (left) */}
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-        sx={{ ml: { xs: 1, lg: 0 } }}
-      >
+      
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ ml: { xs: 1, lg: 0 } }}>
         <LogoWrap aria-label="URA / EACOP">
           <URAImg src={URALogo} alt="Uganda Revenue Authority" className="logo-ura" />
           <EACOPImg src={URAEACOPLogo} alt="EACOP" className="logo-eacop" />
         </LogoWrap>
       </Stack>
 
-      {/* Title (center) */}
+     
       <Box sx={{ flexGrow: 1, minWidth: { xs: 180, sm: 360, md: 520 } }}>
         <Tooltip title="East African Crude Oil Pipeline Certificate Applications" arrow>
           <Typography
@@ -159,7 +207,7 @@ export default function Header() {
           </Typography>
         </Tooltip>
 
-        {/* subtle indicator bar */}
+       
         <Box
           sx={{
             mt: 0.5,
@@ -167,27 +215,55 @@ export default function Header() {
             height: 3,
             width: 220,
             borderRadius: 2,
-            background:
-              'linear-gradient(90deg, #F6E94F 0%, #2E6ACB 50%, #7EC8F1 100%)',
+            background: 'linear-gradient(90deg, #F6E94F 0%, #2E6ACB 50%, #7EC8F1 100%)',
             boxShadow: '0 1px 8px rgba(0,0,0,0.12)'
           }}
         />
       </Box>
 
-      {/* Right content (search, user menu, etc.) */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>{headerContent}</Box>
+  
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <Box
+          sx={{
+            display: { xs: 'none', sm: 'flex' },
+            alignItems: 'center'
+          }}
+        >
+          <Tooltip title={`${fullName}${user.email ? ` • ${user.email}` : ''}`} arrow>
+            <GlassPill>
+              <Avatar
+                sx={{
+                  width: 26,
+                  height: 26,
+                  fontSize: 12,
+                  bgcolor: 'primary.light',
+                  color: 'primary.contrastText',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                }}
+                src={user?.picture || user?.photoUrl || ''}
+              >
+                {initials}
+              </Avatar>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: '#fff' }}>
+                {greeting}, {firstName}
+              </Typography>
+              <StatusDot />
+            </GlassPill>
+          </Tooltip>
+        </Box>
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>{headerContent}</Box>
+      </Box>
     </Toolbar>
   );
 
-  // Animated AppBar gradient
+
   const appBarProps = {
     position: 'fixed',
     color: 'inherit',
     elevation: 0,
     sx: {
-      // animated gradient background
-      background:
-        'linear-gradient(120deg, #002F6C 0%, #1E4F91 35%, #2E6ACB 65%, #7EC8F1 100%)',
+      background: 'linear-gradient(120deg, #002F6C 0%, #1E4F91 35%, #2E6ACB 65%, #7EC8F1 100%)',
       backgroundSize: '200% 200%',
       animation: `${gradientShift} 16s ease infinite`,
       boxShadow: '0 8px 30px rgba(0,0,0,0.18)',
@@ -202,7 +278,6 @@ export default function Header() {
 
   return (
     <>
-      {/* Use your styled wrapper on desktop so width adjusts with the drawer */}
       {!downLG ? (
         <AppBarStyled open={drawerOpen} {...appBarProps}>
           {mainHeader}

@@ -321,15 +321,7 @@ export default function NewApplication() {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, pt: 1 }}>
               {activeStep < steps.length && (
                 <>
-                  {/* <Button
-                    variant="outlined"
-                    onClick={handleSaveForLater}
-                    disabled={savingDraft}
-                    startIcon={savingDraft ? <CircularProgress color="inherit" size={20} /> : null}
-                  >
-                    {savingDraft ? 'Saving...' : 'Save & Submit Later'}
-                  </Button>
-                  <Button color="error" onClick={handleClearDraft}>Clear Draft</Button> */}
+             
                 </>
               )}
               <Box flexGrow={1} />

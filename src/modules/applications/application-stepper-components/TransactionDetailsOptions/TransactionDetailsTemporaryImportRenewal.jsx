@@ -19,7 +19,7 @@ const CURRENCY_OPTIONS = [
   { value: 'GBP', label: 'GBP (£)' },
   { value: 'EUR', label: 'EUR (€)' }
 ];
-const MODE_OPTIONS = ['Air', 'Land', 'Rail', 'Sea'];
+const MODE_OPTIONS = ['AIR', 'ROAD', 'RAIL', 'SEA'];
 const DUTY_OPTIONS = [
   { label: 'Import Duty', value: 'IMPORT_DUTY' },
   { label: 'Excise Duty', value: 'EXCISE_DUTY' },
@@ -31,20 +31,12 @@ const DUTY_OPTIONS = [
   { label: 'Infrastructure Levy', value: 'INFRASTRUCTURE_LEVY' }
 ];
 
-/**
- *  STEP X – Temporary Import (Renewal)
- *  -----------------------------------
- *  • Exactly one vehicle per application.
- *  • Requires the Original Certificate Number.
- *  • itemType defaults to 'Vehicle'.
- */
+
 export default function TransactionDetailsTemporaryImportRenewal({
   formData, setFormData, onNext, onBack
 }) {
 
-  /* ------------------------------------------------------------------ */
-  /* Local state                                                         */
-  /* ------------------------------------------------------------------ */
+
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate]   = useState('');
   const [description, setDescription] = useState('');
@@ -65,13 +57,11 @@ export default function TransactionDetailsTemporaryImportRenewal({
 
   const [alert, setAlert] = useState({ open: false, message: '', severity: 'success' });
 
-  /* years drop‑down (15 years back) */
+ 
   const currentYear  = new Date().getFullYear();
-  const allowedYears = Array.from({ length: 16 }, (_, i) => currentYear - i);
+  const allowedYears = Array.from({ length: 11 }, (_, i) => currentYear - i);
 
-  /* ------------------------------------------------------------------ */
-  /* Helper functions                                                    */
-  /* ------------------------------------------------------------------ */
+
   const checkVehicleForm = () => {
     const errs = {};
     if (!vehicleForm.owner   ) errs.owner   = 'Required';
@@ -95,7 +85,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
     if (!checkVehicleForm()) return;
 
     const newRec = {
-      /* ---- backend‑ready payload ---- */
+    
       itemType: 'Vehicle',
       entryNumber: vehicleForm.mode,
       registeredOwnerName: vehicleForm.owner,
@@ -120,7 +110,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
         transactionStartDate:      startDate,
         transactionEndDate:        endDate,
         description,
-        /* one vehicle only */
+       
         transactionItems: [newRec]
       }
     });
@@ -131,7 +121,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
       severity: 'success'
     });
 
-    /* reset field errors */
+   
     setErrors({});
     if (!isEditing) setVehicleForm(blankForm);
   };
@@ -152,27 +142,21 @@ export default function TransactionDetailsTemporaryImportRenewal({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  /* ------------------------------------------------------------------ */
-  /* Can we proceed to next step?                                        */
-  /* ------------------------------------------------------------------ */
   const canProceed =
     originalCert.trim() !== '' &&
     startDate !== '' &&
     endDate   !== '' &&
-    record !== null;              // exactly one item
+    record !== null;        
 
   const handleNext = () => {
     console.log('Renewal payload →', JSON.stringify(formData, null, 2));
     onNext();
   };
 
-  /* ------------------------------------------------------------------ */
-  /* RENDER                                                              */
-  /* ------------------------------------------------------------------ */
   return (
     <Box sx={{ p: 2 }}>
 
-      {/* Header bar ---------------------------------------------------- */}
+    
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
         <DirectionsCarIcon color="primary" sx={{ mr: 1 }} />
         <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 'bold' }}>
@@ -194,7 +178,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
         background: 'linear-gradient(135deg,#2196f3 0%,#bbdefb 35%,#e3f2fd 100%)'
       }} />
 
-      {/* Original Certificate banner ----------------------------------- */}
+    
       <Paper
         elevation={2}
         sx={{
@@ -214,7 +198,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
         />
       </Paper>
 
-      {/* Dates & description ------------------------------------------- */}
+     
       <Grid container spacing={2}>
         <Grid item xs={12} sm={4}>
           <TextField
@@ -243,7 +227,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
 
       <Divider sx={{ my: 2 }} />
 
-      {/* Vehicle form -------------------------------------------------- */}
+     
       {(!record || isEditing) && (
         <Paper elevation={3}
           sx={{ p: 3, mb: 3, borderLeft: '5px solid', borderColor: 'primary.main' }}
@@ -253,7 +237,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
           </Typography>
 
           <Grid container spacing={2}>
-            {/* owner / make / engine / chassis */}
+        
             {[
               { label: 'Registered Owner Name *', key: 'owner' },
               { label: 'Vehicle Make *',          key: 'make' },
@@ -271,7 +255,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
               </Grid>
             ))}
 
-            {/* year */}
+           
             <Grid item xs={12} sm={6} md={3}>
               <FormControl fullWidth size="small" error={!!errors.year}>
                 <InputLabel>Year of Manufacture *</InputLabel>
@@ -288,7 +272,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
               </FormControl>
             </Grid>
 
-            {/* currency */}
+          
             <Grid item xs={12} sm={6} md={3}>
               <FormControl fullWidth size="small" error={!!errors.currency}>
                 <InputLabel>Currency *</InputLabel>
@@ -307,7 +291,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
               </FormControl>
             </Grid>
 
-            {/* invoice value */}
+           
             <Grid item xs={12} sm={6} md={3}>
               <TextField
                 size="small" label="Dutiable / Invoice Value *" fullWidth
@@ -318,7 +302,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
               />
             </Grid>
 
-            {/* mode */}
+          
             <Grid item xs={12} sm={6} md={3}>
               <FormControl fullWidth size="small" error={!!errors.mode}>
                 <InputLabel>Mode of Importation *</InputLabel>
@@ -335,7 +319,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
               </FormControl>
             </Grid>
 
-            {/* duties */}
+          
             <Grid item xs={12}>
               <FormControl fullWidth size="small" error={!!errors.duties}>
                 <InputLabel>Duty Categories *</InputLabel>
@@ -379,7 +363,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
         </Paper>
       )}
 
-      {/* vehicle table -------------------------------------------------- */}
+     
       {record && !isEditing && (
         <Box>
           <TableContainer component={Paper} sx={{ mb: 2 }}>
@@ -436,13 +420,13 @@ export default function TransactionDetailsTemporaryImportRenewal({
         </Paper>
       )}
 
-      {/* Navigation buttons ------------------------------------------- */}
+    
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
         <Button variant="outlined" onClick={onBack}>Back</Button>
         <Button variant="contained" disabled={!canProceed} onClick={handleNext}>Next</Button>
       </Box>
 
-      {/* View dialog --------------------------------------------------- */}
+
       <Dialog open={viewOpen} onClose={() => setViewOpen(false)} fullWidth maxWidth="md">
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
           <DirectionsCarIcon sx={{ color: 'primary.main', mr: 1 }} />
@@ -484,7 +468,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
         </DialogActions>
       </Dialog>
 
-      {/* Info dialog --------------------------------------------------- */}
+
       <Dialog open={infoOpen} onClose={() => setInfoOpen(false)} maxWidth="md" fullWidth>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, mt: 2, px: 3 }}>
           <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1 }} />
@@ -502,14 +486,14 @@ export default function TransactionDetailsTemporaryImportRenewal({
             <strong> Start</strong> and <strong>End Dates</strong>, plus updated
             vehicle information. Only one vehicle may be renewed per application.
           </Typography>
-          {/* …expand with any extra rules your business team requires */}
+        
         </DialogContent>
         <DialogActions sx={{ bgcolor: 'grey.50' }}>
           <Button variant="contained" onClick={() => setInfoOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
 
-      {/* Alerts -------------------------------------------------------- */}
+   
       <Snackbar
         open={alert.open}
         autoHideDuration={3000}
