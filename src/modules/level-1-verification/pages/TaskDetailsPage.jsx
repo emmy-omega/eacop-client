@@ -729,7 +729,7 @@ const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
                    
                     
                     <Tab icon={<TimelineIcon />} label={`Transaction Items (${items.length})`}  />
-                    <Tab icon={<AttachFileIcon />} label={`Attachments (${(app.attachments || []).length})`} />
+                    <Tab icon={<AttachFileIcon />} label={`Attachments `} />
                     <Tab icon={<InfoIcon />} label="Remarks" />
                 </Tabs>
 

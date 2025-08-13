@@ -1,4 +1,3 @@
-/* TransactionDetailsImportationGoods.jsx */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -50,7 +49,7 @@ import CloseIcon from '@mui/icons-material/Close';
 
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 
-/* ============================= CONSTANTS ============================= */
+
 const CURRENCY_OPTIONS = [
   { value: 'UGX', label: 'UGX' },
   { value: 'USD', label: 'USD' },
@@ -70,7 +69,7 @@ const DUTY_DISPLAY = [
   'Infrastructure Levy'
 ];
 
-// Map UI labels → API codes (same dialect as other working flows)
+
 const DUTY_CODE_MAP = {
   'Value Added Tax': 'VAT',
   'Excise duty': 'EXCISE_DUTY',
@@ -87,13 +86,13 @@ const EIGHT_DIGIT = /^\d{8}$/;
 const DESC_LIMIT = 180;
 const SlideTransition = (p) => <Slide {...p} direction="down" />;
 
-/* =============================== UTILS =============================== */
+
 const fmt = (n) =>
   n || n === 0 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
 
 const toUpper = (v) => String(v || '').trim().toUpperCase();
 
-/** Is a backend "Product" item valid for hydration */
+
 const isValidProductItem = (rec) => {
   if (!rec) return false;
   const typeOk = String(rec.itemType || '').toUpperCase() === 'PRODUCT';
@@ -118,7 +117,7 @@ const isValidProductItem = (rec) => {
   return has;
 };
 
-/** Normalize any previously-saved backend item into our row shape */
+
 const normalizeItemToRow = (it) => {
   if (!isValidProductItem(it)) return null;
   const hs = String(it.efrisCode || it.hsCode).trim();
@@ -132,26 +131,23 @@ const normalizeItemToRow = (it) => {
     unitPrice: String(+it.unitPrice),
     total: String(Number((+it.quantity * +it.unitPrice).toFixed(2))),
     currency: it.currency,
-    // payload stores codes; UI multi-select uses labels, but we also keep the codes for display
+    
     benefits: Array.isArray(it.benefits) ? it.benefits : [],
     desc: it.description || ''
   };
 };
 
-/* ============================== COMPONENT ============================== */
 export default function TransactionDetailsImportationGoods({
   formData,
   setFormData,
   onNext,
   onBack
 }) {
-  /* ------------------------- meta / head fields ------------------------- */
+ 
   const td = formData?.transactionDetails || {};
   const [startDate, setStartDate] = useState(td.transactionStartDate || '');
   const [endDate, setEndDate] = useState(td.transactionEndDate || '');
   const [description, setDescription] = useState(td.description || '');
-
-  /* ----------------------- items state (Add/Edit) ----------------------- */
   const initialRecords = useMemo(() => {
     const src = Array.isArray(td.transactionItems)
       ? td.transactionItems
@@ -171,19 +167,15 @@ export default function TransactionDetailsImportationGoods({
     unitPrice: '',
     total: '',
     currency: '',
-    duties: [], // UI labels; we create benefits (codes) at save time
+    duties: [],
     desc: ''
   };
 
   const [itemForm, setItemForm] = useState(blank);
   const [itemEditIdx, setItemEditIdx] = useState(-1);
   const [itemRecords, setItemRecords] = useState(initialRecords);
-
-  // 🔧 Missing before: state for the View dialog
   const [viewOpen, setViewOpen] = useState(false);
   const [viewRecord, setViewRecord] = useState(null);
-
-  /* --------------------------- efris lookup ---------------------------- */
   const [efrisLoading, setEfrisLoading] = useState(false);
   const [efrisError, setEfrisError] = useState(false);
   const efrisCodeTrimmed = itemForm.efrisCode.trim();
@@ -216,7 +208,7 @@ export default function TransactionDetailsImportationGoods({
     return () => clearTimeout(t);
   }, [efrisCodeTrimmed]);
 
-  /* ----------------------- keyboard: Enter to add ---------------------- */
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Enter' && (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA')) {
@@ -226,9 +218,9 @@ export default function TransactionDetailsImportationGoods({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [itemForm, itemEditIdx]); // eslint-disable-line
+  }, [itemForm, itemEditIdx]); 
 
-  /* ------------------------------ derived ------------------------------ */
+ 
   const dateWindowValid = useMemo(() => {
     if (!startDate || !endDate) return true;
     return new Date(endDate) >= new Date(startDate);
@@ -268,12 +260,12 @@ export default function TransactionDetailsImportationGoods({
     description.trim().length > 0 &&
     itemRecords.length > 0;
 
-  /* ---------------------------- snackbar ---------------------------- */
+ 
   const [snack, setSnack] = useState({ open: false, message: '', severity: 'info' });
   const toast = (message, severity = 'info') => setSnack({ open: true, message, severity });
   const closeSnack = () => setSnack((s) => ({ ...s, open: false }));
 
-  /* ------------------------------- CRUD ------------------------------- */
+  
   const clearForm = () => {
     setItemForm(blank);
     setItemEditIdx(-1);
@@ -333,7 +325,7 @@ export default function TransactionDetailsImportationGoods({
       unitPrice: r.unitPrice,
       total: r.total,
       currency: r.currency,
-      // Recover UI labels from codes where possible
+      
       duties: Array.isArray(r.benefits)
         ? r.benefits.map((code) => {
             const entry = Object.entries(DUTY_CODE_MAP).find(([, c]) => c === code);
@@ -362,7 +354,7 @@ export default function TransactionDetailsImportationGoods({
     }
   };
 
-  /* -------------------------- payload builder -------------------------- */
+
   const mapToTransactionItems = () =>
     itemRecords.map((r, i) => ({
       instanceId: i,
@@ -388,10 +380,10 @@ export default function TransactionDetailsImportationGoods({
         itemId: i,
         taxHead: b
       }))
-      // NOTE: omit all vehicle fields and server-managed "approved"/"review" blocks
+     
     }));
 
-  /* --------------------------- proceed confirm -------------------------- */
+
   const [confirmOpen, setConfirmOpen] = useState(false);
   const openConfirm = () => {
     if (!mainValid) {
@@ -406,7 +398,7 @@ export default function TransactionDetailsImportationGoods({
   const proceed = () => {
     const payload = {
       referenceNo: formData.referenceNo || '',
-      applicationPurpose: 'IMPORTATION_OF_GOODS',   // <-- keep this for this flow
+      applicationPurpose: 'IMPORTATION_OF_GOODS',  
       verificationLevel: 'NONE',
   
       supplierDetails: formData.supplierDetails,
@@ -425,18 +417,18 @@ export default function TransactionDetailsImportationGoods({
       },
   
       attachments: formData.attachments ?? [],
-      remarks: []                               // optional; keep if your UI collects remarks
-      // DO NOT send: createdOn, lastUpdatedOn, status, reviews, informationRequestDto
+      remarks: []                               
+      
     };
   
     setFormData({ ...formData, finalPayload: payload });
     onNext();
   };
-  /* =============================== RENDER =============================== */
+  
   return (
     <>
       <Box sx={{ p: 2 }}>
-        {/* Header */}
+      
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, gap: 1 }}>
           <LocalShippingIcon sx={{ color: 'primary.main' }} />
           <Typography variant="h6" sx={{ fontWeight: 800, flexGrow: 1 }}>
@@ -474,7 +466,7 @@ export default function TransactionDetailsImportationGoods({
           </Tooltip>
         </Box>
 
-        {/* Accent Bar */}
+      
         <Box
           sx={{
             height: 3,
@@ -484,7 +476,7 @@ export default function TransactionDetailsImportationGoods({
           }}
         />
 
-        {/* Summary Chips */}
+       
         <Box sx={{ mb: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {(startDate || endDate) && (
             <Chip
@@ -524,7 +516,7 @@ export default function TransactionDetailsImportationGoods({
           </Alert>
         )}
 
-        {/* Head Form (dates & description) */}
+      
         <Paper
           variant="outlined"
           sx={{
@@ -576,7 +568,7 @@ export default function TransactionDetailsImportationGoods({
           </Grid>
         </Paper>
 
-        {/* Add/Edit Card */}
+       
         <Paper
           elevation={0}
           sx={{
@@ -801,7 +793,7 @@ export default function TransactionDetailsImportationGoods({
           </Box>
         </Paper>
 
-        {/* Items Table */}
+       
         {itemRecords.length ? (
           <TableContainer
             component={Paper}
@@ -912,7 +904,7 @@ export default function TransactionDetailsImportationGoods({
           </Paper>
         )}
 
-        {/* Nav Buttons */}
+       
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
           <Button variant="outlined" onClick={onBack}>
             Back
@@ -939,10 +931,10 @@ export default function TransactionDetailsImportationGoods({
         </Box>
       </Box>
 
-      {/* View dialog */}
+     
       <ViewDialog open={viewOpen} onClose={() => setViewOpen(false)} record={viewRecord} />
 
-      {/* Confirm Submit */}
+     
       <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
@@ -1079,7 +1071,7 @@ export default function TransactionDetailsImportationGoods({
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar */}
+   
       <Snackbar
         open={snack.open}
         autoHideDuration={3500}
@@ -1107,7 +1099,6 @@ export default function TransactionDetailsImportationGoods({
   );
 }
 
-/* -------------------------- View Dialog (light) -------------------------- */
 function ViewDialog({ open, onClose, record }) {
   return (
     <Dialog

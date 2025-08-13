@@ -1,11 +1,10 @@
-// EacopVerificationDashboardAlt.jsx
+
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Typography,
   Grid,
   Paper,
-  TextField,
   IconButton,
   Tooltip,
   CircularProgress,
@@ -20,20 +19,28 @@ import {
   useTheme,
   Stack,
   Chip,
+  Card,
+  CardActionArea,
 } from '@mui/material';
 import {
   HelpOutline as HelpIcon,
-  Refresh as RefreshIcon,
   AssignmentInd as AssignmentIndIcon,
   ListAlt as ListAltIcon,
 } from '@mui/icons-material';
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import NoteAddOutlinedIcon from '@mui/icons-material/NoteAddOutlined';
+import FolderSharedOutlinedIcon from '@mui/icons-material/FolderSharedOutlined';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import UpdateIcon from '@mui/icons-material/Update';
+import { LoadingButton } from '@mui/lab';
+
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
+import heroImg from 'assets/images/eacop_client_background_image.png';
 import { useNavigate } from 'react-router-dom';
 
 import EacopVerificationTable from '../tables/EacopVerificationTable';
 import MyApplicationsTable from '../tables/MyApplicationsTable';
 import { getAllApplications } from 'modules/level-1-verification/VerificationApis';
-import heroImg from 'assets/images/eacop_client_background_image.png';
 
 const filterMeta = {
   assigned: {
@@ -48,31 +55,20 @@ const filterMeta = {
   },
 };
 
-function StatCard({ label, value, accent }) {
-  return (
-    <Paper
-      elevation={2}
-      sx={{
-        p: 2,
-        textAlign: 'center',
-        borderTop: '4px solid',
-        borderColor: accent,
-        transition: 'transform .2s',
-        '&:hover': { transform: 'translateY(-4px)' },
-        backgroundColor: (t) => alpha(t.palette.common.white, 0.92),
-        backdropFilter: 'blur(6px)',
-        borderRadius: 2.5,
-      }}
-    >
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: 0.3 }}>
-        {value}
-      </Typography>
-    </Paper>
-  );
-}
+
+const normalizeStatus = (status) => {
+  if (status == null) return '';
+  if (typeof status === 'string') return status.trim().toUpperCase();
+  if (typeof status === 'object') {
+    const v = status.name ?? status.code ?? status.value ?? status.status ?? '';
+    return String(v).trim().toUpperCase();
+  }
+  return String(status).trim().toUpperCase();
+};
+const isSubmittedStatus = (s) => {
+  const up = normalizeStatus(s);
+  return up === 'SUBMITTED' || up === 'PENDING';
+};
 
 export default function EacopVerificationDashboardAlt() {
   const theme = useTheme();
@@ -84,6 +80,8 @@ export default function EacopVerificationDashboardAlt() {
   const [filter, setFilter] = useState('assigned');
   const [helpOpen, setHelpOpen] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [nowTick, setNowTick] = useState(Date.now()); 
 
   const load = async () => {
     try {
@@ -95,6 +93,7 @@ export default function EacopVerificationDashboardAlt() {
     } catch (e) {
       console.error(e);
       setError('Could not load applications.');
+      setApps([]);
     } finally {
       setLoading(false);
     }
@@ -104,15 +103,31 @@ export default function EacopVerificationDashboardAlt() {
     load();
   }, []);
 
-  const stats = useMemo(
-    () => ({
-      total: apps.length,
-      pending: apps.filter((a) => a.status === 'Pending').length,
-      verified: apps.filter((a) => a.status === 'Verified').length,
-      rejected: apps.filter((a) => a.status === 'Rejected').length,
-    }),
-    [apps]
-  );
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const timeAgo = (d) => {
+    if (!d) return '—';
+    const diff = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+    if (diff < 45) return 'just now';
+    const m = Math.floor(diff / 60);
+    if (m < 60) return `${m} min ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h} hr ago`;
+    const days = Math.floor(h / 24);
+    return `${days}d ago`;
+  };
+
+  const onRefresh = async () => {
+    try {
+      setRefreshing(true);
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const ActiveTable = filterMeta[filter].Comp;
 
@@ -158,71 +173,73 @@ export default function EacopVerificationDashboardAlt() {
 
   return (
     <Box sx={{ position: 'relative' }}>
-      {/* Hero header */}
+    
       <Box
         sx={{
           position: 'relative',
-          height: { xs: 56, md: 120 },
+          height: { xs: 64, md: 112 },
           display: 'flex',
-          alignItems: 'end',
+          alignItems: 'flex-end',
           justifyContent: 'space-between',
           gap: 2,
           px: { xs: 2, md: 4 },
-          pb: 2,
-          mb: 2,
+          pb: 1.5,
+          borderBottom: (t) => `1px solid ${t.palette.divider}`,
+          background:
+            'linear-gradient(180deg, rgba(30,79,145,0.06) 0%, rgba(126,200,241,0.04) 100%)',
         }}
       >
-        <Box
-          component="img"
-          src={heroImg}
-          alt=""
-          loading="lazy"
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: 0.35,
-            zIndex: -2,
-          }}
-        />
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            background: `linear-gradient(to bottom, ${alpha('#000', 0.15)} 0%, ${alpha(
-              theme.palette.background.paper,
-              0.9
-            )} 100%)`,
-            zIndex: -1,
-          }}
-        />
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="h3"
+            fontWeight={900}
+            color="primary"
+            sx={{
+              letterSpacing: 0.2,
+              textShadow: '0 1px 2px rgba(0,0,0,0.08)',
+              lineHeight: 1.1,
+            }}
+          >
+            EACOP Verification Dashboard
+          </Typography>
 
-        <Typography
-          variant="h4"
-          fontWeight={900}
-          color="primary"
-          sx={{ textShadow: '0 1px 3px rgba(0,0,0,0.18)', letterSpacing: 0.2 }}
-        >
-          EACOP Verification Dashboard
-        </Typography>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
+            <Chip
+              size="small"
+              icon={<AccessTimeIcon sx={{ fontSize: 16 }} />}
+              label={lastUpdated ? `Last updated ${timeAgo(lastUpdated)}` : 'Last updated —'}
+              sx={{
+                bgcolor: (t) => t.palette.grey[100],
+                borderRadius: 1.5,
+              }}
+            />
+            {lastUpdated && (
+              <Typography variant="caption" color="text.secondary" noWrap>
+                {new Date(lastUpdated).toLocaleString()}
+              </Typography>
+            )}
+          </Stack>
+        </Box>
 
         <Stack direction="row" spacing={1} alignItems="center">
-          {lastUpdated && (
-            <Typography variant="caption" color="text.secondary">
-              Last updated: {lastUpdated.toLocaleString()}
-            </Typography>
-          )}
-          <Tooltip title="Refresh">
-            <IconButton onClick={load}>
-              <RefreshIcon />
-            </IconButton>
+          <Tooltip title="Refresh data">
+            <span>
+              <LoadingButton
+                onClick={onRefresh}
+                loading={refreshing}
+                loadingPosition="start"
+                startIcon={<UpdateIcon />}
+                variant="outlined"
+                sx={{ borderRadius: 2 }}
+              >
+                Refresh
+              </LoadingButton>
+            </span>
           </Tooltip>
         </Stack>
       </Box>
 
-      {/* Soft background image */}
+ 
       <Box
         component="img"
         src={pipelineMap}
@@ -230,9 +247,9 @@ export default function EacopVerificationDashboardAlt() {
         sx={{
           position: 'absolute',
           inset: 0,
-          top: 120,
+          top: 112,
           width: '100%',
-          height: 'calc(100% - 120px)',
+          height: 'calc(100% - 112px)',
           objectFit: 'cover',
           opacity: 0.25,
           pointerEvents: 'none',
@@ -240,24 +257,80 @@ export default function EacopVerificationDashboardAlt() {
         }}
       />
 
-      <Box sx={{ maxWidth: 1800, mx: 'auto', px: { xs: 2, md: 4 }, pb: 6 }}>
-        {/* KPI cards */}
+      <Box sx={{ maxWidth: 1800, mx: 'auto', px: { xs: 2, md: 4 }, pb: 6, pt: 2 }}>
+       
         <Grid container spacing={2} mb={2}>
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard label="Total" value={stats.total} accent="primary.main" />
-          </Grid>
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard label="Pending" value={stats.pending} accent="warning.main" />
-          </Grid>
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard label="Verified" value={stats.verified} accent="success.main" />
-          </Grid>
-          <Grid item xs={12} sm={6} md={3}>
-            <StatCard label="Rejected" value={stats.rejected} accent="error.main" />
-          </Grid>
+          {[
+            {
+              label: 'Dashboard / Home',
+              sub: 'Overview & widgets',
+              icon: <HomeOutlinedIcon />,
+              to: '/dashboard',
+              color: theme.palette.primary.main,
+            },
+            {
+              label: 'New Application',
+              sub: 'Start a fresh submission',
+              icon: <NoteAddOutlinedIcon />,
+              to: '/applications/new-application',
+              color: theme.palette.success.main,
+            },
+            {
+              label: 'My Applications',
+              sub: 'View or track your apps',
+              icon: <FolderSharedOutlinedIcon />,
+              to: '/applications/all-applications',
+              color: theme.palette.info.main,
+            },
+          ].map((a) => (
+            <Grid item key={a.to} xs={12} sm={6} md={4}>
+              <Card
+                elevation={2}
+                sx={{
+                  borderRadius: 3,
+                  overflow: 'hidden',
+                  background: alpha(a.color, 0.07),
+                  border: `1px solid ${alpha(a.color, 0.22)}`,
+                }}
+              >
+                <CardActionArea
+                  onClick={() => nav(a.to)}
+                  sx={{
+                    p: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      display: 'grid',
+                      placeItems: 'center',
+                      borderRadius: 2,
+                      bgcolor: alpha(a.color, 0.18),
+                      color: a.color,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {a.icon}
+                  </Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="subtitle1" fontWeight={800} sx={{ letterSpacing: 0.2 }}>
+                      {a.label}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {a.sub}
+                    </Typography>
+                  </Box>
+                </CardActionArea>
+              </Card>
+            </Grid>
+          ))}
         </Grid>
 
-        {/* View switcher */}
+     
         <Grid container spacing={2} alignItems="center" mb={2}>
           <Grid item xs={12}>
             <ToggleButtonGroup
@@ -292,7 +365,7 @@ export default function EacopVerificationDashboardAlt() {
           </Grid>
         </Grid>
 
-        {/* Content */}
+       
         <Fade in key={filter}>
           <Paper
             sx={{
@@ -311,14 +384,19 @@ export default function EacopVerificationDashboardAlt() {
         </Fade>
       </Box>
 
-      {/* Help FAB */}
+     
       <Tooltip title="How to use this page">
-        <Fab color="primary" size="medium" sx={{ position: 'fixed', bottom: 24, right: 24 }} onClick={() => setHelpOpen(true)}>
+        <Fab
+          color="primary"
+          size="medium"
+          sx={{ position: 'fixed', bottom: 24, right: 24 }}
+          onClick={() => setHelpOpen(true)}
+        >
           <HelpIcon />
         </Fab>
       </Tooltip>
 
-      {/* Help modal */}
+     
       <Modal open={helpOpen} onClose={() => setHelpOpen(false)}>
         <Box
           sx={{
@@ -335,10 +413,10 @@ export default function EacopVerificationDashboardAlt() {
           }}
         >
           <Typography variant="h6" fontWeight={700} mb={1}>
-            Need a quick tour?
+            Quick tips
           </Typography>
           <Typography variant="body2" sx={{ lineHeight: 1.6 }}>
-            • Tiles show totals by status.<br />
+            • Use the Quick Actions to jump to Dashboard, start a new application, or see all your applications.<br />
             • Toggle the views to switch between assignments and your submissions.<br />
             • Each table supports filtering, paging, and export.<br />
             • Click any row to drill down and act.
