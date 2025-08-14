@@ -209,7 +209,7 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
         },
         {
           reference: "EACOP-002",
-          supplierDetails: { legalName: "Beta Supplies Co." },
+          supplierDetails: { legalName: "CHINA PETROLEUM PIPELINE ENGINEERING CO LTD" },
         },
         {
           reference: "EACOP-003",
