@@ -205,7 +205,7 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
       const mockApplications = [
         {
           reference: "EACOP-001",
-          supplierDetails: { legalName: "SERVICE AND COMPUTER INDUSTRIES (U) LTD" },
+          supplierDetails: { legalName: "CHINA PETROLEUM PIPELINE ENGINEERING CO" },
         },
         {
           reference: "EACOP-002",

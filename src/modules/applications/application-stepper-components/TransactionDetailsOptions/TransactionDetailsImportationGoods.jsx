@@ -374,10 +374,10 @@ export default function TransactionDetailsImportationGoods({
       entryNumber: '',                       // optional; leave blank if you don't have it
       benefits: Array.isArray(r.benefits) ? r.benefits : [],
       benefitsBreakDown: (Array.isArray(r.benefits) ? r.benefits : []).map((b) => ({
-        instanceId: 0,
+       
         benefit: b,
         amount: 0,
-        itemId: i,
+       
         taxHead: b
       }))
      
@@ -879,11 +879,7 @@ export default function TransactionDetailsImportationGoods({
                     </TableCell>
                   </TableRow>
                 ))}
-                <TableRow>
-                  <TableCell colSpan={6} />
-                  <TableCell sx={{ fontWeight: 800 }}>{fmt(grandTotal)}</TableCell>
-                  <TableCell colSpan={4} />
-                </TableRow>
+               
               </TableBody>
             </Table>
           </TableContainer>
