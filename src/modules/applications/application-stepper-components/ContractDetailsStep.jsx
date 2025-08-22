@@ -1,4 +1,4 @@
-// src/modules/applications/application-stepper-components/ContractDetailsStep.jsx
+
 import React, { useMemo, useState, useEffect } from 'react';
 import {
   Box,
@@ -46,9 +46,9 @@ const CURRENCY_OPTS = [
 // Accepts plain digits with optional commas and a decimal part (e.g. 12,345.67)
 const NUMERIC = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
 
-const DESC_LIMIT = 180;
-const PO_DESC_LIMIT = 180;
-const CO_DESC_LIMIT = 180;
+const DESC_LIMIT = 200;
+const PO_DESC_LIMIT = 200;
+const CO_DESC_LIMIT = 200;
 
 export default function ContractDetailsStep({ formData, setFormData, onNext, onBack }) {
   const { contractDetails = {}, supplierDetails } = formData;

@@ -145,7 +145,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
   }, [client.clientTIN, tinValidated, handleValidateTin, supplierLevel]);
 
   const phoneOk = client.phoneNumber === '' || numericRegex.test(client.phoneNumber);
-  const canProceed = supplierLevel === 'L1' ? true : tinValidated && phoneOk;
+  const canProceed = supplierLevel === 'L1' ? true : tinValidated;
 
   // ===== UI bits =====
   const statusChip = useMemo(() => {
@@ -269,28 +269,18 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
           {tinValidated && (
             <>
               <Grid item xs={12}>
-                <PreviewBlock
-                  heading="Validated Client Details"
-                  details={{
-                    clientTIN: client.clientTIN,
-                    clientLegalName: client.clientLegalName,
-                    clientEmailAddress: client.clientEmailAddress
-                  }}
-                />
+              <PreviewBlock
+  heading="Validated Client Details"
+  details={{
+    clientTIN: client.clientTIN,
+    clientLegalName: client.clientLegalName,
+    clientEmailAddress: client.clientEmailAddress,
+    phoneNumber: client.phoneNumber || '—'
+  }}
+/>
+
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField
-                  size="small"
-                  label="Phone Number"
-                  fullWidth
-                  value={client.phoneNumber}
-                  onChange={(e) => setClient({ phoneNumber: e.target.value.replace(/\D/g, '').slice(0, 15) })}
-                  onKeyDown={handleDigitsKeyDown}
-                  inputProps={{ inputMode: 'numeric', maxLength: 15 }}
-                  error={!phoneOk}
-                  helperText={!phoneOk ? 'Only numeric digits allowed' : 'Optional'}
-                />
-              </Grid>
+             
             </>
           )}
         </Grid>
@@ -472,14 +462,15 @@ const InfoDialog = ({ open, onClose }) => (
           />
         </ListItem>
         <ListItem>
-          <ListItemIcon>
-            <PhoneAndroidIcon color="success" />
-          </ListItemIcon>
-          <ListItemText
-            primary="Phone number is optional and digits-only."
-            primaryTypographyProps={{ fontSize: 15 }}
-          />
-        </ListItem>
+  <ListItemIcon>
+    <PhoneAndroidIcon color="success" />
+  </ListItemIcon>
+  <ListItemText
+    primary="Phone number is returned from URA records and shown read-only after validation."
+    primaryTypographyProps={{ fontSize: 15 }}
+  />
+</ListItem>
+
         <ListItem>
           <ListItemIcon>
             <ErrorOutlineRoundedIcon color="warning" />

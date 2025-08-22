@@ -28,7 +28,7 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
-  FormControl
+  FormControl,Autocomplete
 } from "@mui/material";
 import {
   AssignmentTurnedIn as AssignmentTurnedInIcon,
@@ -48,7 +48,7 @@ import {
   ShieldOutlined as ShieldOutlinedIcon,
   CloseRounded as CloseRoundedIcon
 } from "@mui/icons-material";
-
+import {ALL_COUNTRIES} from "../application-stepper-components/countries";
 import useAuth from "hooks/useAuth";
 import TinValidateApi from "../apis/TinValidationApi";
 import ApplicationsApis from "../apis/ApplicationsApis";
@@ -56,16 +56,8 @@ import ApplicationsApis from "../apis/ApplicationsApis";
 const tinRegex = /^\d{10}$/;
 const numberOnly = /^\d*$/;
 
-const countryOptions = [
-  "Uganda",
-  "China",
-  "Tanzania",
-  "United States",
-  "India",
-  "Germany",
-  "Kenya",
-  "South Africa"
-];
+
+
 
 // Purposes that require an existing EACOP reference first
 const PURPOSES_REQUIRE_REFERENCE = new Set([
@@ -75,10 +67,45 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
 
 const NON_RESIDENT_PROXY_TIN = "1019027017"; // as requested
 
+// --- best-effort extraction of login TIN from user/session ---
+const resolveLoginTin = (u) => {
+  if (!u) return "";
+  const candidates = [
+    u.tin,
+    u.TIN,
+    u.taxpayerTin,
+    u.taxpayerTIN,
+    u.username,
+    u.userName,
+    u.preferred_username,
+    u.unique_name,
+    Array.isArray(u?.attributes?.tin) ? u.attributes.tin[0] : u?.attributes?.tin
+  ]
+    .filter(Boolean)
+    .map(String)
+    .map((s) => s.trim());
+
+  for (const c of candidates) {
+    if (tinRegex.test(c)) return c;
+  }
+  return "";
+};
+
 export default function SupplierImporterStep({ formData, setFormData, onNext, onBack }) {
   const { user } = useAuth();
   const theme = useTheme();
   const downSm = useMediaQuery(theme.breakpoints.down("sm"));
+  const TOP_COUNTRIES = ["Uganda", "Tanzania", "Kenya"];
+
+// Build pinned+sorted country list once per mount
+const COUNTRY_OPTIONS = useMemo(() => {
+  const s = new Set(ALL_COUNTRIES);
+  TOP_COUNTRIES.forEach((c) => s.delete(c));
+  const others = Array.from(s).sort((a, b) => a.localeCompare(b));
+  return [...TOP_COUNTRIES, ...others];
+}, []);
+
+
 
   const roles = (user?.roles || []).map((r) => (typeof r === "string" ? r : r?.name || r?.label || ""));
   const hasApproverRole = useMemo(() => {
@@ -89,6 +116,8 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
       roles.includes("EACOP ADMINISTRATOR")
     );
   }, [roles]);
+
+  const loginTin = useMemo(() => resolveLoginTin(user), [user]);
 
   const { supplierDetails } = formData;
   const requiresRef = PURPOSES_REQUIRE_REFERENCE.has(formData.applicationPurpose);
@@ -122,6 +151,7 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
   const [tinLoading, setTinLoading] = useState(false);
   const [tinValidated, setTinValidated] = useState(false);
   const [tinMsg, setTinMsg] = useState("");
+  const [autoTinAttempted, setAutoTinAttempted] = useState(false);
 
   // ---------- Approver Proxy Mode ----------
   const [proxyActive, setProxyActive] = useState(false);
@@ -186,6 +216,8 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
       attachments: safeAttachments // if empty becomes []
     }));
   };
+
+  // Keep mockApplications for reference validation (real API not ready yet)
   const handleValidateReference = async () => {
     const val = refNo?.trim();
     if (!val) {
@@ -193,14 +225,14 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
       setRefValidated(false);
       return;
     }
-  
+
     setRefLoading(true);
     setRefMsg("");
-  
+
     try {
       // Simulate a delay as if calling a real API
       await new Promise((resolve) => setTimeout(resolve, 800));
-  
+
       // Mock data set
       const mockApplications = [
         {
@@ -216,12 +248,12 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
           supplierDetails: { legalName: "Gamma Logistics" },
         },
       ];
-  
+
       // Find matching mock record
       const result = mockApplications.find(
         (app) => app.reference.toLowerCase() === val.toLowerCase()
       );
-  
+
       if (!result) {
         setRefValidated(false);
         setRefMsg("Reference not found.");
@@ -239,34 +271,6 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
       setRefLoading(false);
     }
   };
-  
-  // const handleValidateReference = async () => {
-  //   const val = refNo?.trim();
-  //   if (!val) {
-  //     setRefMsg("Enter an EACOP Reference Number first");
-  //     setRefValidated(false);
-  //     return;
-  //   }
-  //   setRefLoading(true);
-  //   setRefMsg("");
-  //   try {
-  //     const result = await ApplicationsApis.getApplicationByReference(val);
-  //     if (!result || typeof result !== "object") {
-  //       setRefValidated(false);
-  //       setRefMsg("Reference not found.");
-  //     } else {
-  //       prefillFromReferenceData(result, val);
-  //       setRefValidated(true);
-  //       setRefMsg(`Reference valid – ${result?.supplierDetails?.legalName || "record found"}`);
-  //     }
-  //   } catch (e) {
-  //     console.error("[SupplierImporterStep] Reference lookup error:", e);
-  //     setRefValidated(false);
-  //     setRefMsg("Lookup failed or reference not found.");
-  //   } finally {
-  //     setRefLoading(false);
-  //   }
-  // };
 
   // ---------- TIN validation ----------
   const handleValidateTin = async (forcedTin) => {
@@ -324,6 +328,26 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
     setTinLoading(false);
   };
 
+  // Auto-use LOGIN TIN: set it and validate immediately (unless proxy is active)
+  useEffect(() => {
+    if (proxyActive) return; // proxy overrides
+    if (!loginTin) return;   // no TIN in session, fall back to manual
+    if (autoTinAttempted) return; // only once per mount/session change
+
+    // inject login tin into form (read-only view) and validate it
+    setFormData((prev) => ({
+      ...prev,
+      supplierDetails: {
+        ...prev.supplierDetails,
+        tin: loginTin
+      }
+    }));
+    setAutoTinAttempted(true);
+    // fire-and-forget; user sees spinner/message
+    handleValidateTin(loginTin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loginTin, proxyActive]);
+
   // ---------- Approver Proxy flow ----------
   const activateProxy = async () => {
     try {
@@ -335,8 +359,8 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
       }));
       await handleValidateTin(NON_RESIDENT_PROXY_TIN);
       setProxyActive(true);
-    } catch (e) {
-      // tin handler already set errors
+    } catch {
+      /* handled in validator */
     } finally {
       setProxyLoading(false);
       setProxyConfirmOpen(false);
@@ -345,10 +369,22 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
 
   const exitProxy = () => {
     setProxyActive(false);
-    // keep what was filled (user might want to continue), but if you want a hard reset:
-    // setFormData((prev) => ({ ...prev, supplierDetails: { ...prev.supplierDetails, applicantLevel: '', tin: '', taxpayerType: undefined } }));
-    // setTinValidated(false);
-    // setTinMsg('');
+    // revert to login TIN if available, and re-validate
+    if (loginTin) {
+      setFormData((prev) => ({
+        ...prev,
+        supplierDetails: { ...prev.supplierDetails, tin: loginTin }
+      }));
+      handleValidateTin(loginTin);
+    } else {
+      // No login TIN; clear out to allow manual entry
+      setFormData((prev) => ({
+        ...prev,
+        supplierDetails: { ...prev.supplierDetails, tin: "", taxpayerType: undefined }
+      }));
+      setTinValidated(false);
+      setTinMsg("");
+    }
   };
 
   const handleNextClick = () => {
@@ -365,6 +401,8 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
     setInvalidList(errs);
     setOpenInvalid(true);
   };
+
+  const usingLoginTin = !!loginTin && !proxyActive;
 
   return (
     <Box sx={{ p: 3 }}>
@@ -583,49 +621,79 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
           </FormControl>
         </Grid>
 
-        {/* TIN + validate */}
+        {/* TIN (auto from login if available) */}
         <Grid item xs={12} sm={6}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <TextField
-              id="tin"
-              size="small"
-              fullWidth
-              label="TIN *"
-              value={supplierDetails.tin || ""}
-              onChange={(e) => {
-                setFormData({
-                  ...formData,
-                  supplierDetails: {
-                    ...supplierDetails,
-                    tin: e.target.value,
-                    taxpayerType: undefined
-                  }
-                });
-                setTinValidated(false);
-                setTinMsg("");
-              }}
-              inputProps={{ maxLength: 10 }}
-              error={supplierDetails.tin && !tinRegex.test(supplierDetails.tin)}
-              helperText={supplierDetails.tin && !tinRegex.test(supplierDetails.tin) ? "10 digits" : " "}
-            />
-            <Button
-              variant="outlined"
-              onClick={() => handleValidateTin()}
-              disabled={tinLoading}
-              startIcon={
-                tinLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />
-              }
-              sx={{ fontWeight: 600, minWidth: 120, ml: 1, boxShadow: "0 2px 8px 0 #1976d22a" }}
-            >
-              {tinLoading ? "Validating…" : "Validate"}
-            </Button>
-          </Box>
+          {usingLoginTin ? (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <TextField
+                id="tin-login"
+                size="small"
+                fullWidth
+                label="TIN (from login)"
+                value={loginTin}
+                disabled
+               
+              />
+              <Button
+                variant="outlined"
+                onClick={() => handleValidateTin(loginTin)}
+                disabled={tinLoading}
+                startIcon={
+                  tinLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />
+                }
+                sx={{ fontWeight: 600, minWidth: 120, ml: 1, boxShadow: "0 2px 8px 0 #1976d22a" }}
+              >
+                {tinLoading ? "Validating…" : tinValidated ? "Re-validate" : "Validate"}
+              </Button>
+            </Box>
+          ) : (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <TextField
+                id="tin"
+                size="small"
+                fullWidth
+                label="TIN *"
+                value={supplierDetails.tin || ""}
+                onChange={(e) => {
+                  setFormData({
+                    ...formData,
+                    supplierDetails: {
+                      ...supplierDetails,
+                      tin: e.target.value,
+                      taxpayerType: undefined
+                    }
+                  });
+                  setTinValidated(false);
+                  setTinMsg("");
+                }}
+                inputProps={{ maxLength: 10 }}
+                error={supplierDetails.tin && !tinRegex.test(supplierDetails.tin)}
+                helperText={supplierDetails.tin && !tinRegex.test(supplierDetails.tin) ? "10 digits" : " "}
+              />
+              <Button
+                variant="outlined"
+                onClick={() => handleValidateTin()}
+                disabled={tinLoading}
+                startIcon={
+                  tinLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />
+                }
+                sx={{ fontWeight: 600, minWidth: 120, ml: 1, boxShadow: "0 2px 8px 0 #1976d22a" }}
+              >
+                {tinLoading ? "Validating…" : "Validate"}
+              </Button>
+            </Box>
+          )}
           {tinMsg && (
             <Typography
               variant="caption"
               sx={{ color: tinValidated ? "success.main" : "error.main", fontWeight: 500 }}
             >
               {tinMsg}
+            </Typography>
+          )}
+          {!loginTin && !proxyActive && (
+            <Typography variant="caption" sx={{ display: "block", mt: 0.5, color: "text.secondary" }}>
+              No TIN found in session; please enter and validate manually.
             </Typography>
           )}
         </Grid>
@@ -707,34 +775,40 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
           </Grid>
         )}
 
-        {/* Country of incorporation */}
-        <Grid item xs={12} sm={6}>
-          <FormControl fullWidth size="small">
-            <InputLabel id="co">Country of Incorporation</InputLabel>
-            <Select
-              labelId="co"
-              label="Country of Incorporation"
-              value={supplierDetails.countryOfIncorporation || ""}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  supplierDetails: {
-                    ...supplierDetails,
-                    countryOfIncorporation: e.target.value,
-                    otherCountry: ""
-                  }
-                })
-              }
-            >
-              {countryOptions.map((c) => (
-                <MenuItem key={c} value={c}>
-                  {c}
-                </MenuItem>
-              ))}
-              <MenuItem value="Other">Other (specify)</MenuItem>
-            </Select>
-          </FormControl>
-        </Grid>
+<Grid item xs={12} sm={6}>
+   <Autocomplete
+     size="small"
+     fullWidth
+     options={COUNTRY_OPTIONS}
+     value={supplierDetails.countryOfIncorporation || null}
+     onChange={(_, val) =>
+       setFormData({
+         ...formData,
+         supplierDetails: {
+           ...supplierDetails,
+           countryOfIncorporation: val || ""
+         }
+       })
+     }
+     getOptionLabel={(opt) => opt || ""}
+     isOptionEqualToValue={(opt, val) => opt === val}
+     groupBy={(opt) => (TOP_COUNTRIES.includes(opt) ? "Top Countries" : "All Countries")}
+     // Only show matches for non-top countries when user typed >=2 chars
+     filterOptions={(options, state) => {
+       const q = (state.inputValue || "").trim().toLowerCase();
+       const top = options.filter(o => TOP_COUNTRIES.includes(o));
+       if (q.length < 2) return top; // pin-only until user types 2+ chars
+       const rest = options.filter(o => !TOP_COUNTRIES.includes(o));
+       return [
+         ...top,
+         ...rest.filter(o => o.toLowerCase().includes(q))
+       ];
+     }}
+     renderInput={(params) => (
+       <TextField {...params} label="Country of Incorporation" placeholder="Type to search other country options…" />
+     )}
+   />
+ </Grid>
 
         {/* Contact phone */}
         <Grid item xs={12} sm={6}>
@@ -1010,8 +1084,8 @@ function InfoDialog({ open, onClose }) {
           <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>
             <CheckCircleOutlineIcon color="success" sx={{ mt: "3px", mr: 1 }} />
             <Typography variant="body2">
-              <b>TIN validation:</b> Enter the 10-digit TIN then click <em>Validate</em>. Legal and contact fields may
-              update once confirmed.
+              <b>TIN validation:</b> We auto-use your login TIN. You can re-validate anytime, and approvers can switch
+              to Non-Resident Proxy when needed.
             </Typography>
           </Box>
           <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>

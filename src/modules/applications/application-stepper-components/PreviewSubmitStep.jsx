@@ -120,6 +120,23 @@ export default function PreviewSubmitStep({ formData, onBack }) {
       })
       .filter(Boolean);
   }, [allItems]);
+  // Put BRN first and hide internal flags from the Supplier details grid
+const supplierDisplay = useMemo(() => {
+  const s = formData?.supplierDetails || {};
+
+  // pull out known internal flags you don't want to show
+  const { brnLocked, isBrnblocked, ...rest } = s;
+
+  // normalize BRN value
+  const brnValue = s?.brn ?? s?.BRN;
+
+  // If BRN exists, return BRN first, then the rest (in insertion order)
+  if (brnValue !== undefined && brnValue !== null && String(brnValue).trim() !== '') {
+    return { BRN: brnValue, ...rest };
+  }
+  return rest;
+}, [formData?.supplierDetails]);
+
 
   /* ---------------- PDF ---------------- */
   const makePdf = async () => {
@@ -166,22 +183,39 @@ export default function PreviewSubmitStep({ formData, onBack }) {
         y += 8;
       }
 
-      // SUPPLIER (exclude BRN + empty)
-      const supplierEntries = Object.entries(formData?.supplierDetails || {})
-        .filter(([k, v]) => k.toLowerCase() !== 'brn' && !isEmptyValue(v));
-      if (supplierEntries.length) {
-        drawSectionTitle('SECTION B | SUPPLIER DETAILS');
-        pdf.autoTable({
-          startY: y,
-          margin: { left: margin, right: margin },
-          styles: { fontSize: 9, cellPadding: 2 },
-          headStyles: { fillColor: [25, 118, 210], textColor: 255 },
-          alternateRowStyles: { fillColor: [245, 249, 255] },
-          head: [['FIELD', 'DETAIL']],
-          body: supplierEntries.map(([k, v]) => [fmtLabel(k), String(v)]),
-        });
-        y = pdf.lastAutoTable.finalY + 8;
-      }
+     // SUPPLIER (include BRN; exclude internal flags + empty)
+const EXCLUDE_KEYS = new Set(['isbrnblocked', 'brnlocked']); // lower-cased matches
+
+// Build entries excluding internal flags & empties
+let supplierEntries = Object.entries(formData?.supplierDetails || {})
+  .filter(([k, v]) => {
+    const key = String(k).toLowerCase();
+    return !EXCLUDE_KEYS.has(key) && !isEmptyValue(v);
+  });
+
+// Put BRN first if present
+supplierEntries.sort((a, b) => {
+  const ak = String(a[0]).toLowerCase();
+  const bk = String(b[0]).toLowerCase();
+  if (ak === 'brn') return -1;
+  if (bk === 'brn') return 1;
+  return 0;
+});
+
+if (supplierEntries.length) {
+  drawSectionTitle('SECTION B | SUPPLIER DETAILS');
+  pdf.autoTable({
+    startY: y,
+    margin: { left: margin, right: margin },
+    styles: { fontSize: 9, cellPadding: 2 },
+    headStyles: { fillColor: [25, 118, 210], textColor: 255 },
+    alternateRowStyles: { fillColor: [245, 249, 255] },
+    head: [['FIELD', 'DETAIL']],
+    body: supplierEntries.map(([k, v]) => [fmtLabel(k), String(v)]),
+  });
+  y = pdf.lastAutoTable.finalY + 8;
+}
+
 
       // CLIENT (exclude empty)
       const clientEntries = Object.entries(formData?.clientDetails || {})
@@ -627,76 +661,9 @@ const submit = async () => {
         </Stack>
       </Paper>
 
-      {/* Summary cards */}
-      <Grid container spacing={1.5} sx={{ mb: 1 }}>
-        {!isEmptyValue(formData?.applicationPurpose) && (
-          <Grid item xs={12} sm={6} md={4}>
-            <SummaryCard
-              label="Purpose"
-              value={formData?.applicationPurpose}
-              color="primary"
-              icon={<DescriptionIcon fontSize="small" />}
-            />
-          </Grid>
-        )}
-        <Grid item xs={12} sm={6} md={4}>
-          <SummaryCard
-            label="Items"
-            value={allItems.length}
-            color="info"
-            icon={<TimelineIcon fontSize="small" />}
-          />
-        </Grid>
-        {vehicleItems.length > 0 && (
-          <Grid item xs={12} sm={6} md={4}>
-            <SummaryCard
-              label="Vehicle Items"
-              value={vehicleItems.length}
-              color="secondary"
-              icon={<TimelineIcon fontSize="small" />}
-            />
-          </Grid>
-        )}
-        {goodsItems.length > 0 && (
-          <Grid item xs={12} sm={6} md={4}>
-            <SummaryCard
-              label="Goods/Services Items"
-              value={goodsItems.length}
-              color="success"
-              icon={<TimelineIcon fontSize="small" />}
-            />
-          </Grid>
-        )}
-      </Grid>
+     
 
-      {/* Amounts per item */}
-      {amountsPerItem.length > 0 && (
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 1.5,
-            mb: 2,
-            borderRadius: 2,
-            borderColor: alpha(theme.palette.success.main, 0.25),
-            background: alpha(theme.palette.success.main, 0.04)
-          }}
-        >
-          <Typography variant="overline" sx={{ opacity: 0.7 }}>AMOUNTS (PER ITEM)</Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
-            {amountsPerItem.map(({ index, currency, amount }) => (
-              <Chip
-                key={index}
-                size="small"
-                label={`#${index}: ${currency ? currency + ' ' : ''}${fmt(amount)}`}
-                variant="outlined"
-                sx={{ borderRadius: 1 }}
-              />
-            ))}
-          </Stack>
-        </Paper>
-      )}
-
-      <Box sx={{ height: 3, width: '100%', background: 'linear-gradient(90deg,#1E4F91 0%,#2E6ACB 50%,#7EC8F1 100%)', borderRadius: 2, mb: 2 }} />
+     
 
       {/* Main preview card */}
       <Paper
@@ -738,12 +705,18 @@ const submit = async () => {
         )}
 
         {/* Supplier */}
-        <Section
-          icon={<BusinessIcon sx={{ color: 'primary.main' }} />}
-          title="Supplier Details"
-        >
-          <KeyValueGrid data={formData?.supplierDetails || {}} cols={2} excludeKeys={['brn', 'BRN']} />
-        </Section>
+       {/* Supplier */}
+<Section
+  icon={<BusinessIcon sx={{ color: 'primary.main' }} />}
+  title="Supplier Details"
+>
+  <KeyValueGrid
+    data={supplierDisplay}
+    cols={2}
+    excludeKeys={['brnLocked', 'isBrnblocked']}
+  />
+</Section>
+
 
         {/* Client */}
         <Section
@@ -910,75 +883,296 @@ const submit = async () => {
 
       {/* Confirm dialog */}
       <Dialog
-        open={openConfirm}
-        onClose={() => setOpenConfirm(false)}
-        maxWidth="sm"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: 3,
-            border: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
-            boxShadow: '0 24px 72px 0 rgba(25,118,210,0.22)',
-          }
-        }}
-      >
-        <DialogTitle sx={{ pb: 1.5 }}>
-          <Stack direction="row" alignItems="center" spacing={1.25}>
-            <InfoOutlinedIcon color="primary" />
-            <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: 0.2 }}>
-              Confirm Application Submission
-            </Typography>
-          </Stack>
-          <Box sx={{ mt: 1.25, height: 3, width: '100%', background: 'linear-gradient(93deg,#1976d2 0%,#60a5fa 50%,#FFF9C4 100%)', borderRadius: 2 }} />
-        </DialogTitle>
-        <DialogContent dividers>
-          <Box
-            sx={(t) => ({
-              display: 'flex', alignItems: 'flex-start', gap: 1.4, p: 2, mb: 2,
-              borderRadius: 3,
-              bgcolor: alpha(t.palette.info.main, 0.06),
-              border: `1px dashed ${alpha(t.palette.info.main, 0.35)}`
-            })}
-          >
-            <TaskAltRoundedIcon color="primary" sx={{ fontSize: 28, mt: '2px' }} />
-            <DialogContentText sx={{ fontSize: 15.5, lineHeight: 1.7 }}>
-              You’re about to submit the application for processing by <b>EACOP</b> and the <b>Uganda Revenue Authority</b>.
-              Please ensure all details and attachments are accurate.
-            </DialogContentText>
-          </Box>
+  open={openConfirm}
+  onClose={() => setOpenConfirm(false)}
+  maxWidth="sm"
+  fullWidth
+  PaperProps={{
+    sx: {
+      borderRadius: 3,
+      border: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
+      boxShadow: '0 24px 72px 0 rgba(25,118,210,0.22)'
+    }
+  }}
+>
+  <DialogTitle sx={{ pb: 1.5 }}>
+    <Stack direction="row" alignItems="center" spacing={1.25}>
+      <InfoOutlinedIcon color="primary" />
+      <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: 0.2 }}>
+        Confirm Application Submission
+      </Typography>
+    </Stack>
+    <Box
+      sx={{
+        mt: 1.25,
+        height: 3,
+        width: '100%',
+        background: 'linear-gradient(93deg,#1976d2 0%,#60a5fa 50%,#FFF9C4 100%)',
+        borderRadius: 2
+      }}
+    />
+  </DialogTitle>
 
-          {/* Quick glance */}
-          <Grid container spacing={1}>
-            <Grid item xs={12} sm="auto">
-              <Typography variant="overline" sx={{ opacity: 0.7 }}>Items</Typography>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{allItems.length}</Typography>
+  <DialogContent dividers>
+    {/* Context banner */}
+    <Box
+      sx={(t) => ({
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1.4,
+        p: 2,
+        mb: 2,
+        borderRadius: 3,
+        bgcolor: alpha(t.palette.info.main, 0.06),
+        border: `1px dashed ${alpha(t.palette.info.main, 0.35)}`
+      })}
+    >
+      <TaskAltRoundedIcon color="primary" sx={{ fontSize: 28, mt: '2px' }} />
+      <DialogContentText sx={{ fontSize: 15.5, lineHeight: 1.7 }}>
+        You’re about to submit this application for processing by <b>EACOP</b> and the
+        {' '}<b>Uganda Revenue Authority</b>. Please review the summary below and confirm.
+      </DialogContentText>
+    </Box>
+
+    {/* Professional summary (no items/amounts) */}
+    {(() => {
+      const supplier = formData?.supplierDetails || {};
+      const client = formData?.clientDetails || {};
+      const td = formData?.transactionDetails || {};
+      const attachments = Array.isArray(formData?.attachments) ? formData.attachments : [];
+      const attachmentCount = attachments.filter(
+        (a) =>
+          a &&
+          (a.attachmentType || a.fileName || a.fileDescription || a.fileType)
+      ).length;
+
+      return (
+        <Grid container spacing={1.2}>
+          {/* Purpose */}
+          {!isEmptyValue(formData?.applicationPurpose) && (
+            <Grid item xs={12}>
+              <Box
+                sx={{
+                  p: 1,
+                  borderRadius: 2,
+                  border: `1px dashed ${alpha(theme.palette.primary.main, 0.25)}`,
+                  bgcolor: alpha(theme.palette.primary.main, 0.03)
+                }}
+              >
+                <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                  PURPOSE OF APPLICATION
+                </Typography>
+                <Typography variant="body2" sx={{ mt: 0.25 }}>
+                  {formData.applicationPurpose}
+                </Typography>
+              </Box>
             </Grid>
-            {amountsPerItem.length > 0 && (
-              <Grid item xs={12}>
-                <Typography variant="overline" sx={{ opacity: 0.7 }}>Amounts (per item)</Typography>
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
-                  {amountsPerItem.map(({ index, currency, amount }) => (
-                    <Chip key={index} size="small" label={`#${index}: ${currency ? currency + ' ' : ''}${fmt(amount)}`} />
-                  ))}
-                </Stack>
+          )}
+
+          {/* Supplier snapshot */}
+          <Grid item xs={12}>
+            <Typography variant="overline" sx={{ opacity: 0.7 }}>
+              SUPPLIER
+            </Typography>
+            <Grid container spacing={1}>
+              <Grid item xs={12} sm={6}>
+                <Box
+                  sx={{
+                    p: 1,
+                    borderRadius: 1.5,
+                    border: `1px dashed ${alpha(theme.palette.primary.main, 0.2)}`,
+                    bgcolor: alpha(theme.palette.primary.main, 0.02)
+                  }}
+                >
+                  <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                    LEGAL NAME
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.25 }}>
+                    {supplier.legalName || '—'}
+                  </Typography>
+                </Box>
               </Grid>
-            )}
+              <Grid item xs={12} sm={3}>
+                <Box
+                  sx={{
+                    p: 1,
+                    borderRadius: 1.5,
+                    border: `1px dashed ${alpha(theme.palette.primary.main, 0.2)}`,
+                    bgcolor: alpha(theme.palette.primary.main, 0.02)
+                  }}
+                >
+                  <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                    TIN
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.25 }}>
+                    {supplier.tin || '—'}
+                  </Typography>
+                </Box>
+              </Grid>
+              <Grid item xs={12} sm={3}>
+                <Box
+                  sx={{
+                    p: 1,
+                    borderRadius: 1.5,
+                    border: `1px dashed ${alpha(theme.palette.primary.main, 0.2)}`,
+                    bgcolor: alpha(theme.palette.primary.main, 0.02)
+                  }}
+                >
+                  <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                    BRN
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.25 }}>
+                    {supplier.brn || '—'}
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
           </Grid>
-        </DialogContent>
-        <DialogActions sx={{ bgcolor: 'grey.50', p: 2 }}>
-          <Button variant="outlined" onClick={() => setOpenConfirm(false)} startIcon={<CloseIcon />}>
-            Cancel
-          </Button>
-          <LoadingButton
-            onClick={submit}
-            loading={submitting}
-            startIcon={<CheckCircleIcon />}
-            variant="contained"
-          >
-            Submit Application
-          </LoadingButton>
-        </DialogActions>
-      </Dialog>
+
+          {/* Client snapshot (optional) */}
+          {(client?.clientLegalName || client?.clientTIN) && (
+            <Grid item xs={12}>
+              <Typography variant="overline" sx={{ opacity: 0.7 }}>
+                CLIENT / APPLICANT
+              </Typography>
+              <Grid container spacing={1}>
+                <Grid item xs={12} sm={6}>
+                  <Box
+                    sx={{
+                      p: 1,
+                      borderRadius: 1.5,
+                      border: `1px dashed ${alpha(theme.palette.info.main, 0.2)}`,
+                      bgcolor: alpha(theme.palette.info.main, 0.02)
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                      LEGAL NAME
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 0.25 }}>
+                      {client.clientLegalName || '—'}
+                    </Typography>
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={3}>
+                  <Box
+                    sx={{
+                      p: 1,
+                      borderRadius: 1.5,
+                      border: `1px dashed ${alpha(theme.palette.info.main, 0.2)}`,
+                      bgcolor: alpha(theme.palette.info.main, 0.02)
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                      TIN
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 0.25 }}>
+                      {client.clientTIN || '—'}
+                    </Typography>
+                  </Box>
+                </Grid>
+                <Grid item xs={12} sm={3}>
+                  <Box
+                    sx={{
+                      p: 1,
+                      borderRadius: 1.5,
+                      border: `1px dashed ${alpha(theme.palette.info.main, 0.2)}`,
+                      bgcolor: alpha(theme.palette.info.main, 0.02)
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                      EMAIL
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 0.25, wordBreak: 'break-word' }}>
+                      {client.clientEmailAddress || '—'}
+                    </Typography>
+                  </Box>
+                </Grid>
+              </Grid>
+            </Grid>
+          )}
+
+          {/* Transaction window & attachments */}
+          <Grid item xs={12}>
+            <Typography variant="overline" sx={{ opacity: 0.7 }}>
+              SUBMISSION SUMMARY
+            </Typography>
+            <Grid container spacing={1}>
+              {(td?.transactionStartDate || td?.transactionEndDate) && (
+                <Grid item xs={12} sm={6}>
+                  <Box
+                    sx={{
+                      p: 1,
+                      borderRadius: 1.5,
+                      border: `1px dashed ${alpha(theme.palette.success.main, 0.25)}`,
+                      bgcolor: alpha(theme.palette.success.main, 0.04)
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                      TRANSACTION WINDOW
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 0.25 }}>
+                      {(td.transactionStartDate || '—')} to {(td.transactionEndDate || '—')}
+                    </Typography>
+                  </Box>
+                </Grid>
+              )}
+              <Grid item xs={12} sm={6}>
+                <Box
+                  sx={{
+                    p: 1,
+                    borderRadius: 1.5,
+                    border: `1px dashed ${alpha(theme.palette.success.main, 0.25)}`,
+                    bgcolor: alpha(theme.palette.success.main, 0.04)
+                  }}
+                >
+                  <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                    ATTACHMENTS
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.25 }}>
+                    {attachmentCount} file{attachmentCount === 1 ? '' : 's'} attached
+                  </Typography>
+                </Box>
+              </Grid>
+            </Grid>
+          </Grid>
+
+          {/* Consent / declaration */}
+          <Grid item xs={12}>
+            <Box
+              sx={{
+                p: 1.5,
+                borderRadius: 2,
+                border: `1px solid ${alpha(theme.palette.warning.main, 0.25)}`,
+                bgcolor: alpha(theme.palette.warning.main, 0.06)
+              }}
+            >
+              <Typography variant="body2" sx={{ lineHeight: 1.65 }}>
+                By clicking <b>Submit Application</b>, I confirm that the information provided is true and
+                correct to the best of my knowledge, and I consent to its use for verification and
+                processing by EACOP and the Uganda Revenue Authority.
+              </Typography>
+            </Box>
+          </Grid>
+        </Grid>
+      );
+    })()}
+  </DialogContent>
+
+  <DialogActions sx={{ bgcolor: 'grey.50', p: 2 }}>
+    <Button variant="outlined" onClick={() => setOpenConfirm(false)} startIcon={<CloseIcon />}>
+      Cancel
+    </Button>
+    <LoadingButton
+      onClick={submit}
+      loading={submitting}
+      startIcon={<CheckCircleIcon />}
+      variant="contained"
+    >
+      Submit Application
+    </LoadingButton>
+  </DialogActions>
+</Dialog>
+
 
       {/* Busy/success dialog */}
       <Dialog

@@ -865,20 +865,15 @@ useEffect(() => {
               <Grid item xs={12} sm={6} md={3}>
                 <Chip icon={<ChecklistIcon />} label={`Items: ${itemRecords.length}`} />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <Chip icon={<DescriptionIcon />} label={`Total: ${fmt(grandTotal)}`} color="primary" variant="outlined" />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <Chip icon={<NumbersIcon />} label={`Window: ${startDate || '—'} → ${endDate || '—'}`} />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+             
+              {/* <Grid item xs={12} sm={6} md={3}>
                 <Chip
                   icon={<LocalOfferIcon />}
                   label={currencies.length > 1 ? `Currencies: ${currencies.join(', ')}` : `Currency: ${currencies[0] || '—'}`}
                   color={currencies.length > 1 ? 'warning' : 'default'}
                   variant="outlined"
                 />
-              </Grid>
+              </Grid> */}
             </Grid>
 
             {currencies.length > 1 && (

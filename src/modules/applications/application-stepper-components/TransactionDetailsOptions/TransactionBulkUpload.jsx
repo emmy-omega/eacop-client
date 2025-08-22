@@ -300,15 +300,15 @@ export default function TransactionBulkUpload({ onCancel }) {
   }, [validateAll]);
 
   return (
-    <Container sx={{ maxWidth: 1700, py: isSm ? 2 : 4 }}>
+    <Container >
      
       <Paper
         elevation={2}
         sx={{
-          px: { xs: 2, md: 4 },
-          py: { xs: 2, md: 3 },
+          px: { xs: 1.2, md: 1 },
+          py: { xs: 1, md: 2 },
           mb: 3,
-          borderRadius: 4,
+          borderRadius: 2,
           position: 'relative',
           overflow: 'hidden'
         }}
@@ -849,7 +849,7 @@ export default function TransactionBulkUpload({ onCancel }) {
           }
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mt: 2, mb: 1.5, px: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mt: 1.2, mb: 0.5, px: 1 }}>
           <InfoOutlinedIcon color="primary" sx={{ fontSize: 30 }} />
           <DialogTitle
             id="info-dialog-title"
