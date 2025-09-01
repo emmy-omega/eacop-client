@@ -37,6 +37,7 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import PendingOutlinedIcon from '@mui/icons-material/PendingOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import EditNoteIcon from '@mui/icons-material/EditNote';
 
 import { Slide } from '@mui/material';
 import TinValidateApi from '../apis/TinValidationApi';
@@ -59,18 +60,39 @@ const labelMap = {
   phoneNumber: 'Phone Number'
 };
 
+const PURPOSES_REQUIRE_REFERENCE = new Set([
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
+  'LOCAL_SUPPLY_PAYMENT_AMENDMENT'
+]);
+
 const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
   const theme = useTheme();
   const supplierLevel = formData.supplierDetails?.applicantLevel || '';
   const client = formData.clientDetails ?? {};
 
+  // ---- Amendment mode detection ----
+  const isAmendment = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
+  const hasValidatedRef = !!formData?.transactionDetails?.originalCertificateNumber; // set in SupplierImporterStep when ref validated
+  const amendmentActive = isAmendment && hasValidatedRef;
+
   const [tinValidated, setTinValidated] = useState(false);
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState({ open: false, msg: '', sev: 'error' });
   const [openInfo, setOpenInfo] = useState(false);
+  const [lockedFromRef, setLockedFromRef] = useState(amendmentActive); // lock by default in amendment
 
   // ===== initialize per supplier level =====
   useEffect(() => {
+    if (amendmentActive) {
+      // In amendment mode do NOT override clientDetails with L1/L2 presets.
+      // Values are already injected by SupplierImporterStep.prefillFromReferenceData(...)
+      // Mark validated to let user proceed without extra steps.
+      setTinValidated(true);
+      setLockedFromRef(true);
+      return;
+    }
+
+    // Normal behavior (non-amendment)
     if (supplierLevel === 'L1') {
       setFormData((prev) => ({ ...prev, clientDetails: { ...L1_PRESET } }));
       setTinValidated(true);
@@ -88,7 +110,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
       setTinValidated(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supplierLevel]);
+  }, [supplierLevel, amendmentActive]);
 
   // ===== handlers =====
   const handleDigitsKeyDown = (e) => {
@@ -104,6 +126,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
   );
 
   const handleValidateTin = useCallback(async () => {
+    if (lockedFromRef) return; // ignore validate when locked from reference
     const tin = client.clientTIN?.trim();
     if (!tinRegex.test(tin)) {
       setAlert({ open: true, sev: 'warning', msg: 'Enter a valid 10-digit TIN.' });
@@ -132,23 +155,36 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
       setTinValidated(false);
     }
     setLoading(false);
-  }, [client.clientTIN, setClient]);
+  }, [client.clientTIN, setClient, lockedFromRef]);
 
-  // auto-validate when we reach 10 digits and details are not yet populated
+  // auto-validate when we reach 10 digits and details are not yet populated (only non-amendment L2)
   useEffect(() => {
+    if (amendmentActive) return;
     if (supplierLevel !== 'L2') return;
     const tin = client.clientTIN?.trim() || '';
     if (tinRegex.test(tin) && !tinValidated) {
       const t = setTimeout(() => handleValidateTin(), 350); // small debounce
       return () => clearTimeout(t);
     }
-  }, [client.clientTIN, tinValidated, handleValidateTin, supplierLevel]);
+  }, [client.clientTIN, tinValidated, handleValidateTin, supplierLevel, amendmentActive]);
 
   const phoneOk = client.phoneNumber === '' || numericRegex.test(client.phoneNumber);
-  const canProceed = supplierLevel === 'L1' ? true : tinValidated;
+  const canProceed = amendmentActive ? true : (supplierLevel === 'L1' ? true : tinValidated);
 
   // ===== UI bits =====
   const statusChip = useMemo(() => {
+    if (amendmentActive && lockedFromRef) {
+      return (
+        <Chip
+          icon={<LockOutlinedIcon />}
+          label="From Reference"
+          color="info"
+          size="small"
+          variant="outlined"
+          sx={{ fontWeight: 700 }}
+        />
+      );
+    }
     if (supplierLevel === 'L1') {
       return (
         <Chip
@@ -183,7 +219,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
         sx={{ fontWeight: 700 }}
       />
     );
-  }, [supplierLevel, tinValidated]);
+  }, [supplierLevel, tinValidated, amendmentActive, lockedFromRef]);
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3 } }}>
@@ -200,6 +236,27 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
             Info
           </Button>
         </Tooltip>
+        {amendmentActive && (
+          <Tooltip title={lockedFromRef ? 'Allow editing of client fields' : 'Restore values from reference and lock'}>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<EditNoteIcon />}
+              onClick={() => {
+                if (lockedFromRef) {
+                  setLockedFromRef(false);
+                } else {
+                  // restore to reference snapshot sitting in formData (already there)
+                  // nothing to do if user hasn’t changed—keep as-is; just re-lock
+                  setLockedFromRef(true);
+                }
+              }}
+              sx={{ ml: 1 }}
+            >
+              {lockedFromRef ? 'Edit' : 'Re-lock'}
+            </Button>
+          </Tooltip>
+        )}
       </Stack>
       <Box
         sx={{
@@ -213,11 +270,18 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
         }}
       />
 
-      {/* L1: read-only preview */}
-      {supplierLevel === 'L1' && <PreviewBlock heading="Client Details (Auto-Filled for L1)" details={client} />}
+      {/* Amendment: read-only preview of client from reference */}
+      {amendmentActive && lockedFromRef && (
+        <PreviewBlock heading="Client Details (From Reference)" details={client} />
+      )}
 
-      {/* L2: entry + validate */}
-      {supplierLevel === 'L2' && (
+      {/* L1: read-only preview (non-amendment) */}
+      {!amendmentActive && supplierLevel === 'L1' && (
+        <PreviewBlock heading="Client Details (Auto-Filled for L1)" details={client} />
+      )}
+
+      {/* L2 or Amendment (unlocked): entry + validate */}
+      {((!amendmentActive && supplierLevel === 'L2') || (amendmentActive && !lockedFromRef)) && (
         <Grid container spacing={2}>
           <Grid item xs={12} sm={7} md={6}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -225,7 +289,7 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                 size="small"
                 label="Client TIN *"
                 fullWidth
-                value={client.clientTIN}
+                value={client.clientTIN || ''}
                 onChange={(e) => {
                   const value = e.target.value.replace(/\D/g, '').slice(0, 10);
                   setClient({ clientTIN: value });
@@ -254,7 +318,8 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                       setClient({
                         clientTIN: '',
                         clientLegalName: '',
-                        clientEmailAddress: ''
+                        clientEmailAddress: '',
+                        phoneNumber: ''
                       });
                       setTinValidated(false);
                     }}
@@ -267,21 +332,17 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
           </Grid>
 
           {tinValidated && (
-            <>
-              <Grid item xs={12}>
+            <Grid item xs={12}>
               <PreviewBlock
-  heading="Validated Client Details"
-  details={{
-    clientTIN: client.clientTIN,
-    clientLegalName: client.clientLegalName,
-    clientEmailAddress: client.clientEmailAddress,
-    phoneNumber: client.phoneNumber || '—'
-  }}
-/>
-
-              </Grid>
-             
-            </>
+                heading="Validated Client Details"
+                details={{
+                  clientTIN: client.clientTIN,
+                  clientLegalName: client.clientLegalName,
+                  clientEmailAddress: client.clientEmailAddress,
+                  phoneNumber: client.phoneNumber || '—'
+                }}
+              />
+            </Grid>
           )}
         </Grid>
       )}
@@ -343,6 +404,13 @@ const PreviewBlock = ({ heading, details }) => {
     } catch (_) {
       /* noop */
     }
+  };
+
+  const labelMap = {
+    clientTIN: 'Client TIN',
+    clientLegalName: 'Client Legal Name',
+    clientEmailAddress: 'Client Email',
+    phoneNumber: 'Phone Number'
   };
 
   return (
@@ -432,14 +500,17 @@ const InfoDialog = ({ open, onClose }) => (
 
     <DialogContent dividers sx={{ pb: 2.5 }}>
       <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700, color: 'primary.dark' }}>
-        For Applicant Level “L1”
+        Amendment Mode
       </Typography>
       <List dense>
         <ListItem>
           <ListItemIcon>
-            <PersonOutlineIcon color="info" />
+            <LockOutlinedIcon color="info" />
           </ListItemIcon>
-          <ListItemText primary="Client details are auto-filled and locked." primaryTypographyProps={{ fontSize: 15 }} />
+          <ListItemText
+            primary="Client details are pre-filled from your original reference. They are locked by default but you can enable editing if changes are needed."
+            primaryTypographyProps={{ fontSize: 15 }}
+          />
         </ListItem>
       </List>
 
@@ -457,26 +528,16 @@ const InfoDialog = ({ open, onClose }) => (
             <CheckCircleRoundedIcon color="success" />
           </ListItemIcon>
           <ListItemText
-            primary="Enter client’s TIN and click Validate (or wait for auto-validation) to auto-fill client information."
+            primary="Enter client’s TIN and click Validate (or wait for auto-validation) to auto-fill client information when editing is enabled."
             primaryTypographyProps={{ fontSize: 15 }}
           />
         </ListItem>
         <ListItem>
-  <ListItemIcon>
-    <PhoneAndroidIcon color="success" />
-  </ListItemIcon>
-  <ListItemText
-    primary="Phone number is returned from URA records and shown read-only after validation."
-    primaryTypographyProps={{ fontSize: 15 }}
-  />
-</ListItem>
-
-        <ListItem>
           <ListItemIcon>
-            <ErrorOutlineRoundedIcon color="warning" />
+            <PhoneAndroidIcon color="success" />
           </ListItemIcon>
           <ListItemText
-            primary="You must validate TIN to proceed."
+            primary="Phone number is returned from URA records after validation."
             primaryTypographyProps={{ fontSize: 15 }}
           />
         </ListItem>
@@ -496,4 +557,3 @@ const InfoDialog = ({ open, onClose }) => (
 );
 
 export default ClientCustomerStep;
-

@@ -188,6 +188,26 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
     }
   }
 
+  const normalize = (s) => String(s || '').trim().toLowerCase();
+
+  const isDuplicateRecord = (list, rec, skipIndex = -1) => {
+    // Rule A: same (attachmentType + fileName) pair
+    const nameDup = list.some((a, i) =>
+      i !== skipIndex &&
+      normalize(a.attachmentType) === normalize(rec.attachmentType) &&
+      normalize(a.fileName) === normalize(rec.fileName)
+    );
+    if (nameDup) return { dup: true, reason: 'A file with the same name already exists for this attachment type.' };
+
+    // Rule B: identical file content anywhere (avoid uploading the exact same file again)
+    if (rec.fileContent) {
+      const contentDup = list.some((a, i) => i !== skipIndex && a.fileContent && a.fileContent === rec.fileContent);
+      if (contentDup) return { dup: true, reason: 'This exact file has already been attached.' };
+    }
+
+    return { dup: false };
+  };
+
   const handleFileChosen = useCallback(
     (file) => {
       if (!file) return;
@@ -259,6 +279,13 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
           attachmentType: fileType,
           fileDescription
         };
+      }
+
+      // ---- Duplicate check (name within type + identical content anywhere) ----
+      const { dup, reason } = isDuplicateRecord(attachments, rec, editIdx);
+      if (dup) {
+        showSnack(reason, 'warning');
+        return;
       }
 
       const list = [...attachments];
@@ -529,7 +556,7 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
                   const ext = String(rec.fileType || '').toLowerCase();
                   const { icon, color } = extIcon(ext);
                   return (
-                    <TableRow key={idx} hover>
+                    <TableRow key={`${rec.attachmentType}-${rec.fileName}-${idx}`} hover>
                       <TableCell>{idx + 1}</TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

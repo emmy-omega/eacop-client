@@ -300,7 +300,7 @@ export default function TransactionBulkUpload({ onCancel }) {
   }, [validateAll]);
 
   return (
-    <Container >
+    <Container sx={{ maxWidth: 1900, py: isSm ? 1 : 1 }}>
      
       <Paper
         elevation={2}

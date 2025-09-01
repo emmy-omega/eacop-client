@@ -28,7 +28,7 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
-  FormControl,Autocomplete
+  FormControl, Autocomplete
 } from "@mui/material";
 import {
   AssignmentTurnedIn as AssignmentTurnedInIcon,
@@ -48,16 +48,13 @@ import {
   ShieldOutlined as ShieldOutlinedIcon,
   CloseRounded as CloseRoundedIcon
 } from "@mui/icons-material";
-import {ALL_COUNTRIES} from "../application-stepper-components/countries";
+import { ALL_COUNTRIES } from "../application-stepper-components/countries";
 import useAuth from "hooks/useAuth";
 import TinValidateApi from "../apis/TinValidationApi";
 import ApplicationsApis from "../apis/ApplicationsApis";
 
 const tinRegex = /^\d{10}$/;
 const numberOnly = /^\d*$/;
-
-
-
 
 // Purposes that require an existing EACOP reference first
 const PURPOSES_REQUIRE_REFERENCE = new Set([
@@ -97,15 +94,13 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
   const downSm = useMediaQuery(theme.breakpoints.down("sm"));
   const TOP_COUNTRIES = ["Uganda", "Tanzania", "Kenya"];
 
-// Build pinned+sorted country list once per mount
-const COUNTRY_OPTIONS = useMemo(() => {
-  const s = new Set(ALL_COUNTRIES);
-  TOP_COUNTRIES.forEach((c) => s.delete(c));
-  const others = Array.from(s).sort((a, b) => a.localeCompare(b));
-  return [...TOP_COUNTRIES, ...others];
-}, []);
-
-
+  // Build pinned+sorted country list once per mount
+  const COUNTRY_OPTIONS = useMemo(() => {
+    const s = new Set(ALL_COUNTRIES);
+    TOP_COUNTRIES.forEach((c) => s.delete(c));
+    const others = Array.from(s).sort((a, b) => a.localeCompare(b));
+    return [...TOP_COUNTRIES, ...others];
+  }, []);
 
   const roles = (user?.roles || []).map((r) => (typeof r === "string" ? r : r?.name || r?.label || ""));
   const hasApproverRole = useMemo(() => {
@@ -217,7 +212,7 @@ const COUNTRY_OPTIONS = useMemo(() => {
     }));
   };
 
-  // Keep mockApplications for reference validation (real API not ready yet)
+  // ---------- Reference validation (using real API) ----------
   const handleValidateReference = async () => {
     const val = refNo?.trim();
     if (!val) {
@@ -230,43 +225,44 @@ const COUNTRY_OPTIONS = useMemo(() => {
     setRefMsg("");
 
     try {
-      // Simulate a delay as if calling a real API
-      await new Promise((resolve) => setTimeout(resolve, 800));
-
-      // Mock data set
-      const mockApplications = [
-        {
-          reference: "EACOP-001",
-          supplierDetails: { legalName: "CHINA PETROLEUM PIPELINE ENGINEERING CO" },
-        },
-        {
-          reference: "EACOP-002",
-          supplierDetails: { legalName: "CHINA PETROLEUM PIPELINE ENGINEERING CO LTD" },
-        },
-        {
-          reference: "EACOP-003",
-          supplierDetails: { legalName: "Gamma Logistics" },
-        },
-      ];
-
-      // Find matching mock record
-      const result = mockApplications.find(
-        (app) => app.reference.toLowerCase() === val.toLowerCase()
-      );
+      const result = await ApplicationsApis.fetchApplicationByReference(val);
 
       if (!result) {
+        // 404 case handled inside API as null
         setRefValidated(false);
-        setRefMsg("Reference not found.");
+        setRefMsg(
+          "We couldn’t find any EACOP application with this reference under your account. " +
+          "Make sure you’re signed in with the same account that created it."
+        );
       } else {
-        // Simulate the same prefill logic
         prefillFromReferenceData(result, val);
         setRefValidated(true);
-        setRefMsg(`Reference valid – ${result.supplierDetails.legalName}`);
+        const supplierName =
+          result?.supplierDetails?.legalName ||
+          result?.supplierDetails?.tradingName ||
+          "Reference valid";
+        setRefMsg(`Reference valid – ${supplierName}`);
       }
     } catch (e) {
-      console.error("[SupplierImporterStep] Reference lookup error:", e);
-      setRefValidated(false);
-      setRefMsg("Lookup failed or reference not found.");
+      // Handle common auth/permission/network scenarios cleanly
+      const status = e?.response?.status;
+      if (status === 401) {
+        setRefValidated(false);
+        setRefMsg("You must be signed in to search references.");
+      } else if (status === 403) {
+        setRefValidated(false);
+        setRefMsg(
+          "You are not authorized to view this reference. You can only search applications created by your account."
+        );
+      } else if (status === 404) {
+        setRefValidated(false);
+        setRefMsg(
+          "Reference not found for your account. Verify the number or use the account that created it."
+        );
+      } else {
+        setRefValidated(false);
+        setRefMsg("Lookup failed. Please check the reference and try again.");
+      }
     } finally {
       setRefLoading(false);
     }
@@ -632,7 +628,6 @@ const COUNTRY_OPTIONS = useMemo(() => {
                 label="TIN (from login)"
                 value={loginTin}
                 disabled
-               
               />
               <Button
                 variant="outlined"
@@ -775,40 +770,40 @@ const COUNTRY_OPTIONS = useMemo(() => {
           </Grid>
         )}
 
-<Grid item xs={12} sm={6}>
-   <Autocomplete
-     size="small"
-     fullWidth
-     options={COUNTRY_OPTIONS}
-     value={supplierDetails.countryOfIncorporation || null}
-     onChange={(_, val) =>
-       setFormData({
-         ...formData,
-         supplierDetails: {
-           ...supplierDetails,
-           countryOfIncorporation: val || ""
-         }
-       })
-     }
-     getOptionLabel={(opt) => opt || ""}
-     isOptionEqualToValue={(opt, val) => opt === val}
-     groupBy={(opt) => (TOP_COUNTRIES.includes(opt) ? "Top Countries" : "All Countries")}
-     // Only show matches for non-top countries when user typed >=2 chars
-     filterOptions={(options, state) => {
-       const q = (state.inputValue || "").trim().toLowerCase();
-       const top = options.filter(o => TOP_COUNTRIES.includes(o));
-       if (q.length < 2) return top; // pin-only until user types 2+ chars
-       const rest = options.filter(o => !TOP_COUNTRIES.includes(o));
-       return [
-         ...top,
-         ...rest.filter(o => o.toLowerCase().includes(q))
-       ];
-     }}
-     renderInput={(params) => (
-       <TextField {...params} label="Country of Incorporation" placeholder="Type to search other country options…" />
-     )}
-   />
- </Grid>
+        <Grid item xs={12} sm={6}>
+          <Autocomplete
+            size="small"
+            fullWidth
+            options={COUNTRY_OPTIONS}
+            value={supplierDetails.countryOfIncorporation || null}
+            onChange={(_, val) =>
+              setFormData({
+                ...formData,
+                supplierDetails: {
+                  ...supplierDetails,
+                  countryOfIncorporation: val || ""
+                }
+              })
+            }
+            getOptionLabel={(opt) => opt || ""}
+            isOptionEqualToValue={(opt, val) => opt === val}
+            groupBy={(opt) => (TOP_COUNTRIES.includes(opt) ? "Top Countries" : "All Countries")}
+            // Only show matches for non-top countries when user typed >=2 chars
+            filterOptions={(options, state) => {
+              const q = (state.inputValue || "").trim().toLowerCase();
+              const top = options.filter(o => TOP_COUNTRIES.includes(o));
+              if (q.length < 2) return top; // pin-only until user types 2+ chars
+              const rest = options.filter(o => !TOP_COUNTRIES.includes(o));
+              return [
+                ...top,
+                ...rest.filter(o => o.toLowerCase().includes(q))
+              ];
+            }}
+            renderInput={(params) => (
+              <TextField {...params} label="Country of Incorporation" placeholder="Type to search other country options…" />
+            )}
+          />
+        </Grid>
 
         {/* Contact phone */}
         <Grid item xs={12} sm={6}>
@@ -1094,7 +1089,7 @@ function InfoDialog({ open, onClose }) {
               <b>Business Registration No. (mandatory):</b> Must be <b>numeric</b> as required by the 2025 update.
             </Typography>
           </Box>
-          <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>
+          <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1 }}>
             <PhoneAndroidIcon color="info" sx={{ mt: "3px", mr: 1 }} />
             <Typography variant="body2">
               Contact numbers should be digits only; include country code if applicable.

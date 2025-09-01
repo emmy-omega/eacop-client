@@ -1,4 +1,4 @@
-
+// src/modules/applications/pages/application-stepper-components/ContractDetailsStep.jsx
 import React, { useMemo, useState, useEffect } from 'react';
 import {
   Box,
@@ -36,6 +36,8 @@ import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StarIcon from '@mui/icons-material/Star';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import EditNoteIcon from '@mui/icons-material/EditNote';
 
 const CURRENCY_OPTS = [
   { value: 'UGX', label: 'UGX' },
@@ -43,16 +45,28 @@ const CURRENCY_OPTS = [
   { value: 'TZS', label: 'TZS' }
 ];
 
-// Accepts plain digits with optional commas and a decimal part (e.g. 12,345.67)
 const NUMERIC = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
 
 const DESC_LIMIT = 200;
 const PO_DESC_LIMIT = 200;
 const CO_DESC_LIMIT = 200;
 
+const PURPOSES_REQUIRE_REFERENCE = new Set([
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
+  'LOCAL_SUPPLY_PAYMENT_AMENDMENT'
+]);
+
 export default function ContractDetailsStep({ formData, setFormData, onNext, onBack }) {
-  const { contractDetails = {}, supplierDetails } = formData;
+  const { contractDetails = {} } = formData;
   const [infoOpen, setInfoOpen] = useState(false);
+
+  // ----- Amendment mode -----
+  const isAmendment = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
+  const hasValidatedRef = !!formData?.transactionDetails?.originalCertificateNumber;
+  const amendmentActive = isAmendment && hasValidatedRef;
+
+  // Lock reference-sourced values by default in amendment mode
+  const [lockedFromRef, setLockedFromRef] = useState(amendmentActive);
 
   const isContract = contractDetails.contractCategory === 'CONTRACT';
   const isPO = contractDetails.contractCategory === 'PURCHASE_ORDER';
@@ -61,7 +75,6 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
   const amountFilled =
     contractDetails.value !== '' && contractDetails.value !== undefined && contractDetails.value !== null;
 
-  // Amount is required + numeric for PO, numeric (if provided) for others
   const amountValid = amountFilled ? NUMERIC.test(contractDetails.displayValue || '') : !isPO;
   const currencyValid = isPO ? (contractDetails.currency ?? '') !== '' : true;
 
@@ -105,6 +118,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
   const sanitizeAmount = (input) => input.replace(/,/g, '');
 
   const handleAmtChange = (e) => {
+    if (lockedFromRef) return; // prevent editing when locked
     const raw = sanitizeAmount(e.target.value);
     if (raw === '' || NUMERIC.test(raw)) {
       update({
@@ -115,6 +129,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
   };
 
   const handleAmtBlur = () => {
+    if (lockedFromRef) return;
     if (amountFilled) {
       update({ displayValue: pretty(contractDetails.value) });
     }
@@ -129,6 +144,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
   }, []);
 
   const handleCategoryChange = (e) => {
+    if (lockedFromRef) return;
     const category = e.target.value;
 
     // reset category-specific fields for a clean UX
@@ -146,6 +162,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
   };
 
   const resetAll = () => {
+    if (lockedFromRef) return;
     update({
       contractCategory: '',
       number: '',
@@ -175,6 +192,28 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
           Step&nbsp;4:&nbsp;Contract&nbsp;Details
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
+        {amendmentActive && (
+          <Chip
+            size="small"
+            color="info"
+            variant="outlined"
+            icon={<LockOutlinedIcon />}
+            label={lockedFromRef ? 'From Reference' : 'Editing'}
+          />
+        )}
+        {amendmentActive && (
+          <Tooltip title={lockedFromRef ? 'Allow editing of contract fields' : 'Restore values from reference and lock'}>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<EditNoteIcon />}
+              onClick={() => setLockedFromRef((s) => !s)}
+              sx={{ ml: 1 }}
+            >
+              {lockedFromRef ? 'Edit' : 'Re-lock'}
+            </Button>
+          </Tooltip>
+        )}
         <Tooltip title="Reset all fields">
           <span>
             <Button
@@ -182,6 +221,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
               variant="outlined"
               startIcon={<RestartAltIcon />}
               onClick={resetAll}
+              disabled={lockedFromRef}
             >
               Reset
             </Button>
@@ -266,6 +306,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                 label="Contract Category *"
                 value={contractDetails.contractCategory || ''}
                 onChange={handleCategoryChange}
+                disabled={lockedFromRef}
               >
                 <MenuItem value="CONTRACT">Contract</MenuItem>
                 <MenuItem value="PURCHASE_ORDER">Purchase Order</MenuItem>
@@ -283,8 +324,9 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                   label="Contract Number *"
                   fullWidth
                   value={contractDetails.number || ''}
-                  onChange={(e) => update({ number: e.target.value })}
+                  onChange={(e) => !lockedFromRef && update({ number: e.target.value })}
                   error={!(contractDetails.number || '').trim()}
+                  disabled={lockedFromRef}
                 />
               </Grid>
 
@@ -297,9 +339,10 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                   rows={2}
                   inputProps={{ maxLength: DESC_LIMIT }}
                   value={contractDetails.description || ''}
-                  onChange={(e) => update({ description: e.target.value })}
+                  onChange={(e) => !lockedFromRef && update({ description: e.target.value })}
                   error={!(contractDetails.description || '').trim() || descLen > DESC_LIMIT}
                   helperText={`${descLen}/${DESC_LIMIT}`}
+                  disabled={lockedFromRef}
                 />
               </Grid>
             </>
@@ -314,8 +357,9 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                   label="Purchase Order Number *"
                   fullWidth
                   value={contractDetails.purchaseOrderNumber || ''}
-                  onChange={(e) => update({ purchaseOrderNumber: e.target.value })}
+                  onChange={(e) => !lockedFromRef && update({ purchaseOrderNumber: e.target.value })}
                   error={!(contractDetails.purchaseOrderNumber || '').trim()}
+                  disabled={lockedFromRef}
                 />
               </Grid>
 
@@ -328,9 +372,10 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                   rows={2}
                   inputProps={{ maxLength: PO_DESC_LIMIT }}
                   value={contractDetails.purchaseOrderDescription || ''}
-                  onChange={(e) => update({ purchaseOrderDescription: e.target.value })}
+                  onChange={(e) => !lockedFromRef && update({ purchaseOrderDescription: e.target.value })}
                   error={poDescLen === 0 || poDescLen > PO_DESC_LIMIT}
                   helperText={`${poDescLen}/${PO_DESC_LIMIT}`}
+                  disabled={lockedFromRef}
                 />
               </Grid>
 
@@ -344,11 +389,11 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                     row
                     value={contractDetails.hasPOContractNumber || ''}
                     onChange={(e) =>
-                      update({ hasPOContractNumber: e.target.value, number: '' })
+                      !lockedFromRef && update({ hasPOContractNumber: e.target.value, number: '' })
                     }
                   >
-                    <FormControlLabel value="yes" control={<Radio size="small" />} label="Yes" />
-                    <FormControlLabel value="no" control={<Radio size="small" />} label="No" />
+                    <FormControlLabel value="yes" control={<Radio size="small" disabled={lockedFromRef} />} label="Yes" />
+                    <FormControlLabel value="no" control={<Radio size="small" disabled={lockedFromRef} />} label="No" />
                   </RadioGroup>
                 </FormControl>
               </Grid>
@@ -360,8 +405,9 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                     label="Contract Number *"
                     fullWidth
                     value={contractDetails.number || ''}
-                    onChange={(e) => update({ number: e.target.value })}
+                    onChange={(e) => !lockedFromRef && update({ number: e.target.value })}
                     error={!(contractDetails.number || '').trim()}
+                    disabled={lockedFromRef}
                   />
                 </Grid>
               )}
@@ -377,8 +423,9 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                   label="Reference Number *"
                   fullWidth
                   value={contractDetails.number || ''}
-                  onChange={(e) => update({ number: e.target.value })}
+                  onChange={(e) => !lockedFromRef && update({ number: e.target.value })}
                   error={!(contractDetails.number || '').trim()}
+                  disabled={lockedFromRef}
                 />
               </Grid>
 
@@ -391,9 +438,10 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                   rows={2}
                   inputProps={{ maxLength: DESC_LIMIT }}
                   value={contractDetails.description || ''}
-                  onChange={(e) => update({ description: e.target.value })}
+                  onChange={(e) => !lockedFromRef && update({ description: e.target.value })}
                   error={!(contractDetails.description || '').trim() || descLen > DESC_LIMIT}
                   helperText={`${descLen}/${DESC_LIMIT}`}
+                  disabled={lockedFromRef}
                 />
               </Grid>
             </>
@@ -406,7 +454,8 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
               label="Call-off Order Number"
               fullWidth
               value={contractDetails.callOffOrderNumber || ''}
-              onChange={(e) => update({ callOffOrderNumber: e.target.value })}
+              onChange={(e) => !lockedFromRef && update({ callOffOrderNumber: e.target.value })}
+              disabled={lockedFromRef}
             />
           </Grid>
 
@@ -419,9 +468,10 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
               rows={2}
               inputProps={{ maxLength: CO_DESC_LIMIT }}
               value={contractDetails.callOffOrderDescription || ''}
-              onChange={(e) => update({ callOffOrderDescription: e.target.value })}
+              onChange={(e) => !lockedFromRef && update({ callOffOrderDescription: e.target.value })}
               error={coDescLen > CO_DESC_LIMIT}
               helperText={`${coDescLen}/${CO_DESC_LIMIT}`}
+              disabled={lockedFromRef}
             />
           </Grid>
 
@@ -433,7 +483,8 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                 labelId="cur-lbl"
                 label={`Currency ${isPO ? '*' : ''}`}
                 value={contractDetails.currency || ''}
-                onChange={(e) => update({ currency: e.target.value })}
+                onChange={(e) => !lockedFromRef && update({ currency: e.target.value })}
+                disabled={lockedFromRef}
               >
                 {CURRENCY_OPTS.map((o) => (
                   <MenuItem key={o.value} value={o.value}>
@@ -460,6 +511,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                 ) : undefined,
                 inputMode: 'decimal'
               }}
+              disabled={lockedFromRef}
             />
           </Grid>
 
@@ -472,7 +524,8 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
               fullWidth
               InputLabelProps={{ shrink: true }}
               value={contractDetails.startDate || ''}
-              onChange={(e) => update({ startDate: e.target.value })}
+              onChange={(e) => !lockedFromRef && update({ startDate: e.target.value })}
+              disabled={lockedFromRef}
             />
           </Grid>
           <Grid item xs={12} sm={6}>
@@ -483,21 +536,23 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
               fullWidth
               InputLabelProps={{ shrink: true }}
               value={contractDetails.endDate || ''}
-              onChange={(e) => update({ endDate: e.target.value })}
+              onChange={(e) => !lockedFromRef && update({ endDate: e.target.value })}
               error={!dateValid}
               helperText={!dateValid ? 'End date cannot be before start date' : ' '}
+              disabled={lockedFromRef}
             />
           </Grid>
 
           {/* Level 2 contractors note */}
-          {isLevel2 && (
+          {((formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2') && (
             <Grid item xs={12}>
               <TextField
                 size="small"
                 label="EACOP Transaction Certificate Ref"
                 fullWidth
                 value={contractDetails.transactionCertificateRef || ''}
-                onChange={(e) => update({ transactionCertificateRef: e.target.value })}
+                onChange={(e) => !lockedFromRef && update({ transactionCertificateRef: e.target.value })}
+                disabled={lockedFromRef}
               />
               <Box sx={{ mt: 0.5 }}>
                 <Chip
@@ -572,38 +627,36 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
         />
 
         <DialogContent dividers sx={{ pb: 2.5 }}>
+          <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700, color: 'primary.dark' }}>
+            Amendment Mode
+          </Typography>
           <Typography variant="body2" sx={{ mb: 2 }}>
-            Please follow the instructions carefully when filling the <strong>Contract Details</strong> section:
+            These fields are pre-filled from your original reference. They are <b>locked</b> by default; click <i>Edit</i> to make changes if required.
           </Typography>
 
-          {/* 1. Contract Category */}
           <InfoRow
             icon={<AssignmentIcon color="primary" />}
             title="1. Contract Category"
             body={
               <>
-                • Select <strong>Contract</strong>, <strong>Purchase Order</strong> or <strong>Others</strong> first.
+                • Select <strong>Contract</strong>, <strong>Purchase Order</strong> or <strong>Others</strong> first (when editing is enabled).
                 <br />• Fields adjust automatically per category.
-                <br />• <em>This selection is mandatory to proceed.</em>
               </>
             }
           />
 
-          {/* 2. PO */}
           <InfoRow
             icon={<PaidIcon color="success" />}
-            title="2. Fields for Purchase Orders"
+            title="2. Amount & Currency (PO)"
             body={
               <>
                 • <strong>Currency</strong> and <strong>Amount</strong> are <em>mandatory</em> for POs.
-                <br />• Indicate if the PO references a Contract; if yes, provide the contract number.
                 <br />
                 <span style={{ color: '#d32f2f', fontWeight: 700 }}>• Ensure the amount is tax-exclusive.</span>
               </>
             }
           />
 
-          {/* 3. Contract / Others */}
           <InfoRow
             icon={<DescriptionIcon color="action" />}
             title="3. Contract or Other Types"
@@ -615,15 +668,12 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
             }
           />
 
-          {/* 4. Level 2 */}
           <InfoRow
             icon={<StarIcon sx={{ color: '#ff0000' }} />}
-            title="4. Special Note for Level 2 Contractors"
+            title="4. Level 2 Contractors"
             body={
               <>
-                • If you’re a <strong>Level 2 Contractor</strong>, quote your associated{' '}
-                <strong>EACOP Transaction Certificate reference</strong> from your Level 1 contractor.
-                <br />• This is required for traceability.
+                • Quote your associated <strong>EACOP Transaction Certificate reference</strong> from your Level 1 contractor.
               </>
             }
           />

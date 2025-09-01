@@ -199,7 +199,21 @@ export const getApplicationByReference = async (referenceNo, signal) => {
     throw e;
   }
 };
- 
+export const fetchApplicationByReference = async (referenceNo) => {
+  if (!referenceNo) throw new Error('referenceNo is required');
+  try {
+    const { data: envelope } = await axiosInstance.get(
+      `/applications/ref/${encodeURIComponent(referenceNo)}`
+    );
+
+    // API returns envelope?.data containing the application object
+    return envelope?.data ?? null;
+  } catch (err) {
+    if (err?.response?.status === 404) return null; // no application found
+    throw err; // bubble up other errors
+  }
+};
+
    
 const ApplicationsApis = {
     createApplication,
@@ -214,6 +228,7 @@ const ApplicationsApis = {
     getMyApplicationsLevelOne,
     getMyApplications2,
     getApplicationByReference,
+    fetchApplicationByReference,
 };
 
 export default ApplicationsApis;
