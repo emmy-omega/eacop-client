@@ -93,6 +93,8 @@ const GlassPill = styled(Box)(({ theme }) => ({
   animation: `${floatIn} .4s ease both`,
   transition: 'transform .2s ease, background .3s ease',
   whiteSpace: 'nowrap',
+  flex: '0 1 auto',        // ← allow shrinking
+  minWidth: 0,  
   '&:hover': {
     transform: 'translateY(-1px)',
     background: 'rgba(255,255,255,0.16)'
@@ -184,7 +186,8 @@ export default function Header() {
       </Stack>
 
      
-      <Box sx={{ flexGrow: 1, minWidth: { xs: 180, sm: 360, md: 520 } }}>
+      <Box sx={{ flex: '1 1 0%', minWidth: { xs: 180, sm: 300, md: 350 }  }}>
+      {/* flexGrow: 1, minWidth: { xs: 180, sm: 360, md: 520 } */}
         <Tooltip title="East African Crude Oil Pipeline Certificate Applications" arrow>
           <Typography
             variant="h5"
@@ -244,7 +247,18 @@ export default function Header() {
               >
                 {initials}
               </Avatar>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#fff' }}>
+              <Typography
+          variant="body2"
+          sx={{
+            fontWeight: 700,
+            color: '#fff',
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            maxWidth: '100%' 
+          }}
+        >
                 {greeting}, {firstName}
               </Typography>
               <StatusDot />
@@ -252,7 +266,7 @@ export default function Header() {
           </Tooltip>
         </Box>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>{headerContent}</Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>{headerContent}</Box>
       </Box>
     </Toolbar>
   );

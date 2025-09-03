@@ -99,15 +99,16 @@ const pages = {
           url: '/applications/all-applications',
           // A “list” style icon to indicate viewing many items:
           icon: icons.ViewAuctionPlansIcon
-        },
-        {
-          id: 'user-dashboard',
-          title: 'User Profile',
-          type: 'item',
-          url: '/usermgt/user-dashboard',
-          // Something signifying a single user or profile:
-          icon: icons.UsersIcon
         }
+        //,
+        // {
+        //   id: 'user-dashboard',
+        //   title: 'User Profile',
+        //   type: 'item',
+        //   url: '/usermgt/user-dashboard',
+        //   // Something signifying a single user or profile:
+        //   icon: icons.UsersIcon
+        // }
       ]
     }
   ]

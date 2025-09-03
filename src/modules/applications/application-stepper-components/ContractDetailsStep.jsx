@@ -558,7 +558,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
                 <Chip
                   size="small"
                   icon={<TaskAltIcon />}
-                  label="Required for Level 2 contractors"
+                  label="Provide if Level 2 contractor (optional)"
                   sx={{ borderRadius: 1.5 }}
                 />
               </Box>
@@ -627,12 +627,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
         />
 
         <DialogContent dividers sx={{ pb: 2.5 }}>
-          <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700, color: 'primary.dark' }}>
-            Amendment Mode
-          </Typography>
-          <Typography variant="body2" sx={{ mb: 2 }}>
-            These fields are pre-filled from your original reference. They are <b>locked</b> by default; click <i>Edit</i> to make changes if required.
-          </Typography>
+         
 
           <InfoRow
             icon={<AssignmentIcon color="primary" />}
@@ -677,6 +672,13 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
               </>
             }
           />
+
+<Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700, color: 'primary.dark' }}>
+            For Amendment Mode
+          </Typography>
+          <Typography variant="body2" sx={{ mb: 2 }}>
+            These fields are pre-filled from your original EACOP Reference Number. They are <b>locked</b> by default; click <i>Edit</i> to make changes if required.
+          </Typography>
         </DialogContent>
 
         <DialogActions

@@ -164,7 +164,7 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
 
   const isLevel = !!supplierDetails.applicantLevel;
   const isTin = tinRegex.test(supplierDetails.tin || "");
-  const isBrn = isCompany ? !!supplierDetails.brn && numberOnly.test(supplierDetails.brn) : true;
+  const isBrn = isCompany ? !!supplierDetails.brn : true;
   const isContact = !supplierDetails.contactPersonNumber
     ? true
     : numberOnly.test(supplierDetails.contactPersonNumber);
@@ -638,7 +638,7 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
                 }
                 sx={{ fontWeight: 600, minWidth: 120, ml: 1, boxShadow: "0 2px 8px 0 #1976d22a" }}
               >
-                {tinLoading ? "Validating…" : tinValidated ? "Re-validate" : "Validate"}
+                {tinLoading ? "Validating…" : tinValidated ? "Retry" : "Validate"}
               </Button>
             </Box>
           ) : (
@@ -718,13 +718,13 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
                   <InfoField label="Trading Name" value={supplierDetails.tradingName} />
                 </Grid>
                 <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="Email" value={supplierDetails.emailAddress} />
+                  <InfoField label="Email Address" value={supplierDetails.emailAddress} />
                 </Grid>
                 <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="Contact No." value={supplierDetails.contactPersonNumber} />
+                  <InfoField label="Contact Number" value={supplierDetails.contactPersonNumber} />
                 </Grid>
                 <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="Reg. Status" value={supplierDetails.registrationStatus} />
+                  <InfoField label="TIN Status" value={supplierDetails.registrationStatus} />
                 </Grid>
               </Grid>
             </Box>
@@ -747,12 +747,12 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
                 supplierDetails: { ...supplierDetails, brn: e.target.value }
               })
             }
-            error={isCompany && !(!!supplierDetails.brn && numberOnly.test(supplierDetails.brn))}
+            error={isCompany && !(!!supplierDetails.brn )}
             helperText={
-              isCompany && !(!!supplierDetails.brn && numberOnly.test(supplierDetails.brn))
+              isCompany && !(!!supplierDetails.brn )
                 ? supplierDetails.brn
-                  ? "Numeric only"
-                  : "Required"
+                  ? "Required"
+                  : ""
                 : " "
             }
           />
@@ -1079,14 +1079,14 @@ function InfoDialog({ open, onClose }) {
           <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>
             <CheckCircleOutlineIcon color="success" sx={{ mt: "3px", mr: 1 }} />
             <Typography variant="body2">
-              <b>TIN validation:</b> We auto-use your login TIN. You can re-validate anytime, and approvers can switch
+              <b>TIN validation:</b> We auto-use your login TIN. You can re-validate anytime, and EACOP approvers on behalf of Non-Resident Suppliers  can switch
               to Non-Resident Proxy when needed.
             </Typography>
           </Box>
           <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>
             <DialpadIcon color="action" sx={{ mt: "3px", mr: 1 }} />
             <Typography variant="body2">
-              <b>Business Registration No. (mandatory):</b> Must be <b>numeric</b> as required by the 2025 update.
+              <b>Business Registration No. (mandatory):</b> BRN is a Must have as required by the 2025 URA Tax update.
             </Typography>
           </Box>
           <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1 }}>

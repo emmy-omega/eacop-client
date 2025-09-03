@@ -49,7 +49,7 @@ const guidelines = [
 
 const navigationSteps = [
   'Login with your eTax account credentials.',
-  'Choose the application purpose (Import / Local Supply / Export).',
+  'Choose the application purpose (Import / Local Supply / Renewals / Ammendment).',
   'Complete Applicant Details – most fields auto-populate from your profile.',
   'Provide Client/Customer information (auto for L1, manual for L2).',
   'Fill in Contract Details and attach supporting documents.',
@@ -59,19 +59,19 @@ const navigationSteps = [
 const faqs = [
   {
     q: 'Who is eligible to apply for an EACOP Transaction Certificate?',
-    a: 'Any Level 1 or Level 2 contractor registered under the EACOP Act 2021 and holding a valid TIN.'
+    a: 'Any Level 1 or Level 2 contractor registered under the EACOP Act 2021 and holding a valid TIN and BRN (Business Registration Number).'
   },
   {
     q: 'How long does certificate approval take?',
-    a: 'Standard processing time is 2 working days. Incomplete applications or missing attachments may extend this period.'
+    a: 'Standard processing time is 3 working days. Incomplete applications or missing attachments may extend this period.'
   },
   {
     q: 'Can I edit an application after submission?',
-    a: 'No. However, you may save a draft and edit it later before submission.'
+    a: 'No. However, you may ammend a rejected application.'
   },
   {
     q: 'What file formats are accepted for attachments?',
-    a: 'PDF (≤ 10 MB) for contracts and supporting letters; CSV for bulk transaction uploads.'
+    a: 'PDF, JPEG,DOCX,XLSX,CSV (≤ 8 MB) for contracts and supporting letters; CSV for bulk transaction uploads.'
   }
 ];
 
@@ -321,9 +321,8 @@ export default function EacopGuide() {
          
           <Box sx={{ maxWidth: 1040, mx: 'auto', p: { xs: 2, md: 3 } }}>
             <Typography variant="body1" mb={2} sx={{ color: alpha(theme.palette.text.primary, 0.95) }}>
-              The <strong>East African Crude Oil Pipeline (EACOP) Act 2021</strong> mandates that all local supplies,
-              imports and exports related to the pipeline project are covered by a <strong>Transaction Certificate</strong>
-              issued by the Uganda Revenue Authority. This guide consolidates rules, templates, and answers to common
+              The <strong>East African Crude Oil Pipeline (EACOP) Act 2021</strong> mandates that all imports, local supplies and payments related to the pipeline project are covered by a <strong>Transaction Certificate</strong> 
+               issued by the <strong>Uganda Revenue Authority.</strong> This guide consolidates rules, templates, and answers to common
               questions so you can submit accurate, compliant applications in minutes.
             </Typography>
 
@@ -345,21 +344,7 @@ export default function EacopGuide() {
                 </List>
 
                
-                <Paper
-                  variant="outlined"
-                  sx={{
-                    mt: 1.5,
-                    p: 1.25,
-                    borderRadius: 2,
-                    borderColor: alpha(theme.palette.info.main, 0.35),
-                    background: alpha(theme.palette.info.main, 0.06)
-                  }}
-                >
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: 'info.main' }}>
-                    Tip:
-                  </Typography>{' '}
-                  Drafts auto-save every 20 minutes and **expire after 30minutes of inactivity** for security. 
-                </Paper>
+              
               </Paper>
             </Box>
 
@@ -464,8 +449,8 @@ export default function EacopGuide() {
                     </ListItemIcon>
                     <ListItemText
                       primary={
-                        <Link href="mailto:eacop.support@ura.go.ug" underline="hover">
-                          eacop.support@ura.go.ug
+                        <Link href="mailto:services@ura.go.ug" underline="hover">
+                          services@ura.go.ug
                         </Link>
                       }
                       secondary="Response within 2 business days"
@@ -476,7 +461,7 @@ export default function EacopGuide() {
                     secondaryAction={
                       <Stack direction="row" spacing={0.5}>
                         <Tooltip title="Copy phone">
-                          <IconButton size="small" onClick={() => copy('+256312000123')}>
+                          <IconButton size="small" onClick={() => copy('+256800117000')}>
                             <ContentCopyIcon fontSize="inherit" />
                           </IconButton>
                         </Tooltip>
@@ -488,8 +473,8 @@ export default function EacopGuide() {
                     </ListItemIcon>
                     <ListItemText
                       primary={
-                        <Link href="tel:+256312000123" underline="hover">
-                          +256 312 000 123
+                        <Link href="tel:+256800117000" underline="hover">
+                          +256 800 117 000
                         </Link>
                       }
                       secondary="Mon–Fri, 08:00–17:00 (EAT)"

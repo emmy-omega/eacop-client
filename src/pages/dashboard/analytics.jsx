@@ -71,10 +71,7 @@ export default function HomePage() {
   };
 
   
-  useEffect(() => {
-    const t = setInterval(() => setNowTick(Date.now()), 30 * 1000);
-    return () => clearInterval(t);
-  }, []);
+
 
   
   useEffect(() => {

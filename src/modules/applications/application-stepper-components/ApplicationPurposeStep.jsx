@@ -225,7 +225,7 @@ const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
       />
 
      
-      <Stack
+      {/* <Stack
         direction="row"
         spacing={1}
         alignItems="center"
@@ -241,7 +241,7 @@ const ApplicationPurposeStep = ({ formData, setFormData, onNext }) => {
         <Typography variant="body2">
           Choose carefully. <b>You won’t be able to change the purpose after Step 2.</b>
         </Typography>
-      </Stack>
+      </Stack> */}
 
       
       <Box

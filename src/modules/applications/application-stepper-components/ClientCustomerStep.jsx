@@ -398,13 +398,7 @@ const PreviewBlock = ({ heading, details }) => {
   const theme = useTheme();
   const rows = Object.entries(details || {});
 
-  const copy = async (value) => {
-    try {
-      await navigator.clipboard.writeText(value ?? '');
-    } catch (_) {
-      /* noop */
-    }
-  };
+  
 
   const labelMap = {
     clientTIN: 'Client TIN',
@@ -444,13 +438,7 @@ const PreviewBlock = ({ heading, details }) => {
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   {labelMap[k] || k}
                 </Typography>
-                {!!v && (
-                  <Tooltip title="Copy">
-                    <IconButton size="small" onClick={() => copy(String(v))}>
-                      <ContentCopyIcon fontSize="inherit" />
-                    </IconButton>
-                  </Tooltip>
-                )}
+               
               </Stack>
               <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.25, wordBreak: 'break-word' }}>
                 {v || '—'}
@@ -500,7 +488,7 @@ const InfoDialog = ({ open, onClose }) => (
 
     <DialogContent dividers sx={{ pb: 2.5 }}>
       <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700, color: 'primary.dark' }}>
-        Amendment Mode
+        L1 Applicants
       </Typography>
       <List dense>
         <ListItem>
@@ -508,7 +496,7 @@ const InfoDialog = ({ open, onClose }) => (
             <LockOutlinedIcon color="info" />
           </ListItemIcon>
           <ListItemText
-            primary="Client details are pre-filled from your original reference. They are locked by default but you can enable editing if changes are needed."
+            primary="Client details are pre-filled from your original reference. They are locked by default to EACOP as the Client."
             primaryTypographyProps={{ fontSize: 15 }}
           />
         </ListItem>
@@ -518,11 +506,7 @@ const InfoDialog = ({ open, onClose }) => (
         For Applicant Level “L2”
       </Typography>
       <List dense>
-        <ListItem>
-          <ListItemIcon>
-            <AssignmentIndIcon sx={{ color: '#1976d2' }} />
-          </ListItemIcon>
-        </ListItem>
+       
         <ListItem>
           <ListItemIcon>
             <CheckCircleRoundedIcon color="success" />
