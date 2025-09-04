@@ -110,6 +110,16 @@ const SmartLine = ({ k, v }) => (
         </Grid>
     </Grid>
 );
+const MONEY_KEYS = new Set(['amount', 'unitPrice', 'dutiableInvoiceValue']);
+const fmtMoney = (val, currency) => {
+  if (val == null || val === '') return '';
+  const num = Number(val);
+  const formatted = Number.isNaN(num)
+    ? String(val)
+    : num.toLocaleString(undefined, { minimumFractionDigits: 0 });
+  const cur = currency ? `${String(currency).toUpperCase()} ` : '';
+  return `${cur}${formatted}`;
+};
 
 const DisplayPair = ({ label, value }) => (
     <Grid item xs={12} sm={6}>
@@ -351,6 +361,27 @@ const currentUser = user?.username || user?.id || 'Unknown User';
     const [submitting, setSubmitting] = useState(false);
 
     const [snack, setSnack] = useState({ show: false, type: 'success' });
+// put these near your other derived values (after currentItem state)
+const entries = useMemo(
+  () =>
+    Object.entries(currentItem || {}).filter(
+      ([k, v]) =>
+        v !== null &&
+        v !== '' &&
+        !['instanceId', 'customsDuty', 'itemType', 'reviews'].includes(k)
+    ),
+  [currentItem]
+);
+
+const amount = useMemo(() => {
+  if (!currentItem?.amount) return null;
+  return fmtMoney(currentItem.amount, currentItem.currency);
+}, [currentItem]);
+
+const unitPrice = useMemo(() => {
+  if (!('unitPrice' in (currentItem || {}))) return null;
+  return fmtMoney(currentItem.unitPrice, currentItem.currency);
+}, [currentItem]);
 
    
       const uniqueAttachments = useMemo(() => {
@@ -729,7 +760,7 @@ const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
                    
                     
                     <Tab icon={<TimelineIcon />} label={`Transaction Items (${items.length})`}  />
-                    <Tab icon={<AttachFileIcon />} label={`Attachments `} />
+                    <Tab icon={<AttachFileIcon />} label={`Attachments (${uniqueAttachments.length})`} />
                     <Tab icon={<InfoIcon />} label="Remarks" />
                 </Tabs>
 
@@ -846,59 +877,149 @@ const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
                         </Pane>
 
                         <Pane title={`Transaction Items (${items.length})`} icon={<TimelineIcon />}>
-                        <Box overflow="auto">
-                                <TableContainer component={Paper} elevation={1} sx={{ minWidth: 800 }}>
-                                    <Table size="small" stickyHeader
-                                        sx={{
-                                            '& th': { bgcolor: theme.palette.background.default, fontWeight: 'bold', py: 1.5 },
-                                            '& td': { py: 1 }
-                                        }}
-                                    >
-                                        <TableHead>
-                                            <TableRow>
-                                                <TableCell align="center">View</TableCell>
-                                                {tableColumns.map(col => (
-                                                    <TableCell key={col.key}>
-                                                        {col.label}
-                                                    </TableCell>
-                                                ))}
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody>
-  {items.map(rec => (
-    <TableRow key={rec.instanceId ?? rec.id}>
-      {/* view-button column */}
-      <TableCell align="center">
-        <IconButton size="small" onClick={() => { setCurrentItem(rec); setItemOpen(true); }}>
-          <VisibilityIcon fontSize="small" />
-        </IconButton>
-      </TableCell>
+                        <Box
+  sx={{
+    // responsive scroll container + nicer scrollbar
+    overflowX: 'auto',
+    borderRadius: 2,
+    border: theme => `1px solid ${theme.palette.divider}`,
+    boxShadow: '0 6px 18px rgba(0,0,0,0.06)',
+    '&::-webkit-scrollbar': { height: 8 },
+    '&::-webkit-scrollbar-thumb': {
+      borderRadius: 8,
+      backgroundColor: theme => theme.palette.action.hover
+    }
+  }}
+>
+  <TableContainer component={Box} sx={{ minWidth: 800 }}>
+    <Table
+      size="small"
+      stickyHeader
+      aria-label="Transaction items"
+      sx={{
+        tableLayout: 'auto',
 
-      {/* data cells */}
-      {tableKeys.map(k => {
-        const isMoney = ['amount', 'unitPrice', 'dutiableInvoiceValue'].includes(k);
-        const raw      = rec[k];
-        const value    = isMoney && raw != null
-          ? `${rec.currency || ''} ${Number(raw).toLocaleString()}`
-          : raw ?? '';
+        // header
+        '& thead th': {
+          bgcolor: 'primary.main',
+          color: 'primary.contrastText',
+          fontWeight: 750,
+          py: 0.4,
+          fontSize: 12,
+          borderBottom: theme => `1px solid ${theme.palette.primary.dark}`
+        },
+        // subtle shadow under sticky header
+        '& thead': {
+          position: 'sticky',
+          top: 0,
+          zIndex: 1,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.08)'
+        },
 
-        return (
+        // body cells
+        '& tbody td': { py: 0.75, fontSize: 13 },
+
+        // zebra rows + hover
+        '& tbody tr:nth-of-type(odd)': {
+          bgcolor: theme => theme.palette.action.hover
+        },
+        '& tbody tr:hover': {
+          bgcolor: theme => theme.palette.action.selected
+        }
+      }}
+    >
+      {/* <caption style={{ captionSide: 'top', padding: 8, color: '#6b7280' }}>
+        Transaction items table (scroll horizontally if needed)
+      </caption> */}
+
+      <TableHead>
+        <TableRow>
           <TableCell
-            key={k}
-            align={isMoney ? 'right' : 'left'}
-            sx={isMoney ? { fontWeight: 600, color: 'primary.main' } : {}}
+            align="center"
+            sx={{
+              // sticky first column (optional – remove if not desired)
+              position: 'sticky',
+              left: 0,
+              zIndex: 2,
+              bgcolor: 'primary.main'
+            }}
           >
-            {value}
+            View
           </TableCell>
-        );
-      })}
-    </TableRow>
-  ))}
-</TableBody>
 
-                                    </Table>
-                                </TableContainer>
-                            </Box>
+          {tableColumns.map(col => (
+            <TableCell key={col.key}>{col.label}</TableCell>
+          ))}
+        </TableRow>
+      </TableHead>
+
+      <TableBody>
+        {items.map(rec => (
+          <TableRow key={rec.instanceId ?? rec.id} hover>
+            {/* sticky action cell */}
+            <TableCell
+              align="center"
+              sx={{
+                position: 'sticky',
+                left: 0,
+                zIndex: 1,
+                bgcolor: 'background.paper' // keep readable over striped rows
+              }}
+            >
+              <Tooltip title="Click to view full details of this item" arrow>
+                <IconButton
+                  size="small"
+                  onClick={() => {
+                    setCurrentItem(rec);
+                    setItemOpen(true);
+                  }}
+                >
+                  <VisibilityIcon fontSize="small" color="primary" />
+                </IconButton>
+              </Tooltip>
+            </TableCell>
+
+            {tableKeys.map(k => {
+              const isMoney = MONEY_KEYS.has(k);
+              const raw = rec[k];
+              const value = isMoney ? fmtMoney(raw, rec.currency) : (raw ?? '');
+
+              return (
+                <TableCell
+                  key={k}
+                  align={isMoney ? 'right' : 'left'}
+                  // show full value on hover via native title
+                  title={typeof value === 'string' ? value : undefined}
+                  sx={{
+                    maxWidth: 260,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    ...(isMoney && { fontWeight: 700, color: 'primary.main' })
+                  }}
+                >
+                  {value}
+                </TableCell>
+              );
+            })}
+          </TableRow>
+        ))}
+
+        {items.length === 0 && (
+          <TableRow>
+            <TableCell
+              colSpan={tableColumns.length + 1}
+              align="center"
+              sx={{ py: 3, color: 'text.secondary', fontStyle: 'italic' }}
+            >
+              — No transaction items —
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  </TableContainer>
+</Box>
                         </Pane>
                     </Paper>
                 )}
@@ -1199,153 +1320,141 @@ const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
     </Fade>
   )}
 </Dialog>
-            <Modal
+<Dialog
   open={itemOpen}
   onClose={() => setItemOpen(false)}
-  closeAfterTransition
-  slots={{ backdrop: Backdrop }}
-  slotProps={{ backdrop: { timeout: 400 } }}
+  maxWidth="sm"
+  fullWidth
+  TransitionComponent={Slide}
+  TransitionProps={{ direction: 'up' }}
+  aria-labelledby="transaction-item-dialog-title"
+  PaperProps={{
+    sx: {
+      borderRadius: 0,                         // flattened corners for uniformity
+      boxShadow: '0 8px 32px 0 #1976d222',
+      background: 'rgba(255,255,255,0.98)',
+      minWidth: { xs: 'unset', sm: 500 }
+    }
+  }}
 >
-  
-  <Fade in={itemOpen}>
-    <CardShell
+  {/* ---------- Header ---------- */}
+  <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
+    <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
+    <DialogTitle
+      id="transaction-item-dialog-title"
       sx={{
-        width: { xs: '90vw', sm: 520 },
-        maxHeight: '85vh',
-        overflow: 'hidden',
-        borderRadius: 0,
-        boxShadow: '0 8px 32px 0 #1976d222',
-        bgcolor: 'rgba(255,255,255,0.98)',
-        display: 'flex',
-        flexDirection: 'column'
+        p: 0,
+        flexGrow: 1,
+        fontWeight: 800,
+        fontSize: { xs: 18, sm: 20 },
+        color: 'primary.main',
+        letterSpacing: 0.2
       }}
     >
-      {/* inside the modal body */}
-{previewOnlyKeys.map(k => (
-  <DisplayPair key={k} label={toHeaderLabel(k)} value={fmt(currentItem[k])} />
-))}
+      Transaction&nbsp;Item&nbsp;Details
+    </DialogTitle>
+    <IconButton onClick={() => setItemOpen(false)} sx={{ mt: -1 }}>
+      <CloseIcon />
+    </IconButton>
+  </Box>
 
-      {/* Header … accent bar stays the same */}
-      <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
-        <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
-        <Typography
-          variant="h6"
-          sx={{ flexGrow: 1, fontWeight: 800, letterSpacing: 0.2, color: 'primary.main' }}
-        >
-          Item&nbsp;Details
-        </Typography>
-        <IconButton onClick={() => setItemOpen(false)} sx={{ mt: -1 }}>
-          <CloseIcon />
-        </IconButton>
-      </Box>
-      <Box
-        sx={{
-          height: 3,
-          width: '100%',
-          background: 'linear-gradient(93deg,#1976d2 40%,#BBDEFB 100%)',
-          mb: 2,
-          borderRadius: 2,
-          boxShadow: '0 1px 7px #2196f33c'
-        }}
-      />
+  {/* Accent bar */}
+  <Box
+    sx={{
+      height: 3,
+      width: '100%',
+      background: 'linear-gradient(93deg,#1976d2 40%,#BBDEFB 100%)',
+      mb: 2,
+      borderRadius: 2,
+      boxShadow: '0 1px 7px #2196f33c'
+    }}
+  />
 
-      {/* ---------- Scrollable Body ---------- */}
-      <Box sx={{ px: 4, pb: 3, flexGrow: 1, overflowY: 'auto' }}>
-        {currentItem && Object.keys(currentItem).length ? (
-          <Grid container spacing={2}>
-            {/* 1 ▸ Amount / Unit price -------------------------------- */}
-            {currentItem.amount && (
-              <DisplayPair label="AMOUNT" value={fmt(currentItem.amount)} />
-            )}
-            {'unitPrice' in currentItem && (
-              <DisplayPair label="UNIT PRICE" value={fmt(currentItem.unitPrice)} />
-            )}
+  <DialogContent dividers sx={{ maxHeight: 500, px: 4 }}>
+    {Object.keys(currentItem || {}).length ? (
+      <Grid container spacing={2}>
+        {/* If you want to show preview-only fields first (from your Modal) */}
+        {previewOnlyKeys?.length > 0 &&
+          previewOnlyKeys.map((k) => (
+            <DisplayPair key={`preview-${k}`} label={toHeaderLabel(k)} value={fmt(currentItem[k])} />
+          ))}
 
-            {/* 2 ▸ Other simple fields ------------------------------- */}
-            {Object.entries(currentItem).filter(
-              ([k]) => !['amount', 'unitPrice', 'description', 'benefits', 'hsCode'].includes(k)
-            )
-            .map(([k, v]) => (
-              <DisplayPair
-                key={k}
-                label={k === 'hsCode' ? 'CODE DESCRIPTION' : labelise(k)}
-                value={k === 'hsCode' ? v : fmt(v)}
-              />
-            ))}
+        {/* Amount & Unit price first ---------------------------------- */}
+        {amount && <DisplayPair label="AMOUNT" value={amount} />}
+        {'unitPrice' in currentItem && <DisplayPair label="UNIT PRICE" value={unitPrice} />}
 
-            {/* 3 ▸ User description (full-width) --------------------- */}
-            {'description' in currentItem && (
-              <Grid item xs={12}>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
-                  USER DESCRIPTION
-                </Typography>
-                <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'pre-wrap' }}>
-                  {currentItem.description}
-                </Typography>
-              </Grid>
-            )}
+        {/* Iterate other fields (skip description, benefits, hsCode) --- */}
+        {entries
+          .filter(([k]) => !['description','amount','unitPrice', 'benefits', 'hsCode'].includes(k))
+          .map(([k, v]) => (
+            <DisplayPair key={k} label={labelise(k)} value={k === 'hsCode' ? v : fmt(v)} />
+          ))}
 
-            {/* 4 ▸ Benefits chips (full-width) ----------------------- */}
-            <Grid item xs={12}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
-                BENEFITS
-              </Typography>
-              {Array.isArray(currentItem.benefits) && currentItem.benefits.length ? (
-                <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: 'wrap' }}>
-                  {currentItem.benefits.map(b => (
-                    <Chip
-                      key={b}
-                      label={b}
-                      size="small"
-                      color="success"
-                      variant="outlined"
-                      sx={{ fontWeight: 600, mb: 0.5 }}
-                    />
-                  ))}
-                </Stack>
-              ) : (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  — None —
-                </Typography>
-              )}
-            </Grid>
-          </Grid>
-        ) : (
-          <Typography variant="body2" color="text.secondary">
-            — No details available —
-          </Typography>
+        {/* CODE DESCRIPTION (formerly hsCode) -------------------------- */}
+        {'hsCode' in currentItem && (
+          <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
         )}
-      </Box>
 
-      <Divider sx={{ m: 0 }} />
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          py: 1,
-          px: 1,
-          bgcolor: 'grey.50'
-        }}
-      >
-        <Button
-          onClick={() => setItemOpen(false)}
-          variant="contained"
-          sx={{
-            borderRadius: 2,
-            fontWeight: 700,
-            minWidth: 98,
-            background: 'linear-gradient(93deg,#2463eb 40%,#1976d2 100%)',
-            '&:hover': {
-              background: 'linear-gradient(93deg,#1976d2 10%,#2463eb 100%)'
-            }
-          }}
-        >
-          Close
-        </Button>
-      </Box>
-    </CardShell>
-  </Fade>
-</Modal>
+        {/* User description (full-width, pre-wrap) --------------------- */}
+        {'description' in currentItem && (
+          <Grid item xs={12}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+              USER DESCRIPTION
+            </Typography>
+            <Typography variant="body2" fontWeight={600} sx={{ whiteSpace: 'pre-wrap' }}>
+              {currentItem.description}
+            </Typography>
+          </Grid>
+        )}
+
+        {/* Benefits list (chips) --------------------------------------- */}
+        {Array.isArray(currentItem.benefits) && currentItem.benefits.length > 0 && (
+          <Grid item xs={12}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+              BENEFITS
+            </Typography>
+            <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: 'wrap' }}>
+              {currentItem.benefits.map((b) => (
+                <Chip
+                  key={b}
+                  label={b}
+                  size="small"
+                  color="success"
+                  sx={{ fontWeight: 600, mb: 0.5 }}
+                  variant="outlined"
+                />
+              ))}
+            </Stack>
+          </Grid>
+        )}
+      </Grid>
+    ) : (
+      <Typography variant="body2" color="text.secondary">
+        — No details available —
+      </Typography>
+    )}
+  </DialogContent>
+
+  {/* ---------- Footer ---------- */}
+  <DialogActions
+    sx={{
+      py: 1,
+      px: 1,
+      bgcolor: 'grey.100',
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0
+    }}
+  >
+    <Button
+      onClick={() => setItemOpen(false)}
+      variant="contained"
+      sx={{ borderRadius: 2, fontWeight: 700, minWidth: 98 }}
+    >
+      Close
+    </Button>
+  </DialogActions>
+</Dialog>
+
 
    
 

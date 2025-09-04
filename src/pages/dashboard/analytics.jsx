@@ -173,38 +173,56 @@ export default function HomePage() {
 
                 <Divider sx={{ my: 2 }} />
 
-                <Stack spacing={1}>
-                  {canContractorVerify && (
-                    <Button
-                      variant="contained"
-                      fullWidth
-                      sx={{
-                        background: 'linear-gradient(93deg,#2463eb 20%,#1976d2 100%)',
-                        fontWeight: 600,
-                        fontSize: 14,
-                        borderRadius: 2
-                      }}
-                      onClick={() => nav('/verifications/lvl1-verification')}
-                    >
-                      Contractor Verification
-                    </Button>
-                  )}
-                  {canVerify && (
-                    <Button
-                      variant="contained"
-                      fullWidth
-                      sx={{
-                        background: 'linear-gradient(93deg,#2463eb 20%,#1976d2 100%)',
-                        fontWeight: 600,
-                        fontSize: 14,
-                        borderRadius: 2
-                      }}
-                      onClick={() => nav('/verifications/eacop-verification')}
-                    >
-                      EACOP Verification
-                    </Button>
-                  )}
-                </Stack>
+              
+
+
+
+<Stack spacing={1}>
+  {canContractorVerify && (
+    <Tooltip
+      title="Start Level-1 contractor verification for submitted applications."
+      placement="top"
+      arrow
+    >
+      <Button
+        variant="contained"
+        fullWidth
+        sx={{
+          background: 'linear-gradient(93deg,#2463eb 20%,#1976d2 100%)',
+          fontWeight: 600,
+          fontSize: 14,
+          borderRadius: 2
+        }}
+        onClick={() => nav('/verifications/lvl1-verification')}
+      >
+        Contractor Verification
+      </Button>
+    </Tooltip>
+  )}
+
+  {canVerify && (
+    <Tooltip
+      title="Perform EACOP verification and review transactions before approval."
+      placement="top"
+      arrow
+    >
+      <Button
+        variant="contained"
+        fullWidth
+        sx={{
+          background: 'linear-gradient(93deg,#2463eb 20%,#1976d2 100%)',
+          fontWeight: 600,
+          fontSize: 14,
+          borderRadius: 2
+        }}
+        onClick={() => nav('/verifications/eacop-verification')}
+      >
+        EACOP Verification
+      </Button>
+    </Tooltip>
+  )}
+</Stack>
+
               </Paper>
             </Grid>
 

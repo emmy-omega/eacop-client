@@ -21,8 +21,8 @@ import {
     DialogContent,Stack,
     DialogActions,
     Divider,
-    TextField,
-    useTheme, styled,
+    TextField,useMediaQuery,
+    useTheme, styled,keyframes,
     alpha,
     Chip
 } from '@mui/material';
@@ -54,6 +54,8 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import BusinessIcon from '@mui/icons-material/Business';
 import GroupIcon from '@mui/icons-material/Group';
 import DescriptionIcon from '@mui/icons-material/Description';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
 
 import { getApplicationByRef, verifyContractor } from '../VerificationApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
@@ -239,6 +241,40 @@ const Pane = ({ title, icon, children }) => (
         {children}
     </Paper>
 );
+const Transition = React.forwardRef(function Transition(props, ref) {
+    return <Slide direction="up" ref={ref} {...props} />;
+  });
+  
+  // Animations
+  const popIn = keyframes`
+    0% { transform: scale(.9); opacity: .6; }
+    60% { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(1); }
+  `;
+  
+  const pulseBar = keyframes`
+    0% { opacity: .8; transform: scaleX(.98); }
+    50% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: .8; transform: scaleX(.98); }
+  `;
+  
+  const GlassPaperSx = (theme, proceedBusy, successType) => ({
+    width: { xs: '92vw', sm: 420 },
+    borderRadius: 3,
+    borderTop: '6px solid',
+    borderColor: proceedBusy
+      ? 'primary.main'
+      : successType === 'approve'
+      ? 'success.main'
+      : 'error.main',
+    p: { xs: 2, sm: 3 },
+    textAlign: 'center',
+    backdropFilter: 'blur(10px)',
+    WebkitBackdropFilter: 'blur(10px)',
+    background: alpha(theme.palette.background.paper, 0.85),
+    border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+    boxShadow: '0 18px 60px rgba(0,0,0,.25)'
+  });
 
 export default function ApplicationDetailsPage() {
     const { appId } = useParams();
@@ -260,6 +296,10 @@ export default function ApplicationDetailsPage() {
     const [name, setName] = useState('');
     const [verifying, setVerifying] = useState(false);
     const [proceedBusy, setProceedBusy] = useState(false);
+    
+    
+  
+    
     const entries = Object.entries(currentItem || {})
         .filter(([k, v]) =>
             v !== null && v !== undefined && v !== '' &&
@@ -278,6 +318,20 @@ export default function ApplicationDetailsPage() {
 
     const [openSuccess, setOpenSuccess] = useState(false);
     const [successType, setSuccessType] = useState('approve');
+    const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
+  
+    // ✅ safely compute after state is declared
+    const title = useMemo(() => {
+      if (proceedBusy) return 'Submitting to EACOP…';
+      return successType === 'approve' ? 'Approval Submitted' : 'Rejection Submitted';
+    }, [proceedBusy, successType]);
+  
+    const barGradient = useMemo(() => {
+      if (proceedBusy) return 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)';
+      return successType === 'approve'
+        ? 'linear-gradient(90deg,#43A047 0%,#81C784 100%)'
+        : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)';
+    }, [proceedBusy, successType]);
 
 
     useEffect(() => {
@@ -405,7 +459,7 @@ export default function ApplicationDetailsPage() {
         }
         return fallback;
       };
-
+     
       const fmtMoney = (rec, key) => {
         const raw = rec[key];
         if (raw == null || raw === '') return '';        
@@ -598,7 +652,12 @@ export default function ApplicationDetailsPage() {
             alert('PDF generation failed');
         }
     };
-
+    const supplierName =
+    app?.supplierDetails?.legalName?.trim() ||
+    app?.supplierDetails?.tradingName?.trim() ||
+    app?.clientDetails?.clientLegalName?.trim() ||
+    'the applicant';
+  
 
     // const handleVerify = async () => {
     //     if (!task?.id) return;
@@ -947,25 +1006,49 @@ export default function ApplicationDetailsPage() {
 
                 {tab === 2 && (
                     <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        <Pane title="Transaction Details" icon={<TimelineIcon />}>
-                            {txDetails2.length > 0 ? (
-                                txDetails2.map(([k, v]) => <SmartLines key={k} k={k} v={v} />)
-                            ) : (
-                                <Typography variant="body2" color="text.secondary">
-                                    — No Details provided —
-                                </Typography>
-                            )}
-                        </Pane>
+                       <Pane title="Transaction Details" icon={<TimelineIcon fontSize="medium" color="primary" />}>
+      {txDetails2.length > 0 ? (
+        txDetails2
+          .filter(([k]) => k !== 'isFirstTimeImport')
+          .map(([k, v]) => (
+            <SmartLines key={k} k={k} v={v} />
+          ))
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          — No Details provided —
+        </Typography>
+      )}
+    </Pane>
                         <Box height={16} />
                         <Pane title="Transaction Items" icon={<TimelineIcon />}>
-                            <Box overflow="auto">
-                                <TableContainer component={Paper} elevation={1} sx={{ minWidth: 800 }}>
-                                    <Table size="small" stickyHeader
-                                        sx={{
-                                            '& th': { bgcolor: theme.palette.background.default, fontWeight: 'bold', py: 1.5 },
-                                            '& td': { py: 1 }
-                                        }}
-                                    >
+                             <Box
+                             sx={{
+                               // responsive scroll container + nicer scrollbar
+                               overflowX: 'auto',
+                               borderRadius: 2,
+                               border: theme => `1px solid ${theme.palette.divider}`,
+                               boxShadow: '0 6px 18px rgba(0,0,0,0.06)',
+                               '&::-webkit-scrollbar': { height: 8 },
+                               '&::-webkit-scrollbar-thumb': {
+                                 borderRadius: 8,
+                                 backgroundColor: theme => theme.palette.action.hover
+                               }
+                             }}
+                           >
+                            <TableContainer component={Paper} elevation={1} sx={{ minWidth: 800 }}>
+  <Table
+    size="small"
+    stickyHeader
+    sx={{
+      '& th': {
+        bgcolor: 'primary.main',       
+        color: 'primary.contrastText', 
+        fontWeight: 'bold',
+        py: 0.7
+      },
+      '& td': { py: 1 }
+    }}
+  >
                                         <TableHead>
                                             <TableRow>
                                                 <TableCell align="center">View</TableCell>
@@ -979,12 +1062,24 @@ export default function ApplicationDetailsPage() {
                                         <TableBody>
   {items.map(rec => (
     <TableRow key={rec.instanceId} hover>
-      {/* “View” button cell stays the same */}
-      <TableCell align="center">
-        <IconButton size="small" onClick={() => { setCurrentItem(rec); setItemOpen(true); }}>
-          <VisibilityIcon fontSize="small" />
-        </IconButton>
-      </TableCell>
+     
+ 
+
+
+<TableCell align="center">
+  <Tooltip title="Click to view full details of this item" arrow>
+    <IconButton
+      size="small"
+      onClick={() => {
+        setCurrentItem(rec);
+        setItemOpen(true);
+      }}
+    >
+      <VisibilityIcon fontSize="small" color="primary" />
+    </IconButton>
+  </Tooltip>
+</TableCell>
+
 
       {tableColumns.map(col => {
   const isMoney = MONEY_KEYS.has(col.key);
@@ -1345,154 +1440,190 @@ export default function ApplicationDetailsPage() {
                 </Dialog>
 
                 <Dialog
-                    open={proceedBusy || openSuccess}
-                    disableEscapeKeyDown
-                    PaperProps={{
-                        sx: {
-                            width: { xs: '85vw', sm: 400 },
-                            borderTop: '6px solid',
-                            borderColor: proceedBusy
-                                ? 'primary.main'
-                                : successType === 'approve'
-                                    ? 'success.main'
-                                    : 'error.main',
-                            p: { xs: 2, sm: 3 },
-                            textAlign: 'center'
-                        }
-                    }}
-                >
-                    <DialogTitle
-                        sx={{
-                            p: 0,
-                            mb: 2,
-                            fontWeight: 'bold',
-                            fontSize: { xs: 18, sm: 20 },
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 1
-                        }}
-                    >
-                        {proceedBusy
-                            ? 'Submitting to EACOP…'
-                            : successType === 'approve'
-                                ? 'Approval Submitted'
-                                : 'Rejection Submitted'}
-                    </DialogTitle>
-                    <Box
-                        sx={{
-                            height: 2,
-                            width: '100%',
-                            background: proceedBusy
-                                ? 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)'
-                                : successType === 'approve'
-                                    ? 'linear-gradient(90deg,#4CAF50 0%,#81C784 100%)'
-                                    : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)',
-                            mb: 2
-                        }}
-                    />
-                    <DialogContent sx={{ p: 0 }}>
-                    {proceedBusy ? (
-  <Stack alignItems="center" spacing={2}>
-   
-    <Box
-      sx={{
-        position: 'relative',
-        width: 80,
-        height: 80,
+      open={proceedBusy || openSuccess}
+      TransitionComponent={Transition}
+      keepMounted
+      disableEscapeKeyDown
+      fullWidth={false}
+      aria-labelledby="result-dialog-title"
+      aria-describedby="result-dialog-desc"
+      PaperProps={{ sx: GlassPaperSx(theme, proceedBusy, successType) }}
+      BackdropProps={{
+        sx: {
+          backdropFilter: 'blur(2px)',
+          WebkitBackdropFilter: 'blur(2px)',
+          backgroundColor: alpha(theme.palette.common.black, 0.35)
+        }
       }}
     >
-     
-      <CircularProgress
-        size={80}
-        thickness={4}
-        variant="indeterminate"
+      <DialogTitle
+        id="result-dialog-title"
         sx={{
-          
-          color: 'transparent',
-          animationDuration: '1.2s',
-          '& .MuiCircularProgress-circle': {
-            stroke: 'url(#busyGradient)',
-          },
-        }}
-      />
-      
-      <Box
-        sx={{
-          position: 'absolute',
-          inset: 0,
+          p: 0,
+          mb: 2,
+          fontWeight: 800,
+          fontSize: { xs: 18, sm: 20 },
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          gap: 1,
+          letterSpacing: .2
         }}
       >
-        <PictureAsPdfIcon sx={{ fontSize: 32, color: 'primary.main', opacity: 0.8 }} />
-      </Box>
-
-      
-      <svg width="0" height="0">
-        <defs>
-          <linearGradient id="busyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#42A5F5" />
-            <stop offset="100%" stopColor="#1E88E5" />
-          </linearGradient>
-        </defs>
-      </svg>
-    </Box>
+        {title}
+      </DialogTitle>
 
     
-    <Typography
-      variant="subtitle1"
-      fontWeight={600}
-      sx={{ letterSpacing: 0.4, color: 'primary.main' }}
+      <Box
+        sx={{
+          height: 3,
+          width: '100%',
+          background: barGradient,
+          mb: 2,
+          borderRadius: 1,
+          animation: `${pulseBar} 2.2s ease-in-out infinite`
+        }}
+      />
+
+      <DialogContent id="result-dialog-desc" sx={{ p: 0 }}>
+        {proceedBusy ? (
+          <Stack alignItems="center" spacing={2}>
+            {/* Busy indicator with gradient stroke */}
+            <Box sx={{ position: 'relative', width: 84, height: 84 }}>
+              <CircularProgress
+                size={84}
+                thickness={4}
+                sx={{
+                  color: 'transparent',
+                  '& .MuiCircularProgress-circle': {
+                    stroke: 'url(#busyGradient)'
+                  }
+                }}
+              />
+              <Box
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <PictureAsPdfIcon
+                  sx={{ fontSize: 34, color: 'primary.main', opacity: 0.9 }}
+                />
+              </Box>
+              {/* Hidden gradient def */}
+              <svg width="0" height="0" aria-hidden>
+                <defs>
+                  <linearGradient id="busyGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor={theme.palette.primary.light} />
+                    <stop offset="100%" stopColor={theme.palette.primary.main} />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </Box>
+
+            <Typography
+              variant={isSmDown ? 'body1' : 'subtitle1'}
+              fontWeight={700}
+              sx={{ letterSpacing: 0.3, color: 'primary.main' }}
+            >
+              Submitting&nbsp;to&nbsp;EACOP…
+            </Typography>
+            <Typography
+      variant="body2"
+      sx={{ fontWeight: 600, color: 'text.primary' }}
     >
-      Submitting&nbsp;to&nbsp;EACOP…
+      For: <Typography component="span" fontWeight={800}>{supplierName}</Typography>
     </Typography>
-  </Stack>
-)  : (
-                            <>
-                                <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-                                    {successType === 'approve' ? (
-                                        <ApproveIcon sx={{ fontSize: 80, color: 'success.main', opacity: 0.9 }} />
-                                    ) : (
-                                        <RejectIcon sx={{ fontSize: 80, color: 'error.main', opacity: 0.9 }} />
-                                    )}
-                                </Box>
-                                <Typography
-                                    variant="h6"
-                                    gutterBottom
-                                    sx={{
-                                        color: successType === 'approve' ? 'success.main' : 'error.main',
-                                        fontWeight: 600
-                                    }}
-                                >
-                                    {successType === 'approve'
-                                        ? 'Your approval has been sent to EACOP.'
-                                        : 'You have rejected this Application'}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {successType === 'approve'
-                                        ? 'EACOP will review and process your approval.'
-                                        : 'This has been sent back to the Supplier with reason for rejection.'}
-                                </Typography>
-                            </>
-                        )}
-                    </DialogContent>
-                    {!proceedBusy && (
-                        <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
-                            <Button
-                                variant="contained"
-                                color={successType === 'approve' ? 'success' : 'error'}
-                                onClick={() => {
-                                    setOpenSuccess(false);
-                                    nav('/verifications/lvl1-verification');
-                                }}
-                            >
-                                Go to Dashboard
-                            </Button>
-                        </DialogActions>
-                    )}
-                </Dialog>
+    <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+    Reference: <Typography component="span" fontWeight={700}>{app.referenceNo}</Typography>
+  </Typography>
+   
+
+            <Typography variant="body2" color="text.secondary">
+              Please don’t close this window.
+            </Typography>
+          </Stack>
+        ) : (
+          <>
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.5 }}>
+              {successType === 'approve' ? (
+                <CheckCircleRoundedIcon
+                  sx={{
+                    fontSize: 84,
+                    color: 'success.main',
+                    opacity: 0.95,
+                    animation: `${popIn} .45s ease`
+                  }}
+                />
+              ) : (
+                <CancelRoundedIcon
+                  sx={{
+                    fontSize: 84,
+                    color: 'error.main',
+                    opacity: 0.95,
+                    animation: `${popIn} .45s ease`
+                  }}
+                />
+              )}
+            </Box>
+
+            <Typography
+              variant="h6"
+              gutterBottom
+              sx={{
+                color: successType === 'approve' ? 'success.main' : 'error.main',
+                fontWeight: 700,
+                letterSpacing: .2
+              }}
+            >
+              {successType === 'approve'
+                ? 'Your approval has been sent to EACOP.'
+                : 'You have rejected this Application.'}
+            </Typography>
+            <Typography
+    variant="body2"
+    sx={{ fontWeight: 600, color: 'text.primary', textAlign: 'center', mb: 0.5 }}
+  >
+    {successType === 'approve' ? 'For: ' : 'Regarding: '}
+    <Typography component="span" fontWeight={800}>
+      {supplierName}
+     
+    </Typography>
+  
+  </Typography>
+
+  <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+    Reference: <Typography sx={{ fontWeight: 600, color: 'text.primary', textAlign: 'center', mb: 0.5 }}>{app.referenceNo}</Typography>
+  </Typography> 
+            <Typography variant="body2" color="text.secondary">
+              {successType === 'approve'
+                ? 'EACOP will review and process your approval.'
+                : 'This has been sent back to the Supplier with your remarks.'}
+            </Typography>
+          </>
+        )}
+      </DialogContent>
+
+      {!proceedBusy && (
+        <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
+          <Button
+            variant="contained"
+            color={successType === 'approve' ? 'success' : 'error'}
+            onClick={() => {
+              setOpenSuccess(false);
+              nav('/verifications/lvl1-verification');
+            }}
+            autoFocus
+            sx={{ px: 3, fontWeight: 700, borderRadius: 2 }}
+          >
+            Go to Dashboard
+          </Button>
+        </DialogActions>
+      )}
+    </Dialog>
             </Box>
         </Box>
     );
