@@ -44,7 +44,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 import TransactionsTableLocalSuppliesFirstTime from 'modules/applications/tables/TransactionsTableLocalSuppliesFirstTime';
 import TransactionRecordDialog from 'modules/applications/modals/TransactionRecordDialog';
-
+import { getMeasureUnits } from 'modules/applications/apis/ApplicationsApis';
 
 const USAGE_OPTIONS = ['Uganda', 'Tanzania', 'Uganda and Tanzania'];
 const CURRENCY_OPTIONS = [
@@ -52,7 +52,7 @@ const CURRENCY_OPTIONS = [
   { value: 'TZS', label: 'TZS' },
   { value: 'USD', label: 'USD' }
 ];
-const TAX_OPTIONS = ['VAT', 'EXCISE_DUTY', 'WHT0', 'WHT5', 'WHT10'];
+const TAX_OPTIONS = ['VAT', 'EXCISE_DUTY'];
 const PRODUCT_TYPES = [
   { value: 'GOODS', label: 'Goods' },
   { value: 'SERVICES', label: 'Service' }
@@ -65,10 +65,11 @@ const BULK_CACHE_KEY = 'lsam-bulk-items';
 
 const TAX_LABELS = {
   VAT: 'VAT',
-  EXCISE_DUTY: 'Excise Duty',
-  WHT0: 'WithHolding 0%',
-  WHT5: 'WithHolding 5%',
-  WHT10: 'WithHolding 10%'
+  EXCISE_DUTY: 'Excise Duty'
+  // ,
+  // WHT0: 'WithHolding 0%',
+  // WHT5: 'WithHolding 5%',
+  // WHT10: 'WithHolding 10%'
 };
 
 const FIELD_LABELS = {

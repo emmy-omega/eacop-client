@@ -555,7 +555,7 @@ export default function TransactionDetailsImportationGoods({
             <Grid item xs={12}>
               <TextField
                 size="small"
-                label="Description (tax-exclusive)"
+                label="Description (tax-inclusive)"
                 fullWidth
                 multiline
                 rows={3}

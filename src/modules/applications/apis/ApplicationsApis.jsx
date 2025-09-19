@@ -111,6 +111,23 @@ export const getEfrisCodeDesc = async (code, signal) => {
     }
 };
 
+
+
+export const getMeasureUnits = async (signal) => {
+  console.log('[getMeasureUnits] fetching measure units...');
+  try {
+    const url = `/utility/measure_units`;
+    console.log('[getMeasureUnits] GET', url);
+
+    const response = await axiosInstance.get(url, { signal });
+    console.log('[getMeasureUnits] response.data →', response.data);
+    return response.data.data; // [{ typeCode, value, description }, ...]
+  } catch (error) {
+    console.error('[getMeasureUnits] Error fetching measure units:', error);
+    throw error;
+  }
+};
+
 export const createDraftApplication = async (formData, signal) => {
     console.log('[createDraftApplication] payload →', formData);
     try {

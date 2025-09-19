@@ -50,6 +50,7 @@
     "date-fns": "^2.30.0",
     "draft-js": "^0.11.7",
     "emoji-picker-react": "^4.8.0",
+    "exceljs": "^4.4.0",
     "file-saver": "^2.0.5",
     "firebase": "^10.8.1",
     "formik": "^2.4.5",

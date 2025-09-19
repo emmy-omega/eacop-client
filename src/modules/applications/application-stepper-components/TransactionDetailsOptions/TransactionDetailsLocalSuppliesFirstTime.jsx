@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState} from 'react';
 import {
   Box,
   Typography,
@@ -42,14 +42,14 @@ import  ChecklistIcon  from '@mui/icons-material/Checklist';
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 import TransactionsTableLocalSuppliesFirstTime from 'modules/applications/tables/TransactionsTableLocalSuppliesFirstTime';
 import TransactionRecordDialog from 'modules/applications/modals/TransactionRecordDialog';
-
+import { getMeasureUnits } from 'modules/applications/apis/ApplicationsApis';
 const USAGE_OPTIONS = ['Uganda', 'Tanzania', 'Uganda and Tanzania'];
 const CURRENCY_OPTIONS = [
   { value: 'UGX', label: 'UGX' },
   { value: 'TZS', label: 'TZS' },
   { value: 'USD', label: 'USD' }
 ];
-const TAX_OPTIONS = ['VAT', 'EXCISE_DUTY', 'WHT0', 'WHT5', 'WHT10'];
+const TAX_OPTIONS = ['VAT', 'EXCISE_DUTY'];
 const PRODUCT_TYPES = [
   { value: 'GOODS', label: 'Goods' },
   { value: 'SERVICES', label: 'Service' }
@@ -63,17 +63,31 @@ const BULK_CACHE_KEY = 'lsft-bulk-items';
 const TAX_LABELS = {
   VAT: 'VAT',
   EXCISE_DUTY: 'Excise Duty',
-  WHT0: 'WithHolding 0%',
-  WHT5: 'WithHolding 5%',
-  WHT10: 'WithHolding 10%'
+  // WHT0: 'WithHolding 0%',
+  // WHT5: 'WithHolding 5%',
+  // WHT10: 'WithHolding 10%'
 };
 
 const FIELD_LABELS = {
-  efrisCode: 'EFRIS/HS Code',
-  hsCode: 'HS/EFRIS Code Description',
-  hsCodeDescription: 'HS/EFRIS Code Description',
-  efrisCodeDescription: 'HS/EFRIS Code Description',
+  efrisCode: 'EFRIS',
+  hsCode: 'EFRIS Code Description',
+  hsCodeDescription: 'EFRIS Code Description',
+  efrisCodeDescription: 'EFRIS Code Description',
   taxBenefits: 'Tax Benefits'
+};
+// --- date display helpers (store ISO, format in UI) ---
+const toLocalDate = (iso) => {
+  if (!iso) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d); // local midnight, avoids TZ shifts
+};
+
+const formatDMY = (iso) => {
+  const dt = toLocalDate(iso);
+  return dt
+    ? dt.toLocaleDateString(undefined, { day: '2-digit', month: 'long', year: 'numeric' })
+    : '—';
 };
 
 const fmt = (n) => (n || n === 0 ? Number(n).toLocaleString('en-US') : '');
@@ -93,7 +107,7 @@ const isValidProductItem = (rec) => {
       String(rec.currency || '').trim() !== '' &&
       !Number.isNaN(qty) && qty > 0 &&
       !Number.isNaN(unit) && unit >= 0 &&
-      Array.isArray(rec.benefits) && rec.benefits.length > 0;
+    Array.isArray(rec.benefits) && rec.benefits.length === 1;
   
     return has;
   };
@@ -116,6 +130,36 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
   const [description, setDescription] = useState('');
   const [countryOfUsage, setCountryOfUsage] = useState('');
   const [countryOfPerformance, setCountryOfPerformance] = useState('');
+// Units from API: [{ typeCode, value, description }]
+const [units, setUnits] = useState([]);
+
+// Build lookups
+const descByValue = useMemo(() => {
+  const m = new Map();
+  for (const u of units) m.set(String(u.value), u.description);
+  return m;
+}, [units]);
+
+const valueByDesc = useMemo(() => {
+  const m = new Map();
+  for (const u of units) m.set(u.description, String(u.value));
+  return m;
+}, [units]);
+
+// Dropdown options: value = code, label = description
+const unitOptions = useMemo(
+  () => units.map(u => ({ value: String(u.value), label: u.description })),
+  [units]
+);
+
+// Load units once
+useEffect(() => {
+  const controller = new AbortController();
+  getMeasureUnits(controller.signal)
+    .then((data) => setUnits(Array.isArray(data) ? data : []))
+    .catch((e) => console.error('[TransactionDetails] getMeasureUnits error:', e));
+  return () => controller.abort();
+}, []);
 
  
   const [itemRecords, setItemRecords] = useState([]);
@@ -125,6 +169,7 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
     efrisDesc: '',
     hsCode: '',
     measureUnit: '',
+    //measureUnitCode: '',
     currency: '',
     unitPrice: '',
     quantity: '',
@@ -215,8 +260,9 @@ useEffect(() => {
 
   const dateWindowValid = useMemo(() => {
     if (!startDate || !endDate) return true;
-    return new Date(endDate) >= new Date(startDate);
+    return toLocalDate(endDate) >= toLocalDate(startDate);
   }, [startDate, endDate]);
+  
 
   const windowDays = useMemo(() => {
     if (!startDate || !endDate) return null;
@@ -244,11 +290,13 @@ useEffect(() => {
     if (!itemForm.efrisCode) return showSnackbar('EFRIS code required');
     if (!EIGHT_DIGIT.test(itemForm.efrisCode)) return showSnackbar('EFRIS code must be 8 digits');
     if (efrisError) return showSnackbar('Invalid EFRIS code');
-    if (!itemForm.measureUnit) return showSnackbar('Measure Unit required');
+        if (!itemForm.measureUnit) return showSnackbar('Measure Unit required');
     if (!itemForm.currency) return showSnackbar('Currency required');
     if (!itemForm.quantity || !NUMERIC.test(itemForm.quantity)) return showSnackbar('Quantity must be numeric');
     if (itemForm.unitPrice && !NUMERIC.test(itemForm.unitPrice)) return showSnackbar('Unit Price must be numeric');
-    if (itemForm.benefits.length === 0) return showSnackbar('Select at least one Tax Benefit');
+    if (!Array.isArray(itemForm.benefits) || itemForm.benefits.length !== 1) {
+      return showSnackbar('Select exactly one Tax Type');
+    }
     return true;
   };
 
@@ -261,6 +309,7 @@ useEffect(() => {
       efrisCode: itemForm.efrisCode.trim(),
       hsCode: itemForm.hsCode,
       measureUnit: itemForm.measureUnit,
+      //measureUnitCode: itemForm.measureUnitCode,
       currency: itemForm.currency,
       unitPrice: +itemForm.unitPrice || 0,
       quantity: +itemForm.quantity || 0,
@@ -281,12 +330,17 @@ useEffect(() => {
 
   const editRow = (idx) => {
     const r = itemRecords[idx];
+  const code =
+    r.measureUnitCode ||
+    (r.measureUnit ? valueByDesc.get(r.measureUnit) : '') || // derive from description
+    '';
     setItemForm({
       productType: r.productType,
       efrisCode: r.efrisCode,
       efrisDesc: r.hsCode,
       hsCode: r.hsCode,
-      measureUnit: r.measureUnit,
+      measureUnitCode: code,
+      measureUnit: code ? (descByValue.get(String(code)) || r.measureUnit || '') : (r.measureUnit || ''),
       currency: r.currency,
       unitPrice: String(r.unitPrice ?? ''),
       quantity: String(r.quantity ?? ''),
@@ -388,7 +442,13 @@ useEffect(() => {
        
         <Box sx={{ mb: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {(startDate || endDate) && (
-            <Chip size="small" variant="outlined" icon={<NumbersIcon />} label={`Window: ${startDate || '—'} → ${endDate || '—'}`} />
+            <Chip
+            size="small"
+            variant="outlined"
+            icon={<NumbersIcon />}
+            label={`Window: ${formatDMY(startDate)} → ${formatDMY(endDate)}`}
+          />
+          
           )}
           {typeof windowDays === 'number' && <Chip size="small" variant="outlined" label={`${windowDays} day${windowDays === 1 ? '' : 's'}`} />}
           <Chip size="small" color={itemRecords.length ? 'success' : 'default'} variant="outlined" label={`Items: ${itemRecords.length}`} />
@@ -403,30 +463,39 @@ useEffect(() => {
 
      
         <Grid container spacing={1.5}>
-          <Grid item xs={12} sm={4}>
-            <TextField
-              size="small"
-              label="Start Date"
-              type="date"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <TextField
-              size="small"
-              label="End Date"
-              type="date"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              error={!dateWindowValid}
-              helperText={!dateWindowValid ? 'End date cannot be before start date' : ' '}
-            />
-          </Grid>
+        <Grid item xs={12} sm={4}>
+  <TextField
+    size="small"
+    label="Start Date"
+    type="date"
+    fullWidth
+    InputLabelProps={{ shrink: true }}
+    value={startDate}
+    onChange={(e) => setStartDate(e.target.value)}
+    helperText={startDate ? formatDMY(startDate) : ' '}
+  />
+</Grid>
+
+<Grid item xs={12} sm={4}>
+  <TextField
+    size="small"
+    label="End Date"
+    type="date"
+    fullWidth
+    InputLabelProps={{ shrink: true }}
+    value={endDate}
+    onChange={(e) => setEndDate(e.target.value)}
+    error={!dateWindowValid}
+    helperText={
+      !dateWindowValid
+        ? 'End date cannot be before start date'
+        : endDate
+        ? formatDMY(endDate)
+        : ' '
+    }
+  />
+</Grid>
+
           <Grid item xs={12} sm={4}>
             <TextField
               size="small"
@@ -539,7 +608,7 @@ useEffect(() => {
             <Grid item xs={12} md={3}>
               <TextField
                 size="small"
-                label="EFRIS / HS Code *"
+                label="EFRIS Code *"
                 fullWidth
                 value={itemForm.efrisCode}
                 onChange={(e) => setItemForm({ ...itemForm, efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8) })}
@@ -578,16 +647,30 @@ useEffect(() => {
             </Grid>
 
             <Grid item xs={12} sm={6} md={3}>
-              <TextField
-                size="small"
-                label="Measure Unit *"
-                fullWidth
-                error={!itemForm.measureUnit}
-                helperText={!itemForm.measureUnit ? 'This field is required' : ' '}
-                value={itemForm.measureUnit}
-                onChange={(e) => setItemForm({ ...itemForm, measureUnit: e.target.value })}
-              />
-            </Grid>
+  <FormControl fullWidth size="small" error={!itemForm.measureUnitCode}>
+    <InputLabel id="uom">Measure Unit *</InputLabel>
+    <Select
+      labelId="uom"
+      label="Measure Unit *"
+      value={itemForm.measureUnitCode}
+      onChange={(e) => {
+        const code = String(e.target.value || '');
+        const desc = code ? (descByValue.get(code) || '') : '';
+        setItemForm({ ...itemForm, measureUnitCode: code, measureUnit: desc });
+      }}
+      input={<OutlinedInput label="Measure Unit *" />}
+      renderValue={(val) => (val ? (descByValue.get(String(val)) || '') : '')}
+    >
+      {unitOptions.map((o) => (
+        <MenuItem key={o.value} value={o.value}>
+          {o.label}
+        </MenuItem>
+      ))}
+    </Select>
+    {!itemForm.measureUnitCode && <FormHelperText>This field is required</FormHelperText>}
+  </FormControl>
+</Grid>
+
 
             <Grid item xs={6} sm={3} md={2}>
               <FormControl fullWidth size="small" error={!itemForm.currency}>
@@ -639,34 +722,36 @@ useEffect(() => {
             </Grid>
 
             <Grid item xs={12}>
-              <FormControl fullWidth size="small" error={!itemForm.benefits || itemForm.benefits.length === 0}>
-                <InputLabel id="benef">Tax Benefits *</InputLabel>
-                <Select
-                  labelId="benef"
-                  multiple
-                  input={<OutlinedInput label="Tax Benefits *" />}
-                  value={itemForm.benefits}
-                  onChange={(e) => {
-                    const v = typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value;
-                    setItemForm({ ...itemForm, benefits: v });
-                  }}
-                  renderValue={(sel) => (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {sel.map((v) => (
-                        <Chip key={v} label={TAX_LABELS[v] || v} size="small" />
-                      ))}
-                    </Box>
-                  )}
-                >
-                  {TAX_OPTIONS.map((t) => (
-                    <MenuItem key={t} value={t}>
-                      {TAX_LABELS[t] || t}
-                    </MenuItem>
-                  ))}
-                </Select>
-                {(!itemForm.benefits || itemForm.benefits.length === 0) && <FormHelperText>Provide at least one tax benefit</FormHelperText>}
-              </FormControl>
-            </Grid>
+  <FormControl
+    fullWidth
+    size="small"
+    error={!itemForm.benefits || itemForm.benefits.length !== 1}
+  >
+    <InputLabel id="tax-type">Tax Type *</InputLabel>
+    <Select
+      labelId="tax-type"
+      label="Tax Type *"
+      // single value in UI, still keep array in state
+      value={itemForm.benefits?.[0] ?? ''}
+      onChange={(e) =>
+        setItemForm({
+          ...itemForm,
+          benefits: e.target.value ? [e.target.value] : []
+        })
+      }
+    >
+      {TAX_OPTIONS.map((t) => (
+        <MenuItem key={t} value={t}>
+          {TAX_LABELS[t] || t}
+        </MenuItem>
+      ))}
+    </Select>
+    {(!itemForm.benefits || itemForm.benefits.length !== 1) && (
+      <FormHelperText>Select exactly one tax type</FormHelperText>
+    )}
+  </FormControl>
+</Grid>
+
           </Grid>
 
           <Divider sx={{ my: 2 }} />

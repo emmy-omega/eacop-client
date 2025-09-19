@@ -55,6 +55,25 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
   'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
   'LOCAL_SUPPLY_PAYMENT_AMENDMENT'
 ]);
+/* ---------- Date display helpers (store ISO, format for UI) ---------- */
+
+/* ---------- Date display helpers (store ISO, format for UI) ---------- */
+
+// safer parse to avoid timezone shifts on some browsers
+function dateFromISO(iso) {
+  if (!iso) return null;
+  // force local midnight to avoid off-by-one when rendering
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+function fmtDateDMY(iso) {
+  const d = dateFromISO(iso);
+  if (!d) return '—';
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+
 
 export default function ContractDetailsStep({ formData, setFormData, onNext, onBack }) {
   const { contractDetails = {} } = formData;
@@ -276,14 +295,15 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
             label={`Amount: ${pretty(contractDetails.value)}`}
           />
         )}
-        {(contractDetails.startDate || contractDetails.endDate) && (
-          <Chip
-            size="small"
-            variant="outlined"
-            icon={<EventIcon fontSize="small" />}
-            label={`${contractDetails.startDate || '—'} → ${contractDetails.endDate || '—'}`}
-          />
-        )}
+       {(contractDetails.startDate || contractDetails.endDate) && (
+  <Chip
+    size="small"
+    variant="outlined"
+    icon={<EventIcon fontSize="small" />}
+    label={`${fmtDateDMY(contractDetails.startDate)} → ${fmtDateDMY(contractDetails.endDate)}`}
+  />
+)}
+
       </Box>
 
       {/* Body */}
@@ -517,31 +537,38 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
 
           {/* Dates */}
           <Grid item xs={12} sm={6}>
-            <TextField
-              size="small"
-              type="date"
-              label="Start Date"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-              value={contractDetails.startDate || ''}
-              onChange={(e) => !lockedFromRef && update({ startDate: e.target.value })}
-              disabled={lockedFromRef}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              size="small"
-              type="date"
-              label="End Date"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-              value={contractDetails.endDate || ''}
-              onChange={(e) => !lockedFromRef && update({ endDate: e.target.value })}
-              error={!dateValid}
-              helperText={!dateValid ? 'End date cannot be before start date' : ' '}
-              disabled={lockedFromRef}
-            />
-          </Grid>
+  <TextField
+    size="small"
+    type="date"
+    label="Start Date"
+    fullWidth
+    InputLabelProps={{ shrink: true }}
+    value={contractDetails.startDate || ''}
+    onChange={(e) => !lockedFromRef && update({ startDate: e.target.value })}
+    helperText={contractDetails.startDate ? fmtDateDMY(contractDetails.startDate) : ' '}
+    disabled={lockedFromRef}
+  />
+</Grid>
+
+<Grid item xs={12} sm={6}>
+  <TextField
+    size="small"
+    type="date"
+    label="End Date"
+    fullWidth
+    InputLabelProps={{ shrink: true }}
+    value={contractDetails.endDate || ''}
+    onChange={(e) => !lockedFromRef && update({ endDate: e.target.value })}
+    error={!dateValid}
+    helperText={
+      !dateValid
+        ? 'End date cannot be before start date'
+        : (contractDetails.endDate ? fmtDateDMY(contractDetails.endDate) : ' ')
+    }
+    disabled={lockedFromRef}
+  />
+</Grid>
+
 
           {/* Level 2 contractors note */}
           {((formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2') && (
@@ -647,7 +674,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
               <>
                 • <strong>Currency</strong> and <strong>Amount</strong> are <em>mandatory</em> for POs.
                 <br />
-                <span style={{ color: '#d32f2f', fontWeight: 700 }}>• Ensure the amount is tax-exclusive.</span>
+                <span style={{ color: '#d32f2f', fontWeight: 700 }}>• Ensure the amount is tax-inclusive.</span>
               </>
             }
           />

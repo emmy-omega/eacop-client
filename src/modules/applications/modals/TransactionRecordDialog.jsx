@@ -164,12 +164,12 @@ export default function TransactionRecordDialog({
       {
         title: 'Item Details',
         icon: <Inventory2OutlinedIcon />,
-        keys: ['description', 'brand', 'model', 'origin', 'serial', 'uom'],
+        keys: ['description', 'brand', 'model', 'origin', 'serial'],
       },
       {
         title: 'Amounts',
         icon: <MonetizationOnOutlinedIcon />,
-        keys: ['unitPrice', 'quantity', 'amount', 'currency'],
+        keys: ['measureUnit','unitPrice', 'quantity', 'amount'],
       },
       {
         title: 'Benefits / Taxes',
@@ -297,21 +297,9 @@ export default function TransactionRecordDialog({
               {title}
             </Typography>
 
-            <Tooltip title="Copy JSON">
-              <IconButton size="small" onClick={copyJson} edge="end">
-                <ContentCopyIcon />
-              </IconButton>
-            </Tooltip>
+           
 
-            <Tooltip title="Download JSON">
-              <IconButton
-                size="small"
-                onClick={() => toDownload(record ?? {}, 'transaction-record.json')}
-                edge="end"
-              >
-                <FileDownloadOutlinedIcon />
-              </IconButton>
-            </Tooltip>
+           
 
             <Tooltip title="Print">
               <IconButton size="small" onClick={doPrint} edge="end">
@@ -387,6 +375,9 @@ export default function TransactionRecordDialog({
                     </Stack>
                   </Grid>
                 </Grid>
+                
+
+
               </Paper>
 
               {sections.groups.map((g, idx) => {
