@@ -4,8 +4,11 @@ import {
   Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Chip, Button, TablePagination, InputAdornment, IconButton, Stack,
   CircularProgress, LinearProgress, Typography, TextField, Divider, Grow, Tooltip,
-  Menu, MenuItem, Drawer, Alert, Grid, Card, CardContent, useTheme
+  Menu, MenuItem, Drawer, Alert,styled, alpha ,Grid, Card, CardContent, useTheme
 } from '@mui/material';
+import GroupIcon from '@mui/icons-material/Group';
+import TimelineIcon from '@mui/icons-material/Timeline';
+import DownloadIcon from '@mui/icons-material/Download';
 import SearchIcon from '@mui/icons-material/Search';
 import DescriptionIcon from '@mui/icons-material/Description';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -21,7 +24,8 @@ import Inventory2Icon from '@mui/icons-material/Inventory2';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import * as XLSX from 'xlsx';
 import { useNavigate } from 'react-router-dom';
-
+import CodeIcon from '@mui/icons-material/Code';
+import CloseIcon from '@mui/icons-material/Close';
 import useAuth from 'hooks/useAuth';
 import { getApplicationTasks2, getApplicationByTask } from '../VerificationApis';
 
@@ -122,6 +126,34 @@ const extractApplication = (resOrObj) => {
 
   return null;
 };
+// ——— Helpers for look & feel ———
+const SectionCard = styled(Paper)(({ theme }) => ({
+  borderRadius: 14,
+  border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+  boxShadow: '0 10px 30px rgba(0,0,0,.06)',
+}));
+
+const SectionHeader = ({ icon, title, right }) => (
+  <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+    {icon}
+    <Typography variant="subtitle1" fontWeight={800} sx={{ letterSpacing: .2 }}>
+      {title}
+    </Typography>
+    <Box sx={{ flexGrow: 1 }} />
+    {right}
+  </Stack>
+);
+
+// Map file extension → a quick label (keeps your download logic)
+const fileKind = (ext = '') => {
+  const e = String(ext || '').toLowerCase();
+  if (['pdf'].includes(e)) return 'PDF';
+  if (['png','jpg','jpeg','gif','webp'].includes(e)) return 'Image';
+  if (['xls','xlsx','csv'].includes(e)) return 'Spreadsheet';
+  if (['doc','docx','rtf','txt','md'].includes(e)) return 'Doc';
+  return e ? e.toUpperCase() : 'FILE';
+};
+
 
 /* --------------------------------- Component -------------------------------- */
 export default function AssignedTasksTable({ onlyMine = true, onCount }) {
@@ -336,7 +368,7 @@ const handleViewDetails = async (row) => {
           sx={{ width: 360 }}
           InputProps={{ startAdornment: (<InputAdornment position="start"><SearchIcon /></InputAdornment>) }}
         />
-        <Typography variant="h6" fontWeight={800} color="primary">APPLICATION TASKS</Typography>
+        <Typography variant="h6" fontWeight={800} color="primary"> APPLICATION VERIFICATION TASKS</Typography>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
           <TextField label="From Date" type="date" size="small" InputLabelProps={{ shrink: true }} value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
           <TextField label="To Date" type="date" size="small" InputLabelProps={{ shrink: true }} value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
@@ -365,7 +397,8 @@ const handleViewDetails = async (row) => {
               .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
               .map((r) => {
                 const tsFmt = formatDateTimeNice(r.timestamp, undefined);
-                const purposeLabel = formatEnumLabel(r.applicationPurpose);
+                const purposeLabel = (formatEnumLabel(r?.applicationPurpose) || '').toUpperCase();
+
                 const refNo = r.application?.referenceNo || '—';
                 const statusColor =
                   r.status === 'SUBMITTED' ? 'info'
@@ -375,12 +408,14 @@ const handleViewDetails = async (row) => {
                 return (
                   <TableRow key={r.id} hover sx={{ '&:nth-of-type(odd)': { bgcolor: (th) => th.palette.action.hover }, '&:hover': { bgcolor: (th) => th.palette.action.selected } }}>
                     <TableCell sx={{ py: 1, fontWeight: 600 }}>
-                      {r.name || '—'}
+                    {(r?.name || '—').toUpperCase()}
+
                       {newRecords.includes(r.id) && (
                         <Grow in timeout={500}><Chip label="NEW" size="small" color="info" sx={{ ml: 1 }} /></Grow>
                       )}
                     </TableCell>
-                    <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>{r.owner || '—'}</TableCell>
+                    <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>{(r?.owner || '—').toUpperCase()}
+                    </TableCell>
                     <TableCell sx={{ py: 1 }}>{purposeLabel || '—'}</TableCell>
                     <TableCell sx={{ py: 1 }}>
                       <Chip variant="outlined" label={r.status || '—'} color={statusColor} size="small" sx={{ borderRadius: '16px' }} />
@@ -396,11 +431,11 @@ const handleViewDetails = async (row) => {
                     <TableCell sx={{ py: 0.5, minWidth: 220 }}>
                       <Stack direction="row" spacing={0.5} alignItems="center">
                         <Tooltip title="View details">
-                          <IconButton size="small" onClick={() => handleViewDetails(r)}><VisibilityIcon fontSize="small" /></IconButton>
+                          <IconButton size="small" onClick={() => handleViewDetails(r)}> <VisibilityIcon fontSize="small" sx={{ mr: 0.5 ,color: 'primary.main'}} /></IconButton>
                         </Tooltip>
                         <Tooltip title={refNo === '—' ? 'No reference yet' : `Open application ${refNo}`}>
                           <span>
-                            <IconButton size="small" disabled={refNo === '—'} onClick={() => handleOpenApplication(r)}>
+                            <IconButton sx={{ mr: 0.5 ,color: 'primary.main'}} size="small" disabled={refNo === '—'} onClick={() => handleOpenApplication(r)}>
                               <OpenInNewIcon fontSize="small" />
                             </IconButton>
                           </span>
@@ -432,225 +467,297 @@ const handleViewDetails = async (row) => {
 
       {/* Details Drawer – ENTERPRISE PRESENTATION */}
       <Drawer
-        anchor="right"
-        open={drawerOpen}
-        onClose={() => { setDrawerOpen(false); setShowJson(false); }}
-        PaperProps={{ sx: { width: { xs: '100%', sm: 680 }, p: 2 } }}
-      >
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
-          <InfoOutlinedIcon />
-          <Typography variant="h6" fontWeight={700}>Application Details</Typography>
-        </Stack>
+  anchor="right"
+  open={drawerOpen}
+  onClose={() => { setDrawerOpen(false); setShowJson(false); }}
+  PaperProps={{
+    sx: {
+      width: { xs: '100%', sm: 700, md: 760 },
+      bgcolor: theme => alpha(theme.palette.background.default, 0.9),
+      backdropFilter: 'blur(6px)',
+    }
+  }}
+>
+  {/* Sticky, branded header */}
+  <Box
+    sx={{
+      position: 'sticky',
+      top: 0,
+      zIndex: 1,
+      px: 2,
+      py: 1.5,
+      bgcolor: theme => alpha(theme.palette.background.paper, 0.85),
+      borderBottom: theme => `1px solid ${alpha(theme.palette.divider, .7)}`,
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1
+    }}
+  >
+    <InfoOutlinedIcon color="primary" />
+    <Typography variant="h6" fontWeight={800} sx={{ letterSpacing: .2 }}>
+      Application Details
+    </Typography>
+    <Box sx={{ flexGrow: 1 }} />
+    {/* Toggle raw JSON */}
+    <Tooltip title={showJson ? 'Hide raw JSON' : 'Show raw JSON'}>
+      <IconButton size="small" onClick={() => setShowJson(s => !s)}>
+        {showJson ? <CloseIcon fontSize="small" /> : <CodeIcon fontSize="small" />}
+      </IconButton>
+    </Tooltip>
+    <Tooltip title="Close">
+      <IconButton size="small" onClick={() => { setDrawerOpen(false); setShowJson(false); }}>
+        <CloseIcon />
+      </IconButton>
+    </Tooltip>
+  </Box>
 
-        {drawerLoading && (
-          <Box sx={{ py: 6, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <CircularProgress sx={{ mb: 2 }} />
-            <Typography variant="body2" color="text.secondary">Loading…</Typography>
-          </Box>
-        )}
+  <Box sx={{ p: 2 }}>
+    {/* Loading state */}
+    {drawerLoading && (
+      <SectionCard variant="outlined" sx={{ p: 3, textAlign: 'center' }}>
+        <CircularProgress sx={{ mb: 1 }} />
+        <Typography variant="body2" color="text.secondary">Loading…</Typography>
+      </SectionCard>
+    )}
 
-        {drawerError && <Alert severity="error" sx={{ mb: 2 }}>{drawerError}</Alert>}
+    {/* Error state */}
+    {!!drawerError && (
+      <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
+        {drawerError}
+      </Alert>
+    )}
 
-        {!drawerLoading && !drawerError && drawerData && (() => {
-          const app = drawerData?.application ?? {};
-          const createdFmt = formatDateTimeNice(app.createdOn);
-          const items = app?.transactionDetails?.transactionItems || [];
-          const atts = app?.attachments || [];
-          return (
-            <Box>
-              {/* Top Summary */}
-              <Card variant="outlined" sx={{ mb: 2, borderRadius: 2 }}>
-                <CardContent>
-                  <Grid container spacing={2}>
-                    <Grid item xs={12} sm={8}>
-                      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                        <ReceiptLongIcon fontSize="small" />
-                        <Typography variant="subtitle1" fontWeight={700}>
-                          {app.referenceNo || '—'}
-                        </Typography>
-                        <Chip
-                          label={normalizeStatus(app.status || 'SUBMITTED')}
-                          size="small"
-                          color="info"
-                          variant="outlined"
-                          sx={{ ml: 1 }}
-                        />
-                        <Chip
-                          label={formatEnumLabel(app.applicationPurpose) || '—'}
-                          size="small"
-                          variant="outlined"
-                          sx={{ ml: 1 }}
-                        />
-                      </Stack>
-                      <Typography variant="body2" color="text.secondary">
-                        Created: <strong>{createdFmt.primary}</strong> {createdFmt.secondary && `• ${createdFmt.secondary}`}
-                      </Typography>
-                    </Grid>
-                   
-                  </Grid>
-                </CardContent>
-              </Card>
+    {/* Content */}
+    {!drawerLoading && !drawerError && drawerData && (() => {
+      const app = drawerData?.application ?? {};
+      const createdFmt = formatDateTimeNice(app.createdOn);
+      const items = app?.transactionDetails?.transactionItems || [];
+      const atts  = app?.attachments || [];
+      const safeStatus = normalizeStatus(app.status || 'SUBMITTED');
+      const purpose = formatEnumLabel(app.applicationPurpose) || '—';
 
-              {/* Parties section */}
-              <Grid container spacing={2} sx={{ mb: 2 }}>
-                <Grid item xs={12} md={6}>
-                  <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                    <CardContent>
-                      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                        <BusinessIcon fontSize="small" />
-                        <Typography variant="subtitle1" fontWeight={700}>Supplier</Typography>
-                      </Stack>
-                      <KeyVal label="Legal Name" value={app?.supplierDetails?.legalName} />
-                      <KeyVal label="TIN / BRN" value={`${app?.supplierDetails?.tin || '—'} / ${app?.supplierDetails?.brn || '—'}`} />
-                      <KeyVal label="Country" value={app?.supplierDetails?.countryOfIncorporation} />
-                      <KeyVal label="Work Location" value={app?.supplierDetails?.workLocation} />
-                      <KeyVal label="Applicant Level" value={app?.supplierDetails?.applicantLevel} />
-                      <KeyVal label="Email" value={app?.supplierDetails?.emailAddress} />
-                    </CardContent>
-                  </Card>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                    <CardContent>
-                      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                        <PersonIcon fontSize="small" />
-                        <Typography variant="subtitle1" fontWeight={700}>Client</Typography>
-                      </Stack>
-                      <KeyVal label="Legal Name" value={app?.clientDetails?.clientLegalName} />
-                      <KeyVal label="TIN" value={app?.clientDetails?.clientTIN} />
-                      <KeyVal label="Applicant Level" value={app?.clientDetails?.clientApplicantLevel} />
-                      <KeyVal label="Phone" value={app?.clientDetails?.phoneNumber} />
-                      <KeyVal label="Email" value={app?.clientDetails?.clientEmailAddress} />
-                    </CardContent>
-                  </Card>
-                </Grid>
-              </Grid>
-
-              {/* Contract & Transaction */}
-              <Grid container spacing={2} sx={{ mb: 2 }}>
-                <Grid item xs={12} md={6}>
-                  <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                    <CardContent>
-                      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                        <AssignmentIndIcon fontSize="small" />
-                        <Typography variant="subtitle1" fontWeight={700}>Contract</Typography>
-                      </Stack>
-                      <KeyVal label="Category" value={formatEnumLabel(app?.contractDetails?.contractCategory)} />
-                      <KeyVal label="Number" value={app?.contractDetails?.number} />
-                      <KeyVal label="Description" value={app?.contractDetails?.description} />
-                    </CardContent>
-                  </Card>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                    <CardContent>
-                      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                        <Inventory2Icon fontSize="small" />
-                        <Typography variant="subtitle1" fontWeight={700}>Transaction</Typography>
-                      </Stack>
-                      <KeyVal label="Description" value={app?.transactionDetails?.description} />
-                      <KeyVal label="Period"
-                        value={`${app?.transactionDetails?.transactionStartDate || '—'} → ${app?.transactionDetails?.transactionEndDate || '—'}`} />
-                      <KeyVal label="Usage / Performance"
-                        value={`${app?.transactionDetails?.countryOfUsage || '—'} / ${app?.transactionDetails?.countryOfPerformance || '—'}`} />
-                      <KeyVal label="First-time Import" value={app?.transactionDetails?.isFirstTimeImport === 'Y' ? 'Yes' : 'No'} />
-                    </CardContent>
-                  </Card>
-                </Grid>
-              </Grid>
-
-              {/* Items Table */}
-              <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
-                <CardContent>
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                    <Inventory2Icon fontSize="small" />
-                    <Typography variant="subtitle1" fontWeight={700}>Items</Typography>
-                    <Chip label={`${items.length} total`} size="small" variant="outlined" sx={{ ml: 1 }} />
-                  </Stack>
-                  <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1 }}>
-                    <Table size="small" stickyHeader>
-                      <TableHead>
-                        <TableRow>
-                          {['#', 'Description', 'Qty', 'Unit Price', 'Amount', 'Currency', 'Product Type', 'HS Code', 'EFRIS Code'].map((h) => (
-                            <TableCell key={h} sx={{ bgcolor: 'grey.50', fontWeight: 700 }}>{h}</TableCell>
-                          ))}
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {items.length === 0 && (
-                          <TableRow><TableCell colSpan={9} align="center">No items</TableCell></TableRow>
-                        )}
-                        {items.map((it, idx) => (
-                          <TableRow key={idx}>
-                            <TableCell>{idx + 1}</TableCell>
-                            <TableCell sx={{ maxWidth: 260, whiteSpace: 'normal' }}>{it.description || '—'}</TableCell>
-                            <TableCell>{it.quantity ?? '—'}</TableCell>
-                            <TableCell>{it.unitPrice != null ? Number(it.unitPrice).toLocaleString() : '—'}</TableCell>
-                            <TableCell>{it.amount != null ? Number(it.amount).toLocaleString() : '—'}</TableCell>
-                            <TableCell>{it.currency || '—'}</TableCell>
-                            <TableCell>{formatEnumLabel(it.productType) || '—'}</TableCell>
-                            <TableCell>{it.hsCode || '—'}</TableCell>
-                            <TableCell>{it.efrisCode || '—'}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                </CardContent>
-              </Card>
-
-              {/* Attachments */}
-              <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
-                <CardContent>
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                    <AttachFileIcon fontSize="small" />
-                    <Typography variant="subtitle1" fontWeight={700}>Attachments</Typography>
-                    <Chip label={`${atts.length} file(s)`} size="small" variant="outlined" sx={{ ml: 1 }} />
-                  </Stack>
-                  {atts.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary">No attachments</Typography>
-                  ) : (
-                    <Stack spacing={1}>
-                      {atts.map((a, i) => (
-                        <Paper key={`${a.fileName}-${i}`} variant="outlined"
-                               sx={{ p: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 1 }}>
-                          <Box>
-                            <Typography variant="body2" fontWeight={600}>{a.fileName || 'Attachment'}</Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {formatEnumLabel(a.attachmentType)} • {a.fileType?.toUpperCase() || 'FILE'}{a.fileDescription ? ` • ${a.fileDescription}` : ''}
-                            </Typography>
-                          </Box>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            onClick={() => downloadBase64(a.fileContent, a.fileName, a.fileType)}
-                          >
-                            Download
-                          </Button>
-                        </Paper>
-                      ))}
-                    </Stack>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Raw JSON (toggle) */}
-              {showJson && (
-                <Box component="pre"
-                  sx={{
-                    p: 1.5, borderRadius: 1,
-                    bgcolor: theme.palette.mode === 'light' ? '#f6f8fa' : 'rgba(255,255,255,0.04)',
-                    fontSize: 12, overflow: 'auto', maxHeight: '50vh', border: '1px solid', borderColor: 'divider'
-                  }}>
-                  {JSON.stringify(app, null, 2)}
+      return (
+        <Box>
+          {/* Top banner card */}
+          <SectionCard variant="outlined" sx={{ mb: 2, p: 2.25 }}>
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <ReceiptLongIcon color="primary" />
+              <Typography variant="subtitle1" fontWeight={800}>
+                {app.referenceNo || '—'}
+              </Typography>
+              <Chip
+                label={safeStatus}
+                size="small"
+                color={safeStatus === 'VERIFIED' ? 'success' : safeStatus === 'REJECTED' ? 'error' : 'info'}
+                variant="outlined"
+                sx={{ fontWeight: 700, ml: .5 }}
+              />
+              <Chip
+                label={purpose}
+                size="small"
+                variant="outlined"
+                sx={{ ml: .5 }}
+              />
+              <Box sx={{ flexGrow: 1 }} />
+              <Typography variant="caption" color="text.secondary">
+                Created:&nbsp;
+                <Box component="strong" sx={{ fontWeight: 700 }}>
+                  {createdFmt.primary}
                 </Box>
-              )}
-            </Box>
-          );
-        })()}
-      </Drawer>
+                {createdFmt.secondary ? ` • ${createdFmt.secondary}` : ''}
+              </Typography>
+            </Stack>
+          </SectionCard>
+
+          {/* Parties */}
+          <Grid container spacing={2} sx={{ mb: 2 }}>
+            <Grid item xs={12} md={6}>
+              <SectionCard variant="outlined" sx={{ p: 2 }}>
+                <SectionHeader
+                  icon={<BusinessIcon fontSize="small" color="primary" />}
+                  title="Supplier"
+                />
+                <KeyVal label="Legal Name" value={app?.supplierDetails?.legalName} />
+                <KeyVal label="TIN / BRN" value={`${app?.supplierDetails?.tin || '—'} / ${app?.supplierDetails?.brn || '—'}`} />
+                <KeyVal label="Country" value={app?.supplierDetails?.countryOfIncorporation} />
+                <KeyVal label="Work Location" value={app?.supplierDetails?.workLocation} />
+                <KeyVal label="Applicant Level" value={app?.supplierDetails?.applicantLevel} />
+                <KeyVal label="Email" value={app?.supplierDetails?.emailAddress} />
+              </SectionCard>
+            </Grid>
+
+            <Grid item xs={12} md={6}>
+              <SectionCard variant="outlined" sx={{ p: 2 }}>
+                <SectionHeader
+                  icon={<GroupIcon fontSize="small" color="primary" />}
+                  title="Client"
+                />
+                <KeyVal label="Legal Name" value={app?.clientDetails?.clientLegalName} />
+                <KeyVal label="TIN" value={app?.clientDetails?.clientTIN} />
+                <KeyVal label="Applicant Level" value={app?.clientDetails?.clientApplicantLevel} />
+                <KeyVal label="Phone" value={app?.clientDetails?.phoneNumber} />
+                <KeyVal label="Email" value={app?.clientDetails?.clientEmailAddress} />
+              </SectionCard>
+            </Grid>
+          </Grid>
+
+          {/* Contract & Transaction */}
+          <Grid container spacing={2} sx={{ mb: 2 }}>
+            <Grid item xs={12} md={6}>
+              <SectionCard variant="outlined" sx={{ p: 2 }}>
+                <SectionHeader
+                  icon={<DescriptionIcon fontSize="small" color="primary" />}
+                  title="Contract"
+                />
+                <KeyVal label="Category"    value={formatEnumLabel(app?.contractDetails?.contractCategory)} />
+                <KeyVal label="Number"      value={app?.contractDetails?.number} />
+                <KeyVal label="Description" value={app?.contractDetails?.description} />
+              </SectionCard>
+            </Grid>
+
+            <Grid item xs={12} md={6}>
+              <SectionCard variant="outlined" sx={{ p: 2 }}>
+                <SectionHeader
+                  icon={<TimelineIcon fontSize="small" color="primary" />}
+                  title="Transaction"
+                />
+                <KeyVal label="Description" value={app?.transactionDetails?.description} />
+                <KeyVal
+                  label="Period"
+                  value={`${app?.transactionDetails?.transactionStartDate || '—'} → ${app?.transactionDetails?.transactionEndDate || '—'}`}
+                />
+                <KeyVal
+                  label="Usage / Performance"
+                  value={`${app?.transactionDetails?.countryOfUsage || '—'} / ${app?.transactionDetails?.countryOfPerformance || '—'}`}
+                />
+                <KeyVal
+                  label="First-time Import"
+                  value={app?.transactionDetails?.isFirstTimeImport === 'Y' ? 'Yes' : 'No'}
+                />
+              </SectionCard>
+            </Grid>
+          </Grid>
+
+          {/* Items */}
+          <SectionCard variant="outlined" sx={{ p: 2, mb: 2 }}>
+            <SectionHeader
+              icon={<Inventory2Icon fontSize="small" color="primary" />}
+              title="Items"
+              right={<Chip label={`${items.length} total`} size="small" variant="outlined" />}
+            />
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1 }}>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    {['#', 'Description', 'Qty', 'Unit Price', 'Amount', 'Currency', 'Product Type', 'HS Code', 'EFRIS Code']
+                      .map((h) => (
+                        <TableCell
+                          key={h}
+                          sx={{
+                            bgcolor: 'primary.main',
+                            color: 'primary.contrastText',
+                            fontWeight: 700,
+                            py: .8
+                          }}
+                        >
+                          {h}
+                        </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody
+                  sx={{
+                    '& tr:nth-of-type(odd) td': { bgcolor: theme => alpha(theme.palette.primary.light, 0.03) }
+                  }}
+                >
+                  {items.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={9} align="center">No items</TableCell>
+                    </TableRow>
+                  )}
+                  {items.map((it, idx) => (
+                    <TableRow key={idx} hover>
+                      <TableCell>{idx + 1}</TableCell>
+                      <TableCell sx={{ maxWidth: 320, whiteSpace: 'normal' }}>{it.description || '—'}</TableCell>
+                      <TableCell>{it.quantity ?? '—'}</TableCell>
+                      <TableCell align="right">
+                        {it.unitPrice != null ? Number(it.unitPrice).toLocaleString() : '—'}
+                      </TableCell>
+                      <TableCell align="right">
+                        {it.amount != null ? Number(it.amount).toLocaleString() : '—'}
+                      </TableCell>
+                      <TableCell>{it.currency || '—'}</TableCell>
+                      <TableCell>{formatEnumLabel(it.productType) || '—'}</TableCell>
+                      <TableCell>{it.hsCode || '—'}</TableCell>
+                      <TableCell>{it.efrisCode || '—'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </SectionCard>
+
+          {/* Attachments */}
+          <SectionCard variant="outlined" sx={{ p: 2, mb: 2 }}>
+            <SectionHeader
+              icon={<AttachFileIcon fontSize="small" color="primary" />}
+              title="Attachments"
+              right={<Chip label={`${atts.length} file(s)`} size="small" variant="outlined" />}
+            />
+            {atts.length === 0 ? (
+              <Typography variant="body2" color="text.secondary">No attachments</Typography>
+            ) : (
+              <Stack spacing={1}>
+                {atts.map((a, i) => (
+                  <Paper
+                    key={`${a.fileName}-${i}`}
+                    variant="outlined"
+                    sx={{
+                      p: 1.25,
+                      borderRadius: 1.5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      justifyContent: 'space-between',
+                      transition: 'background .2s',
+                      '&:hover': { backgroundColor: theme => alpha(theme.palette.primary.light, 0.04) }
+                    }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" fontWeight={700} noWrap title={a.fileName}>
+                        {a.fileName || 'Attachment'}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        {formatEnumLabel(a.attachmentType)} • {fileKind(a.fileType)}
+                        {a.fileDescription ? ` • ${a.fileDescription}` : ''}
+                      </Typography>
+                    </Box>
+                    <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+                      <Button
+                        size="small"
+                        variant="text"
+                        onClick={() => downloadBase64(a.fileContent, a.fileName, a.fileType)}
+                        startIcon={<DownloadIcon />}
+                      >
+                        Download
+                      </Button>
+                    </Stack>
+                  </Paper>
+                ))}
+              </Stack>
+            )}
+          </SectionCard>
+
+         
+
+          {/* Bottom spacer so last card breathes */}
+          <Box sx={{ height: 8 }} />
+        </Box>
+      );
+    })()}
+  </Box>
+</Drawer>
+
     </Box>
   );
 }

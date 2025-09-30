@@ -361,7 +361,31 @@ const currentUser = user?.username || user?.id || 'Unknown User';
     const [submitting, setSubmitting] = useState(false);
 
     const [snack, setSnack] = useState({ show: false, type: 'success' });
-// put these near your other derived values (after currentItem state)
+// --- review/verify UX constants
+const SUCCESS_AUTO_CLOSE_MS = 2400;
+const REJECT_MIN = 20;
+
+// --- result modal state (loader + success)
+const [proceedBusy, setProceedBusy] = useState(false);
+const [openSuccess, setOpenSuccess] = useState(false);
+const [successType, setSuccessType] = useState('approve'); // 'approve' | 'reject'
+
+// --- title & bar gradient for the result modal
+const title = useMemo(() => {
+  if (proceedBusy) return 'Submitting to EACOP…';
+  return successType === 'approve' ? 'Approval Submitted' : 'Rejection Submitted';
+}, [proceedBusy, successType]);
+
+const barGradient = useMemo(() => {
+  if (proceedBusy) return 'linear-gradient(90deg,#2196F3 0%,#21CBF3 100%)';
+  return successType === 'approve'
+    ? 'linear-gradient(90deg,#43A047 0%,#81C784 100%)'
+    : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)';
+}, [proceedBusy, successType]);
+
+// --- computed: is reject reason valid?
+const rejectValid = remarks.trim().length >= REJECT_MIN;
+
 const entries = useMemo(
   () =>
     Object.entries(currentItem || {}).filter(
@@ -478,54 +502,66 @@ const tableColumns = useMemo(
 );
 
 const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
-    const submitVerification = async (confirmed) => {
-      const newRemarkText = remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
-      const payload = {
-        taskId,
-        confirmed,
-        remarks: newRemarkText // <-- as string, as backend expects!
-      };
-      console.log("[submitVerification] Submitting payload:", JSON.stringify(payload, null, 2));
-      setSubmitting(true);
-      try {
-        await confirmApplication(payload);
-    
-        // Update local UI remarks history for audit trail
-        const newRemark = {
-          message: newRemarkText,
-          author: currentUser,
-          applicationStatus: confirmed ? "CONTRACTOR_VERIFIED" : "REJECTED",
-          // instanceId: ... // optional
-        };
-        setApp(prev =>
-          prev
-            ? { ...prev, remarks: [...(Array.isArray(prev.remarks) ? prev.remarks : []), newRemark] }
-            : prev
-        );
-    
-        if (confirmed) {
-          setSnack({
-            show: true,
-            type: 'success',
-            message: `Application ${app.referenceNo} has been successfully sent to EACOP for verification.`
-          });
-        } else {
-          setSnack({
-            show: true,
-            type: 'error',
-            message: `Application ${app.referenceNo} was rejected for reason "${remarks.trim()}" and sent back to L2 Supplier.`
-          });
-        }
-        setTimeout(() => nav('/verifications/eacop-verification'), 2500);
-      } catch (e) {
-        console.error('[submitVerification] Submission failed:', e, payload);
-        alert('Submission failed – please try again.');
-      } finally {
-        setSubmitting(false);
-        setVerifyDlg({ open: false, type: null });
-      }
+const handleSubmitVerify = async (confirmed) => {
+  if (!confirmed && !rejectValid) {
+    setSnack({ show: true, type: 'warning', message: 'Please provide a meaningful rejection reason.' });
+    return;
+  }
+
+  const newRemarkText = remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
+  const payload = { taskId, confirmed, remarks: newRemarkText };
+
+  // close confirm dialog immediately and show busy card
+  setVerifyDlg({ open: false, type: null });
+  setSuccessType(confirmed ? 'approve' : 'reject');
+  setProceedBusy(true);
+  setSubmitting(true);
+
+  try {
+    await confirmApplication(payload);
+
+    // update local remarks trail (optional)
+    const newRemark = {
+      message: newRemarkText,
+      author: currentUser,
+      applicationStatus: confirmed ? 'CONTRACTOR_VERIFIED' : 'REJECTED'
     };
-    
+    setApp(prev => prev
+      ? { ...prev, remarks: [...(Array.isArray(prev.remarks) ? prev.remarks : []), newRemark] }
+      : prev
+    );
+
+    // success → short success view + toast
+    setProceedBusy(false);
+    setOpenSuccess(true);
+    setSubmitting(false);
+
+    setSnack({
+      show: true,
+      type: 'success',
+      message: confirmed
+        ? `Approval submitted. EACOP will proceed with processing (Ref: ${app.referenceNo}).`
+        : `Rejection submitted with your remarks. Supplier has been notified (Ref: ${app.referenceNo}).`
+    });
+
+    // auto-close success and navigate
+    setTimeout(() => {
+      setOpenSuccess(false);
+      nav('/verifications/eacop-verification');
+    }, SUCCESS_AUTO_CLOSE_MS);
+  } catch (e) {
+    console.error('[handleSubmitVerify] failed', e, payload);
+    setSnack({
+      show: true,
+      type: 'error',
+      message: 'Submission failed. Please try again.'
+    });
+    setProceedBusy(false);
+    setOpenSuccess(false);
+    setSubmitting(false);
+  }
+};
+
   
 
 
@@ -1239,27 +1275,30 @@ const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
 
   {/* ---- body ---- */}
   <DialogContent dividers sx={{ pb: 3 }}>
-    <TextField
-      label={
-        verifyDlg.type === 'approve'
-          ? 'Remarks (optional)'
-          : 'Reason (required) *'
-      }
-      fullWidth
-      multiline
-      rows={3}
-      value={remarks}
-      onChange={e => setRemarks(e.target.value)}
-      required={verifyDlg.type === 'reject'}
-    />
+  <TextField
+  label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
+  fullWidth
+  multiline
+  rows={3}
+  value={remarks}
+  onChange={e => setRemarks(e.target.value)}
+  required={verifyDlg.type === 'reject'}
+  helperText={
+    verifyDlg.type === 'reject'
+      ? `${remarks.trim().length}/${REJECT_MIN} — add a clear reason to enable Reject`
+      : 'Optional note for audit trail'
+  }
+  error={verifyDlg.type === 'reject' && !rejectValid}
+/>
 
-    <TextField
-      label="Your name (optional)"
-      fullWidth
-      sx={{ mt: 2 }}
-      value={name}
-      onChange={e => setName(e.target.value)}
-    />
+<TextField
+  label="Your name (optional)"
+  fullWidth
+  sx={{ mt: 2 }}
+  value={name}
+  onChange={e => setName(e.target.value)}
+/>
+
   </DialogContent>
 
   {/* ---- actions ---- */}
@@ -1275,26 +1314,25 @@ const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
     <Button onClick={() => setVerifyDlg({ open: false, type: null })}>Cancel</Button>
 
     <Button
-      variant="contained"
-      color={verifyDlg.type === 'approve' ? 'success' : 'error'}
-      disabled={submitting || (verifyDlg.type === 'reject' && !remarks.trim())}
-      startIcon={
-        submitting ? <HourglassEmptyIcon /> :
-        verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
-      }
-      onClick={async () => {
-        await submitVerification(verifyDlg.type === 'approve');
-        // quick “done” icon/animation, then auto-close
-        setVerifyDlg(v => ({ ...v, justDone: true }));
-        setTimeout(() => setVerifyDlg({ open: false, type: null }), 1000);
-      }}
-    >
-      {submitting
-        ? 'Submitting…'
-        : verifyDlg.type === 'approve'
-          ? 'Approve'
-          : 'Reject'}
-    </Button>
+  variant="contained"
+  color={verifyDlg.type === 'approve' ? 'success' : 'error'}
+  disabled={submitting || (verifyDlg.type === 'reject' && !rejectValid)}
+  startIcon={
+    submitting ? <HourglassEmptyIcon /> :
+    verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
+  }
+  onClick={async () => {
+    // hand-off to enhanced submit below
+    await handleSubmitVerify(verifyDlg.type === 'approve');
+  }}
+>
+  {submitting
+    ? 'Submitting…'
+    : verifyDlg.type === 'approve'
+      ? 'Approve'
+      : 'Reject'}
+</Button>
+
   </DialogActions>
 
   {/* ---- mini success/error overlay ---- */}
@@ -1455,26 +1493,172 @@ const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
   </DialogActions>
 </Dialog>
 
+{/* Result modal: busy → success/reject */}
+<Dialog
+  open={proceedBusy || openSuccess}
+  TransitionComponent={Slide}
+  keepMounted
+  disableEscapeKeyDown
+  fullWidth={false}
+  aria-labelledby="result-dialog-title"
+  aria-describedby="result-dialog-desc"
+  PaperProps={{
+    sx: {
+      width: { xs: '92vw', sm: 420 },
+      borderRadius: 3,
+      borderTop: '6px solid',
+      borderColor: proceedBusy ? 'primary.main' : (successType === 'approve' ? 'success.main' : 'error.main'),
+      p: { xs: 2, sm: 3 },
+      textAlign: 'center',
+      backdropFilter: 'blur(10px)',
+      WebkitBackdropFilter: 'blur(10px)',
+      background: theme => alpha(theme.palette.background.paper, 0.85),
+      border: theme => `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+      boxShadow: '0 18px 60px rgba(0,0,0,.25)'
+    }
+  }}
+  BackdropProps={{
+    sx: {
+      backdropFilter: 'blur(2px)',
+      WebkitBackdropFilter: 'blur(2px)',
+      backgroundColor: theme => alpha(theme.palette.common.black, 0.35)
+    }
+  }}
+>
+  <DialogTitle
+    id="result-dialog-title"
+    sx={{
+      p: 0,
+      mb: 2,
+      fontWeight: 800,
+      fontSize: { xs: 18, sm: 20 },
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 1,
+      letterSpacing: .2
+    }}
+  >
+    {title}
+  </DialogTitle>
+
+  <Box
+    sx={{
+      height: 3,
+      width: '100%',
+      background: barGradient,
+      mb: 2,
+      borderRadius: 1,
+      animation: 'pulseBar 2.2s ease-in-out infinite'
+    }}
+  />
+
+  <DialogContent id="result-dialog-desc" sx={{ p: 0 }}>
+    {proceedBusy ? (
+      <Stack alignItems="center" spacing={2}>
+        <Box sx={{ position: 'relative', width: 84, height: 84 }}>
+          <CircularProgress size={84} thickness={4} />
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <HourglassEmptyIcon sx={{ fontSize: 36, color: 'primary.main', opacity: 0.9 }} />
+          </Box>
+        </Box>
+
+        <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: 0.3, color: 'primary.main' }}>
+          Submitting&nbsp;to&nbsp;EACOP…
+        </Typography>
+
+        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+          Reference:&nbsp;<Typography component="span" fontWeight={800}>{app.referenceNo}</Typography>
+        </Typography>
+
+        <Typography variant="caption" color="text.secondary">
+          Please don’t close this window.
+        </Typography>
+      </Stack>
+    ) : (
+      <>
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.5 }}>
+          {successType === 'approve' ? (
+            <CheckCircleIcon sx={{ fontSize: 84, color: 'success.main', opacity: 0.95 }} />
+          ) : (
+            <CancelIcon sx={{ fontSize: 84, color: 'error.main', opacity: 0.95 }} />
+          )}
+        </Box>
+
+        <Typography
+          variant="h6"
+          gutterBottom
+          sx={{
+            color: successType === 'approve' ? 'success.main' : 'error.main',
+            fontWeight: 700,
+            letterSpacing: .2
+          }}
+        >
+          {successType === 'approve' ? 'Approval submitted' : 'Rejection submitted'}
+        </Typography>
+
+        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', textAlign: 'center', mb: 0.5 }}>
+          Reference:&nbsp;<Typography component="span" fontWeight={800}>{app.referenceNo}</Typography>
+        </Typography>
+
+        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+          {successType === 'approve'
+            ? 'Your approval has been recorded and forwarded to EACOP for processing.'
+            : 'Your decision and remarks have been sent to the supplier.'}
+        </Typography>
+      </>
+    )}
+  </DialogContent>
+</Dialog>
+
+{/* Small keyframes for the bar (scoped) */}
+<style>{`
+@keyframes pulseBar {
+  0% { opacity: .8; transform: scaleX(.98); }
+  50% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: .8; transform: scaleX(.98); }
+}
+`}</style>
 
    
 
-            <Snackbar
-                open={snack.show}
-                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-                autoHideDuration={2500}
-                onClose={() => setSnack({ ...snack, show: false })}
-            >
-                <Alert
-                    severity={snack.type}
-                    variant="filled"
-                    sx={{ width: '100%' }}
-                    icon={snack.type === 'success' ? <ApproveIcon fontSize="inherit" /> : <RejectIcon fontSize="inherit" />}
-                >
-                    {snack.type === 'success'
-                        ? 'Application approved and forwarded to URA.'
-                        : 'Application rejected — an email has been sent to the owner.'}
-                </Alert>
-            </Snackbar>
+<Snackbar
+  open={snack.show}
+  anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+  autoHideDuration={snack.autoHideDuration ?? 3000}
+  onClose={() => setSnack({ ...snack, show: false })}
+  sx={{
+    mt: 1.5,
+    '& .MuiPaper-root': {
+      borderRadius: 2,
+      boxShadow: '0 10px 30px rgba(0,0,0,0.18)'
+    }
+  }}
+>
+  <Alert
+    severity={snack.type}
+    variant="filled"
+    sx={{ width: '100%', fontWeight: 700 }}
+    iconMapping={{
+      success: <CheckCircleIcon fontSize="inherit" />,
+      error: <CancelIcon fontSize="inherit" />
+    }}
+  >
+    {snack.message ??
+      (snack.type === 'success'
+        ? 'Action completed successfully.'
+        : 'Something went wrong.')}
+  </Alert>
+</Snackbar>
+
         </Box>
     );
 }

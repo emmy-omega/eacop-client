@@ -335,7 +335,7 @@ export default function EacopApplicationsTable() {
                   <TableCell sx={{ py: 1, maxWidth: 360, whiteSpace: 'normal' }}>
                     {formatEnumLabel(t.application?.applicationPurpose)}
                   </TableCell>
-                  <TableCell sx={{ py: 1 }}>{t.owner ?? '—'}</TableCell>
+                  <TableCell sx={{ py: 1 }}>{(t?.owner || '—').toUpperCase()}</TableCell>
                   <TableCell sx={{ py: 1 }}>
                     {t.application?.status === 'Verified' ? (
                       <Chip icon={<ApprovedIcon />} label="Verified" color="success" size="small" />

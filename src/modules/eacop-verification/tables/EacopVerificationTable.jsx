@@ -521,7 +521,7 @@ const EacopVerificationTable = ({ onCount }) => {
 
                    
                     <TableCell sx={{ py: 0.75, wordBreak: 'break-word' }}>
-                      {t.owner ?? '—'}
+                    {(t?.owner || '—').toUpperCase()}
                     </TableCell>
 
                    
@@ -567,15 +567,30 @@ const EacopVerificationTable = ({ onCount }) => {
                       )}
                     </TableCell>
 
-                                       <TableCell sx={{ py: 0.75 }}>
-                      <Button
-                        size="small"
-                        startIcon={<VisibilityIcon />}
-                        onClick={() => navigate(`/verifications/tasks/${t.id}`, { state: t })}
-                      >
-                        View
-                      </Button>
-                    </TableCell>
+                    <TableCell sx={{ py: 0.75, whiteSpace: 'nowrap' }}>
+  <Tooltip title="Click to view details" arrow>
+    <Button
+      size="small"
+      onClick={() => navigate(`/verifications/tasks/${t.id}`, { state: t })}
+      startIcon={<VisibilityIcon />}
+      sx={{
+        minWidth: { xs: 36, sm: 64 },
+        px: { xs: 0.5, sm: 1.25 },
+        borderRadius: 1.5,
+        // tighter startIcon spacing on mobile
+        '& .MuiButton-startIcon': { ml: 0, mr: { xs: 0, sm: 0.5 } },
+        // bigger, responsive icon size
+        '& .MuiSvgIcon-root': { fontSize: { xs: 22, sm: 24 } }
+      }}
+    >
+      {/* hide text on xs for a cleaner, compact look */}
+      <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+        View
+      </Box>
+    </Button>
+  </Tooltip>
+</TableCell>
+
                   </TableRow>
                 );
               })}

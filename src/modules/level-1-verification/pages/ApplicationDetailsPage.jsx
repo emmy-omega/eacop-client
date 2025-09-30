@@ -179,6 +179,20 @@ function SmartLines({ k, v }) {
         </Box>
     );
 }
+// --- Review notice: remember dismissal across sessions
+
+
+
+// close & persist
+const dismissReviewNotice = () => {
+  setShowReviewNotice(false);
+  localStorage.setItem(REVIEW_NOTICE_KEY, 'true');
+};
+
+const REVIEW_NOTICE_KEY = 'eacop.hideReviewNotice';
+const REJECT_MIN = 10;
+const SUCCESS_AUTO_CLOSE_MS = 1600;
+
 
 
 const SmartLine = ({ k, v }) => (
@@ -298,7 +312,13 @@ export default function ApplicationDetailsPage() {
     const [name, setName] = useState('');
     const [verifying, setVerifying] = useState(false);
     const [proceedBusy, setProceedBusy] = useState(false);
-    
+      const [showReviewNotice, setShowReviewNotice] = useState(() =>
+          localStorage.getItem(REVIEW_NOTICE_KEY) !== 'true'
+        );
+        const dismissReviewNotice = () => {
+          setShowReviewNotice(false);
+          localStorage.setItem(REVIEW_NOTICE_KEY, 'true');
+        };
     const [snack, setSnack] = useState({
       open: false,
       message: '',
@@ -314,7 +334,7 @@ export default function ApplicationDetailsPage() {
       setSnack(s => ({ ...s, open: false }));
     };
   
-    
+    const rejectValid = remarks.trim().length >= REJECT_MIN;
     const entries = Object.entries(currentItem || {})
         .filter(([k, v]) =>
             v !== null && v !== undefined && v !== '' &&
@@ -679,49 +699,66 @@ export default function ApplicationDetailsPage() {
   
     
 
-const handleVerify = async () => {
-  if (!task?.id) return;
-
-  const verified = verifyOpen.type === 'approve';
-
-   if (!verified && !remarks.trim()) {
-       toast('Please provide a reason before rejecting.', 'warning');
-       return;
-     }
-
-  const payload = {
-    taskId: task.id,
-    remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
-    verified,            // <-- use confirmed
-    // verified: confirmed // optionally keep for backward-compat
-  };
-
-  setVerifying(true);
-  setSuccessType(verifyOpen.type);
-
-  try {
-    await verifyContractorFinal(payload);
-    setVerifying(false);
-    setProceedBusy(true);
-    setTimeout(() => {
-      setProceedBusy(false);
-      setOpenSuccess(true);
-          toast(
-              verified ? 'Approval sent to EACOP.' : 'Rejection submitted to supplier.',
-              'success'
-            );
-    }, 500);
-  } catch (e) {
-    console.error('[handleVerify] verifyContractor ERROR', e);
-     const apiMsg =
-        e?.response?.data?.message ||
-        e?.message ||
-        'Failed to submit verification.';
-      toast(apiMsg, 'error', 6000);
-    setVerifying(false);
-    setVerifyOpen({ type: null });
-  }
-};
+    const handleVerify = async () => {
+      if (!task?.id) return;
+    
+      const verified = verifyOpen.type === 'approve';
+    
+      if (!verified && !rejectValid) {
+        toast('Please provide a meaningful rejection reason.', 'warning');
+        return;
+      }
+    
+      const payload = {
+        taskId: task.id,
+        remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
+        verified
+      };
+    
+      // Close the confirm dialog right away and show the busy modal
+      setVerifyOpen({ type: null });
+      setSuccessType(verified ? 'approve' : 'reject');
+      setProceedBusy(true);
+      setVerifying(true);
+    
+      try {
+        await verifyContractorFinal(payload);
+    
+        // switch from busy to success for a short moment
+        setProceedBusy(false);
+        setOpenSuccess(true);
+        setVerifying(false);
+    
+        // professional, modern toasts
+        toast(
+          verified
+            ? 'Approval submitted successfully. EACOP will proceed with processing.'
+            : 'Rejection submitted. The supplier has been notified.',
+          'success',
+          4500
+        );
+    
+        // auto-close success modal and take user back (or refresh)
+        setTimeout(() => {
+          setOpenSuccess(false);
+          // Navigate where you want after success:
+          nav('/verifications/lvl1-verification');
+        }, SUCCESS_AUTO_CLOSE_MS);
+      } catch (e) {
+        console.error('[handleVerify] verifyContractor ERROR', e);
+        const apiMsg =
+          e?.response?.data?.message ||
+          e?.message ||
+          'Failed to submit verification.';
+        toast(apiMsg, 'error', 6000);
+    
+        // back to normal (no stuck modals)
+        setProceedBusy(false);
+        setOpenSuccess(false);
+        setVerifying(false);
+      }
+    };
+    
 
 
     const txDetails = app.transactionDetails || {};
@@ -834,6 +871,38 @@ const handleVerify = async () => {
                     </Tooltip>
                 </Paper>
 
+                {!allTabsVisited && showReviewNotice && (
+  <Paper
+    elevation={0}
+    sx={{
+      mb: 2,
+      px: 2,
+      py: 1.5,
+      borderRadius: 2,
+      display: 'flex',
+      alignItems: 'flex-start',
+      gap: 1.5,
+      border: theme => `1px solid ${alpha(theme.palette.info.main, 0.25)}`,
+      background: theme => alpha(theme.palette.info.light, 0.12),
+    }}
+  >
+    <InfoOutlinedIcon sx={{ color: 'info.main', mt: '2px' }} />
+    <Box sx={{ flex: 1 }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 800, letterSpacing: .2, color: 'info.main' }}>
+        Review Required
+      </Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        The <strong>Approve</strong> and <strong>Reject</strong> actions will be enabled once you’ve
+        reviewed all tabs on this application.
+      </Typography>
+    </Box>
+    <Tooltip title="Hide message">
+      <IconButton size="small" onClick={dismissReviewNotice}>
+        <CloseIcon fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  </Paper>
+)}
 
                 <Tabs
                     value={tab}
@@ -1282,7 +1351,7 @@ const handleVerify = async () => {
                         gap: 2
                     }}
                 >
-                    <Tooltip title={allTabsVisited ? '' : 'Please review all tabs before actioning.'}>
+                    <Tooltip title={allTabsVisited ? '' : 'Please review all tabs before you proceed.'}>
                         <span>
                             <Button
                                 variant="contained"
@@ -1308,6 +1377,11 @@ const handleVerify = async () => {
                             </Button>
                         </span>
                     </Tooltip>
+                    {!allTabsVisited && (
+    <Typography variant="caption" color="text.secondary">
+      Review all tabs to enable actions
+    </Typography>
+  )}
                 </Box>
 
 
@@ -1360,36 +1434,29 @@ const handleVerify = async () => {
                     />
 
                     <DialogContent dividers sx={{ maxHeight: 450, pt: 2 }}>
-                        <TextField
-                            label={
-                                verifyOpen.type === 'approve' ? (
-                                    'Remarks (optional)'
-                                ) : (
-                                    <span>
-                                        Reason{' '}
-                                        <Typography
-                                            component="span"
-                                            sx={{ color: 'error.main', fontWeight: 'bold' }}
-                                        >
-                                            *
-                                        </Typography>
-                                    </span>
-                                )
-                            }
-                            fullWidth
-                            multiline
-                            rows={3}
-                            value={remarks}
-                            onChange={e => setRemarks(e.target.value)}
-                            required={verifyOpen.type === 'reject'}
-                            sx={{ mb: 2 }}
-                        />
-                        <TextField
-                            label="Your name (optional)"
-                            fullWidth
-                            value={name}
-                            onChange={e => setName(e.target.value)}
-                        />
+                    <TextField
+  label={verifyOpen.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
+  fullWidth
+  multiline
+  rows={3}
+  value={remarks}
+  onChange={e => setRemarks(e.target.value)}
+  required={verifyOpen.type === 'reject'}
+  helperText={
+    verifyOpen.type === 'reject'
+      ? `${remarks.trim().length}/${REJECT_MIN} — add a clear reason to enable Reject`
+      : 'Optional but recommended for audit trail'
+  }
+  error={verifyOpen.type === 'reject' && !rejectValid}
+/>
+
+<TextField
+  label="Your name (optional)"
+  fullWidth
+  value={name}
+  onChange={e => setName(e.target.value)}
+/>
+
                     </DialogContent>
 
                     <DialogActions sx={{ bgcolor: 'grey.100', p: 2 }}>
@@ -1397,18 +1464,15 @@ const handleVerify = async () => {
                             Cancel
                         </Button>
                         <Button
-                            variant="contained"
-                            color={verifyOpen.type === 'approve' ? 'success' : 'error'}
-                            startIcon={
-                                verifyOpen.type === 'approve' ? <ApproveIcon /> : <RejectIcon />
-                            }
-                            disabled={
-                                verifying || (verifyOpen.type === 'reject' && !remarks.trim())
-                            }
-                            onClick={handleVerify}
-                        >
-                            {verifyOpen.type === 'approve' ? 'Approve' : 'Reject'}
-                        </Button>
+  variant="contained"
+  color={verifyOpen.type === 'approve' ? 'success' : 'error'}
+  startIcon={verifyOpen.type === 'approve' ? <ApproveIcon /> : <RejectIcon />}
+  disabled={verifying || (verifyOpen.type === 'reject' && !rejectValid)}
+  onClick={handleVerify}
+>
+  {verifyOpen.type === 'approve' ? 'Approve' : 'Reject'}
+</Button>
+
                     </DialogActions>
                 </Dialog>
 
@@ -1602,18 +1666,26 @@ const handleVerify = async () => {
   open={snack.open}
   autoHideDuration={snack.autoHideDuration}
   onClose={closeSnack}
-  anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+  anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+  sx={{
+    mt: 1.5,
+    '& .MuiPaper-root': {
+      borderRadius: 2,
+      boxShadow: '0 10px 30px rgba(0,0,0,0.18)'
+    }
+  }}
 >
   <MuiAlert
-    elevation={6}
+    elevation={0}
     variant="filled"
     onClose={closeSnack}
     severity={snack.severity}
-    sx={{ fontWeight: 600 }}
+    sx={{ fontWeight: 700 }}
   >
     {snack.message}
   </MuiAlert>
 </Snackbar>
+
 
         </Box>
     );
