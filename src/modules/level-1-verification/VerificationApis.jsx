@@ -74,6 +74,15 @@ export const rejectApplication = async (referenceNo, reason, rows, signal) => {
 };
 
 
+  
+
+  export const getAssignmentsForAssignee = async (assignee, signal) => {
+    const list = await getApplicationsForProcessing(signal);
+    return (Array.isArray(list) ? list : []).filter(
+      (t) => String(t.assignee) === String(assignee)
+    );
+  };
+  
 export const getApplicationsForProcessing = async (signal) => {
     console.log('[getApplicationsForProcessing] fetching processing queue');
     const res = await axiosInstance.get('/process/applications', { signal });
@@ -107,6 +116,47 @@ export const getApplicationByTask = async (taskId, signal) => {
     console.log('[getApplicationByTask] response', res.data);
     return res.data;
 };
+export const confirmApplication = async (payload, signal) => {
+    console.log('[confirmApplication] calling /process/confirm_application', payload);
+
+    if (!payload?.taskId) {
+        throw new Error('confirmApplication → "taskId" is required');
+    }
+    if (typeof payload.confirmed !== 'boolean') {
+        throw new Error('confirmApplication → "confirmed" must be true|false');
+    }
+    if (typeof payload.remarks !== 'string') {
+        throw new Error('confirmApplication → "remarks" must be a string');
+    }
+
+    const res = await axiosInstance.put(
+        '/process/confirm_application',
+        payload,
+        { signal }
+    );
+
+    console.log('[confirmApplication] response', res.data);
+    return res.data;
+};
+export const verifyContractorFinal = async (payload, signal) => {
+    // normalize payload and enforce types
+    const verified =
+      typeof payload.verified === 'boolean'
+        ? payload.verified
+        : !!payload.verified; // backward-compat with old callers
+  
+    if (typeof verified !== 'boolean') {
+      throw new Error('"verified" must be true|false');
+    }
+  
+    const body = {
+      taskId: String(payload.taskId ?? ''),
+      remarks: payload.remarks ?? '',
+      verified, // <-- what backend expects
+    };
+  
+    return axiosInstance.put('/applications/verify_contractor', body, { signal });
+  };
 
 
 export const verifyContractor2 = async (payload, signal) => {
@@ -147,28 +197,6 @@ export const getApplicationTasks = async (signal) => {
     return res.data;
 };
 
-export const confirmApplication = async (payload, signal) => {
-    console.log('[confirmApplication] calling /process/confirm_application', payload);
-
-    if (!payload?.taskId) {
-        throw new Error('confirmApplication → "taskId" is required');
-    }
-    if (typeof payload.confirmed !== 'boolean') {
-        throw new Error('confirmApplication → "confirmed" must be true|false');
-    }
-    if (typeof payload.remarks !== 'string') {
-        throw new Error('confirmApplication → "remarks" must be a string');
-    }
-
-    const res = await axiosInstance.put(
-        '/process/confirm_application',
-        payload,
-        { signal }
-    );
-
-    console.log('[confirmApplication] response', res.data);
-    return res.data;
-};
 
 export const getProcessingQueueAll = async (
     { status, clientTin, supplierTin, page = 0, size = 20, sort = [] } = {},
@@ -194,3 +222,21 @@ export const getProcessingQueueAll = async (
     console.log('[getProcessingQueueAll] response', res.data);
     return res.data?.data ?? res.data;
 };
+export const getApplicationTasks2 = async (params = {}, signal) => {
+    const { page, size, owner, search, sort } = params;
+    const query = {};
+    if (Number.isInteger(page)) query.page = page;
+    if (Number.isInteger(size)) query.size = size;
+    if (owner) query.owner = owner;          // only include if provided
+    if (search) query.search = search;       // e.g., free-text server filter if supported
+    if (Array.isArray(sort) && sort.length) query.sort = sort;
+  
+    console.log('[getApplicationTasksLite] GET /applications/tasks', query);
+    const res = await axiosInstance.get('/applications/tasks', { params: query, signal });
+  
+    // Server may return {status,message,data:[...]} OR just [ ... ]
+    const raw = res.data?.data ?? res.data;
+    const out = Array.isArray(raw) ? raw : [];
+    console.log(`[getApplicationTasksLite] received ${out.length} tasks`);
+    return out;
+  };

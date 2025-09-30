@@ -183,6 +183,8 @@ useEffect(() => {
   const [efrisLoading, setEfrisLoading] = useState(false);
   const [efrisError, setEfrisError] = useState(false);
   const efrisCodeTrimmed = itemForm.efrisCode.trim();
+  const [efrisErrorText, setEfrisErrorText] = useState('');
+const [efrisValidated, setEfrisValidated] = useState(false);
 
   
   const [infoOpen, setInfoOpen] = useState(false);
@@ -224,32 +226,79 @@ useEffect(() => {
   }, []);
 
   
-  useEffect(() => {
-    if (!efrisCodeTrimmed || !EIGHT_DIGIT.test(efrisCodeTrimmed)) {
-      setEfrisError(false);
+ // Strict EFRIS validator: requires 8 digits + a positive match from API
+useEffect(() => {
+  const code = efrisCodeTrimmed;
+
+  // reset when code is empty or not 8 digits
+  if (!code || !EIGHT_DIGIT.test(code)) {
+    setEfrisLoading(false);
+    setEfrisError(false);
+    setEfrisErrorText('');
+    setEfrisValidated(false);
+    setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
+    return;
+  }
+
+  let cancelled = false;
+  setEfrisLoading(true);
+  setEfrisError(false);
+  setEfrisErrorText('');
+  setEfrisValidated(false);
+
+  const t = setTimeout(async () => {
+    try {
+      const data = await ApplicationsApis.getEfrisCodeDesc(code);
+
+      // Guard against late responses for older codes
+      if (cancelled || code !== (itemForm.efrisCode || '').trim()) return;
+
+      // Try common name/code properties; adjust if your API returns different keys
+      const name =
+        data?.commodityCategoryName ||
+        data?.description ||
+        data?.name ||
+        '';
+      const hs =
+        data?.hsCode ||
+        data?.commodityCategoryCode ||
+        data?.code ||
+        '';
+
+      if (!name) {
+        // Not found / invalid
+        setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
+        setEfrisError(true);
+        setEfrisErrorText('EFRIS code not found. Please check the 8-digit code.');
+        setEfrisValidated(false);
+      } else {
+        // Valid
+        setItemForm((f) => ({ ...f, efrisDesc: name, hsCode: hs }));
+        setEfrisError(false);
+        setEfrisErrorText('');
+        setEfrisValidated(true);
+      }
+    } catch (err) {
+      if (cancelled) return;
       setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
-      return;
+      setEfrisError(true);
+      setEfrisErrorText(
+        String(err?.message || '').includes('404')
+          ? 'EFRIS code not found.'
+          : 'Could not validate EFRIS code. Try again.'
+      );
+      setEfrisValidated(false);
+    } finally {
+      if (!cancelled) setEfrisLoading(false);
     }
-    let timer = setTimeout(() => {
-      setEfrisLoading(true);
-      ApplicationsApis.getEfrisCodeDesc(efrisCodeTrimmed)
-        .then((data) => {
-          setItemForm((f) => ({
-            ...f,
-            efrisDesc: data?.commodityCategoryName || '',
-            hsCode: data?.commodityCategoryName || ''
-          }));
-          setEfrisError(false);
-        })
-        .catch(() => {
-          setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
-          setEfrisError(true);
-        })
-        .finally(() => setEfrisLoading(false));
-    }, 350);
-    return () => clearTimeout(timer);
-  
-  }, [efrisCodeTrimmed]);
+  }, 350);
+
+  return () => {
+    cancelled = true;
+    clearTimeout(t);
+  };
+}, [efrisCodeTrimmed]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
  
   const computedAmount = useMemo(() => {
@@ -288,8 +337,13 @@ useEffect(() => {
   
   const isItemValid = () => {
     if (!itemForm.efrisCode) return showSnackbar('EFRIS code required');
-    if (!EIGHT_DIGIT.test(itemForm.efrisCode)) return showSnackbar('EFRIS code must be 8 digits');
-    if (efrisError) return showSnackbar('Invalid EFRIS code');
+  if (!EIGHT_DIGIT.test(itemForm.efrisCode))
+    return showSnackbar('EFRIS code must be 8 digits');
+
+  if (efrisLoading)
+    return showSnackbar('Please wait for EFRIS validation to complete.');
+  if (!efrisValidated)
+    return showSnackbar(efrisErrorText || 'EFRIS code not found or not validated.');
         if (!itemForm.measureUnit) return showSnackbar('Measure Unit required');
     if (!itemForm.currency) return showSnackbar('Currency required');
     if (!itemForm.quantity || !NUMERIC.test(itemForm.quantity)) return showSnackbar('Quantity must be numeric');
@@ -606,28 +660,37 @@ useEffect(() => {
             </Grid>
 
             <Grid item xs={12} md={3}>
-              <TextField
-                size="small"
-                label="EFRIS Code *"
-                fullWidth
-                value={itemForm.efrisCode}
-                onChange={(e) => setItemForm({ ...itemForm, efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8) })}
-                error={!!itemForm.efrisCode && !EIGHT_DIGIT.test(itemForm.efrisCode) ? true : efrisError}
-                helperText={
-                  efrisLoading
-                    ? 'Looking up…'
-                    : efrisError
-                    ? 'Invalid code'
-                    : itemForm.efrisCode
-                    ? EIGHT_DIGIT.test(itemForm.efrisCode)
-                      ? ' '
-                      : '8 digits required'
-                    : 'Enter 8-digit code'
-                }
-                InputProps={{
-                  endAdornment: efrisLoading ? <CircularProgress size={16} /> : undefined
-                }}
-              />
+            <TextField
+  size="small"
+  label="EFRIS Code *"
+  fullWidth
+  value={itemForm.efrisCode}
+  onChange={(e) =>
+    setItemForm({
+      ...itemForm,
+      efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8)
+    })
+  }
+  error={
+    !!itemForm.efrisCode &&
+    (!EIGHT_DIGIT.test(itemForm.efrisCode) || efrisError)
+  }
+  helperText={
+    efrisLoading
+      ? 'Validating…'
+      : efrisError
+      ? efrisErrorText || 'Invalid code'
+      : itemForm.efrisCode
+      ? EIGHT_DIGIT.test(itemForm.efrisCode)
+        ? (efrisValidated ? 'Code validated ✓' : 'Waiting validation…')
+        : '8 digits required'
+      : 'Enter 8-digit code'
+  }
+  InputProps={{
+    endAdornment: efrisLoading ? <CircularProgress size={16} /> : undefined
+  }}
+/>
+
             </Grid>
 
             <Grid item xs={12} md={6}>
@@ -780,7 +843,7 @@ useEffect(() => {
               variant="contained"
               onClick={pushRow}
               startIcon={itemEditIdx !== -1 ? <EditIcon /> : undefined}
-              disabled={efrisLoading}
+              disabled={efrisLoading || !efrisValidated}
               sx={{ minWidth: 140, fontWeight: 700, borderRadius: 2 }}
             >
               {itemEditIdx === -1 ? 'Add Record' : 'Save Changes'}

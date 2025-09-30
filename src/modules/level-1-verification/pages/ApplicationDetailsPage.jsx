@@ -13,7 +13,7 @@ import {
     TableHead,
     TableRow,
     TableCell,
-    TableBody,
+    TableBody,Snackbar,
     Tooltip,
     IconButton,
     Dialog,
@@ -26,6 +26,7 @@ import {
     alpha,
     Chip
 } from '@mui/material';
+import { Alert as MuiAlert } from '@mui/material';
 
 import downloadBase64 from 'utils/fileDownload';
 
@@ -57,7 +58,8 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
 
-import { getApplicationByRef, verifyContractor } from '../VerificationApis';
+import { getApplicationByRef } from '../VerificationApis';
+import  {verifyContractorFinal}  from '../VerificationApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
@@ -297,7 +299,20 @@ export default function ApplicationDetailsPage() {
     const [verifying, setVerifying] = useState(false);
     const [proceedBusy, setProceedBusy] = useState(false);
     
-    
+    const [snack, setSnack] = useState({
+      open: false,
+      message: '',
+      severity: 'info', // 'success' | 'info' | 'warning' | 'error'
+      autoHideDuration: 4000
+    });
+  
+    const toast = (message, severity = 'info', autoHideDuration = 4000) =>
+      setSnack({ open: true, message, severity, autoHideDuration });
+  
+    const closeSnack = (_, reason) => {
+      if (reason === 'clickaway') return;
+      setSnack(s => ({ ...s, open: false }));
+    };
   
     
     const entries = Object.entries(currentItem || {})
@@ -387,9 +402,10 @@ export default function ApplicationDetailsPage() {
     const columns = allCols.filter(c => !excluded.includes(c));
 
     const handleAttachmentClick = (att) => {
-        if (!att.fileContent) {
-            toast('No file content', 'warning'); return;
-        }
+       if (!att.fileContent) {
+           toast('This file has no content to download.', 'warning');
+           return;
+         }
         try {
             const blob = new Blob([Uint8Array.from(atob(att.fileContent), c => c.charCodeAt(0))],
                 { type: `application/${att.fileType}` });
@@ -397,7 +413,10 @@ export default function ApplicationDetailsPage() {
             const a = document.createElement('a');
             a.href = url; a.download = att.fileName; a.click();
             URL.revokeObjectURL(url);
-        } catch (e) { toast('Download failed', 'error'); }
+             } catch (e) {
+                 console.error('[attachment] download error', e);
+                 toast('Download failed. Check your network and try again.', 'error');
+               }
     };
     const dataCols = useMemo(() => {
         const withoutEntry = columns.filter(c => c !== 'entryNumber');
@@ -648,8 +667,8 @@ export default function ApplicationDetailsPage() {
 
             pdf.save(`${app.referenceNo}_eacop_application.pdf`);
         } catch (err) {
-            console.error(err);
-            alert('PDF generation failed');
+          console.error('[makePdf] failed', err);
+          toast('PDF generation failed. Please retry or contact support.', 'error');
         }
     };
     const supplierName =
@@ -658,97 +677,51 @@ export default function ApplicationDetailsPage() {
     app?.clientDetails?.clientLegalName?.trim() ||
     'the applicant';
   
+    
 
-    // const handleVerify = async () => {
-    //     if (!task?.id) return;
+const handleVerify = async () => {
+  if (!task?.id) return;
 
+  const verified = verifyOpen.type === 'approve';
 
-    //     const verified = verifyOpen.type === 'approve';
-      
+   if (!verified && !remarks.trim()) {
+       toast('Please provide a reason before rejecting.', 'warning');
+       return;
+     }
 
+  const payload = {
+    taskId: task.id,
+    remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
+    verified,            // <-- use confirmed
+    // verified: confirmed // optionally keep for backward-compat
+  };
 
-    //     if (!verified && !remarks.trim()) {
-    //         return;
-    //     }
+  setVerifying(true);
+  setSuccessType(verifyOpen.type);
 
-
-    //     const payload = {
-    //         taskId: task.id,
-    //         remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
-    //         verified
-    //     };
-
-    //     console.log('[handleVerify] payload →', JSON.stringify(payload));
-
-    //     setVerifying(true);
-    //     setSuccessType(verifyOpen.type);
-
-    //     try {
-    //         await verifyContractor(payload);
-    //         console.log('[handleVerify] verifyContractor resolved');
-    //         setVerifying(false);
-    //         setProceedBusy(true);
-
-
-    //         setTimeout(() => {
-    //             setProceedBusy(false);
-    //             setOpenSuccess(true);
-    //         }, 500);    
-    //     } catch (e) {
-    //         console.error('[handleVerify] verifyContractor ERROR', e);
-    //         alert('Failed to submit verification');
-    //         setVerifying(false);
-    //         setVerifyOpen({ type: null });
-    //     }
-    // };
-
-
-    const handleVerify = async () => {
-        if (!task?.id) return;
-      
-        const isApprove = verifyOpen.type === 'approve';
-        const decision = isApprove ? 'APPROVED' : 'REJECTED';
-      
-        // Some APIs require remarks for BOTH approve & reject.
-        // Ensure it's never empty and append optional name.
-        const remarksClean =
-          (remarks?.trim() || (isApprove ? 'Approved' : 'Rejected')) +
-          (name?.trim() ? ` – ${name.trim()}` : '');
-      
-        // Send multiple, server-friendly fields:
-        const payload = {
-          taskId: task.id,
-          decision,                        // preferred by many APIs
-          action: isApprove ? 'approve' : 'reject', // alternative key
-          approved: isApprove,             // alt boolean
-          verified: isApprove,             // keep your old field
-          referenceNo: app?.referenceNo,   // helpful context (often required)
-          remarks: remarksClean
-        };
-      
-        setVerifying(true);
-        setSuccessType(verifyOpen.type);
-      
-        try {
-          await verifyContractor(payload);
-          setVerifying(false);
-          setVerifyOpen({ type: null });   // close the dialog promptly
-          setProceedBusy(true);
-          setTimeout(() => {
-            setProceedBusy(false);
-            setOpenSuccess(true);
-          }, 400);
-        } catch (e) {
-          console.error('[handleVerify] verifyContractor ERROR', e);
-          alert(
-            isApprove
-              ? 'Approval failed. Please add a remark and try again.'
-              : 'Rejection failed. Please try again.'
-          );
-          setVerifying(false);
-          setVerifyOpen({ type: null });
-        }
-      };
+  try {
+    await verifyContractorFinal(payload);
+    setVerifying(false);
+    setProceedBusy(true);
+    setTimeout(() => {
+      setProceedBusy(false);
+      setOpenSuccess(true);
+          toast(
+              verified ? 'Approval sent to EACOP.' : 'Rejection submitted to supplier.',
+              'success'
+            );
+    }, 500);
+  } catch (e) {
+    console.error('[handleVerify] verifyContractor ERROR', e);
+     const apiMsg =
+        e?.response?.data?.message ||
+        e?.message ||
+        'Failed to submit verification.';
+      toast(apiMsg, 'error', 6000);
+    setVerifying(false);
+    setVerifyOpen({ type: null });
+  }
+};
 
 
     const txDetails = app.transactionDetails || {};
@@ -1625,6 +1598,23 @@ export default function ApplicationDetailsPage() {
       )}
     </Dialog>
             </Box>
+            <Snackbar
+  open={snack.open}
+  autoHideDuration={snack.autoHideDuration}
+  onClose={closeSnack}
+  anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+>
+  <MuiAlert
+    elevation={6}
+    variant="filled"
+    onClose={closeSnack}
+    severity={snack.severity}
+    sx={{ fontWeight: 600 }}
+  >
+    {snack.message}
+  </MuiAlert>
+</Snackbar>
+
         </Box>
     );
 }
