@@ -1,36 +1,20 @@
 import axios from 'axios';
-import keycloak, { getToken } from '@/keycloak';
+import { keycloakReady, ensureFreshToken, getToken } from '@/keycloak';
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_APP_BASE_API || '/api',
+const BASE = (import.meta.env.VITE_APP_API_URL || '/api').replace(/\/+$/, '');
+export const api = axios.create({
+  baseURL: `${BASE}/`,
   timeout: 30000
 });
 
-
-let refreshingPromise = null;
-
 api.interceptors.request.use(async (config) => {
- 
-  try {
-    if (keycloak.isTokenExpired(30)) {
-      console.log('[KC] token expiring → refreshing…');
+  await keycloakReady;            // wait for KC init
+  await ensureFreshToken(70);     // refresh if needed
 
-      refreshingPromise ||= keycloak.updateToken(70); 
-      await refreshingPromise;
-    }
-  } catch (err) {
-    console.error('[KC] token refresh failed', err);
-   
-    keycloak.login();                    
-    throw err;                           
-  } finally {
-    refreshingPromise = null;            
-  
-
- 
   const token = getToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-
+  if (token) {
+    config.headers = { ...(config.headers || {}), Authorization: `Bearer ${token}` };
+  }
   return config;
 });
 

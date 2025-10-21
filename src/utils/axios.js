@@ -3,7 +3,7 @@ import axios from 'axios';
 import keycloak, { getToken } from 'keycloak';
 
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_APP_BASE_API || '/api',
+  baseURL: import.meta.env.VITE_APP_API_URL || '/api',
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });

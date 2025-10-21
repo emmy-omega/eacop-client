@@ -28,10 +28,9 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://10.1.70.219:9099',
-        changeOrigin: true,
-        secure: false, // in case the target uses self-signed certificates
-        rewrite: (path) => path.replace(/^\/api/, '')
+               target: 'https://eacoptest.ura.go.ug',
+               changeOrigin: true,
+               secure: true
       }
     },
     port: 3000

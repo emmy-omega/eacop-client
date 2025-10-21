@@ -1,59 +1,55 @@
-// keycloak.js
 import Keycloak from 'keycloak-js';
 
-const keycloak = new Keycloak({
-  url:      import.meta.env.VITE_KC_URL,
-  realm:    import.meta.env.VITE_KC_REALM,
-  clientId: import.meta.env.VITE_KC_CLIENT
-});
+const url      = String(import.meta.env.VITE_KC_URL || '').trim();
+const realm    = String(import.meta.env.VITE_KC_REALM || '').trim();
+const clientId = String(import.meta.env.VITE_KC_CLIENT || '').trim();
 
-const MIN_VALIDITY = 180;
+const keycloak = new Keycloak({ url, realm, clientId });
+
+const MIN_VALIDITY = 70; // seconds
+let resolveReady;
+export const keycloakReady = new Promise((res) => (resolveReady = res));
 
 export const getToken = () => keycloak.token || null;
 
-export const isTokenFresh = (buffer = 180) =>
-  !!keycloak.tokenParsed &&
-  (keycloak.tokenParsed.exp * 1000 - Date.now()) / 1000 > buffer;
-
-export async function initKeycloak() {
-  const res = await keycloak.init({
-    onLoad: 'check-sso',
-    pkceMethod: 'S256',
-    checkLoginIframe: false,
-    tokenMinValidity: MIN_VALIDITY,
-    enableLogging: true
-  });
-
-  // DEV-ONLY: log and expose quick copy helpers
-  if (import.meta.env.DEV) {
-    const t = keycloak.token;
-    // Print the full token once on init
-    // (avoid doing this in prod; it's sensitive!)
-    // eslint-disable-next-line no-console
-    console.info('[Keycloak][DEV] Access token:', t);
-    // Also store on window for quick access in the console
-    // e.g. `copy(window.kcToken)` to copy it
-    window.kcToken = t;
-    window.kcIdToken = keycloak.idToken;
-
-    // Optional: keep window.kcToken updated after refresh
-    keycloak.onAuthRefreshSuccess = () => {
-      window.kcToken = keycloak.token;
-      window.kcIdToken = keycloak.idToken;
-      console.info('[Keycloak][DEV] Token refreshed:', keycloak.token);
-    };
+export async function ensureFreshToken(min = MIN_VALIDITY) {
+  // wait until init ran
+  await keycloakReady;
+  if (!keycloak.token) return;
+  try {
+    await keycloak.updateToken(min);
+  } catch {
+    keycloak.clearToken();
   }
-
-  return res;
 }
 
-export async function copyTokenToClipboard() {
-  const t = getToken();
-  if (t) {
-    await navigator.clipboard.writeText(t);
-    if (import.meta.env.DEV) console.info('[Keycloak][DEV] Token copied to clipboard');
-  } else {
-    console.warn('[Keycloak] No token available to copy');
+function scheduleRefresh() {
+  const tick = async () => {
+    try {
+      await keycloak.updateToken(MIN_VALIDITY);
+    } catch {
+      keycloak.clearToken();
+    } finally {
+      const now = Math.floor(Date.now() / 1000);
+      const exp = keycloak.tokenParsed?.exp ?? now + 300;
+      const ms = Math.max(5000, (exp - now - MIN_VALIDITY + 15) * 1000);
+      setTimeout(tick, ms);
+    }
+  };
+  setTimeout(tick, 5000);
+}
+
+export async function initKeycloak() {
+  try {
+    await keycloak.init({
+      onLoad: 'check-sso',
+      pkceMethod: 'S256',
+      checkLoginIframe: false,
+      silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`
+    });
+  } finally {
+    scheduleRefresh();
+    resolveReady(); // allow axios to proceed
   }
 }
 

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const TIN_API_BASE = import.meta.env.VITE_APP_TIN_API;
+const TIN_API_BASE = import.meta.env.VITE_APP_API_URL;
 
 /**
  * GET /utility/taxpayer_details?tin=…

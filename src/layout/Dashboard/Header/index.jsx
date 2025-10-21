@@ -1,5 +1,6 @@
 
-import React, { useMemo } from 'react';
+
+import React, { useMemo, useRef, useEffect } from 'react';
 
 import { useTheme, styled, keyframes } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -120,9 +121,18 @@ export default function Header() {
   if (!isLoggedIn || !user) return null;
 
   const { mode, menuOrientation } = useConfig();
-  const { menuMaster } = useGetMenuMaster();
-
-  const drawerOpen = menuMaster.isDashboardDrawerOpened;
+   const { menuMaster } = useGetMenuMaster();
+   // default to closed until state arrives
+   const drawerOpen = (menuMaster?.isDashboardDrawerOpened ?? false);
+  
+   // 1) close the menu once on first load
+   const booted = useRef(false);
+   useEffect(() => {
+     if (!booted.current) {
+       handlerDrawerOpen(false);
+       booted.current = true;
+     }
+   }, []);
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
   const iconBackColor = mode === ThemeMode.DARK ? 'background.default' : 'grey.100';
 
