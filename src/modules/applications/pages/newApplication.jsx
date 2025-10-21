@@ -7,6 +7,9 @@ import {
 import { styled } from '@mui/material/styles';
 import { stepConnectorClasses } from '@mui/material/StepConnector';
 import { useNavigate } from 'react-router-dom';
+import Tooltip from '@mui/material/Tooltip';
+import Fab from '@mui/material/Fab';
+import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 
 import ApplicationPurposeStep from '../application-stepper-components/ApplicationPurposeStep';
 import SupplierImporterStep from '../application-stepper-components/SupplierImporterStep';
@@ -38,6 +41,36 @@ const StepIconRoot = styled('div')(({ theme, ownerState }) => ({
 function ColorStepIcon(props) {
   const { active, className, icon } = props;
   return <StepIconRoot ownerState={{ active }} className={className}>{icon}</StepIconRoot>;
+}
+function BackToDashboardFab({ onClick }) {
+  return (
+    <Tooltip title="Back to Dashboard" arrow placement="right">
+      <Fab
+        onClick={onClick}
+        size="medium"
+        aria-label="Back to Dashboard"
+        sx={{
+          position: 'fixed',
+          top: { xs: 76, md: 88 },          // sits below your fixed header
+          left: { xs: 12, md: 20 },
+          zIndex: (t) => t.zIndex.drawer,   // stays UNDER Backdrop during submit
+          bgcolor: 'background.paper',
+          color: 'text.primary',
+          border: '1px solid',
+          borderColor: 'divider',
+          boxShadow: 6,
+          transition: 'transform .2s ease, background .2s ease',
+          '&:hover': {
+            transform: 'translateY(-1px)',
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText'
+          }
+        }}
+      >
+        <DashboardRoundedIcon />
+      </Fab>
+    </Tooltip>
+  );
 }
 
 export default function NewApplication() {
@@ -148,7 +181,8 @@ export default function NewApplication() {
     <>
       <ApplicationConsent open={!consented} onAgree={() => setConsented(true)} />
 
-      {consented && (
+      {consented && (<> 
+        <BackToDashboardFab onClick={() => navigate('/dashboard')} />
         <Box
           sx={{
             position: 'relative',
@@ -204,6 +238,7 @@ export default function NewApplication() {
             </Paper>
           </Paper>
         </Box>
+        </>
       )}
 
       <Snackbar

@@ -14,7 +14,7 @@ import {
   Divider,
   Paper,
   Chip,
-  OutlinedInput,
+  OutlinedInput, InputAdornment,
   Tooltip,
   Dialog,
   DialogTitle,
@@ -30,6 +30,9 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import CloseIcon from '@mui/icons-material/Close';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
@@ -191,6 +194,9 @@ export default function TransactionDetailsLocalSuppliesAmendment({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [proceedOpen, setProceedOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'error' });
+ const [efrisValidated, setEfrisValidated] = useState(false);
+ const [efrisErrorText, setEfrisErrorText] = useState('');
+ const isEight = EIGHT_DIGIT.test(itemForm.efrisCode);
 
   useEffect(() => {
     if (!formData?.transactionDetails) return;
@@ -221,33 +227,117 @@ export default function TransactionDetailsLocalSuppliesAmendment({
   }, []);
 
 
-  useEffect(() => {
-    if (!efrisCodeTrimmed || !EIGHT_DIGIT.test(efrisCodeTrimmed)) {
+ useEffect(() => {
+    const code = efrisCodeTrimmed;
+    if (!code || !EIGHT_DIGIT.test(code)) {
+      setEfrisLoading(false);
       setEfrisError(false);
+      setEfrisErrorText('');
+      setEfrisValidated(false);
       setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
       return;
     }
-    let timer = setTimeout(() => {
-      setEfrisLoading(true);
-      ApplicationsApis.getEfrisCodeDesc(efrisCodeTrimmed)
-        .then((data) => {
-          setItemForm((f) => ({
-            ...f,
-            efrisDesc: data?.commodityCategoryName || '',
-            hsCode: data?.commodityCategoryName || ''
-          }));
-          setEfrisError(false);
-        })
-        .catch(() => {
+    let cancelled = false;
+    setEfrisLoading(true);
+    setEfrisError(false);
+    setEfrisErrorText('');
+    setEfrisValidated(false);
+
+    const t = setTimeout(async () => {
+      try {
+        const data = await ApplicationsApis.getEfrisCodeDesc(code);
+        if (cancelled) return;
+
+        const name =
+          data?.commodityCategoryName ||
+          data?.description ||
+          data?.name ||
+          '';
+        const hs =
+          data?.hsCode ||
+          data?.commodityCategoryCode ||
+          data?.code ||
+          '';
+
+        if (!name) {
           setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
           setEfrisError(true);
-        })
-        .finally(() => setEfrisLoading(false));
+          setEfrisErrorText('EFRIS code not found. Please check the 8-digit code.');
+          setEfrisValidated(false);
+        } else {
+          setItemForm((f) => ({ ...f, efrisDesc: name, hsCode: hs }));
+          setEfrisError(false);
+          setEfrisErrorText('');
+          setEfrisValidated(true);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
+        setEfrisError(true);
+        setEfrisErrorText(
+          String(err?.message || '').includes('404')
+            ? 'EFRIS code not found.'
+            : 'Could not validate EFRIS code. Try again.'
+        );
+        setEfrisValidated(false);
+      } finally {
+        if (!cancelled) setEfrisLoading(false);
+      }
     }, 350);
-    return () => clearTimeout(timer);
-    
+
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [efrisCodeTrimmed]);
 
+ const efrisHelperNode = (() => {
+   if (efrisLoading) {
+     return (
+       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'info.main' }}>
+         <CircularProgress size={14} thickness={6} />
+         <span>Validating…</span>
+       </Box>
+     );
+   }
+   if (itemForm.efrisCode) {
+     if (!isEight || efrisError) {
+       return (
+         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'error.main', fontWeight: 600 }}>
+           <ErrorOutlineIcon fontSize="small" />
+           <span>{efrisErrorText || (!isEight ? '8 digits required' : 'Invalid code')}</span>
+         </Box>
+       );
+     }
+     if (efrisValidated) {
+       return (
+         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'success.main', fontWeight: 700 }}>
+           <CheckCircleRoundedIcon fontSize="small" />
+           <span>Code validated ✓</span>
+         </Box>
+       );
+     }
+   }
+   return 'Enter 8-digit code';
+ })();
+
+ const measureUnitValid = Boolean(itemForm.measureUnit?.trim());
+ const measureUnitHelperNode = (() => {
+   if (!measureUnitValid) {
+     return (
+       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'error.main', fontWeight: 600 }}>
+         <ErrorOutlineIcon fontSize="small" />
+         <span>This field is required</span>
+       </Box>
+     );
+   }
+   return (
+     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'success.main', fontWeight: 700 }}>
+       <CheckCircleRoundedIcon fontSize="small" />
+       <span>Looks good ✓</span>
+     </Box>
+   );
+ })();
 
   const computedAmount = useMemo(() => {
     const p = parseFloat(itemForm.unitPrice);
@@ -292,7 +382,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
     if (!itemForm.measureUnit) return showSnackbar('Measure Unit required');
     if (!itemForm.currency) return showSnackbar('Currency required');
     if (!itemForm.quantity || !NUMERIC.test(itemForm.quantity)) return showSnackbar('Quantity must be numeric');
-    if (itemForm.unitPrice && !NUMERIC.test(itemForm.unitPrice)) return showSnackbar('Unit Price must be numeric');
+    if (itemForm.unitPrice === '' || !NUMERIC.test(itemForm.unitPrice)) return showSnackbar('Unit Price must be numeric');
     if (itemForm.benefits.length === 0) return showSnackbar('Select at least one Tax Benefit');
     return true;
   };
@@ -363,6 +453,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
 
   const handleProceed = () => {
     if (!mainValid) return;
+    const cleanedItems = itemRecords.map(({ instanceId, ...rest }) => rest);
     setFormData({
       ...formData,
       transactionDetails: {
@@ -374,68 +465,14 @@ export default function TransactionDetailsLocalSuppliesAmendment({
         countryOfUsage,
         countryOfPerformance,
         isFirstTimeImport: 'N', 
-        transactionItems: itemRecords
+        transactionItems: cleanedItems
       }
     });
     setProceedOpen(true);
   };
 
 
-  const fetchByReference = async () => {
-    const ref = referenceNo.trim();
-    if (!ref) {
-      showSnackbar('Enter the Original EACOP Reference Number', 'error');
-      return;
-    }
-    try {
-      
-      let result = null;
-      if (!MOCK_MODE && ApplicationsApis?.getAllApplicationsbyRefNo) {
-        const list = await ApplicationsApis.getAllApplicationsbyRefNo(ref);
-        result = Array.isArray(list) && list.length ? list[0] : null;
-      } else {
-        await new Promise((r) => setTimeout(r, MOCK_DELAY_MS));
-        result = MOCK_APPS.find((x) => x.ref.toLowerCase() === ref.toLowerCase()) || null;
-      }
-
-      if (!result) {
-        showSnackbar('Reference not found.', 'error');
-        return;
-      }
-
-      const t = result.transactionDetails || {};
-      setStartDate(t.transactionStartDate || '');
-      setEndDate(t.transactionEndDate || '');
-      setDescription(t.description || '');
-      setCountryOfUsage(t.countryOfUsage || '');
-      setCountryOfPerformance(t.countryOfPerformance || '');
-
-      const items = Array.isArray(t.transactionItems) ? t.transactionItems : [];
-      const validProducts = items.filter(isValidProductItem);
-      setItemRecords(validProducts);
-
-      
-      setFormData({
-        ...formData,
-        transactionDetails: {
-          ...(formData.transactionDetails || {}),
-          referenceNo: ref,
-          transactionStartDate: t.transactionStartDate || '',
-          transactionEndDate: t.transactionEndDate || '',
-          description: t.description || '',
-          countryOfUsage: t.countryOfUsage || '',
-          countryOfPerformance: t.countryOfPerformance || '',
-          isFirstTimeImport: 'N',
-          transactionItems: validProducts
-        }
-      });
-
-      showSnackbar('Reference found. Fields prefilled.', 'success');
-    } catch (e) {
-      console.error('[Amendment] fetchByReference error:', e);
-      showSnackbar('Lookup failed or reference not found.', 'error');
-    }
-  };
+  
 
   return (
     <>
@@ -493,7 +530,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
         />
 
        
-        <Paper
+        {/* <Paper
           elevation={0}
           sx={{
             p: 2,
@@ -527,7 +564,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
               </Button>
             </Grid>
           </Grid>
-        </Paper>
+        </Paper> */}
 
      
         <Box sx={{ mb: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -691,30 +728,80 @@ export default function TransactionDetailsLocalSuppliesAmendment({
 
             <Grid item xs={12} md={3}>
               <TextField
+                id="efris-code"
                 size="small"
-                label="EFRIS / HS Code *"
+                label="EFRIS  Code *"
                 fullWidth
                 value={itemForm.efrisCode}
                 onChange={(e) =>
-                  setItemForm({ ...itemForm, efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8) })
+                  setItemForm({
+                    ...itemForm,
+                    efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8)
+                  })
                 }
-                error={!!itemForm.efrisCode && !EIGHT_DIGIT.test(itemForm.efrisCode) ? true : efrisError}
-                helperText={
-                  efrisLoading
-                    ? 'Looking up…'
-                    : efrisError
-                    ? 'Invalid code'
-                    : itemForm.efrisCode
-                    ? EIGHT_DIGIT.test(itemForm.efrisCode)
-                      ? ' '
-                      : '8 digits required'
-                    : 'Enter 8-digit code'
-                }
+                inputProps={{ inputMode: 'numeric', pattern: '\\d*', maxLength: 8, 'aria-live': 'polite' }}
+                error={Boolean(itemForm.efrisCode && (!isEight || efrisError))}
+                helperText={efrisHelperNode}
+                FormHelperTextProps={{ component: 'div', sx: { m: 0, mt: 0.5 } }}
                 InputProps={{
-                  endAdornment: efrisLoading ? <CircularProgress size={16} /> : undefined
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      {efrisLoading ? (
+                        <CircularProgress size={16} thickness={6} />
+                      ) : itemForm.efrisCode && isEight && efrisValidated && !efrisError ? (
+                        <CheckCircleRoundedIcon color="success" fontSize="small" />
+                      ) : itemForm.efrisCode && (!isEight || efrisError) ? (
+                        <ErrorOutlineIcon color="error" fontSize="small" />
+                      ) : null}
+                    </InputAdornment>
+                  )
+                }}
+                sx={{
+                  '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+                    borderColor:
+                      itemForm.efrisCode && isEight && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isEight || efrisError)
+                        ? 'error.main'
+                        : 'primary.main'
+                  },
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor:
+                      itemForm.efrisCode && isEight && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isEight || efrisError)
+                        ? 'error.main'
+                        : 'primary.main'
+                  },
+                  '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor:
+                      itemForm.efrisCode && isEight && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isEight || efrisError)
+                        ? 'error.main'
+                        : 'primary.main',
+                    borderWidth: 2
+                  },
+                  '& .MuiInputLabel-root': {
+                    color:
+                      itemForm.efrisCode && isEight && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isEight || efrisError)
+                        ? 'error.main'
+                        : 'primary.main'
+                  },
+                  '& .MuiInputLabel-root.Mui-focused': {
+                    color:
+                      itemForm.efrisCode && isEight && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isEight || efrisError)
+                        ? 'error.main'
+                        : 'primary.main',
+                    fontWeight: 700
+                 }
                 }}
               />
-            </Grid>
+           </Grid>
 
             <Grid item xs={12} md={6}>
               <TextField
@@ -738,15 +825,46 @@ export default function TransactionDetailsLocalSuppliesAmendment({
               />
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
+             <Grid item xs={12} sm={6} md={3}>
               <TextField
                 size="small"
                 label="Measure Unit *"
                 fullWidth
-                error={!itemForm.measureUnit}
-                helperText={!itemForm.measureUnit ? 'This field is required' : ' '}
                 value={itemForm.measureUnit}
                 onChange={(e) => setItemForm({ ...itemForm, measureUnit: e.target.value })}
+                error={!measureUnitValid}
+                helperText={measureUnitHelperNode}
+                FormHelperTextProps={{ component: 'div', sx: { m: 0, mt: 0.5 } }}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      {measureUnitValid ? (
+                        <CheckCircleRoundedIcon color="success" fontSize="small" />
+                      ) : (
+                        <ErrorOutlineIcon color="error" fontSize="small" />
+                      )}
+                    </InputAdornment>
+                  )
+                }}
+                sx={{
+                  '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+                    borderColor: measureUnitValid ? 'success.main' : 'error.main'
+                  },
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: measureUnitValid ? 'success.main' : 'error.main'
+                  },
+                  '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: measureUnitValid ? 'success.main' : 'error.main',
+                    borderWidth: 2
+                  },
+                  '& .MuiInputLabel-root': {
+                    color: measureUnitValid ? 'success.main' : 'error.main'
+                  },
+                  '& .MuiInputLabel-root.Mui-focused': {
+                    color: measureUnitValid ? 'success.main' : 'error.main',
+                    fontWeight: 700
+                  }
+                }}
               />
             </Grid>
 

@@ -110,6 +110,72 @@ export const getEfrisCodeDesc = async (code, signal) => {
         throw error;
     }
 };
+export const getHSCodeDesc = async (code, signal) => {
+  const searchCode = String(code ?? '').trim();
+  if (!searchCode) return null;
+
+  const url = '/utility/searchHsCode';
+  const DEBUG = typeof import.meta !== 'undefined' && import.meta.env?.DEV;
+  const start = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+  try {
+    const res = await axiosInstance.get(url, {
+      params: { searchCode },   // -> ?searchCode=080270
+      signal
+    });
+
+    const ms = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - start).toFixed(1);
+
+    // normalize to expected shape
+    const payload = res?.data?.data ?? res?.data ?? null;
+
+    if (DEBUG && typeof window !== 'undefined') {
+      console.groupCollapsed(
+        `[HSCode] GET ${url}?searchCode=${encodeURIComponent(searchCode)} • ${res.status} • ${ms}ms`
+      );
+      console.log('request.params:', { searchCode });
+      console.log('response.status:', res.status);
+      console.log('response.headers:', res.headers);
+      console.log('response.data (raw):', res.data);
+      console.log('payload (normalized):', payload);
+      if (Array.isArray(payload)) {
+        console.table(
+          payload.map(x => ({
+            code: x?.commodityCode ?? x?.efrisCode ?? x?.code ?? '',
+            category: x?.commodityCategoryName ?? '',
+            description: x?.commodityDescription ?? x?.description ?? ''
+          }))
+        );
+      }
+      console.groupEnd();
+    }
+
+    return payload;
+  } catch (error) {
+    const ms = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - start).toFixed(1);
+
+    if (DEBUG) {
+      if (error?.response) {
+        console.groupCollapsed(
+          `[HSCode] GET ${url}?searchCode=${encodeURIComponent(searchCode)} • ERROR ${error.response.status} • ${ms}ms`
+        );
+        console.log('request.params:', { searchCode });
+        console.log('error.status:', error.response.status);
+        console.log('error.headers:', error.response.headers);
+        console.log('error.data:', error.response.data);
+        console.groupEnd();
+      } else {
+        console.groupCollapsed(
+          `[HSCode] GET ${url}?searchCode=${encodeURIComponent(searchCode)} • NETWORK/ABORT • ${ms}ms`
+        );
+        console.log(error);
+        console.groupEnd();
+      }
+    }
+
+    throw error;
+  }
+};
 
 
 
@@ -236,7 +302,7 @@ const ApplicationsApis = {
     createApplication,
     getAllApplications,
     getAllApplicationsbyRefNo,
-    getEfrisCodeDesc,
+    getEfrisCodeDesc,getHSCodeDesc ,
     createDraftApplication,
     getApplicationDrafts,
     updateDraftApplication,

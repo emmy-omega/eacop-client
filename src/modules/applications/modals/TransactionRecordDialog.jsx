@@ -22,8 +22,6 @@ import {
 import AppBar from '@mui/material/AppBar';
 import CloseIcon from '@mui/icons-material/Close';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import NumbersIcon from '@mui/icons-material/Numbers';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
@@ -49,26 +47,17 @@ const fmtNumber = (n) =>
   new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(n);
 
 const fmtMoney = (n, currency) => {
+  if (n == null || Number.isNaN(Number(n))) return '—';
   if (!currency) return fmtNumber(n);
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
       currency,
       maximumFractionDigits: 2,
-    }).format(n);
+    }).format(Number(n));
   } catch {
     return `${currency} ${fmtNumber(n)}`;
   }
-};
-
-const toDownload = (obj, filename = 'transaction-record.json') => {
-  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 };
 
 // ---- key-value row ---------------------------------------------------------
@@ -122,12 +111,21 @@ export default function TransactionRecordDialog({
   const sections = useMemo(() => {
     const r = record ?? {};
 
+    // CHANGED: compute a robust amount for display everywhere
+    const amountFinal =
+      r.amount ??
+      r.amountComputed ??
+      (r.unitPrice != null && r.quantity != null
+        ? Number(r.unitPrice) * Number(r.quantity)
+        : null);
+
+    // CHANGED: groups keyed to your current row shape (codeDescription + hsCode + efrisCode)
     const groups = [
       {
         title: 'Codes',
         icon: <NumbersIcon />,
         extra:
-          (r.efrisCode || r.hsCode) && (r.efrisCodeDescription || r.hsCodeDescription) ? (
+          (r.efrisCode || r.hsCode || r.codeDescription) ? (
             <Box
               sx={{
                 p: { xs: 1, sm: 1.5 },
@@ -140,69 +138,83 @@ export default function TransactionRecordDialog({
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
                   <KVRow
-                    label={FIELD_LABELS['efrisCode'] ?? 'EFRIS/HS Code'}
-                    value={<strong>{r.efrisCode ?? r.hsCode ?? '—'}</strong>}
+                    label={FIELD_LABELS['efrisCode'] ?? 'EFRIS Code'}
+                    value={<strong>{r.efrisCode ?? '—'}</strong>}
                     highlight
                   />
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <KVRow
-                    label={
-                      FIELD_LABELS['efrisCodeDescription'] ??
-                      FIELD_LABELS['hsCodeDescription'] ??
-                      'HS/EFRIS Description'
-                    }
-                    value={<strong>{r.efrisCodeDescription ?? r.hsCodeDescription ?? '—'}</strong>}
+                    label={FIELD_LABELS['hsCode'] ?? 'HS Code'}
+                    value={<strong>{r.hsCode ?? '—'}</strong>}
+                    highlight
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <KVRow
+                    label={FIELD_LABELS['codeDescription'] ?? 'EFRIS Code Description'}
+                    value={<strong>{r.codeDescription ?? '—'}</strong>}
                     highlight
                   />
                 </Grid>
               </Grid>
             </Box>
           ) : undefined,
-        keys: ['efrisCode', 'efrisCodeDescription', 'hsCode', 'hsCodeDescription', 'productType'],
+        // CHANGED: use codeDescription instead of the old *Description keys
+        keys: ['efrisCode', 'hsCode', 'codeDescription', 'productType'],
       },
       {
         title: 'Item Details',
         icon: <Inventory2OutlinedIcon />,
+        // CHANGED: description is your user-entered Item Description
         keys: ['description', 'brand', 'model', 'origin', 'serial'],
       },
       {
         title: 'Amounts',
         icon: <MonetizationOnOutlinedIcon />,
-        keys: ['measureUnit','unitPrice', 'quantity', 'amount'],
+        // CHANGED: include currency + measureUnit for clarity
+        keys: ['currency', 'measureUnit', 'unitPrice', 'quantity', 'amount'],
       },
       {
         title: 'Benefits / Taxes',
         icon: <LocalOfferOutlinedIcon />,
-        keys: ['taxBenefits', 'benefits', 'benefitsBreakDown'],
+        // supports both benefits and taxBenefits; will render chips
+        keys: ['benefits', 'taxBenefits', 'benefitsBreakDown'],
       },
       {
         title: 'Integration / Meta',
         icon: <IntegrationInstructionsOutlinedIcon />,
-        keys: ['instanceId', 'transactionItem', 'review', 'author', 'createdOn', 'lastUpdatedOn'],
+        // include measureUnitCode and any common meta you might pass
+        keys: ['measureUnitCode', 'instanceId', 'transactionItem', 'review', 'author', 'createdOn', 'lastUpdatedOn'],
       },
     ];
 
+    // CHANGED: numeric formatting with currency + computed fallback for amount
     const mapValue = (k, v) => {
-      if (k === 'amount') return fmtMoney(Number(v || 0), r.currency);
-      if (k === 'unitPrice') return fmtMoney(Number(v || 0), r.currency);
-      if (k === 'quantity') return fmtNumber(Number(v || 0));
+      if (k === 'amount')       return fmtMoney(amountFinal, r.currency);
+      if (k === 'unitPrice')    return fmtMoney(v, r.currency);
+      if (k === 'quantity')     return fmtNumber(Number(v || 0));
+      if (k === 'currency')     return String(v || r.currency || '—').toUpperCase();
+      // measureUnit is a plain label (already human-readable)
       return undefined;
     };
 
     const pickRows = (keys) =>
       keys
         .map((k) => {
+          const exists = Object.prototype.hasOwnProperty.call(r, k);
+          if (!exists) return null;
           const raw = r[k];
-          if (raw === undefined) return null;
           const custom = mapValue(k, raw);
           const label = FIELD_LABELS[k] ?? prettifyLabel(k);
           let value;
 
-          if (k === 'taxBenefits' && Array.isArray(raw)) {
-            value = raw.length ? (
+          // Render arrays (benefits, etc.) as chips
+          if (k === 'benefits' || k === 'taxBenefits') {
+            const arr = Array.isArray(raw) ? raw : [];
+            value = arr.length ? (
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                {raw.map((b, idx) => (
+                {arr.map((b, idx) => (
                   <Chip
                     key={`${b}-${idx}`}
                     icon={<LocalOfferOutlinedIcon />}
@@ -234,22 +246,24 @@ export default function TransactionRecordDialog({
           }
 
           if (custom !== undefined) value = <strong>{custom}</strong>;
-
           return <KVRow key={k} label={label} value={value} />;
         })
         .filter(Boolean);
 
-    return { groups, pickRows };
-  }, [record, FIELD_LABELS, TAX_LABELS, theme.palette.mode]);
+    // CHANGED: catch-all for any additional fields not covered above
+    const allListedKeys = new Set(groups.flatMap(g => g.keys || []));
+    const additionalKeys = Object.keys(r).filter(k => !allListedKeys.has(k));
+    const AdditionalSection =
+      additionalKeys.length > 0
+        ? {
+            title: 'Additional Data',
+            icon: <InfoOutlinedIcon />,
+            keys: additionalKeys,
+          }
+        : null;
 
-  const copyJson = async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(record ?? {}, null, 2));
-      setSb({ open: true, msg: 'Record copied to clipboard.', sev: 'success' });
-    } catch {
-      setSb({ open: true, msg: 'Copy failed. Your browser blocked the action.', sev: 'error' });
-    }
-  };
+    return { groups: AdditionalSection ? [...groups, AdditionalSection] : groups, pickRows, amountFinal };
+  }, [record, FIELD_LABELS, TAX_LABELS, theme.palette.mode]);
 
   const doPrint = () => {
     if (!printRef.current) return;
@@ -297,10 +311,6 @@ export default function TransactionRecordDialog({
               {title}
             </Typography>
 
-           
-
-           
-
             <Tooltip title="Print">
               <IconButton size="small" onClick={doPrint} edge="end">
                 <PrintOutlinedIcon />
@@ -338,6 +348,7 @@ export default function TransactionRecordDialog({
             </Typography>
           ) : (
             <Box ref={printRef}>
+              {/* CHANGED: header summary uses computed amount + shows codeDescription nicely */}
               <Paper
                 elevation={0}
                 sx={{
@@ -358,6 +369,9 @@ export default function TransactionRecordDialog({
                         <Typography variant="subtitle1" fontWeight={800}>
                           {record?.efrisCode ?? record?.hsCode ?? '—'}
                         </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {record?.codeDescription ?? ' '}
+                        </Typography>
                       </Box>
                     </Stack>
                   </Grid>
@@ -369,15 +383,15 @@ export default function TransactionRecordDialog({
                           Amount
                         </Typography>
                         <Typography variant="subtitle1" fontWeight={800}>
-                          {fmtMoney(Number(record?.amount || 0), record?.currency)}
+                          {fmtMoney(
+                            sections.amountFinal,
+                            record?.currency
+                          )}
                         </Typography>
                       </Box>
                     </Stack>
                   </Grid>
                 </Grid>
-                
-
-
               </Paper>
 
               {sections.groups.map((g, idx) => {

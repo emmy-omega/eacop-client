@@ -36,16 +36,18 @@ const fmtCurrency = (currency, amount) =>
 
 const columns = [
   { id: "rownum", label: "#", sortable: false, width: 56 },
-  { id: "hsCode", label: "HS Description", sortable: true, minWidth: 160 },
-  { id: "efrisCode", label: "EFRIS/HS Code", sortable: true, minWidth: 140 },
-  { id: "productType", label: "Type", sortable: true, minWidth: 120 },
-  { id: "description", label: "Description", sortable: true, minWidth: 220 },
+  { id: "codeDescription", label: "EFRIS Code Description", sortable: true, minWidth: 200 }, // ✅
+  { id: "hsCode", label: "EFRIS Code", sortable: true, minWidth: 120 },                         // ✅
+  { id: "efrisCode", label: "Type", sortable: true, minWidth: 140 },
+  { id: "productType", label: "User Description", sortable: true, minWidth: 120 },
+
   { id: "unitPrice", label: "Unit Price", sortable: true, align: "right", minWidth: 120, isNumber: true },
   { id: "quantity", label: "Qty", sortable: true, align: "right", minWidth: 80, isNumber: true },
   { id: "amount", label: "Amount", sortable: true, align: "right", minWidth: 140, isNumber: true },
   { id: "benefits", label: "Benefits", sortable: false, minWidth: 160 },
   { id: "actions", label: "Actions", sortable: false, width: 120 },
 ];
+
 
 // Generic sort comparator
 function descendingComparator(a, b, orderBy) {
@@ -89,16 +91,10 @@ export default function TransactionsTableLocalSuppliesFirstTime({
     const q = query.trim().toLowerCase();
     if (!q) return itemRecords;
     return itemRecords.filter((r) =>
-      [
-        r.hsCode,
-        r.efrisCode,
-        r.productType,
-        r.description,
-        (r.benefits || []).join(", "),
-      ]
-        .filter(Boolean)
-        .some((x) => String(x).toLowerCase().includes(q))
-    );
+  [ r.codeDescription, r.hsCode, r.efrisCode, r.productType, r.description, (r.benefits || []).join(", ") ]
+    .filter(Boolean)
+    .some((x) => String(x).toLowerCase().includes(q))
+);
   }, [itemRecords, query]);
 
   // Sorted
@@ -129,16 +125,17 @@ export default function TransactionsTableLocalSuppliesFirstTime({
     setPage(0);
   };
 
-  // Responsive column visibility: hide some columns on very small screens
-  const showCol = {
-    efrisCode: !isXs,
-    productType: !isXs,
-    description: !isXs,
-    unitPrice: !isXs,
-    benefits: !isXs && !isSm ? true : !isSm, // hide on xs only
-    amount: true,
-    quantity: !isXs,
-  };
+ const showCol = {
+  codeDescription: true,           // ✅ always show; tweak if you want to hide on xs
+  efrisCode: !isXs,
+  productType: !isXs,
+  description: !isXs,
+  unitPrice: !isXs,
+  benefits: !isXs && !isSm ? true : !isSm,
+  amount: true,
+  quantity: !isXs,
+};
+
 
   return (
     <Paper
@@ -172,13 +169,7 @@ export default function TransactionsTableLocalSuppliesFirstTime({
               variant="outlined"
             />
           </Typography>
-          <Tooltip title="Summary">
-            <InfoOutlinedIcon
-              fontSize="small"
-              aria-hidden
-              sx={{ opacity: 0.7 }}
-            />
-          </Tooltip>
+         
         </Stack>
 
         <Box sx={{ flex: 1 }} />
@@ -209,10 +200,12 @@ export default function TransactionsTableLocalSuppliesFirstTime({
             <TableRow>
               {columns.map((c) => {
                 // conditional hide for some columns
-                if (c.id === "efrisCode" && !showCol.efrisCode) return null;
+                if (c.id === "efrisCode" && !showCol.codeDescription) return null;
                 if (c.id === "productType" && !showCol.productType) return null;
                 if (c.id === "description" && !showCol.description) return null;
                 if (c.id === "unitPrice" && !showCol.unitPrice) return null;
+               
+if (c.id === "description" && !showCol.description) return null;
                 if (c.id === "quantity" && !showCol.quantity) return null;
                 if (c.id === "benefits" && !showCol.benefits) return null;
 
@@ -276,7 +269,7 @@ export default function TransactionsTableLocalSuppliesFirstTime({
                 return (
                   <TableRow
                     hover
-                    key={`${r.efrisCode ?? "row"}-${idx}`}
+                    key={`${r.codeDescription ?? "row"}-${idx}`}
                     sx={{
                       "&:nth-of-type(odd)": {
                         backgroundColor: alpha(theme.palette.primary.main, 0.02),
@@ -286,8 +279,9 @@ export default function TransactionsTableLocalSuppliesFirstTime({
                     {/* # */}
                     <TableCell sx={{ fontWeight: 600 }}>{idx + 1}</TableCell>
 
-                    {/* HS */}
-                    <TableCell title={String(r.hsCode ?? "—")}>{r.hsCode ?? "—"}</TableCell>
+                   <TableCell title={String(r.codeDescription ?? "—")}>
+  {r.codeDescription ?? "—"}
+</TableCell>
 
                     {/* EFRIS/HS Code */}
                     {showCol.efrisCode && (
@@ -301,7 +295,7 @@ export default function TransactionsTableLocalSuppliesFirstTime({
                       <TableCell>{r.productType ?? "—"}</TableCell>
                     )}
 
-                    {/* Description */}
+{/* Description */}
                     {showCol.description && (
                       <TableCell
                       sx={{
@@ -314,7 +308,6 @@ export default function TransactionsTableLocalSuppliesFirstTime({
                       {r.description || "—"}
                     </TableCell>
                     )}
-
                     {/* Unit Price */}
                     {showCol.unitPrice && (
                       <TableCell align="right">{fmtNum(r.unitPrice)}</TableCell>

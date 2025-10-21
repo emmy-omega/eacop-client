@@ -14,7 +14,7 @@ import {
   Paper,
   Chip,
   OutlinedInput,
-  Tooltip,
+  Tooltip,InputAdornment,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -25,8 +25,10 @@ import {
   Alert
 } from '@mui/material';
 import { Slide } from '@mui/material';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -69,12 +71,12 @@ const TAX_LABELS = {
 };
 
 const FIELD_LABELS = {
-  efrisCode: 'EFRIS',
-  hsCode: 'EFRIS Code Description',
-  hsCodeDescription: 'EFRIS Code Description',
-  efrisCodeDescription: 'EFRIS Code Description',
+  efrisCode: 'EFRIS Code',
+  hsCode: 'HS Code',
+  codeDescription: 'EFRIS Code Description',  // ✅ this is what we send
   taxBenefits: 'Tax Benefits'
 };
+
 // --- date display helpers (store ISO, format in UI) ---
 const toLocalDate = (iso) => {
   if (!iso) return null;
@@ -186,7 +188,9 @@ useEffect(() => {
   const [efrisErrorText, setEfrisErrorText] = useState('');
 const [efrisValidated, setEfrisValidated] = useState(false);
 
-  
+  const isEight    = EIGHT_DIGIT.test(itemForm.efrisCode);
+const isInvalid  = !!itemForm.efrisCode && (!isEight || efrisError);
+const isValid    = !!itemForm.efrisCode && isEight && efrisValidated && !efrisError && !efrisLoading;
   const [infoOpen, setInfoOpen] = useState(false);
   const [viewItem, setViewItem] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
@@ -357,20 +361,21 @@ useEffect(() => {
   
   const pushRow = () => {
     if (!isItemValid()) return;
-    const row = {
-      itemType: 'Product',
-      productType: itemForm.productType,
-      efrisCode: itemForm.efrisCode.trim(),
-      hsCode: itemForm.hsCode,
-      measureUnit: itemForm.measureUnit,
-      //measureUnitCode: itemForm.measureUnitCode,
-      currency: itemForm.currency,
-      unitPrice: +itemForm.unitPrice || 0,
-      quantity: +itemForm.quantity || 0,
-      amount: computedAmount,
-      description: itemForm.description,
-      benefits: [...itemForm.benefits]
-    };
+   const row = {
+  itemType: 'Product',
+  productType: itemForm.productType,
+  efrisCode: itemForm.efrisCode.trim(),
+  hsCode: itemForm.hsCode,
+  codeDescription: itemForm.efrisDesc,  // ✅ EFRIS Description → codeDescription
+  measureUnit: itemForm.measureUnit,
+  currency: itemForm.currency,
+  unitPrice: +itemForm.unitPrice || 0,
+  quantity: +itemForm.quantity || 0,
+  amount: computedAmount,
+  description: itemForm.description,    // ✅ Item Description stays here
+  benefits: [...itemForm.benefits]
+};
+
     setItemRecords((r) => {
       const copy = [...r];
       if (itemEditIdx === -1) copy.push(row);
@@ -383,24 +388,25 @@ useEffect(() => {
   };
 
   const editRow = (idx) => {
-    const r = itemRecords[idx];
-  const code =
-    r.measureUnitCode ||
-    (r.measureUnit ? valueByDesc.get(r.measureUnit) : '') || // derive from description
-    '';
-    setItemForm({
-      productType: r.productType,
-      efrisCode: r.efrisCode,
-      efrisDesc: r.hsCode,
-      hsCode: r.hsCode,
-      measureUnitCode: code,
-      measureUnit: code ? (descByValue.get(String(code)) || r.measureUnit || '') : (r.measureUnit || ''),
-      currency: r.currency,
-      unitPrice: String(r.unitPrice ?? ''),
-      quantity: String(r.quantity ?? ''),
-      description: r.description || '',
-      benefits: [...r.benefits]
-    });
+   const r = itemRecords[idx];
+const code =
+  r.measureUnitCode ||
+  (r.measureUnit ? valueByDesc.get(r.measureUnit) : '') || '';
+
+setItemForm({
+  productType: r.productType,
+  efrisCode: r.efrisCode,
+  efrisDesc: r.codeDescription || '',   // ✅ use codeDescription from the row
+  hsCode: r.hsCode,
+  measureUnitCode: code,
+  measureUnit: code ? (descByValue.get(String(code)) || r.measureUnit || '') : (r.measureUnit || ''),
+  currency: r.currency,
+  unitPrice: String(r.unitPrice ?? ''),
+  quantity: String(r.quantity ?? ''),
+  description: r.description || '',     // ✅ Item Description (optional)
+  benefits: [...r.benefits]
+});
+
     setItemEditIdx(idx);
   };
 
@@ -441,7 +447,33 @@ useEffect(() => {
     });
     setProceedOpen(true);
   };
-
+const helperNode = (() => {
+  if (efrisLoading) {
+    return (
+      <Box sx={{ display:'flex', alignItems:'center', gap:1, color:'info.main' }}>
+        <CircularProgress size={14} thickness={6} />
+        <span>Validating…</span>
+      </Box>
+    );
+  }
+  if (isValid) {
+    return (
+      <Box sx={{ display:'flex', alignItems:'center', gap:0.75, color:'success.main', fontWeight:700 }}>
+        <CheckCircleRoundedIcon fontSize="small" />
+        <span>Code validated ✓</span>
+      </Box>
+    );
+  }
+  if (isInvalid) {
+    return (
+      <Box sx={{ display:'flex', alignItems:'center', gap:0.75, color:'error.main', fontWeight:600 }}>
+        <ErrorOutlineIcon fontSize="small" />
+        <span>{efrisErrorText || (!isEight ? '8 digits required' : 'Invalid code')}</span>
+      </Box>
+    );
+  }
+  return itemForm.efrisCode ? '8 digits required' : 'Enter 8-digit code';
+})();
   return (
     <>
       <Box sx={{ p: 2 }}>
@@ -660,7 +692,8 @@ useEffect(() => {
             </Grid>
 
             <Grid item xs={12} md={3}>
-            <TextField
+   <TextField
+  id="efris-code"
   size="small"
   label="EFRIS Code *"
   fullWidth
@@ -671,23 +704,48 @@ useEffect(() => {
       efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8)
     })
   }
-  error={
-    !!itemForm.efrisCode &&
-    (!EIGHT_DIGIT.test(itemForm.efrisCode) || efrisError)
-  }
-  helperText={
-    efrisLoading
-      ? 'Validating…'
-      : efrisError
-      ? efrisErrorText || 'Invalid code'
-      : itemForm.efrisCode
-      ? EIGHT_DIGIT.test(itemForm.efrisCode)
-        ? (efrisValidated ? 'Code validated ✓' : 'Waiting validation…')
-        : '8 digits required'
-      : 'Enter 8-digit code'
-  }
+  inputProps={{
+    inputMode: 'numeric',
+    pattern: '\\d*',
+    maxLength: 8,
+    'aria-live': 'polite'
+  }}
+  error={isInvalid}
+  helperText={helperNode}
+  FormHelperTextProps={{ component: 'div', sx: { m: 0, mt: 0.5 } }}
   InputProps={{
-    endAdornment: efrisLoading ? <CircularProgress size={16} /> : undefined
+    endAdornment: (
+      <InputAdornment position="end">
+        {efrisLoading ? (
+          <CircularProgress size={16} thickness={6} />
+        ) : isValid ? (
+          <CheckCircleRoundedIcon color="success" fontSize="small" />
+        ) : isInvalid ? (
+          <ErrorOutlineIcon color="error" fontSize="small" />
+        ) : null}
+      </InputAdornment>
+    ),
+  }}
+  sx={{
+    // outline color (default/hover/focus) → success/error/primary
+    '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+      borderColor: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
+    },
+    '&:hover .MuiOutlinedInput-notchedOutline': {
+      borderColor: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
+    },
+    '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+      borderColor: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
+      borderWidth: 2,
+    },
+    // label color follows state too
+    '& .MuiInputLabel-root': {
+      color: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
+      fontWeight: 700,
+    },
   }}
 />
 
@@ -1014,14 +1072,7 @@ useEffect(() => {
                 <Chip icon={<ChecklistIcon />} label={`Items: ${itemRecords.length}`} />
               </Grid>
              
-              {/* <Grid item xs={12} sm={6} md={3}>
-                <Chip
-                  icon={<LocalOfferIcon />}
-                  label={currencies.length > 1 ? `Currencies: ${currencies.join(', ')}` : `Currency: ${currencies[0] || '—'}`}
-                  color={currencies.length > 1 ? 'warning' : 'default'}
-                  variant="outlined"
-                />
-              </Grid> */}
+              
             </Grid>
 
             {currencies.length > 1 && (

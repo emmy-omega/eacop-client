@@ -1,70 +1,53 @@
-import { useEffect } from 'react';
+// layout/Dashboard/index.jsx
+import React from 'react';
 import { Outlet } from 'react-router-dom';
 
-import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Toolbar from '@mui/material/Toolbar';
 
-
-import Drawer from './Drawer';
 import Header from './Header';
 import Footer from './Footer';
-import HorizontalBar from './Drawer/HorizontalBar';
-import Loader from 'components/Loader';
 import Breadcrumbs from 'components/@extended/Breadcrumbs';
-
 import AuthGuard from 'utils/route-guard/AuthGuard';
 
-import { MenuOrientation } from 'config';
 import useConfig from 'hooks/useConfig';
-import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
-
-
 
 export default function DashboardLayout() {
-  const { menuMasterLoading } = useGetMenuMaster();
-  const downXL = useMediaQuery((theme) => theme.breakpoints.down('xl'));
-  const downLG = useMediaQuery((theme) => theme.breakpoints.down('lg'));
-
-  const { container, miniDrawer, menuOrientation } = useConfig();
-
-  const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downLG;
-
-
-  useEffect(() => {
-    if (!miniDrawer) {
-      handlerDrawerOpen(!downXL);
-    }
-
-  }, [downXL]);
-
-  if (menuMasterLoading) return <Loader />;
+  // If you use this "container" flag to control page padding, keep it.
+  const { container } = useConfig();
 
   return (
     <AuthGuard>
-      <Box sx={{ display: 'flex', width: '100%' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
+        {/* Full-width header (fixed AppBar inside) */}
         <Header />
-        {!isHorizontal ? <Drawer /> : <HorizontalBar />}
 
-        <Box component="main" sx={{ width: '100%', flexGrow: 1, p: { xs: 2, sm: 3 } }}>
-          <Toolbar sx={{ mt: isHorizontal ? 8 : 'inherit' }} />
+       
+        <Box component="main" sx={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column' }}>
+         
+          <Toolbar />
+
           <Container
-            maxWidth={'100%'}
+            maxWidth={false} 
             sx={{
               ...(container && { px: { xs: 0, sm: 2 } }),
-              position: 'relative',
-              minHeight: 'calc(100vh - 110px)',
+              flex: 1,
               display: 'flex',
-              flexDirection: 'column'
+              flexDirection: 'column',
+              position: 'relative'
             }}
           >
             <Breadcrumbs />
-            <Outlet />
+
+            
+            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <Outlet />
+            </Box>
+
             <Footer />
           </Container>
         </Box>
-
       </Box>
     </AuthGuard>
   );

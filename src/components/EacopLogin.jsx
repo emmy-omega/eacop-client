@@ -261,48 +261,66 @@ export default function EacopLoginPro() {
                 )}
 
                 <form onSubmit={doDirectGrant} noValidate>
-                  <TextField
-                    label="URA TIN"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    autoFocus
-                    inputProps={{ inputMode: 'numeric', 'aria-label': 'URA TIN' }}
-                    required
-                    fullWidth
-                    margin="normal"
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <LoginRoundedIcon color="primary" />
-                        </InputAdornment>
-                      )
-                    }}
-                  />
+               <TextField
+  label="URA TIN"
+  value={username}
+  onChange={(e) => setUsername(e.target.value)}
+  variant="outlined"
+  fullWidth
+  margin="normal"
+  InputProps={{
+    startAdornment: (
+      <InputAdornment position="start">
+        <LoginRoundedIcon color="primary" />
+      </InputAdornment>
+    )
+  }}
+  sx={{
+    '& .MuiOutlinedInput-root': {
+      '& fieldset': { borderColor: 'primary.main' },            // default
+      '&:hover fieldset': { borderColor: 'primary.main' },      // hover
+      '&.Mui-focused fieldset': { borderColor: 'primary.main', borderWidth: 2 } // focus
+    },
+    // (optional) make the label blue too:
+    '& .MuiInputLabel-root': { color: 'primary.main' },
+    // (optional) make end/start adornment icons blue if not using color="primary"
+    '& .MuiInputAdornment-root .MuiSvgIcon-root': { color: 'primary.main' }
+  }}
+/>
 
-                  <TextField
-                    label="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    fullWidth
-                    margin="normal"
-                    autoComplete="current-password"
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            onClick={() => setShowPassword((x) => !x)}
-                            edge="end"
-                            size="small"
-                          >
-                            {showPassword ? <VisibilityOff /> : <Visibility />}
-                          </IconButton>
-                        </InputAdornment>
-                      )
-                    }}
-                  />
+<TextField
+  label="Password"
+  value={password}
+  onChange={(e) => setPassword(e.target.value)}
+  type={showPassword ? 'text' : 'password'}
+  fullWidth
+  margin="normal"
+  autoComplete="current-password"
+  InputProps={{
+    endAdornment: (
+      <InputAdornment position="end">
+        <IconButton
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          onClick={() => setShowPassword((x) => !x)}
+          edge="end"
+          size="small"
+        >
+          {showPassword ? <VisibilityOff /> : <Visibility />}
+        </IconButton>
+      </InputAdornment>
+    )
+  }}
+  sx={{
+    '& .MuiOutlinedInput-root': {
+      '& fieldset': { borderColor: 'primary.main' },
+      '&:hover fieldset': { borderColor: 'primary.main' },
+      '&.Mui-focused fieldset': { borderColor: 'primary.main', borderWidth: 2 }
+    },
+    '& .MuiInputLabel-root': { color: 'primary.main' },
+    '& .MuiInputAdornment-root .MuiSvgIcon-root': { color: 'primary.main' }
+  }}
+/>
+
 
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
                     <FormControlLabel

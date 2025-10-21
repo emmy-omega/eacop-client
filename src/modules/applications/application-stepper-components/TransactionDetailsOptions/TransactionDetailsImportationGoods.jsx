@@ -13,7 +13,7 @@ import {
   Divider,
   Paper,
   Chip,
-  OutlinedInput,
+  OutlinedInput, InputAdornment,
   Table,
   TableBody,
   TableCell,
@@ -34,6 +34,8 @@ import {
   IconButton
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import EditIcon from '@mui/icons-material/Edit';
@@ -46,6 +48,7 @@ import NumbersIcon from '@mui/icons-material/Numbers';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
+ import { getMeasureUnits } from 'modules/applications/apis/ApplicationsApis';
 
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 
@@ -82,7 +85,7 @@ const DUTY_CODE_MAP = {
 };
 
 const NUMERIC = /^\d+(\.\d+)?$/;
-const EIGHT_DIGIT = /^\d{8}$/;
+const EIGHT_DIGIT = /^\d{6}$/;
 const DESC_LIMIT = 180;
 const SlideTransition = (p) => <Slide {...p} direction="down" />;
 
@@ -116,6 +119,8 @@ const isValidProductItem = (rec) => {
 
   return has;
 };
+
+ // Measure units (code + description)
 
 
 const normalizeItemToRow = (it) => {
@@ -161,7 +166,8 @@ export default function TransactionDetailsImportationGoods({
     efrisCode: '',
     hsCode: '',
     hsDesc: '',
-    measureUnit: '',
+      measureUnit: '',        // human label
+   measureUnitCode: '',    // code (value)
     mode: '',
     quantity: '',
     unitPrice: '',
@@ -178,36 +184,132 @@ export default function TransactionDetailsImportationGoods({
   const [viewRecord, setViewRecord] = useState(null);
   const [efrisLoading, setEfrisLoading] = useState(false);
   const [efrisError, setEfrisError] = useState(false);
+   const [efrisValidated, setEfrisValidated] = useState(false);
+ const [efrisErrorText, setEfrisErrorText] = useState('');
   const efrisCodeTrimmed = itemForm.efrisCode.trim();
-
-  useEffect(() => {
-    if (!EIGHT_DIGIT.test(efrisCodeTrimmed)) {
+  const isSix = EIGHT_DIGIT.test(efrisCodeTrimmed);
+ const [units, setUnits] = useState([]);
+ const descByValue = useMemo(() => {
+   const m = new Map();
+   for (const u of units) m.set(String(u.value), u.description);
+   return m;
+ }, [units]);
+ const valueByDesc = useMemo(() => {
+   const m = new Map();
+   for (const u of units) m.set(u.description, String(u.value));
+   return m;
+ }, [units]);
+ const unitOptions = useMemo(
+   () => units.map((u) => ({ value: String(u.value), label: u.description })),
+   [units]
+ );
+ // Load units once
+ useEffect(() => {
+   const controller = new AbortController();
+   getMeasureUnits(controller.signal)
+     .then((data) => setUnits(Array.isArray(data) ? data : []))
+     .catch((e) => console.error('[TransactionDetails] getMeasureUnits error:', e));
+   return () => controller.abort();
+ }, []);
+ useEffect(() => {
+    const code = efrisCodeTrimmed;
+    if (!code || !EIGHT_DIGIT.test(code)) {
+      setEfrisLoading(false);
       setEfrisError(false);
+      setEfrisErrorText('');
+      setEfrisValidated(false);
       setItemForm((f) => ({ ...f, hsDesc: '', hsCode: f.efrisCode }));
       return;
     }
-    const t = setTimeout(() => {
-      setEfrisLoading(true);
-      ApplicationsApis.getEfrisCodeDesc(efrisCodeTrimmed)
-        .then((data) => {
-          const desc =
-            data?.commodityCategoryName ||
-            data?.commodityDescription ||
-            data?.description ||
-            '';
-          if (!desc) throw new Error('No description');
-          setItemForm((f) => ({ ...f, hsDesc: desc, hsCode: f.efrisCode }));
-          setEfrisError(false);
-        })
-        .catch(() => {
+    let cancelled = false;
+    setEfrisLoading(true);
+    setEfrisError(false);
+    setEfrisErrorText('');
+    setEfrisValidated(false);
+
+    const t = setTimeout(async () => {
+      try {
+        const resp = await ApplicationsApis.getHSCodeDesc(code);
+        if (cancelled) return;
+        // sample response: { status, message, data: [{hsCode, hsDescription, ...}, ...] }
+        const arr = Array.isArray(resp?.data) ? resp.data : (Array.isArray(resp) ? resp : []);
+        const first = arr[0] || {};
+        const desc = first?.hsDescription || '';
+        if (!desc) {
           setItemForm((f) => ({ ...f, hsDesc: '', hsCode: f.efrisCode }));
           setEfrisError(true);
-        })
-        .finally(() => setEfrisLoading(false));
+          setEfrisErrorText('HS code not found.');
+          setEfrisValidated(false);
+        } else {
+          setItemForm((f) => ({ ...f, hsDesc: desc, hsCode: f.efrisCode }));
+          setEfrisError(false);
+          setEfrisErrorText('');
+          setEfrisValidated(true);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setItemForm((f) => ({ ...f, hsDesc: '', hsCode: f.efrisCode }));
+        setEfrisError(true);
+        setEfrisErrorText('Could not validate HS code. Try again.');
+        setEfrisValidated(false);
+      } finally {
+        if (!cancelled) setEfrisLoading(false);
+      }
     }, 350);
-    return () => clearTimeout(t);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [efrisCodeTrimmed]);
 
+  const hsHelperNode = (() => {
+    if (efrisLoading) {
+      return (
+       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'info.main' }}>
+          <CircularProgress size={14} thickness={6} />
+          <span>Validating…</span>
+        </Box>
+      );
+    }
+    if (itemForm.efrisCode) {
+      if (!isSix || efrisError) {
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'error.main', fontWeight: 600 }}>
+            <ErrorOutlineIcon fontSize="small" />
+            <span>{efrisErrorText || (!isSix ? '6 digits required' : 'Invalid code')}</span>
+          </Box>
+        );
+      }
+      if (efrisValidated) {
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'success.main', fontWeight: 700 }}>
+            <CheckCircleRoundedIcon fontSize="small" />
+            <span>Code validated ✓</span>
+          </Box>
+        );
+      }
+    }
+    return 'Enter 6-digit HS code';
+  })();
+
+  const measureUnitValid = Boolean(itemForm.measureUnit?.trim());
+  const measureUnitHelperNode = (() => {
+    if (!measureUnitValid) {
+      return (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'error.main', fontWeight: 600 }}>
+          <ErrorOutlineIcon fontSize="small" />
+          <span>Required</span>
+        </Box>
+      );
+    }
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'success.main', fontWeight: 700 }}>
+        <CheckCircleRoundedIcon fontSize="small" />
+        <span>Looks good ✓</span>
+      </Box>
+    );
+  })();
 
   useEffect(() => {
     const onKey = (e) => {
@@ -272,9 +374,9 @@ export default function TransactionDetailsImportationGoods({
   };
 
   const validateForm = () => {
-    if (!EIGHT_DIGIT.test(itemForm.efrisCode)) return toast('HS/EFRIS code must be 8 digits', 'error');
+       if (!EIGHT_DIGIT.test(itemForm.efrisCode)) return toast('HS code must be 6 digits', 'error');
     if (efrisError) return toast('HS/EFRIS code not recognised', 'error');
-    if (!itemForm.measureUnit) return toast('Measure Unit is required', 'error');
+ if (!itemForm.measureUnitCode) return toast('Measure Unit is required', 'error');
     if (!itemForm.mode) return toast('Mode of importation is required', 'error');
     if (!itemForm.quantity || !NUMERIC.test(itemForm.quantity)) return toast('Quantity must be numeric', 'error');
     if (!itemForm.unitPrice || !NUMERIC.test(itemForm.unitPrice)) return toast('Unit price must be numeric', 'error');
@@ -292,7 +394,8 @@ export default function TransactionDetailsImportationGoods({
       efrisCode: itemForm.efrisCode.trim(),
       hsCode: itemForm.efrisCode.trim(),
       hsDesc: itemForm.hsDesc,
-      measureUnit: itemForm.measureUnit,
+         measureUnit: itemForm.measureUnit,          // label
+     measureUnitCode: itemForm.measureUnitCode,  // code
       mode: toUpper(itemForm.mode),
       quantity: String(+itemForm.quantity),
       unitPrice: String(+itemForm.unitPrice),
@@ -315,11 +418,13 @@ export default function TransactionDetailsImportationGoods({
 
   const editRow = (idx) => {
     const r = itemRecords[idx];
+    const code = r.measureUnitCode || (r.measureUnit ? valueByDesc.get(r.measureUnit) : '') || '';
     setItemForm({
       efrisCode: r.efrisCode,
       hsCode: r.hsCode,
       hsDesc: r.hsDesc,
-      measureUnit: r.measureUnit,
+      measureUnitCode: code,
+     measureUnit: code ? (descByValue.get(String(code)) || r.measureUnit || '') : '',
       mode: r.mode,
       quantity: r.quantity,
       unitPrice: r.unitPrice,
@@ -355,9 +460,8 @@ export default function TransactionDetailsImportationGoods({
   };
 
 
-  const mapToTransactionItems = () =>
-    itemRecords.map((r, i) => ({
-      instanceId: i,
+ const mapToTransactionItems = () =>
+    itemRecords.map((r) => ({
       itemType: 'Product',
       productType: 'GOODS',
       description: r.desc || '',
@@ -366,6 +470,7 @@ export default function TransactionDetailsImportationGoods({
       codeDescription: r.hsDesc,
       modeOfImportation: r.mode,            // 'AIR' | 'ROAD' | 'RAIL' | 'SEA'
       measureUnit: r.measureUnit,
+     measureUnitCode: r.measureUnitCode || '',
       currency: r.currency,
       unitPrice: Number(r.unitPrice),
       quantity: Number(r.quantity),
@@ -599,52 +704,113 @@ export default function TransactionDetailsImportationGoods({
           {efrisLoading && <LinearProgress sx={{ mb: 1 }} />}
 
           <Grid container spacing={1.5}>
-            <Grid item xs={12} sm={4} md={3}>
+           <Grid item xs={12} sm={4} md={3}>
               <TextField
+                id="hs-code"
                 size="small"
-                label="HS / EFRIS Code *"
+              label="HS Code *"
                 fullWidth
                 value={itemForm.efrisCode}
                 onChange={(e) =>
-                  setItemForm((f) => ({ ...f, efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8) }))
+                  setItemForm((f) => ({ ...f, efrisCode: e.target.value.replace(/\D/g, '').slice(0, 6) }))
                 }
-                error={!!itemForm.efrisCode && (!EIGHT_DIGIT.test(itemForm.efrisCode) || efrisError)}
-                helperText={
-                  efrisLoading
-                    ? 'Looking up…'
-                    : efrisError
-                    ? 'Code not recognised'
-                    : itemForm.efrisCode && !EIGHT_DIGIT.test(itemForm.efrisCode)
-                    ? '8 digits required'
-                    : ' '
-                }
-                InputProps={{
-                  endAdornment: efrisLoading ? <CircularProgress size={16} /> : undefined
+                inputProps={{ inputMode: 'numeric', pattern: '\\d*', maxLength: 6, 'aria-live': 'polite' }}
+                error={Boolean(itemForm.efrisCode && (!isSix || efrisError))}
+                helperText={hsHelperNode}
+                FormHelperTextProps={{ component: 'div', sx: { m: 0, mt: 0.5 } }}
+               InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      {efrisLoading ? (
+                       <CircularProgress size={16} thickness={6} />
+                      ) : itemForm.efrisCode && isSix && efrisValidated && !efrisError ? (
+                        <CheckCircleRoundedIcon color="success" fontSize="small" />
+                      ) : itemForm.efrisCode && (!isSix || efrisError) ? (
+                        <ErrorOutlineIcon color="error" fontSize="small" />
+                      ) : null}
+                    </InputAdornment>
+                  )
+                }}
+                sx={{
+                  '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+                    borderColor:
+                      itemForm.efrisCode && isSix && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isSix || efrisError)
+                        ? 'error.main'
+                        : 'primary.main'
+                  },
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor:
+                      itemForm.efrisCode && isSix && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isSix || efrisError)
+                        ? 'error.main'
+                        : 'primary.main'
+                  },
+                  '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor:
+                      itemForm.efrisCode && isSix && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isSix || efrisError)
+                        ? 'error.main'
+                        : 'primary.main',
+                    borderWidth: 2
+                  },
+                  '& .MuiInputLabel-root': {
+                    color:
+                      itemForm.efrisCode && isSix && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isSix || efrisError)
+                        ? 'error.main'
+                        : 'primary.main'
+                  },
+                  '& .MuiInputLabel-root.Mui-focused': {
+                    color:
+                      itemForm.efrisCode && isSix && efrisValidated && !efrisError
+                        ? 'success.main'
+                        : itemForm.efrisCode && (!isSix || efrisError)
+                        ? 'error.main'
+                        : 'primary.main',
+                    fontWeight: 700
+                  }
                 }}
               />
             </Grid>
-
-            <Grid item xs={12} sm={8} md={5}>
+           <Grid item xs={12} sm={8} md={5}>
               <TextField
                 size="small"
-                label="HS / EFRIS Description"
+                label="HS Description"
                 fullWidth
                 InputProps={{ readOnly: true }}
                 value={itemForm.hsDesc}
               />
             </Grid>
 
-            <Grid item xs={6} sm={3} md={2}>
-              <TextField
-                size="small"
-                label="Measure Unit *"
-                fullWidth
-                error={!itemForm.measureUnit}
-                helperText={!itemForm.measureUnit ? 'Required' : ' '}
-                value={itemForm.measureUnit}
-                onChange={(e) => setItemForm((f) => ({ ...f, measureUnit: e.target.value }))}
-              />
-            </Grid>
+       <Grid item xs={12} sm={6} md={3}>
+   <FormControl fullWidth size="small" error={!itemForm.measureUnitCode}>
+     <InputLabel id="uom">Measure Unit *</InputLabel>
+     <Select
+       labelId="uom"
+       label="Measure Unit *"
+       value={itemForm.measureUnitCode || ''}
+       onChange={(e) => {
+         const code = String(e.target.value || '');
+         const desc = code ? (descByValue.get(code) || '') : '';
+         setItemForm((f) => ({ ...f, measureUnitCode: code, measureUnit: desc }));
+       }}
+       input={<OutlinedInput label="Measure Unit *" />}
+       renderValue={(val) => (val ? (descByValue.get(String(val)) || '') : '')}
+     >
+       {unitOptions.map((o) => (
+         <MenuItem key={o.value} value={o.value}>
+           {o.label}
+         </MenuItem>
+       ))}
+     </Select>
+     {!itemForm.measureUnitCode && <FormHelperText>Required</FormHelperText>}
+  </FormControl>
+ </Grid>
 
             <Grid item xs={6} sm={3} md={2}>
               <FormControl fullWidth size="small" error={!itemForm.mode} required>
@@ -817,8 +983,8 @@ export default function TransactionDetailsImportationGoods({
                 >
                   {[
                     '#',
-                    'HS / EFRIS Description',
-                    'HS / EFRIS Code',
+                    'HS  Description',
+                    'HS  Code',
                     'Measure',
                     'Qty',
                     'Unit Price',
@@ -996,14 +1162,7 @@ export default function TransactionDetailsImportationGoods({
             <Grid item xs={12} sm={4}>
               <Chip icon={<NumbersIcon />} label={`Window: ${startDate || '—'} → ${endDate || '—'}`} />
             </Grid>
-            <Grid item xs={12} sm={4}>
-              <Chip
-                icon={<LocalOfferIcon />}
-                label={currencies.length > 1 ? `Currencies: ${currencies.join(', ')}` : `Currency: ${currencies[0] || '—'}`}
-                color={currencies.length > 1 ? 'warning' : 'default'}
-                variant="outlined"
-              />
-            </Grid>
+           
           </Grid>
 
           {!!grandTotal && (
@@ -1141,8 +1300,8 @@ function ViewDialog({ open, onClose, record }) {
         {record ? (
           <Grid container spacing={1.5}>
             {[
-              ['HS / EFRIS Code', record.hsCode || '—'],
-              ['HS / EFRIS Description', record.hsDesc || '—'],
+              ['HS  Code', record.hsCode || '—'],
+              ['HS  Description', record.hsDesc || '—'],
               ['Measure Unit', record.measureUnit || '—'],
               ['Mode of Importation', record.mode || '—'],
               ['Quantity', fmt(record.quantity) || '—'],

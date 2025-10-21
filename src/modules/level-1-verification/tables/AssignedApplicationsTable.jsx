@@ -386,7 +386,7 @@ const handleViewDetails = async (row) => {
         <Table stickyHeader>
           <TableHead>
             <TableRow sx={{ '& th': { background: '#e3f2fd', fontWeight: 700, letterSpacing: 0.3, borderBottom: '2px solid #90caf9', color: '#184488', py: 1.25 } }}>
-              {['Name', 'Owner', 'Application Purpose', 'Status', 'Timestamp', 'Actions'].map((h) => (<TableCell key={h}>{h}</TableCell>))}
+              {['Reference No','Name', 'Owner', 'Application Purpose', 'Status', 'Timestamp', 'Actions'].map((h) => (<TableCell key={h}>{h}</TableCell>))}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -407,13 +407,53 @@ const handleViewDetails = async (row) => {
                   : 'default';
                 return (
                   <TableRow key={r.id} hover sx={{ '&:nth-of-type(odd)': { bgcolor: (th) => th.palette.action.hover }, '&:hover': { bgcolor: (th) => th.palette.action.selected } }}>
-                    <TableCell sx={{ py: 1, fontWeight: 600 }}>
-                    {(r?.name || '—').toUpperCase()}
-
-                      {newRecords.includes(r.id) && (
-                        <Grow in timeout={500}><Chip label="NEW" size="small" color="info" sx={{ ml: 1 }} /></Grow>
-                      )}
+                   <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>{(refNo || '—').toUpperCase()}
                     </TableCell>
+                   <TableCell sx={{ py: 0.5 }}>
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+    <Typography
+      noWrap
+      sx={{
+        fontWeight: 700,
+        fontSize: 13,
+        letterSpacing: 0.3,
+        textTransform: 'uppercase',
+        lineHeight: 1.2,
+        minWidth: 0,
+      }}
+      title={r?.name || '—'}
+    >
+      {r?.name || '—'}
+    </Typography>
+
+    {newRecords.includes(r.id) && (
+      <Grow in timeout={300}>
+        <Chip
+          label="NEW"
+          size="small"
+          color="info"
+          variant="outlined"
+          sx={{
+            height: 18,
+            px: 0.5,
+            borderColor: (t) => t.palette.info.main,
+            bgcolor: (t) =>
+              t.palette.mode === 'dark'
+                ? 'rgba(2,136,209,.12)'
+                : 'rgba(2,136,209,.08)',
+            '& .MuiChip-label': {
+              px: 0.5,
+              fontSize: 10.5,
+              fontWeight: 800,
+              letterSpacing: 0.5,
+            },
+          }}
+        />
+      </Grow>
+    )}
+  </Box>
+</TableCell>
+
                     <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>{(r?.owner || '—').toUpperCase()}
                     </TableCell>
                     <TableCell sx={{ py: 1 }}>{purposeLabel || '—'}</TableCell>

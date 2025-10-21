@@ -152,7 +152,7 @@ export const verifyContractorFinal = async (payload, signal) => {
     const body = {
       taskId: String(payload.taskId ?? ''),
       remarks: payload.remarks ?? '',
-      verified, // <-- what backend expects
+      verified, 
     };
   
     return axiosInstance.put('/applications/verify_contractor', body, { signal });

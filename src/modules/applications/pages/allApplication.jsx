@@ -9,6 +9,10 @@ import {
   CircularProgress,
   Paper
 } from '@mui/material';
+import Tooltip from '@mui/material/Tooltip';
+import Fab from '@mui/material/Fab';
+import { useNavigate } from 'react-router-dom';
+import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
 import { useTheme, alpha } from '@mui/material/styles';
 import useAuth from 'hooks/useAuth';
 import heroImg from 'assets/images/eacop_client_background_image.png';
@@ -31,8 +35,38 @@ const STATUSES = [
   'REJECTED',
   'APPROVED'
 ];
-
+function BackToDashboardFab({ onClick }) {
+  return (
+    <Tooltip title="Back to Dashboard" arrow placement="right">
+      <Fab
+        onClick={onClick}
+        size="medium"
+        aria-label="Back to Dashboard"
+        sx={{
+          position: 'fixed',
+          top: { xs: 76, md: 88 },          // sits below your fixed header
+          left: { xs: 12, md: 20 },
+          zIndex: (t) => t.zIndex.drawer,   // stays UNDER Backdrop during submit
+          bgcolor: 'background.paper',
+          color: 'text.primary',
+          border: '1px solid',
+          borderColor: 'divider',
+          boxShadow: 6,
+          transition: 'transform .2s ease, background .2s ease',
+          '&:hover': {
+            transform: 'translateY(-1px)',
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText'
+          }
+        }}
+      >
+        <DashboardRoundedIcon />
+      </Fab>
+    </Tooltip>
+  );
+}
 function AllApplications() {
+  const navigate = useNavigate();
   const theme = useTheme();
    const { user, isLoggedIn, logout } = useAuth();
 
@@ -105,6 +139,7 @@ function AllApplications() {
 
   return (
     <>
+    <BackToDashboardFab onClick={() => navigate('/dashboard')} />
     <Box>
       {/* Banner */}
       <Box
