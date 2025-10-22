@@ -45,7 +45,7 @@ export default function DashboardLayout() {
               <Outlet />
             </Box>
 
-            <Footer />
+            {/* <Footer /> */}
           </Container>
         </Box>
       </Box>

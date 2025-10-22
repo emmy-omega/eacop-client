@@ -169,7 +169,7 @@ export default function Header() {
       
       {!isHorizontal && (
         <Tooltip title={drawerOpen ? 'Close Menu' : 'Open Menu'} arrow>
-          <IconButton
+          {/* <IconButton
             aria-label="toggle drawer"
             onClick={() => handlerDrawerOpen(!drawerOpen)}
             edge="start"
@@ -183,7 +183,7 @@ export default function Header() {
             }}
           >
             {!drawerOpen ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-          </IconButton>
+          </IconButton> */}
         </Tooltip>
       )}
 
