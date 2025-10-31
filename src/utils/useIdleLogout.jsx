@@ -1,4 +1,4 @@
-// useIdleLogout.js
+
 import { useRef, useEffect } from 'react';
 
 function useIdleLogout(onIdle, idleTime = 60000) {
@@ -13,7 +13,7 @@ function useIdleLogout(onIdle, idleTime = 60000) {
         const events = ['mousemove', 'keydown', 'click', 'scroll'];
         events.forEach((event) => window.addEventListener(event, resetTimer));
 
-        // Initialize the timer when the hook is mounted
+    
         resetTimer();
 
         return () => {

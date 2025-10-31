@@ -9,10 +9,7 @@ import AuctionPlanApis from 'modules/auction/apis/AuctionPlanApis';
 import LoadingScreen from 'components/LoadingScreen';
 import ErrorScreen from 'components/ErrorScreen';
 
-/**
- * Helper function to build a bid details row.
- * For bids with fullyPaid === "Y", extra buyer/PRN details are added.
- */
+
 const getBidReportRow = (handover, bid, index) => {
     const buyerDetails = bid.fullyPaid === "Y" ? {
         nameOfBuyer: handover.recipientName || 'N/A',
@@ -44,7 +41,7 @@ const getBidReportRow = (handover, bid, index) => {
 };
 
 const BidDetailsTable = () => {
-    // Retrieve auctionId from URL parameters
+    
     const { auctionId } = useParams();
     const history = useHistory();
 
@@ -57,7 +54,7 @@ const BidDetailsTable = () => {
         const fetchAuctionDetail = async () => {
             try {
                 setIsLoading(true);
-                // Retrieve all handovers and then filter by instanceId
+               
                 const result = await AuctionPlanApis.retrieveHandovers({
                     'page-size': 1000,
                     'order-by': 'instanceId',
@@ -82,7 +79,7 @@ const BidDetailsTable = () => {
         setSnackbar({ ...snackbar, open: false });
     };
 
-    // Download the auction lot details and bid details as a PDF document
+   
     const handleDownloadPDF = () => {
         try {
             const doc = new jsPDF('p', 'pt');
@@ -95,7 +92,7 @@ const BidDetailsTable = () => {
             const lotNumber = auctionDetail.auctionLot?.lotNumber || 'N/A';
             doc.text(`Auction Details for Lot ${lotNumber}`, marginLeft + 120, 50);
 
-            // Lot details table
+           
             const lotDetails = [
                 ['Description', auctionDetail.auctionLot?.description || 'N/A'],
                 ['Asset Type', auctionDetail.auctionLot?.items?.[0]?.assetType || 'N/A'],
@@ -109,7 +106,7 @@ const BidDetailsTable = () => {
                 theme: 'striped'
             });
 
-            // Bid details table
+            
             const bidRows = auctionDetail.auctionLot?.bids?.map((bid, idx) => {
                 const row = getBidReportRow(auctionDetail, bid, idx);
                 return [
@@ -142,7 +139,7 @@ const BidDetailsTable = () => {
         }
     };
 
-    // Download the bid details as an Excel file
+   
     const handleDownloadExcel = () => {
         try {
             const lotNumber = auctionDetail.auctionLot?.lotNumber || 'N/A';

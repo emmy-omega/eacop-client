@@ -20,7 +20,7 @@ import {
     assignGroup
 } from '../apis/EacopUsersMgtApis';
 
-// Only these six realm roles allowed:
+
 const REALM_ROLES = [
     'EACOP_L1_Client',
     'EACOP_L2_Client',
@@ -33,7 +33,7 @@ const REALM_ROLES = [
 const Transition = forwardRef((props, ref) => <Slide direction="up" ref={ref} {...props} />);
 
 export default function UraUsersTable() {
-    // State slices
+   
     const [users, setUsers] = useState([]);
     const [allRoles, setAllRoles] = useState([]);
     const [allGroups, setAllGroups] = useState([]);
@@ -43,7 +43,7 @@ export default function UraUsersTable() {
 
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [confirmUser, setConfirmUser] = useState(null);
-    const [confirmType, setConfirmType] = useState(''); // 'enable' | 'disable'
+    const [confirmType, setConfirmType] = useState(''); 
 
     const [detailOpen, setDetailOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
@@ -52,16 +52,16 @@ export default function UraUsersTable() {
 
     const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
-    // Load users & metadata once
+    
     useEffect(() => {
         async function loadAll() {
             try {
-                // 1) Fetch users and their groups
-                const rawUsers = await fetchGroupedUsers(); // always array
+                
+                const rawUsers = await fetchGroupedUsers(); 
                 const withGroups = await Promise.all(
                     rawUsers.map(async (u) => {
                         const groups = await fetchUserGroups(u.username);
-                        // Filter each user’s roles to only REALM_ROLES
+                       
                         const filteredRoles = Array.isArray(u.roles)
                             ? u.roles.filter((r) => REALM_ROLES.includes(r))
                             : [];
@@ -75,12 +75,12 @@ export default function UraUsersTable() {
                 );
                 setUsers(withGroups);
 
-                // 2) Fetch enums
+               
                 const [rolesList, groupsList] = await Promise.all([
                     fetchAvailableRoles(),
                     fetchAvailableGroups()
                 ]);
-                // Only keep the six realm roles
+                
                 setAllRoles(rolesList.filter((r) => REALM_ROLES.includes(r)));
                 setAllGroups(groupsList);
             } catch (e) {
@@ -91,7 +91,7 @@ export default function UraUsersTable() {
         loadAll();
     }, []);
 
-    // Search handler
+   
     const handleSearchChange = (e) => {
         const v = e.target.value;
         setSearch(v);
@@ -99,7 +99,7 @@ export default function UraUsersTable() {
         setPage(0);
     };
 
-    // Filter rows
+    
     const filtered = users.filter((u) => {
         const t = search.toLowerCase();
         return (
@@ -111,7 +111,7 @@ export default function UraUsersTable() {
         );
     });
 
-    // Enable/disable prompt
+    
     const promptToggle = (u) => {
         setConfirmUser(u);
         setConfirmType(u.active ? 'disable' : 'enable');
@@ -136,7 +136,7 @@ export default function UraUsersTable() {
         }
     };
 
-    // Detail modal open/close
+    
     const openDetail = (u) => {
         setSelectedUser(u);
         setEditedRoles(u.roles);
@@ -145,13 +145,13 @@ export default function UraUsersTable() {
     };
     const closeDetail = () => setDetailOpen(false);
 
-    // Role/group edits
+   
     const handleRemoveRole = async (r) => { try { await removeRole({ username: selectedUser.username, role: r }); setEditedRoles(rs => rs.filter(x => x !== r)); setSnackbar({ open: true, message: 'Role removed', severity: 'success' }); } catch { setSnackbar({ open: true, message: 'Remove failed', severity: 'error' }); } };
     const handleAssignRole = async (r) => { try { await assignRole({ username: selectedUser.username, role: r }); setEditedRoles(rs => [...new Set([...rs, r])]); setSnackbar({ open: true, message: 'Role assigned', severity: 'success' }); } catch { setSnackbar({ open: true, message: 'Assign failed', severity: 'error' }); } };
     const handleRemoveGroup = async (g) => { try { await removeGroup({ username: selectedUser.username, group: g }); setEditedGroups(gs => gs.filter(x => x !== g)); setSnackbar({ open: true, message: 'Group removed', severity: 'success' }); } catch { setSnackbar({ open: true, message: 'Remove failed', severity: 'error' }); } };
     const handleAssignGroup = async (g) => { try { await assignGroup({ username: selectedUser.username, group: g }); setEditedGroups(gs => [...new Set([...gs, g])]); setSnackbar({ open: true, message: 'Group assigned', severity: 'success' }); } catch { setSnackbar({ open: true, message: 'Assign failed', severity: 'error' }); } };
 
-    // CSV export
+    
     const exportCSV = () => {
         const header = ['Username', 'Email', 'First Name', 'Groups', 'Roles', 'Status'];
         const rows = users.map((u) => [
@@ -167,7 +167,7 @@ export default function UraUsersTable() {
 
     return (
         <Box p={2}>
-            {/* Search + Export */}
+          
             <Box display="flex" mb={2} alignItems="center">
                 <TextField
                     size="small"
@@ -181,7 +181,7 @@ export default function UraUsersTable() {
                 </Button>
             </Box>
 
-            {/* Table */}
+         
             <Paper elevation={3}>
                 <TableContainer>
                     <Table size="small">
@@ -227,7 +227,7 @@ export default function UraUsersTable() {
                 />
             </Paper>
 
-            {/* Confirm Dialog */}
+          
             <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} TransitionComponent={Transition}>
                 <DialogTitle>{confirmType === 'enable' ? 'Enable' : 'Disable'} User</DialogTitle>
                 <DialogContent>
@@ -239,7 +239,7 @@ export default function UraUsersTable() {
                 </DialogActions>
             </Dialog>
 
-            {/* Detail & Edit Dialog */}
+          
             <Dialog fullWidth maxWidth="md" open={detailOpen} onClose={closeDetail} TransitionComponent={Transition}>
                 <DialogTitle>User Details: {selectedUser?.username}</DialogTitle>
                 <DialogContent dividers>
@@ -278,7 +278,7 @@ export default function UraUsersTable() {
                 </DialogActions>
             </Dialog>
 
-            {/* Snackbar */}
+        
             <Snackbar
                 open={snackbar.open}
                 autoHideDuration={3000}

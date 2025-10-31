@@ -25,10 +25,11 @@ import {
     TextField,
     Divider,
     Snackbar,Stack,
-    Alert,
-    useTheme,styled,Chip,
-    alpha
+    Alert
+   
 } from '@mui/material';
+import { useTheme, Chip } from '@mui/material';
+import { styled, alpha } from '@mui/material/styles';
 import {
     ArrowBack,
     Download as DownloadIcon,
@@ -146,10 +147,10 @@ const DisplayPair = ({ label, value }) => (
     ${URA_COLORS.yellow} 130%)`;
 
 
-    // keys we never want to show at all
+  
 const HIDDEN_TX_FIELDS = ['instanceId', 'customsDuty', 'itemType', 'reviews'];
 
-/** All keys that appear *and* have a non-empty value anywhere              */
+
 
 
 
@@ -178,12 +179,12 @@ const Pane = ({ title, icon, children }) => (
     <Paper
         elevation={0}
         sx={{
-            p: 3,
-            mb: 3,
+            p: 2,
+            mb: 2,
             position: 'relative',
             border: '1px solid',
             borderColor: 'grey.200',
-            borderRadius: 2,
+            borderRadius: 1.5,
             backgroundColor: alpha('#fff', 0.9),
             backgroundImage:
                 'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
@@ -192,32 +193,32 @@ const Pane = ({ title, icon, children }) => (
         <Box
             sx={{
                 position: 'absolute',
-                top: -12,
-                left: 20,
+                top: -10,
+                left: 16,
                 display: 'flex',
                 alignItems: 'center',
                 bgcolor: '#fff',
                 px: 1
             }}
         >
-            {icon && <Box sx={{ mr: 0.5, color: 'primary.main' }}>{icon}</Box>}
-            <Typography variant="subtitle2" fontWeight={700} color="primary.main">
-                {title}
-            </Typography>
+            {icon && <Box sx={{ mr: 5, color: 'primary.main' }}>{icon}</Box>}
+             <Typography variant="caption" fontWeight={800} color="primary.main" sx={{ letterSpacing: .3 }}>
+        {title}
+      </Typography>
         </Box>
         {children}
     </Paper>
 );
 function downloadBase64(base64Data, fileName, mimeType) {
-  // build a data: URL from the parts
+ 
   const href = `data:${mimeType};base64,${base64Data}`;
 
-  // create a temporary <a> to trigger the download
+  
   const link = document.createElement('a');
   link.href = href;
   link.download = fileName;
 
-  // For Firefox it’s necessary to add it into the DOM
+ 
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -227,9 +228,9 @@ function SmartLines({ k, v }) {
     return (
         <Box sx={{
             display: 'flex',
-            gap: 2,
+            gap: 1.5,
             alignItems: 'center',
-            py: 0.2
+            py: 0.1
         }}>
             <Typography
                 variant="body2"
@@ -241,7 +242,7 @@ function SmartLines({ k, v }) {
             <Typography
                 variant="body2"
                 fontWeight={600}
-                sx={{ letterSpacing: 0.3, color: 'primary.main', fontSize: 14, wordBreak: 'break-word' }}
+                sx={{ letterSpacing: 2, color: 'primary.main', fontSize: 12.5, wordBreak: 'break-word' }}
             >
                 {typeof v === 'string' ? v.toUpperCase() : v}
             </Typography>
@@ -256,25 +257,25 @@ const formatKeyLabel = (str = '') =>
         .toUpperCase();
 
         const prettyKey = raw => {
-          // 1 .  split the path into pieces without the indexes
+         
           const parts = raw
-            .replace(/\[(\d+)]/g, (_, n) => `|${+n + 1}`)   //  [0] → |1
+            .replace(/\[(\d+)]/g, (_, n) => `|${+n + 1}`)   
             .split(/[.|]/);
         
           // 2 .  camelCase / snake_case → Title Case
           const toTitle = s =>
             s
-              .replace(/([a-z0-9])([A-Z])/g, '$1 $2')          // camel → camel split
-              .replace(/[_\-]+/g, ' ')                         // snake / kebab
-              .replace(/\b\w/g, c => c.toUpperCase())          // Title Case
+              .replace(/([a-z0-9])([A-Z])/g, '$1 $2')          
+              .replace(/[_\-]+/g, ' ')                        
+              .replace(/\b\w/g, c => c.toUpperCase())         
               .trim();
         
-          // 3 .  assemble a concise label
+        
           const labelParts = parts.map(p =>
             /^\d+$/.test(p) ? `Item ${p}` : toTitle(p)
           );
         
-          // Common prefixes you don’t want to show to the user
+          
           const blacklist = new Set([
             'Transaction Details',
             'Supplier Details',
@@ -282,35 +283,35 @@ const formatKeyLabel = (str = '') =>
             'Contract Details'
           ]);
         
-          // Drop leading “Transaction Details”, “Supplier Details”, etc.
+         
           while (labelParts.length && blacklist.has(labelParts[0])) labelParts.shift();
         
           return labelParts.join(' – ');
         };
-        /** Recursively flattens an object so it can be fed to autoTable */
+       
         const objectToRows = (obj, prefix = '') =>
           Object.entries(obj ?? {}).flatMap(([k, v]) => {
             const key = prefix ? `${prefix}.${k}` : k;
         
-            // ── 1.  Arrays ──────────────────────────────────────────────────────────
+        
             if (Array.isArray(v)) {
               if (!v.length) return [[key, '—']];
         
-              // ◽ a) all primitives  → one comma-separated line
+             
               if (v.every(item => item === null || typeof item !== 'object')) {
-                return [[key, v.map(item => String(item)).join(', ')]];   // "1, 2, 3"
+                return [[key, v.map(item => String(item)).join(', ')]];   
               }
         
-              // ◽ b) array of objects → recurse with index notation
+          
               return v.flatMap((item, idx) => objectToRows(item, `${key}[${idx}]`));
             }
         
-            // ── 2.  Nested object → recurse
+          
             if (typeof v === 'object' && v !== null) {
               return objectToRows(v, key);
             }
         
-            // ── 3.  Primitive value
+           
             return [[prettyKey(key), String(v ?? '—')]];
         });
 
@@ -361,16 +362,16 @@ const currentUser = user?.username || user?.id || 'Unknown User';
     const [submitting, setSubmitting] = useState(false);
 
     const [snack, setSnack] = useState({ show: false, type: 'success' });
-// --- review/verify UX constants
+
 const SUCCESS_AUTO_CLOSE_MS = 2400;
 const REJECT_MIN = 20;
 
-// --- result modal state (loader + success)
+
 const [proceedBusy, setProceedBusy] = useState(false);
 const [openSuccess, setOpenSuccess] = useState(false);
-const [successType, setSuccessType] = useState('approve'); // 'approve' | 'reject'
+const [successType, setSuccessType] = useState('approve'); 
 
-// --- title & bar gradient for the result modal
+
 const title = useMemo(() => {
   if (proceedBusy) return 'Submitting to EACOP…';
   return successType === 'approve' ? 'Approval Submitted' : 'Rejection Submitted';
@@ -383,7 +384,7 @@ const barGradient = useMemo(() => {
     : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)';
 }, [proceedBusy, successType]);
 
-// --- computed: is reject reason valid?
+
 const rejectValid = remarks.trim().length >= REJECT_MIN;
 
 const entries = useMemo(
@@ -409,7 +410,7 @@ const unitPrice = useMemo(() => {
 
    
       const uniqueAttachments = useMemo(() => {
-        // if app isn't loaded yet, return an empty list
+        
         const list = app?.attachments ?? [];
         const map = new Map();
         list.forEach(att => {
@@ -480,23 +481,23 @@ const unitPrice = useMemo(() => {
           }
         });
       });
-      return [...set];                    // → array keeps order of first occurrence
+      return [...set];                   
     }, [items]);
 
-    // Anything in CORE_KEYS that is also present
+   
 const coreInData = CORE_KEYS.filter(k => presentKeys.includes(k));
 
-// Whatever is left (sorted by first appearance)
+
 const extraKeys  = presentKeys.filter(k => !coreInData.includes(k));
 
-// Final sequence shown in <Table>:  core first, then the rest
+
 const tableKeys  = [...coreInData, ...extraKeys];
 
 const tableColumns = useMemo(
   () =>
     tableKeys.map(k => ({
       key: k,
-      label: toHeaderLabel(k)        // re-uses your helper
+      label: toHeaderLabel(k)        
     })),
   [tableKeys]
 );
@@ -511,7 +512,7 @@ const handleSubmitVerify = async (confirmed) => {
   const newRemarkText = remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
   const payload = { taskId, confirmed, remarks: newRemarkText };
 
-  // close confirm dialog immediately and show busy card
+ 
   setVerifyDlg({ open: false, type: null });
   setSuccessType(confirmed ? 'approve' : 'reject');
   setProceedBusy(true);
@@ -520,7 +521,7 @@ const handleSubmitVerify = async (confirmed) => {
   try {
     await confirmApplication(payload);
 
-    // update local remarks trail (optional)
+   
     const newRemark = {
       message: newRemarkText,
       author: currentUser,
@@ -531,7 +532,7 @@ const handleSubmitVerify = async (confirmed) => {
       : prev
     );
 
-    // success → short success view + toast
+    
     setProceedBusy(false);
     setOpenSuccess(true);
     setSubmitting(false);
@@ -544,7 +545,7 @@ const handleSubmitVerify = async (confirmed) => {
         : `Rejection submitted with your remarks. Supplier has been notified (Ref: ${app.referenceNo}).`
     });
 
-    // auto-close success and navigate
+    
     setTimeout(() => {
       setOpenSuccess(false);
       nav('/verifications/eacop-verification');
@@ -586,7 +587,7 @@ const handleSubmitVerify = async (confirmed) => {
             let   y          = 12;                        // running Y-cursor
             const MARGIN     = 12;
         
-            /* ---------- HEADER / HERO ---------- */
+          
             pdf.addImage(URALogo, 'JPEG', MARGIN, y - 2, 32, 16);
             pdf.setFont('helvetica', 'bold')
                .setFontSize(14)
@@ -596,7 +597,7 @@ const handleSubmitVerify = async (confirmed) => {
                .line(MARGIN, y, pageWidth - MARGIN, y);
             y += 6;
         
-            /* ---------- TOP-LEVEL FIELDS ---------- */
+           
             const topLevelRows = objectToRows(
               {
                 taskId,
@@ -615,7 +616,7 @@ const handleSubmitVerify = async (confirmed) => {
             });
             y = pdf.lastAutoTable.finalY + 8;
         
-            /* helper to add an object section quickly */
+           
             const addSection = (title, data) => {
               pdf.setFont('helvetica', 'bold').setFontSize(11).text(title, MARGIN, y);
               y += 5;
@@ -650,12 +651,11 @@ const handleSubmitVerify = async (confirmed) => {
   });
   y = pdf.lastAutoTable.finalY + 8;
 
-  /* ---------- TRANSACTION META (everything except items) ---------- */
-  // clone without the huge array so objectToRows stays readable
+ 
   const { transactionItems, ...txMeta } = app.transactionDetails || {};
   addSection('Transaction Details', txMeta);
 
-  /* ---------- ATTACHMENTS (file names only) ---------- */
+  
   pdf.setFont('helvetica', 'bold').setFontSize(11).text('Attachments', MARGIN, y);
   y += 5;
   autoTable(pdf, {
@@ -668,7 +668,7 @@ const handleSubmitVerify = async (confirmed) => {
   });
   y = pdf.lastAutoTable.finalY + 8;
         
-   /* ---------- REMARKS (if any) ---------- */
+  
     if (Array.isArray(app.remarks) && app.remarks.length) {
       pdf.setFont('helvetica', 'bold').setFontSize(11).text('Remarks', MARGIN, y);
       y += 5;
@@ -688,8 +688,8 @@ const handleSubmitVerify = async (confirmed) => {
     }
            
         
-            /* ---------- FOOTER ---------- */
-            pdf.setPage(1);                               // go back to first page
+            
+            pdf.setPage(1);                              
             pdf.setFontSize(8)
                .text(`© ${new Date().getFullYear()} Uganda Revenue Authority`,
                      MARGIN, pageHeight - 8);
@@ -727,14 +727,16 @@ const handleSubmitVerify = async (confirmed) => {
                  <Paper
                     elevation={3}
                     sx={{
-                      px: { xs: 2, sm: 3 },
-                      py: { xs: 2, sm: 2.4 },
-                      mb: 3,
-                      borderRadius: 3,
+                        px: { xs: 1.5, sm: 2 },
+   py: { xs: 1.25, sm: 1.5 },
+   mb: 2,
+   borderRadius: 2,
+   gap: 1,
+                      
                       display: 'flex',
                       alignItems: 'center',
                       flexWrap: 'wrap',
-                      gap: 2,
+                     
                       position: 'relative',
                       overflow: 'hidden',
                       color: '#fff',
@@ -754,8 +756,8 @@ const handleSubmitVerify = async (confirmed) => {
                     <img src={URALogo} alt="URA" style={{ width: 60, marginRight: 16 }} />
                     <Box display="flex" alignItems="center" gap={1}>
   
-  <Typography variant="h6" fontWeight={700}>
-  {app.referenceNo}
+  
+  {app.referenceNo}<Typography variant="subtitle1" fontWeight={800} sx={{ letterSpacing: .2 }}>
   </Typography>
   <Chip
     label={app.status}
@@ -790,14 +792,13 @@ const handleSubmitVerify = async (confirmed) => {
                     onChange={(_, v) => setTab(v)}
                     variant="scrollable"
                     allowScrollButtonsMobile
-                    sx={{ mb: 3 }}
+                    sx={{ mb: 2 }}
                 >
-                    <Tab icon={<InfoIcon />} label="Summary" />
-                   
-                    
-                    <Tab icon={<TimelineIcon />} label={`Transaction Items (${items.length})`}  />
-                    <Tab icon={<AttachFileIcon />} label={`Attachments (${uniqueAttachments.length})`} />
-                    <Tab icon={<InfoIcon />} label="Remarks" />
+                    <Tab icon={<InfoIcon fontSize="small" />} label="Summary" sx={{ minHeight: 36, py: 0, px: 1.25, fontSize: 12, gap: .5 }} />
+                   <Tab icon={<TimelineIcon fontSize="small" />} label={`Transaction Items (${items.length})`}  sx={{ minHeight: 36, py: 0, px: 1.25, fontSize: 12, gap: .5 }} />
+                     <Tab icon={<AttachFileIcon fontSize="small" />} label={`Attachments (${uniqueAttachments.length})`} sx={{ minHeight: 36, py: 0, px: 1.25, fontSize: 12, gap: .5 }} />
+                    <Tab icon={<InfoIcon fontSize="small" />} label="Remarks" sx={{ minHeight: 36, py: 0, px: 1.25, fontSize: 12, gap: .5 }} />
+                 
                 </Tabs>
 
 
@@ -812,7 +813,7 @@ const handleSubmitVerify = async (confirmed) => {
                                 'repeating-radial-gradient(circle at 0 0, rgba(0,0,0,0.04) 0, rgba(0,0,0,0.04) 1px, transparent 1px, transparent 16px)'
                         }}
                     >
-                        <Grid container spacing={2}>
+                        <Grid container spacing={1.5}>
                             <Grid item xs={12} md={6}>
                                 <Pane title="Purpose" icon={<InfoIcon />}>
                                     <Typography variant="body2">{formatEnumReadable(app.applicationPurpose)}</Typography>
@@ -880,22 +881,7 @@ const handleSubmitVerify = async (confirmed) => {
             
 
 
-                {/* {tab === 2 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {Object.entries(app.clientDetails || {}).map(([k, v]) => (
-                            <SmartLine key={k} k={k} v={v} />
-                        ))}
-                    </Paper>
-                )} */}
-
-
-                {/* {tab === 3 && (
-                    <Paper sx={{ p: 3, borderRadius: 3 }}>
-                        {Object.entries(app.contractDetails || {}).map(([k, v]) => (
-                            <SmartLine key={k} k={k} v={v} />
-                        ))}
-                    </Paper>
-                )} */}
+             
 
 
                 {tab === 1 && (
@@ -915,7 +901,7 @@ const handleSubmitVerify = async (confirmed) => {
                         <Pane title={`Transaction Items (${items.length})`} icon={<TimelineIcon />}>
                         <Box
   sx={{
-    // responsive scroll container + nicer scrollbar
+ 
     overflowX: 'auto',
     borderRadius: 2,
     border: theme => `1px solid ${theme.palette.divider}`,
@@ -927,24 +913,25 @@ const handleSubmitVerify = async (confirmed) => {
     }
   }}
 >
-  <TableContainer component={Box} sx={{ minWidth: 800 }}>
+  <TableContainer component={Box} sx={{ minWidth: 760 }}>
     <Table
       size="small"
       stickyHeader
       aria-label="Transaction items"
       sx={{
-        tableLayout: 'auto',
+           tableLayout: 'fixed',
+   '& colgroup col:first-of-type': { width: 56 },
 
-        // header
+       
         '& thead th': {
           bgcolor: 'primary.main',
           color: 'primary.contrastText',
-          fontWeight: 750,
-          py: 0.4,
-          fontSize: 12,
+          fontWeight: 800,
+          py: 0.3,
+          fontSize: 11.5,
           borderBottom: theme => `1px solid ${theme.palette.primary.dark}`
         },
-        // subtle shadow under sticky header
+       
         '& thead': {
           position: 'sticky',
           top: 0,
@@ -952,10 +939,10 @@ const handleSubmitVerify = async (confirmed) => {
           boxShadow: '0 2px 8px rgba(0,0,0,0.08)'
         },
 
-        // body cells
-        '& tbody td': { py: 0.75, fontSize: 13 },
+       
+        '& tbody td': { py: 0.5, fontSize: 12.5 },
 
-        // zebra rows + hover
+       
         '& tbody tr:nth-of-type(odd)': {
           bgcolor: theme => theme.palette.action.hover
         },
@@ -964,16 +951,14 @@ const handleSubmitVerify = async (confirmed) => {
         }
       }}
     >
-      {/* <caption style={{ captionSide: 'top', padding: 8, color: '#6b7280' }}>
-        Transaction items table (scroll horizontally if needed)
-      </caption> */}
+     
 
       <TableHead>
         <TableRow>
           <TableCell
             align="center"
             sx={{
-              // sticky first column (optional – remove if not desired)
+              
               position: 'sticky',
               left: 0,
               zIndex: 2,
@@ -992,14 +977,14 @@ const handleSubmitVerify = async (confirmed) => {
       <TableBody>
         {items.map(rec => (
           <TableRow key={rec.instanceId ?? rec.id} hover>
-            {/* sticky action cell */}
+           
             <TableCell
               align="center"
               sx={{
                 position: 'sticky',
                 left: 0,
                 zIndex: 1,
-                bgcolor: 'background.paper' // keep readable over striped rows
+                bgcolor: 'background.paper' 
               }}
             >
               <Tooltip title="Click to view full details of this item" arrow>
@@ -1010,7 +995,7 @@ const handleSubmitVerify = async (confirmed) => {
                     setItemOpen(true);
                   }}
                 >
-                  <VisibilityIcon fontSize="small" color="primary" />
+                  <VisibilityIcon sx={{ fontSize: 18 }} color="primary" />
                 </IconButton>
               </Tooltip>
             </TableCell>
@@ -1024,10 +1009,10 @@ const handleSubmitVerify = async (confirmed) => {
                 <TableCell
                   key={k}
                   align={isMoney ? 'right' : 'left'}
-                  // show full value on hover via native title
+               
                   title={typeof value === 'string' ? value : undefined}
                   sx={{
-                    maxWidth: 260,
+                    maxWidth: 220,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -1064,7 +1049,7 @@ const handleSubmitVerify = async (confirmed) => {
 {tab === 2 && (
         <Paper sx={{ p: 3, borderRadius: 3 }}>
           {uniqueAttachments.length > 0 ? (
-            <Grid container spacing={2}>
+            <Grid container spacing={1.5}>
               {uniqueAttachments.map((att, i) => (
                 <Grid key={i} item xs={12} sm={6}>
                   <Paper
@@ -1072,8 +1057,8 @@ const handleSubmitVerify = async (confirmed) => {
                     sx={{
                       display: 'flex',
                       alignItems: 'flex-start',
-                      p: 2,
-                      borderRadius: 2,
+                      p: 1.25,
+                      borderRadius: 1.5,
                       backgroundColor: theme => theme.palette.grey[50],
                     }}
                   >
@@ -1087,12 +1072,13 @@ const handleSubmitVerify = async (confirmed) => {
                       >
                         {att.fileName}
                       </Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: .5, fontSize: 12.5 }}>
                         {att.fileDescription || '— No description —'}
                       </Typography>
                       <Button
                         size="small"
                         variant="outlined"
+                        sx={{ py: .25, px: 1.25 }}
                         startIcon={<DownloadIcon />}
                         onClick={() => handleAttachmentClick(att)}
                       >
@@ -1133,12 +1119,11 @@ const handleSubmitVerify = async (confirmed) => {
               {i < app.remarks.length - 1 && <TimelineConnector />}
             </TimelineSeparator>
 
-            {/* content */}
+           
             <TimelineContent sx={{ pb: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mr: 1 }}>
-                  {/* {r.author} */}
-                  {/* {app.clientDetails.clientLegalName} */}
+                 
                  { <Chip
                     label={app.clientDetails.clientLegalName}
                     size="small"
@@ -1212,26 +1197,53 @@ const handleSubmitVerify = async (confirmed) => {
 )}
 
 
-                <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
-                    <Button
-                        variant="contained" color="error" startIcon={<RejectIcon />}
-                        onClick={() => {
-                            setVerifyDlg({ open: true, type: 'reject' });
-                            setRemarks(''); setName('');
-                        }}
-                    >
-                        Reject
-                    </Button>
-                    <Button
-                        variant="contained" color="success" startIcon={<ApproveIcon />}
-                        onClick={() => {
-                            setVerifyDlg({ open: true, type: 'approve' });
-                            setRemarks(''); setName('');
-                        }}
-                    >
-                        Approve
-                    </Button>
-                </Box>
+               <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
+  <Tooltip
+    title="Reject the application and return it to the client with your remarks."
+    arrow
+    enterDelay={300}
+    placement="top"
+  >
+    <span>
+      <Button
+        aria-label="Reject application"
+        variant="contained"
+        color="error"
+        startIcon={<RejectIcon />}
+        onClick={() => {
+          setVerifyDlg({ open: true, type: 'reject' });
+          setRemarks('');
+          setName('');
+        }}
+      >
+        Reject Application
+      </Button>
+    </span>
+  </Tooltip>
+
+  <Tooltip
+    title="Approve and forward to URA for processing."
+    arrow
+    enterDelay={300}
+    placement="top"
+  >
+    <span>
+      <Button
+        aria-label="Approve and forward to URA"
+        variant="contained"
+        color="success"
+        startIcon={<ApproveIcon />}
+        onClick={() => {
+          setVerifyDlg({ open: true, type: 'approve' });
+          setRemarks('');
+          setName('');
+        }}
+      >
+        Approve &amp; Forward to URA
+      </Button>
+    </span>
+  </Tooltip>
+</Box>
             </Box>
 
 
@@ -1251,7 +1263,7 @@ const handleSubmitVerify = async (confirmed) => {
     }
   }}
 >
-  {/* ---- header ---- */}
+ 
   <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
     <DialogTitle
@@ -1273,8 +1285,8 @@ const handleSubmitVerify = async (confirmed) => {
     }}
   />
 
-  {/* ---- body ---- */}
-  <DialogContent dividers sx={{ pb: 3 }}>
+  
+  <DialogContent dividers sx={{ pb: 1.5 }}>
   <TextField
   label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
   fullWidth
@@ -1294,14 +1306,14 @@ const handleSubmitVerify = async (confirmed) => {
 <TextField
   label="Your name (optional)"
   fullWidth
-  sx={{ mt: 2 }}
+  sx={{ mt: 1.5 }}
   value={name}
   onChange={e => setName(e.target.value)}
 />
 
   </DialogContent>
 
-  {/* ---- actions ---- */}
+ 
   <DialogActions
     sx={{
       py: 2,
@@ -1322,7 +1334,7 @@ const handleSubmitVerify = async (confirmed) => {
     verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
   }
   onClick={async () => {
-    // hand-off to enhanced submit below
+    
     await handleSubmitVerify(verifyDlg.type === 'approve');
   }}
 >
@@ -1335,7 +1347,7 @@ const handleSubmitVerify = async (confirmed) => {
 
   </DialogActions>
 
-  {/* ---- mini success/error overlay ---- */}
+  
   {verifyDlg.justDone && (
     <Fade in>
       <Box
@@ -1368,14 +1380,14 @@ const handleSubmitVerify = async (confirmed) => {
   aria-labelledby="transaction-item-dialog-title"
   PaperProps={{
     sx: {
-      borderRadius: 0,                         // flattened corners for uniformity
+      borderRadius: 0,                         
       boxShadow: '0 8px 32px 0 #1976d222',
       background: 'rgba(255,255,255,0.98)',
       minWidth: { xs: 'unset', sm: 500 }
     }
   }}
 >
-  {/* ---------- Header ---------- */}
+
   <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
     <DialogTitle
@@ -1396,7 +1408,7 @@ const handleSubmitVerify = async (confirmed) => {
     </IconButton>
   </Box>
 
-  {/* Accent bar */}
+  
   <Box
     sx={{
       height: 3,
@@ -1410,30 +1422,30 @@ const handleSubmitVerify = async (confirmed) => {
 
   <DialogContent dividers sx={{ maxHeight: 500, px: 4 }}>
     {Object.keys(currentItem || {}).length ? (
-      <Grid container spacing={2}>
-        {/* If you want to show preview-only fields first (from your Modal) */}
+      <Grid container spacing={1.5}>
+       
         {previewOnlyKeys?.length > 0 &&
           previewOnlyKeys.map((k) => (
             <DisplayPair key={`preview-${k}`} label={toHeaderLabel(k)} value={fmt(currentItem[k])} />
           ))}
 
-        {/* Amount & Unit price first ---------------------------------- */}
+    
         {amount && <DisplayPair label="AMOUNT" value={amount} />}
         {'unitPrice' in currentItem && <DisplayPair label="UNIT PRICE" value={unitPrice} />}
 
-        {/* Iterate other fields (skip description, benefits, hsCode) --- */}
+       
         {entries
           .filter(([k]) => !['description','amount','unitPrice', 'benefits', 'hsCode'].includes(k))
           .map(([k, v]) => (
             <DisplayPair key={k} label={labelise(k)} value={k === 'hsCode' ? v : fmt(v)} />
           ))}
 
-        {/* CODE DESCRIPTION (formerly hsCode) -------------------------- */}
+       
         {'hsCode' in currentItem && (
           <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
         )}
 
-        {/* User description (full-width, pre-wrap) --------------------- */}
+       
         {'description' in currentItem && (
           <Grid item xs={12}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
@@ -1445,7 +1457,7 @@ const handleSubmitVerify = async (confirmed) => {
           </Grid>
         )}
 
-        {/* Benefits list (chips) --------------------------------------- */}
+      
         {Array.isArray(currentItem.benefits) && currentItem.benefits.length > 0 && (
           <Grid item xs={12}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
@@ -1473,7 +1485,7 @@ const handleSubmitVerify = async (confirmed) => {
     )}
   </DialogContent>
 
-  {/* ---------- Footer ---------- */}
+ 
   <DialogActions
     sx={{
       py: 1,
@@ -1493,7 +1505,7 @@ const handleSubmitVerify = async (confirmed) => {
   </DialogActions>
 </Dialog>
 
-{/* Result modal: busy → success/reject */}
+
 <Dialog
   open={proceedBusy || openSuccess}
   TransitionComponent={Slide}
@@ -1619,7 +1631,7 @@ const handleSubmitVerify = async (confirmed) => {
   </DialogContent>
 </Dialog>
 
-{/* Small keyframes for the bar (scoped) */}
+
 <style>{`
 @keyframes pulseBar {
   0% { opacity: .8; transform: scaleX(.98); }

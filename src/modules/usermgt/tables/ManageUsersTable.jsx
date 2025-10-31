@@ -35,7 +35,7 @@ export default function ManageUsersTable() {
   const [sorting, setSorting] = useState([]);
   const [selectedRow, setSelectedRow] = useState(null);
   const [deactivateIsOpen, setDeactivateIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState(0); // 0: All Users, 1: Deactivated Users
+  const [activeTab, setActiveTab] = useState(0); 
   const [users, setUsers] = useState([]);
   const handleCsvExport = () => {
     const csvData = [
@@ -68,10 +68,10 @@ export default function ManageUsersTable() {
   const filteredUsers = useMemo(() => {
     return activeTab === 0
       ? users // All users
-      : users.filter((user) => !user.isActiveStatus); // Deactivated users
+      : users.filter((user) => !user.isActiveStatus); 
   }, [activeTab, users]);
 
-  //fetch all procurement users from keycloak
+ 
   useEffect(() => {
     const controller = new AbortController();
     const fetchData = () => {
@@ -124,7 +124,7 @@ export default function ManageUsersTable() {
 
   return (
     <MainCard content={false}>
-      {/* Tabs Section */}
+     
       <Stack spacing={2}>
         <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
           <Tab

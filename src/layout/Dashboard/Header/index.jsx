@@ -94,7 +94,7 @@ const GlassPill = styled(Box)(({ theme }) => ({
   animation: `${floatIn} .4s ease both`,
   transition: 'transform .2s ease, background .3s ease',
   whiteSpace: 'nowrap',
-  flex: '0 1 auto',        // ← allow shrinking
+  flex: '0 1 auto',        
   minWidth: 0,  
   '&:hover': {
     transform: 'translateY(-1px)',
@@ -122,10 +122,10 @@ export default function Header() {
 
   const { mode, menuOrientation } = useConfig();
    const { menuMaster } = useGetMenuMaster();
-   // default to closed until state arrives
+  
    const drawerOpen = (menuMaster?.isDashboardDrawerOpened ?? false);
   
-   // 1) close the menu once on first load
+  
    const booted = useRef(false);
    useEffect(() => {
      if (!booted.current) {
@@ -197,7 +197,7 @@ export default function Header() {
 
      
       <Box sx={{ flex: '1 1 0%', minWidth: { xs: 180, sm: 300, md: 350 }  }}>
-      {/* flexGrow: 1, minWidth: { xs: 180, sm: 360, md: 520 } */}
+    
         <Tooltip title="East African Crude Oil Pipeline Certificate Applications" arrow>
           <Typography
             variant="h5"

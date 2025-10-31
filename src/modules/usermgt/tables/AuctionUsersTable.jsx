@@ -259,10 +259,10 @@ export default function AuctionUsersTable() {
       setSnackSeverity('success');
       setSnackOpen(true);
 
-      // Close Modal
+      
       handleCloseRoleModal();
 
-      // Reload users to reflect new roles
+      
       reloadUsers();
     } catch (error) {
       console.error('Failed to update roles:', error);
@@ -496,7 +496,7 @@ export default function AuctionUsersTable() {
             )}
           </MainCard>
 
-          {/* -------------------- Manage Roles Modal -------------------- */}
+         
           <CreateNewUserModal open={modalOpen} handleClose={handleModalClose} />
           <Dialog
             open={confirmSubmissionModal}
@@ -531,7 +531,7 @@ export default function AuctionUsersTable() {
             </DialogContent>
           </Dialog>
 
-          {/* -------------------- Snackbar for Alerts -------------------- */}
+        
           <Snackbar
             open={snackOpen}
             autoHideDuration={3000}

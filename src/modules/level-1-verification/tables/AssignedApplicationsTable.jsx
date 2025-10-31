@@ -31,7 +31,7 @@ import { getApplicationTasks2, getApplicationByTask } from '../VerificationApis'
 
 const ROWS_PER_PAGE = 20;
 
-/* -------------------------- display utilities -------------------------- */
+
 function formatEnumLabel(enumValue) {
   const s = String(enumValue ?? '');
   if (!s) return '—';
@@ -106,27 +106,27 @@ const downloadBase64 = (b64, fileName, ext) => {
     // noop
   }
 };
-// ✅ Add this helper near the top (below other helpers)
+
 const extractApplication = (resOrObj) => {
-  // Normalize a variety of server shapes into a plain `application` object
+
   const p = resOrObj?.data ?? resOrObj;
   if (!p) return null;
 
-  // If the whole payload already looks like an application (has referenceNo/createdOn), return as-is
+ 
   if (p.referenceNo || p.createdOn || p.applicationPurpose || p.supplierDetails || p.clientDetails) {
     return p;
   }
 
-  // Common wrappers: { application: {...} } OR { data: { application: {...} } }
+  
   if (p.application) return p.application;
   if (p.data?.application) return p.data.application;
 
-  // Sometimes the API returns { status, message, data: {...app...} }
+  
   if (p.data && (p.data.referenceNo || p.data.createdOn)) return p.data;
 
   return null;
 };
-// ——— Helpers for look & feel ———
+
 const SectionCard = styled(Paper)(({ theme }) => ({
   borderRadius: 14,
   border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
@@ -144,7 +144,7 @@ const SectionHeader = ({ icon, title, right }) => (
   </Stack>
 );
 
-// Map file extension → a quick label (keeps your download logic)
+
 const fileKind = (ext = '') => {
   const e = String(ext || '').toLowerCase();
   if (['pdf'].includes(e)) return 'PDF';
@@ -153,9 +153,65 @@ const fileKind = (ext = '') => {
   if (['doc','docx','rtf','txt','md'].includes(e)) return 'Doc';
   return e ? e.toUpperCase() : 'FILE';
 };
+/// --- helpers: label formatting, empties, object flatteners ---
+const fmtLabel = (k = '') =>
+  String(k)
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/[_\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (m) => m.toUpperCase());
+
+const isEmptyVal = (v) => {
+  if (v == null) return true;
+  if (typeof v === 'string' && v.trim() === '') return true;
+  if (Array.isArray(v) && v.length === 0) return true;
+  if (typeof v === 'object') return Object.keys(v).length === 0;
+  return false;
+};
+
+const displayVal = (v) => {
+  if (v == null) return '—';
+  if (typeof v === 'string') return v || '—';
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  try { return JSON.stringify(v); } catch { return '—'; }
+};
+
+const entriesExcept = (obj, exclude = []) =>
+  Object.entries(obj || {}).filter(([k, v]) => !exclude.includes(k) && !isEmptyVal(v));
+
+const unionKeys = (rows) => {
+  const s = new Set();
+  (rows || []).forEach((r) => Object.keys(r || {}).forEach((k) => s.add(k)));
+  return Array.from(s);
+};
+function KeyValAll({ label, value }) {
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Typography variant="caption" sx={{ opacity: 0.7 }}>{fmtLabel(label)}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600, wordBreak: 'break-word' }}>
+        {displayVal(value)}
+      </Typography>
+    </Box>
+  );
+}
+
+function KeyValueGridAll({ data, exclude = [], cols = { xs: 12, sm: 6 } }) {
+  const kv = entriesExcept(data, exclude);
+  if (!kv.length) return <Typography variant="body2" color="text.secondary">No data</Typography>;
+  return (
+    <Grid container spacing={1.25}>
+      {kv.map(([k, v]) => (
+        <Grid key={k} item xs={cols.xs ?? 12} sm={cols.sm ?? 6} md={cols.md ?? 6}>
+          <KeyValAll label={k} value={v} />
+        </Grid>
+      ))}
+    </Grid>
+  );
+}
 
 
-/* --------------------------------- Component -------------------------------- */
+
 export default function AssignedTasksTable({ onlyMine = true, onCount }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -171,11 +227,11 @@ export default function AssignedTasksTable({ onlyMine = true, onCount }) {
   const [newRecords, setNewRecords] = useState([]);
   const previousRowsRef = useRef([]);
 
-  // Actions menu
+  
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [menuRow, setMenuRow] = useState(null);
 
-  // Details drawer
+  
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerError, setDrawerError] = useState('');
@@ -184,7 +240,7 @@ export default function AssignedTasksTable({ onlyMine = true, onCount }) {
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
-  /* ------------------------------- fetch & shape ------------------------------ */
+  
   useEffect(() => {
     const ctrl = new AbortController();
 
@@ -238,7 +294,7 @@ export default function AssignedTasksTable({ onlyMine = true, onCount }) {
     return () => ctrl.abort();
   }, [onlyMine, user?.username]);
 
-  // Track new rows (for "NEW" chip)
+  
   useEffect(() => {
     const prevIds = previousRowsRef.current.map((r) => r.id);
     const currIds = rows.map((r) => r.id);
@@ -247,7 +303,6 @@ export default function AssignedTasksTable({ onlyMine = true, onCount }) {
     previousRowsRef.current = rows;
   }, [rows]);
 
-  /* --------------------------------- filters --------------------------------- */
   const filteredRows = useMemo(() => {
     const q = (debouncedSearch || '').trim().toLowerCase();
     return rows.filter((r) => {
@@ -276,7 +331,7 @@ export default function AssignedTasksTable({ onlyMine = true, onCount }) {
   useEffect(() => { onCount?.(filteredRows.length); }, [filteredRows, onCount]);
   useEffect(() => { setPage(0); }, [debouncedSearch, dateFrom, dateTo]);
 
-  /* --------------------------------- export ---------------------------------- */
+
   const handleExportExcel = () => {
     if (!filteredRows || filteredRows.length === 0) return;
     const data = filteredRows.map((r) => ({
@@ -294,17 +349,17 @@ export default function AssignedTasksTable({ onlyMine = true, onCount }) {
     XLSX.writeFile(wb, 'assigned-tasks.xlsx');
   };
 
-  /* --------------------------------- actions --------------------------------- */
+
   const openMenu = (event, row) => { setMenuAnchor(event.currentTarget); setMenuRow(row); };
   const closeMenu = () => { setMenuAnchor(null); setMenuRow(null); };
 
- // 🔁 Replace your existing handleViewDetails with this version
+
 const handleViewDetails = async (row) => {
   setDrawerOpen(true);
   setDrawerLoading(true);
   setDrawerError('');
 
-  // ✅ Optimistically show details from the row immediately (no flicker)
+
   const optimisticApp = row?.application ? { application: row.application } : null;
   if (optimisticApp) setDrawerData(optimisticApp);
 
@@ -314,7 +369,7 @@ const handleViewDetails = async (row) => {
     if (app) {
       setDrawerData({ application: app });
     } else if (!optimisticApp) {
-      // If we didn't have anything to show and still couldn't parse
+    
       setDrawerError('No details available for this task.');
     }
   } catch (e) {
@@ -335,7 +390,7 @@ const handleViewDetails = async (row) => {
     try { await navigator.clipboard.writeText(ref); } catch {}
   };
 
-  /* ------------------------------ load/error UI ------------------------------ */
+ 
   if (loading) {
     return (
       <Box sx={{ mt: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', color: 'text.secondary' }} role="status" aria-label="Loading">
@@ -355,7 +410,7 @@ const handleViewDetails = async (row) => {
     );
   }
 
-  /* ----------------------------------- UI ----------------------------------- */
+ 
   return (
     <Box sx={{ p: 1 }}>
       {/* Controls */}
@@ -381,115 +436,191 @@ const handleViewDetails = async (row) => {
         </Box>
       </Box>
 
-      {/* Table */}
-      <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 2, overflow: 'hidden' }}>
-        <Table stickyHeader>
-          <TableHead>
-            <TableRow sx={{ '& th': { background: '#e3f2fd', fontWeight: 700, letterSpacing: 0.3, borderBottom: '2px solid #90caf9', color: '#184488', py: 1.25 } }}>
-              {['Reference No','Name', 'Owner', 'Application Purpose', 'Status', 'Timestamp', 'Actions'].map((h) => (<TableCell key={h}>{h}</TableCell>))}
+   
+    <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 2, overflow: 'hidden' }}>
+  <Table stickyHeader sx={{ tableLayout: 'fixed', width: '100%' }}>
+    {/* Column widths: last column (Actions) takes remaining space */}
+    <colgroup>
+      <col style={{ width: 190 }} />  {/* Reference No (more space) */}
+      <col style={{ width: 280 }} />  {/* Name */}
+      <col style={{ width: 280 }} />  {/* Owner */}
+      <col style={{ width: 290 }} />  {/* Application Purpose */}
+      <col style={{ width: 180 }} />  {/* Status */}
+      <col style={{ width: 200 }} />  
+      <col style={{ width: 140 }} /> {/* Timestamp */}
+      <col />                         {/* Actions = flexible remainder */}
+    </colgroup>
+
+    <TableHead>
+      <TableRow
+        sx={{
+          '& th': {
+            background: '#e3f2fd',
+            fontWeight: 700,
+            letterSpacing: 0.3,
+            borderBottom: '2px solid #90caf9',
+            color: '#184488',
+            py: 1.25,
+          },
+        }}
+      >
+        {['Reference No','Name','Owner','Application Purpose','Status','Timestamp','Actions']
+          .map((h) => (<TableCell key={h}>{h}</TableCell>))}
+      </TableRow>
+    </TableHead>
+
+    <TableBody>
+      {!filteredRows.length && (
+        <TableRow>
+          <TableCell colSpan={7} align="center">No tasks found.</TableCell>
+        </TableRow>
+      )}
+
+      {filteredRows
+        .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
+        .map((r) => {
+          const tsFmt = formatDateTimeNice(r.timestamp, undefined);
+          const purposeLabel = (formatEnumLabel(r?.applicationPurpose) || '').toUpperCase();
+          const refNo = r.application?.referenceNo || '—';
+          const statusColor =
+            r.status === 'SUBMITTED' ? 'info'
+            : r.status === 'APPROVED' ? 'success'
+            : r.status === 'REJECTED' ? 'error'
+            : 'default';
+
+          return (
+            <TableRow
+              key={r.id}
+              hover
+              sx={{
+                '&:nth-of-type(odd)': { bgcolor: (th) => th.palette.action.hover },
+                '&:hover': { bgcolor: (th) => th.palette.action.selected },
+              }}
+            >
+              {/* Reference No: more space + padding */}
+              <TableCell sx={{ py: 1, pr: 2, pl: 2, minWidth: 180, wordBreak: 'break-word' }}>
+                {(refNo || '—').toUpperCase()}
+              </TableCell>
+
+              {/* Name */}
+              <TableCell sx={{ py: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                  <Typography
+                    noWrap
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: 13,
+                      letterSpacing: 0.3,
+                      textTransform: 'uppercase',
+                      lineHeight: 1.2,
+                      minWidth: 0,
+                    }}
+                    title={r?.name || '—'}
+                  >
+                    {r?.name || '—'}
+                  </Typography>
+
+                  {/* ensure Grow is imported from @mui/material */}
+                  {newRecords.includes(r.id) && (
+                    <Grow in timeout={300}>
+                      <Chip
+                        label="NEW"
+                        size="small"
+                        color="info"
+                        variant="outlined"
+                        sx={{
+                          height: 18,
+                          px: 0.5,
+                          borderColor: (t) => t.palette.info.main,
+                          bgcolor: (t) =>
+                            t.palette.mode === 'dark'
+                              ? 'rgba(2,136,209,.12)'
+                              : 'rgba(2,136,209,.08)',
+                          '& .MuiChip-label': {
+                            px: 0.5,
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                            letterSpacing: 0.5,
+                          },
+                        }}
+                      />
+                    </Grow>
+                  )}
+                </Box>
+              </TableCell>
+
+              <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>
+                {(r?.owner || '—').toUpperCase()}
+              </TableCell>
+
+              <TableCell sx={{ py: 1 }}>{purposeLabel || '—'}</TableCell>
+
+              <TableCell sx={{ py: 1 }}>
+                <Chip
+                  variant="outlined"
+                  label={r.status || '—'}
+                  color={statusColor}
+                  size="small"
+                  sx={{ borderRadius: '16px' }}
+                />
+              </TableCell>
+
+              <TableCell sx={{ py: 1 }}>
+                <Tooltip title={tsFmt.title || ''} arrow>
+                  <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                    <Typography variant="body2" fontWeight={600}>{tsFmt.primary}</Typography>
+                    {tsFmt.secondary ? (
+                      <Typography variant="caption" color="text.secondary">
+                        {tsFmt.secondary}
+                      </Typography>
+                    ) : null}
+                  </Box>
+                </Tooltip>
+              </TableCell>
+
+              {/* Actions: takes remaining space, icons aligned right */}
+              <TableCell
+                sx={{
+                  py: 0.5,
+                  pl: 1,
+                  pr: 1,
+                  minWidth: 220,
+                  textAlign: 'right',
+                }}
+              >
+                <Stack
+                  direction="row"
+                  spacing={0.5}
+                  alignItems="center"
+                  sx={{ justifyContent: 'flex-end' }}
+                >
+                  <Tooltip title="View details">
+                    <IconButton size="small" onClick={() => handleViewDetails(r)}>
+                      <VisibilityIcon fontSize="small" sx={{ mr: 0.5, color: 'primary.main' }} />
+                    </IconButton>
+                  </Tooltip>
+
+                  <Tooltip title={refNo === '—' ? 'No reference yet' : `Open application ${refNo}`}>
+                    <span>
+                      <IconButton
+                        sx={{ mr: 0.5, color: 'primary.main' }}
+                        size="small"
+                        disabled={refNo === '—'}
+                        onClick={() => handleOpenApplication(r)}
+                      >
+                        <OpenInNewIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </Stack>
+              </TableCell>
             </TableRow>
-          </TableHead>
-          <TableBody>
-            {!filteredRows.length && (
-              <TableRow><TableCell colSpan={6} align="center">No tasks found.</TableCell></TableRow>
-            )}
-            {filteredRows
-              .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
-              .map((r) => {
-                const tsFmt = formatDateTimeNice(r.timestamp, undefined);
-                const purposeLabel = (formatEnumLabel(r?.applicationPurpose) || '').toUpperCase();
+          );
+        })}
+    </TableBody>
+  </Table>
+</TableContainer>
 
-                const refNo = r.application?.referenceNo || '—';
-                const statusColor =
-                  r.status === 'SUBMITTED' ? 'info'
-                  : r.status === 'APPROVED' ? 'success'
-                  : r.status === 'REJECTED' ? 'error'
-                  : 'default';
-                return (
-                  <TableRow key={r.id} hover sx={{ '&:nth-of-type(odd)': { bgcolor: (th) => th.palette.action.hover }, '&:hover': { bgcolor: (th) => th.palette.action.selected } }}>
-                   <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>{(refNo || '—').toUpperCase()}
-                    </TableCell>
-                   <TableCell sx={{ py: 0.5 }}>
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-    <Typography
-      noWrap
-      sx={{
-        fontWeight: 700,
-        fontSize: 13,
-        letterSpacing: 0.3,
-        textTransform: 'uppercase',
-        lineHeight: 1.2,
-        minWidth: 0,
-      }}
-      title={r?.name || '—'}
-    >
-      {r?.name || '—'}
-    </Typography>
-
-    {newRecords.includes(r.id) && (
-      <Grow in timeout={300}>
-        <Chip
-          label="NEW"
-          size="small"
-          color="info"
-          variant="outlined"
-          sx={{
-            height: 18,
-            px: 0.5,
-            borderColor: (t) => t.palette.info.main,
-            bgcolor: (t) =>
-              t.palette.mode === 'dark'
-                ? 'rgba(2,136,209,.12)'
-                : 'rgba(2,136,209,.08)',
-            '& .MuiChip-label': {
-              px: 0.5,
-              fontSize: 10.5,
-              fontWeight: 800,
-              letterSpacing: 0.5,
-            },
-          }}
-        />
-      </Grow>
-    )}
-  </Box>
-</TableCell>
-
-                    <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>{(r?.owner || '—').toUpperCase()}
-                    </TableCell>
-                    <TableCell sx={{ py: 1 }}>{purposeLabel || '—'}</TableCell>
-                    <TableCell sx={{ py: 1 }}>
-                      <Chip variant="outlined" label={r.status || '—'} color={statusColor} size="small" sx={{ borderRadius: '16px' }} />
-                    </TableCell>
-                    <TableCell sx={{ py: 1 }}>
-                      <Tooltip title={tsFmt.title || ''} arrow>
-                        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                          <Typography variant="body2" fontWeight={600}>{tsFmt.primary}</Typography>
-                          {tsFmt.secondary ? <Typography variant="caption" color="text.secondary">{tsFmt.secondary}</Typography> : null}
-                        </Box>
-                      </Tooltip>
-                    </TableCell>
-                    <TableCell sx={{ py: 0.5, minWidth: 220 }}>
-                      <Stack direction="row" spacing={0.5} alignItems="center">
-                        <Tooltip title="View details">
-                          <IconButton size="small" onClick={() => handleViewDetails(r)}> <VisibilityIcon fontSize="small" sx={{ mr: 0.5 ,color: 'primary.main'}} /></IconButton>
-                        </Tooltip>
-                        <Tooltip title={refNo === '—' ? 'No reference yet' : `Open application ${refNo}`}>
-                          <span>
-                            <IconButton sx={{ mr: 0.5 ,color: 'primary.main'}} size="small" disabled={refNo === '—'} onClick={() => handleOpenApplication(r)}>
-                              <OpenInNewIcon fontSize="small" />
-                            </IconButton>
-                          </span>
-                        </Tooltip>
-                      
-                        
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-          </TableBody>
-        </Table>
-      </TableContainer>
 
       <TablePagination
         component="div"
@@ -505,7 +636,7 @@ const handleViewDetails = async (row) => {
 
      
 
-      {/* Details Drawer – ENTERPRISE PRESENTATION */}
+     
       <Drawer
   anchor="right"
   open={drawerOpen}
@@ -518,7 +649,7 @@ const handleViewDetails = async (row) => {
     }
   }}
 >
-  {/* Sticky, branded header */}
+
   <Box
     sx={{
       position: 'sticky',
@@ -552,7 +683,7 @@ const handleViewDetails = async (row) => {
   </Box>
 
   <Box sx={{ p: 2 }}>
-    {/* Loading state */}
+   
     {drawerLoading && (
       <SectionCard variant="outlined" sx={{ p: 3, textAlign: 'center' }}>
         <CircularProgress sx={{ mb: 1 }} />
@@ -560,14 +691,14 @@ const handleViewDetails = async (row) => {
       </SectionCard>
     )}
 
-    {/* Error state */}
+   
     {!!drawerError && (
       <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
         {drawerError}
       </Alert>
     )}
 
-    {/* Content */}
+   
     {!drawerLoading && !drawerError && drawerData && (() => {
       const app = drawerData?.application ?? {};
       const createdFmt = formatDateTimeNice(app.createdOn);
@@ -578,7 +709,8 @@ const handleViewDetails = async (row) => {
 
       return (
         <Box>
-          {/* Top banner card */}
+     
+
           <SectionCard variant="outlined" sx={{ mb: 2, p: 2.25 }}>
             <Stack direction="row" alignItems="center" spacing={1}>
               <ReceiptLongIcon color="primary" />
@@ -609,23 +741,15 @@ const handleViewDetails = async (row) => {
             </Stack>
           </SectionCard>
 
-          {/* Parties */}
-          <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid item xs={12} md={6}>
-              <SectionCard variant="outlined" sx={{ p: 2 }}>
-                <SectionHeader
-                  icon={<BusinessIcon fontSize="small" color="primary" />}
-                  title="Supplier"
-                />
-                <KeyVal label="Legal Name" value={app?.supplierDetails?.legalName} />
-                <KeyVal label="TIN / BRN" value={`${app?.supplierDetails?.tin || '—'} / ${app?.supplierDetails?.brn || '—'}`} />
-                <KeyVal label="Country" value={app?.supplierDetails?.countryOfIncorporation} />
-                <KeyVal label="Work Location" value={app?.supplierDetails?.workLocation} />
-                <KeyVal label="Applicant Level" value={app?.supplierDetails?.applicantLevel} />
-                <KeyVal label="Email" value={app?.supplierDetails?.emailAddress} />
-              </SectionCard>
-            </Grid>
+         {/* Supplier */}
+<SectionCard variant="outlined" sx={{ p: 2 }}>
+  <SectionHeader icon={<BusinessIcon fontSize="small" color="primary" />} title="Supplier" />
+  <KeyValueGridAll data={app?.supplierDetails} exclude={[]} />
+</SectionCard>
 
+
+
+          <Grid container spacing={2} sx={{ mb: 2 }}>
             <Grid item xs={12} md={6}>
               <SectionCard variant="outlined" sx={{ p: 2 }}>
                 <SectionHeader
@@ -639,12 +763,9 @@ const handleViewDetails = async (row) => {
                 <KeyVal label="Email" value={app?.clientDetails?.clientEmailAddress} />
               </SectionCard>
             </Grid>
-          </Grid>
 
-          {/* Contract & Transaction */}
-          <Grid container spacing={2} sx={{ mb: 2 }}>
             <Grid item xs={12} md={6}>
-              <SectionCard variant="outlined" sx={{ p: 2 }}>
+             <SectionCard variant="outlined" sx={{ p: 2 }}>
                 <SectionHeader
                   icon={<DescriptionIcon fontSize="small" color="primary" />}
                   title="Contract"
@@ -654,8 +775,13 @@ const handleViewDetails = async (row) => {
                 <KeyVal label="Description" value={app?.contractDetails?.description} />
               </SectionCard>
             </Grid>
+          </Grid>
 
-            <Grid item xs={12} md={6}>
+         
+          <Grid container spacing={2} sx={{ mb: 2 }}>
+           
+
+            <Grid item xs={12} md={12}>
               <SectionCard variant="outlined" sx={{ p: 2 }}>
                 <SectionHeader
                   icon={<TimelineIcon fontSize="small" color="primary" />}
@@ -678,7 +804,7 @@ const handleViewDetails = async (row) => {
             </Grid>
           </Grid>
 
-          {/* Items */}
+    
           <SectionCard variant="outlined" sx={{ p: 2, mb: 2 }}>
             <SectionHeader
               icon={<Inventory2Icon fontSize="small" color="primary" />}
@@ -737,7 +863,7 @@ const handleViewDetails = async (row) => {
             </TableContainer>
           </SectionCard>
 
-          {/* Attachments */}
+         
           <SectionCard variant="outlined" sx={{ p: 2, mb: 2 }}>
             <SectionHeader
               icon={<AttachFileIcon fontSize="small" color="primary" />}
@@ -790,7 +916,7 @@ const handleViewDetails = async (row) => {
 
          
 
-          {/* Bottom spacer so last card breathes */}
+       
           <Box sx={{ height: 8 }} />
         </Box>
       );
@@ -802,7 +928,7 @@ const handleViewDetails = async (row) => {
   );
 }
 
-/* --------------------------- tiny helper component --------------------------- */
+
 function KeyVal({ label, value }) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 0.5, columnGap: 1, mb: 0.75 }}>

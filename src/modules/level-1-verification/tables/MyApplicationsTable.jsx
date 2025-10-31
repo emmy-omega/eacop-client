@@ -362,16 +362,7 @@ export default function MyApplications() {
                                             sx={{ borderRadius: '16px' }}
                                         />
                                     </TableCell>
-                                    {/* <TableCell align="center" sx={{ py: 0.5 }}>
-                                        <IconButton
-                                            color="primary"
-                                            onClick={() => handleOpenModal(app)}
-                                            size="small"
-                                        >
-                                            <InfoIcon />
-                                        </IconButton>
-                                        
-                                    </TableCell> */}
+                                    
                                      <TableCell sx={{ border: '1px solid #C6D4EB', py: 0.5}}>
                                                                             <Button size="small" startIcon={<VisibilityIcon />}  onClick={() => handleOpenModal(app)}>
                                                                                 View
@@ -406,13 +397,13 @@ export default function MyApplications() {
   aria-labelledby="app-details-title"
   PaperProps={{
     sx: {
-      borderRadius: 0,                           // match your other dialog
+      borderRadius: 0,                           
       boxShadow: '0 8px 32px 0 #1976d222',
       background: 'rgba(255,255,255,0.98)'
     }
   }}
 >
-  {/* ---------- Header ---------- */}
+
   <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
     <DescriptionRoundedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
     <DialogTitle
@@ -429,7 +420,7 @@ export default function MyApplications() {
     </DialogTitle>
   </Box>
 
-  {/* decorative accent bar */}
+ 
   <Box
     sx={{
       height: 3,

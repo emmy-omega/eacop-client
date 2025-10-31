@@ -139,11 +139,11 @@ export const confirmApplication = async (payload, signal) => {
     return res.data;
 };
 export const verifyContractorFinal = async (payload, signal) => {
-    // normalize payload and enforce types
+   
     const verified =
       typeof payload.verified === 'boolean'
         ? payload.verified
-        : !!payload.verified; // backward-compat with old callers
+        : !!payload.verified; 
   
     if (typeof verified !== 'boolean') {
       throw new Error('"verified" must be true|false');
@@ -202,11 +202,11 @@ export const getProcessingQueueAll = async (
     { status, clientTin, supplierTin, page = 0, size = 20, sort = [] } = {},
     signal
 ) => {
-    // Build params object
+    
     const params = { page, size };
     if (clientTin) params.clientTin = clientTin;
     if (supplierTin) params.supplierTin = supplierTin;
-    // Only include `status` if it's a real filter (not 'open')
+    
     if (status && status.toLowerCase() !== 'open') {
         params.status = status;
     }
@@ -227,14 +227,14 @@ export const getApplicationTasks2 = async (params = {}, signal) => {
     const query = {};
     if (Number.isInteger(page)) query.page = page;
     if (Number.isInteger(size)) query.size = size;
-    if (owner) query.owner = owner;          // only include if provided
-    if (search) query.search = search;       // e.g., free-text server filter if supported
+    if (owner) query.owner = owner;          
+    if (search) query.search = search;       
     if (Array.isArray(sort) && sort.length) query.sort = sort;
   
     console.log('[getApplicationTasksLite] GET /applications/tasks', query);
     const res = await axiosInstance.get('/applications/tasks', { params: query, signal });
   
-    // Server may return {status,message,data:[...]} OR just [ ... ]
+    
     const raw = res.data?.data ?? res.data;
     const out = Array.isArray(raw) ? raw : [];
     console.log(`[getApplicationTasksLite] received ${out.length} tasks`);

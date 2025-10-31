@@ -432,7 +432,7 @@ export default function Level1VerificationDetailPage() {
                 }}
             />
 
-            {/* <Box ref={previewRef} sx={{ p: { xs: 2, md: 4 }, width: '100%', boxSizing: 'border-box' }}> */}
+          
             <Box
                 ref={previewRef}
                 sx={{ p: { xs: 2, md: 4 }, maxWidth: 1700, mx: 'auto' }}

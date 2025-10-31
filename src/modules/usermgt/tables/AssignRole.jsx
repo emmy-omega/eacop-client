@@ -31,7 +31,7 @@ export default function AssignRoleTable() {
   const [activeTab, setActiveTab] = useState(0);
   const [users, setUsers] = useState([]);
 
-  //fetch all procurement users from keycloak
+  
   useEffect(() => {
     const controller = new AbortController();
     const fetchData = () => {
@@ -44,7 +44,7 @@ export default function AssignRoleTable() {
       controller.abort();
     };
   }, []);
-  // CSV Export function
+ 
   const handleCsvExport = () => {
     const csvData = [['Email', 'FirstName', 'LastName'], ...users.map((user) => [user.email, user.firstName, user.lastName])];
     const csvContent = `data:text/csv;charset=utf-8,${csvData.map((e) => e.join(',')).join('\n')}`;
@@ -117,7 +117,7 @@ export default function AssignRoleTable() {
 
   return (
     <MainCard content={false}>
-      {/* Tabs Section */}
+   
       <Stack spacing={2}>
         <Tabs value={activeTab} onChange={(event, newValue) => setActiveTab(newValue)}>
           <Tab
@@ -131,7 +131,7 @@ export default function AssignRoleTable() {
         </Tabs>
       </Stack>
       <br />
-      {/* Search and Download Section */}
+    
       <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ padding: 2 }}>
         <DebouncedInput
           value={globalFilter ?? ''}
@@ -144,7 +144,7 @@ export default function AssignRoleTable() {
         </Button>
       </Stack>
 
-      {/* Table Section */}
+     
       <Stack spacing={2}>
         <ScrollX>
           <Stack>
@@ -196,7 +196,7 @@ export default function AssignRoleTable() {
         </ScrollX>
       </Stack>
 
-      {/* Modal for Role Assignment */}
+    
       {selectedUser && (
         <RolesAssignmentModal userDetails={selectedUser} open={isModalOpen} onClose={handleCloseModal} setNumberOfUserChanges={() => {}} />
       )}

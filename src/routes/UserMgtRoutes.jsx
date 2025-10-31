@@ -1,20 +1,16 @@
 import React from 'react';
 import { lazy } from 'react';
-
-// Project imports
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import ProtectedRoute from './ProtectedRoute';
-
-// Lazy-loaded pages
 const UserDashboard = Loadable(lazy(() => import('modules/usermgt/pages/UserDashboard')));
 const URAUsers = Loadable(lazy(() => import('modules/usermgt/pages/UraUsersDashboard')));
 const EACOPUsers = Loadable(lazy(() => import('modules/usermgt/pages/EacopUsersDashboard')));
 const Unauthorized = Loadable(lazy(() => import('routes/Unauthorized')));
 
 const UserMgtRoutes = {
-  path: '/',                     // same root as VerificationRoutes
-  element: <DashboardLayout />,  // wraps all these pages
+  path: '/',                    
+  element: <DashboardLayout />,  
   children: [
     {
       path: 'usermgt',

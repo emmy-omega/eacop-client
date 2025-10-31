@@ -8,8 +8,8 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  await keycloakReady;            // wait for KC init
-  await ensureFreshToken(70);     // refresh if needed
+  await keycloakReady;           
+  await ensureFreshToken(70);     
 
   const token = getToken();
   if (token) {

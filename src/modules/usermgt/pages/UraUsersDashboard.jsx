@@ -68,7 +68,7 @@ import {
     assignGroup
 } from '../apis/EacopUsersMgtApis';
 
-// Whitelist of realm roles
+
 const REALM_ROLES = [
     'EACOP_L1_Client',
     'EACOP_L2_Client',
@@ -97,7 +97,7 @@ export default function UraUsersDashboard() {
     const [editedGroups, setEditedGroups] = useState([]);
     const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
-    // Load data
+   
     useEffect(() => {
         async function loadAll() {
             try {
@@ -127,7 +127,7 @@ export default function UraUsersDashboard() {
         loadAll();
     }, []);
 
-    // Search handler
+    
     const handleSearchChange = (e) => {
         const v = e.target.value;
         setSearch(v);
@@ -149,7 +149,7 @@ export default function UraUsersDashboard() {
         [users, search]
     );
 
-    // Enable/disable prompt
+    
     const promptToggle = (u) => {
         setConfirmUser(u);
         setConfirmType(u.active ? 'disable' : 'enable');
@@ -174,7 +174,7 @@ export default function UraUsersDashboard() {
         }
     };
 
-    // Detail modal
+   
     const openDetail = (u) => {
         setSelectedUser(u);
         setEditedRoles(u.roles);
@@ -183,7 +183,7 @@ export default function UraUsersDashboard() {
     };
     const closeDetail = () => setDetailOpen(false);
 
-    // Role/group edits
+    
     const handleRemoveRole = async (r) => {
         try {
             await removeRole({ username: selectedUser.username, role: r });
@@ -221,7 +221,7 @@ export default function UraUsersDashboard() {
         }
     };
 
-    // CSV export
+   
     const exportCSV = () => {
         const header = ['Username', 'Email', 'First Name', 'Groups', 'Roles', 'Status'];
         const rows = users.map((u) => [
@@ -240,13 +240,13 @@ export default function UraUsersDashboard() {
         a.click();
     };
 
-    // Statistics
+    
     const totalUsers = users.length;
     const activeUsers = users.filter((u) => u.active).length;
     const inactiveUsers = totalUsers - activeUsers;
     const uniqueGroups = new Set(users.flatMap((u) => u.groups)).size;
 
-    // Chart data
+   
     const roleDistribution = REALM_ROLES.map((role) => ({
         name: role,
         value: users.filter((u) => u.roles.includes(role)).length
@@ -256,7 +256,7 @@ export default function UraUsersDashboard() {
         value: users.filter((u) => u.groups.includes(group)).length
     }));
 
-    // Card hover style
+    
     const buildCardSx = (bg) => ({
         display: 'flex',
         alignItems: 'center',
@@ -269,7 +269,7 @@ export default function UraUsersDashboard() {
 
     return (
         <Box sx={{ position: 'relative', minHeight: '100vh', bgcolor: 'background.default' }}>
-            {/* Background overlay */}
+          
             <Box
                 component="img"
                 src={pipelineBg}
@@ -285,7 +285,7 @@ export default function UraUsersDashboard() {
                 }}
             />
 
-            {/* App Bar */}
+          
             <AppBar position="static" color="primary">
                 <Toolbar>
                     <Box component="img" src={URALogo} alt="URA Logo" sx={{ height: 40, mr: 2 }} />
@@ -301,7 +301,7 @@ export default function UraUsersDashboard() {
             </AppBar>
 
             <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
-                {/* Summary Cards */}
+             
                 <Grid container spacing={3} mb={4}>
                     {[
                         {
@@ -345,7 +345,7 @@ export default function UraUsersDashboard() {
                     ))}
                 </Grid>
 
-                {/* Charts */}
+              
                 <Grid container spacing={3} mb={4}>
                     <Grid item xs={12} md={6} lg={4}>
                         <Card sx={{ p: 2, height: 300 }}>
@@ -433,7 +433,7 @@ export default function UraUsersDashboard() {
                     </Grid>
                 </Grid>
 
-                {/* Search & Table */}
+              
                 <Paper sx={{ p: 2, mb: 4, backgroundColor: 'background.paper' }} elevation={3}>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                         <TextField
@@ -534,7 +534,7 @@ export default function UraUsersDashboard() {
                     />
                 </Paper>
 
-                {/* Confirm Dialog */}
+             
                 <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} TransitionComponent={Transition}>
                     <DialogTitle>{confirmType === 'enable' ? 'Enable' : 'Disable'} User</DialogTitle>
                     <DialogContent>
@@ -548,7 +548,7 @@ export default function UraUsersDashboard() {
                     </DialogActions>
                 </Dialog>
 
-                {/* Detail Dialog */}
+               
                 <Dialog fullWidth maxWidth="sm" open={detailOpen} onClose={closeDetail} TransitionComponent={Transition}>
                     <DialogTitle>User Details: {selectedUser?.username}</DialogTitle>
                     <DialogContent dividers>
@@ -609,7 +609,7 @@ export default function UraUsersDashboard() {
                     </DialogActions>
                 </Dialog>
 
-                {/* Snackbar */}
+             
                 <Snackbar
                     open={snackbar.open}
                     autoHideDuration={3000}

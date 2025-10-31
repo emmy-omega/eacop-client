@@ -41,8 +41,6 @@ import {
     AttachFile as AttachFileIcon
 } from '@mui/icons-material';
 import Slide from '@mui/material/Slide';
-
-
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';

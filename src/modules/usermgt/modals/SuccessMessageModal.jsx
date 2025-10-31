@@ -1,18 +1,17 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-// material-ui
+
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-// project import
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
 import { openSnackbar } from 'api/snackbar';
 
-// assets
+
 import LikeFilled from '@ant-design/icons/LikeFilled';
 
 export default function SuccessMessageModal({ open, handleClose, message, btnLabel }) {

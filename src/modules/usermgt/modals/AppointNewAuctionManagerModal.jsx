@@ -203,11 +203,11 @@ function AppointNewAuctionManagerModal({ open, handleClose }) {
                 setAdSearchIsLoading={setAdSearchIsLoading}
                 searchType={"User's"}
               />
-              {/* Search Results */}
+             
               {searchResult && <UserAdSearchResults searchResult={searchResult} searchType={"User's"} />}
             </Grid>
 
-            {/* User Groups */}
+          
             <Grid container>
               <Grid item xs={12}>
                 <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1, color: '#444' }}>

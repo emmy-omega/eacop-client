@@ -1,4 +1,4 @@
-// src/App.js
+
 import React, { useState } from 'react';
 import { RouterProvider } from 'react-router-dom';
 
@@ -13,15 +13,15 @@ import Snackbar from 'components/@extended/Snackbar';
 import Notistack from 'components/third-party/Notistack';
 import { UserProvider } from 'contexts/UserContext';
 
-import useAuth from 'hooks/useAuth';  // ← switched
+import useAuth from 'hooks/useAuth';  
 import router from 'routes';
 
 function App() {
   const { logout } = useAuth();
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  // Idle logout after 5 hours
-  useIdleLogout(() => setSessionExpired(true), 18_000_000);
+ 
+  useIdleLogout(() => setSessionExpired(true), 10_000_000);
 
   const handleReLogin = () => {
     logout();

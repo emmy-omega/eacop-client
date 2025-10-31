@@ -25,8 +25,8 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import { useNavigate } from 'react-router-dom';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip as ReTooltip, ResponsiveContainer } from 'recharts';
 
-import { fetchGroupedUsers } from '../../usermgt/apis/EacopUsersMgtApis';         // your API util
-//import UserTable from '../tables/UserTable';            // your table component
+import { fetchGroupedUsers } from '../../usermgt/apis/EacopUsersMgtApis';         
+
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
 const cardOpacity = 0.8;
@@ -78,7 +78,7 @@ export default function UserDashboard() {
         })();
     }, []);
 
-    // computed stats
+   
     const stats = useMemo(() => {
         const total = users.length;
         const active = users.filter(u => u.isActive).length;
@@ -87,7 +87,7 @@ export default function UserDashboard() {
         return { total, active, inactive, pending };
     }, [users]);
 
-    // filter based on search
+    
     const filtered = useMemo(() => {
         return users.filter(u =>
             u.username.toLowerCase().includes(q.toLowerCase()) ||
@@ -95,7 +95,7 @@ export default function UserDashboard() {
         );
     }, [users, q]);
 
-    // role distribution for pie chart
+   
     const roleDist = useMemo(() =>
         Object.entries(
             users.reduce((acc, u) => {
@@ -105,7 +105,7 @@ export default function UserDashboard() {
         ).map(([role, count]) => ({ name: role, value: count })),
         [users]);
 
-    // status distribution for bar chart
+    
     const statusDist = useMemo(() => [
         { name: 'Active', value: stats.active },
         { name: 'Inactive', value: stats.inactive },
@@ -122,7 +122,7 @@ export default function UserDashboard() {
 
     return (
         <Box sx={{ position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
-            {/* watermark */}
+          
             <Box
                 component="img"
                 src={pipelineMap}
@@ -140,7 +140,7 @@ export default function UserDashboard() {
             />
 
             <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400, mx: 'auto' }}>
-                {/* header */}
+             
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
                     <TableChartIcon sx={{ fontSize: 40, color: 'primary.main', mr: 1 }} />
                     <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main' }}>
@@ -154,7 +154,7 @@ export default function UserDashboard() {
                     </Tooltip>
                 </Box>
 
-                {/* stats cards */}
+              
                 <Grid container spacing={2} sx={{ mb: 3 }}>
                     {[
                         { label: 'Total', value: stats.total, color: 'primary.main' },
@@ -181,7 +181,7 @@ export default function UserDashboard() {
                     ))}
                 </Grid>
 
-                {/* search & toggle */}
+             
                 <Grid container spacing={2} alignItems="center" sx={{ mb: 2 }}>
                     <Grid item xs={12} md={4}>
                         <TextField
@@ -224,7 +224,7 @@ export default function UserDashboard() {
                     </Grid>
                 </Grid>
 
-                {/* quick links */}
+               
                 <Typography variant="h6" gutterBottom>
                     Quick Actions
                 </Typography>
@@ -245,7 +245,7 @@ export default function UserDashboard() {
                     ))}
                 </Grid>
 
-                {/* analytics */}
+               
                 <Grid container spacing={3} mb={4}>
                     <Grid item xs={12} md={6}>
                         <Card sx={{ height: 300 }}>
@@ -285,7 +285,7 @@ export default function UserDashboard() {
                     </Grid>
                 </Grid>
 
-                {/* user table */}
+              
                 <Paper
                     sx={{
                         p: 2,

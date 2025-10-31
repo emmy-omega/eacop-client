@@ -1,4 +1,4 @@
-// Lvl1VerificationTable.jsx
+
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import {
   Box,
@@ -138,7 +138,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
             )
           : [];
 
-        // newest first
+        
         mine.sort((a, b) => new Date(b.createdOn) - new Date(a.createdOn));
         setApplications(mine);
         setError('');
@@ -303,7 +303,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
 
   return (
     <Box sx={{ p: 1 }}>
-      {/* Toolbar */}
+   
       <Box
         sx={{
           display: 'flex',
@@ -390,7 +390,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
         </Box>
       </Box>
 
-      {/* Table */}
+     
       <TableContainer
         component={Paper}
         sx={{
@@ -517,7 +517,7 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
         }}
       />
 
-      {/* Re-usable snackbar */}
+   
       <Snackbar
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
         open={snackbar.open}

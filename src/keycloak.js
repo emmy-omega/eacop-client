@@ -13,7 +13,7 @@ export const keycloakReady = new Promise((res) => (resolveReady = res));
 export const getToken = () => keycloak.token || null;
 
 export async function ensureFreshToken(min = MIN_VALIDITY) {
-  // wait until init ran
+  
   await keycloakReady;
   if (!keycloak.token) return;
   try {
@@ -49,7 +49,7 @@ export async function initKeycloak() {
     });
   } finally {
     scheduleRefresh();
-    resolveReady(); // allow axios to proceed
+    resolveReady(); 
   }
 }
 

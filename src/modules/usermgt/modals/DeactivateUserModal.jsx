@@ -1,7 +1,5 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-
-// material-ui
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
@@ -9,10 +7,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { openSnackbar } from 'api/snackbar';
 
-// project import
 import Avatar from 'components/@extended/Avatar';
 import { PopupTransition } from 'components/@extended/Transitions';
-// assets
+
 import DeleteFilled from '@ant-design/icons/DeleteFilled';
 import AuctionUserMgtApis from '../apis/AuctionUserMgtApis';
 export default function DeactivateUserModal({ open, handleClose, userName, groupName }) {

@@ -48,7 +48,7 @@ const VerificationRoutes = {
                         />
                     ),
                 },
-                //ApplicationDetailsPage
+              
                 {
                     path: 'application/:appId',
                     element: (
@@ -96,15 +96,7 @@ const VerificationRoutes = {
                 },
             ],
         },
-        // {
-        //   path: 'auth',
-        //   children: [
-        //     {
-        //       path: 'unauthorized',
-        //       element: <Unauthorized />
-        //     }
-        //   ]
-        // }
+    
     ],
 };
 

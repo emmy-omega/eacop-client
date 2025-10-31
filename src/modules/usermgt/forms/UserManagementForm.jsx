@@ -180,7 +180,7 @@ function UserManagementForm() {
         } else if (typeof error === 'string') {
           message = error;
         } else {
-          // message = 'Only one Auction Manager can be set up at a time.';
+       
         }
         openSnackbar({
           open: true,
@@ -276,7 +276,7 @@ function UserManagementForm() {
                   }}
                 >
                   <Grid container spacing={2} alignItems="center">
-                    {/* First Name */}
+                 
                     <Grid item xs={12}>
                       <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#333' }}>
                         <AccountCircle fontSize="medium" sx={{ color: '#000000' }} />
@@ -284,7 +284,7 @@ function UserManagementForm() {
                       </Typography>
                     </Grid>
 
-                    {/* Last Name */}
+                 
                     <Grid item xs={12}>
                       <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#333' }}>
                         <AccountCircle fontSize="medium" sx={{ color: '#000000' }} />
@@ -292,7 +292,7 @@ function UserManagementForm() {
                       </Typography>
                     </Grid>
 
-                    {/* Username */}
+                  
                     <Grid item xs={12}>
                       <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#333' }}>
                         <VpnKey fontSize="medium" sx={{ color: '#000000' }} />
@@ -300,7 +300,7 @@ function UserManagementForm() {
                       </Typography>
                     </Grid>
 
-                    {/* Email */}
+                  
                     <Grid item xs={12}>
                       <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#333' }}>
                         <Email fontSize="medium" sx={{ color: '#000000' }} />
@@ -311,10 +311,10 @@ function UserManagementForm() {
                 </Paper>
               </Grid>
 
-              {/* Vertical Divider */}
+           
               <Grid item xs={12} md={1} style={{ borderLeft: '2px solid #ccc', height: 'auto', margin: '0 20px' }} />
 
-              {/* Right Side: Roles */}
+            
               <Grid item xs={12} md={5}>
                 <form onSubmit={formik.handleSubmit}>
                   <div>

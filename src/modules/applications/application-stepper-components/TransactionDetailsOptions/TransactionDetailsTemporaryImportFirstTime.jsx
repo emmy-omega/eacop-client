@@ -204,6 +204,28 @@ useEffect(() => {
     });
     setIsEditing(true);
   };
+// keep dates/description synced into formData.transactionDetails as user edits
+useEffect(() => {
+  setFormData((prev) => {
+    const prevTD = prev?.transactionDetails || {};
+    // only update if something changed to avoid re-renders
+    if (
+      prevTD.transactionStartDate === (startDate || '') &&
+      prevTD.transactionEndDate === (endDate || '') &&
+      (prevTD.description ?? '') === (description ?? '')
+    ) return prev;
+
+    return {
+      ...prev,
+      transactionDetails: {
+        ...prevTD,
+        transactionStartDate: startDate || '',
+        transactionEndDate: endDate || '',
+        description: description || '',
+      },
+    };
+  });
+}, [startDate, endDate, description, setFormData]);
 
   const handleAddOrUpdate = async () => {
     if (!isFormValid()) return;

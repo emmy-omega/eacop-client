@@ -1,4 +1,4 @@
-// EacopApplicationsTable.jsx
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
@@ -84,7 +84,7 @@ export default function EacopApplicationsTable() {
         ? list.filter((t) => String(t.assignee) === String(user.username))
         : [];
 
-      // newest first
+     
       mine.sort((a, b) => new Date(b.application?.createdOn || 0) - new Date(a.application?.createdOn || 0));
 
       setRows(mine);
@@ -209,7 +209,7 @@ export default function EacopApplicationsTable() {
 
   return (
     <Box sx={{ p: 1 }}>
-      {/* Toolbar */}
+     
       <Box
         sx={{
           display: 'flex',
@@ -274,7 +274,7 @@ export default function EacopApplicationsTable() {
         </Box>
       </Box>
 
-      {/* Table */}
+     
       <TableContainer
         component={Paper}
         sx={{

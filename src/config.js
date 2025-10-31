@@ -1,4 +1,4 @@
-// ==============================|| THEME CONSTANT ||============================== //
+
 
 export const twitterColor = '#1DA1F2';
 export const facebookColor = '#3b5998';
@@ -58,7 +58,7 @@ export let DropzopType;
   DropzopType['STANDARD'] = 'standard';
 })(DropzopType || (DropzopType = {}));
 
-// ==============================|| THEME CONFIG ||============================== //
+
 
 const config = {
   fontFamily: `'Public Sans', sans-serif`,

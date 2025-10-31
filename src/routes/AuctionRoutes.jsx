@@ -1,18 +1,18 @@
 import { lazy } from 'react';
 import React from 'react';
-// project import
+
 import Loadable from 'components/Loadable';
 import DashboardLayout from 'layout/Dashboard';
 import { AssetsProvider } from 'modules/auction/data/AssetsData';
 import ProtectedRoute from '../modules/auction/components/ProtectedRoute';
-//Auctions
+
 const AuctionPlanTable = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanTable')));
 const AuctionLotForm = Loadable(lazy(() => import('modules/auction/pages/AuctionLotForm')));
 const AuctionPlanForm = Loadable(lazy(() => import('modules/auction/pages/AuctionPlanForm')));
 const CurrentAuctionPage = Loadable(lazy(() => import('modules/auction/pages/CurrentAuctionPage')));
 const PublishedAuctionPage = Loadable(lazy(() => import('modules/auction/pages/PublishedAuctionPage')));
 const AuctionDashboard = Loadable(lazy(() => import('modules/auction/pages/AuctionDashboard')));
-//Assets
+
 const AssetsHandover = Loadable(lazy(() => import('modules/auction/pages/AssetsHandover')));
 const HandoverReview = Loadable(lazy(() => import('modules/auction/pages/HandoverReview')));
 const HandoverDetails = Loadable(lazy(() => import('modules/auction/pages/HandoverDetails')));
@@ -22,7 +22,7 @@ const AssetSearchPage = Loadable(lazy(() => import('modules/auction/pages/AssetS
 const AssetsHandlePage = Loadable(lazy(() => import('modules/auction/pages/AssetsHandlePage')));
 const AssetsApprovalPage = Loadable(lazy(() => import('modules/auction/pages/AssetsApprovalPage')));
 const AssetDashboard = Loadable(lazy(() => import('modules/auction/pages/AssetDashboard')));
-// Auth
+
 const Unauthorized = Loadable(lazy(() => import('modules/auction/pages/Unauthorized')));
 
 const AuctionRoutes = {
@@ -42,7 +42,7 @@ const AuctionRoutes = {
         },
         {
           path: 'auction-lot-form',
-          // element: <AuctionLotForm />,
+         
           element: <ProtectedRoute element={<AuctionLotForm />} requiredPermissions={['handling_officer']} />
         },
         {

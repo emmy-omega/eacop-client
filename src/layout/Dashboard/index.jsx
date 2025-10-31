@@ -1,4 +1,4 @@
-// layout/Dashboard/index.jsx
+
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 
@@ -14,13 +14,13 @@ import AuthGuard from 'utils/route-guard/AuthGuard';
 import useConfig from 'hooks/useConfig';
 
 export default function DashboardLayout() {
-  // If you use this "container" flag to control page padding, keep it.
+  
   const { container } = useConfig();
 
   return (
     <AuthGuard>
       <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
-        {/* Full-width header (fixed AppBar inside) */}
+      
         <Header />
 
        

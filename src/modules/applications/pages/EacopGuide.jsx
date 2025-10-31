@@ -67,7 +67,7 @@ const faqs = [
   },
   {
     q: 'Can I edit an application after submission?',
-    a: 'No. However, you may ammend a rejected application.'
+    a: 'No. However, you may ammend a rejected application or send additional email as requested by the URA verifier teams'
   },
   {
     q: 'What file formats are accepted for attachments?',

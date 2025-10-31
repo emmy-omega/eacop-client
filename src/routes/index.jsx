@@ -1,4 +1,4 @@
-// src/routes.js
+
 import React from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 
@@ -21,19 +21,19 @@ const router = createBrowserRouter(
       path: '/',
       errorElement: <ErrorBoundary />,
       children: [
-        // 1) Public login page
+      
         { path: 'login', element: <EacopLogin /> },
 
-        // 2) Default → login
+       
         { index: true, element: <Navigate to="/login" replace /> },
 
-        // 3) Protected area
+      
         {
           element: <AuthGuard />,
           children: [MainRoutes, CertificateApplicationRoutes, VerificationRoutes]
         },
 
-        // 4) Any other → dashboard (if already authed)
+       
         { path: '*', element: <Navigate to="/dashboard" replace /> }
       ]
     }

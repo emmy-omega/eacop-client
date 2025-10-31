@@ -96,7 +96,7 @@ const FIELD_LABELS = {
     measureUnit:   'MEASURE UNIT',
     unitPrice:     'UNIT PRICE',
     productType:   'PRODUCT TYPE',
-    // fallback → automatic pretty-print
+ 
   };
   
   const HIDDEN_TX_FIELDS = [
@@ -179,11 +179,11 @@ function SmartLines({ k, v }) {
         </Box>
     );
 }
-// --- Review notice: remember dismissal across sessions
 
 
 
-// close & persist
+
+
 const dismissReviewNotice = () => {
   setShowReviewNotice(false);
   localStorage.setItem(REVIEW_NOTICE_KEY, 'true');
@@ -322,7 +322,7 @@ export default function ApplicationDetailsPage() {
     const [snack, setSnack] = useState({
       open: false,
       message: '',
-      severity: 'info', // 'success' | 'info' | 'warning' | 'error'
+      severity: 'info',
       autoHideDuration: 4000
     });
   
@@ -355,7 +355,7 @@ export default function ApplicationDetailsPage() {
     const [successType, setSuccessType] = useState('approve');
     const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
   
-    // ✅ safely compute after state is declared
+    
     const title = useMemo(() => {
       if (proceedBusy) return 'Submitting to EACOP…';
       return successType === 'approve' ? 'Approval Submitted' : 'Rejection Submitted';
@@ -454,7 +454,7 @@ export default function ApplicationDetailsPage() {
     const tableColumns = useMemo(() => {
         if (!Array.isArray(items) || items.length === 0) return [];
       
-        // collect every key that ever contains a value
+        
         const present = new Set();
         items.forEach(rec => {
           Object.entries(rec).forEach(([k, v]) => {
@@ -469,8 +469,8 @@ export default function ApplicationDetailsPage() {
           });
         });
       
-        // convert to [{key,label}] while keeping natural object-key order
-        return [...items[0] ? Object.keys(items[0]) : []]  // preserve original order
+        
+        return [...items[0] ? Object.keys(items[0]) : []]  
           .filter(k => present.has(k))
           .map(k => ({
             key: k,
@@ -483,13 +483,13 @@ export default function ApplicationDetailsPage() {
       const MONEY_KEYS = new Set([
         'amount',
         'unitPrice',
-        'dutiableInvoiceValue',   // add more if needed
+        'dutiableInvoiceValue',   
       ]);
 
       const resolveCurrency = (rec, key, fallback = '') => {
-        // try the most specific key first, then generic 'currency'
+        
         const hintKeys = [
-          `${key}Currency`,          // e.g. dutiableInvoiceValueCurrency
+          `${key}Currency`,          
           'currencyCode',
           'currency',
         ];
@@ -715,7 +715,7 @@ export default function ApplicationDetailsPage() {
         verified
       };
     
-      // Close the confirm dialog right away and show the busy modal
+      
       setVerifyOpen({ type: null });
       setSuccessType(verified ? 'approve' : 'reject');
       setProceedBusy(true);
@@ -724,12 +724,12 @@ export default function ApplicationDetailsPage() {
       try {
         await verifyContractorFinal(payload);
     
-        // switch from busy to success for a short moment
+        
         setProceedBusy(false);
         setOpenSuccess(true);
         setVerifying(false);
     
-        // professional, modern toasts
+     
         toast(
           verified
             ? 'Approval submitted successfully. EACOP will proceed with processing.'
@@ -738,10 +738,10 @@ export default function ApplicationDetailsPage() {
           4500
         );
     
-        // auto-close success modal and take user back (or refresh)
+        
         setTimeout(() => {
           setOpenSuccess(false);
-          // Navigate where you want after success:
+          
           nav('/verifications/lvl1-verification');
         }, SUCCESS_AUTO_CLOSE_MS);
       } catch (e) {
@@ -752,7 +752,7 @@ export default function ApplicationDetailsPage() {
           'Failed to submit verification.';
         toast(apiMsg, 'error', 6000);
     
-        // back to normal (no stuck modals)
+       
         setProceedBusy(false);
         setOpenSuccess(false);
         setVerifying(false);
@@ -1065,7 +1065,7 @@ export default function ApplicationDetailsPage() {
                         <Pane title="Transaction Items" icon={<TimelineIcon />}>
                              <Box
                              sx={{
-                               // responsive scroll container + nicer scrollbar
+                               
                                overflowX: 'auto',
                                borderRadius: 2,
                                border: theme => `1px solid ${theme.palette.divider}`,
@@ -1217,14 +1217,14 @@ export default function ApplicationDetailsPage() {
   aria-labelledby="transaction-item-dialog-title"
   PaperProps={{
     sx: {
-      borderRadius: 0,                           // flatten corners (uniform look)
+      borderRadius: 0,                           
       boxShadow: '0 8px 32px 0 #1976d222',
       background: 'rgba(255,255,255,0.98)',
       minWidth: { xs: 'unset', sm: 500 }
     }
   }}
 >
-  {/* ---------- Header ---------- */}
+ 
   <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
     <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
     <DialogTitle
