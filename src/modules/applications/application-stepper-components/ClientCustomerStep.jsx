@@ -45,9 +45,9 @@ import TinValidateApi from '../apis/TinValidationApi';
 const L1_PRESET = {
   clientApplicantLevel: 'EACOP',
   clientTIN: '1019027017',
-  clientLegalName: 'EACOP LTD',
-  clientEmailAddress: 'info@eacop.com',
-  phoneNumber: '03174749223'
+  clientLegalName: 'EAST AFRICAN CRUDE OIL PIPELINE EACOP LTD',
+  clientEmailAddress: 'finance.tax.ura@eacop.com',
+  phoneNumber: '0776888677'
 };
 
 const tinRegex = /^\d{10}$/;
