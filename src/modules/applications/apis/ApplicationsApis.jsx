@@ -2,7 +2,19 @@
 
 import axiosInstance from 'utils/axios';
 
+const normalizeListEnvelope = (payload) => {
+  if (!payload) return [];
 
+  // Many of your APIs return { status, message, data: [...] }
+  // or directly [ ... ].
+  const root = payload.data ?? payload;
+
+  if (Array.isArray(root)) return root;          // e.g. [ {...}, {...} ]
+  if (Array.isArray(root.data)) return root.data; // e.g. { data: [ {...} ] }
+  if (Array.isArray(root.content)) return root.content; // paged: { content: [...] }
+
+  return [];
+};
 export const createApplication = async (formData, signal) => {
     console.log('[createApplication] payload →', formData);
     try {
@@ -39,17 +51,24 @@ export const getAllApplications = async (params = {}, signal) => {
         throw error;
     }
 };
-async function getMyApplications(signal) {
-    console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
-    try {
-        const response = await axiosInstance.get('/applications', { signal });
-        console.log('[ApplicationsApis.getMyApplications] response →', response.data);
-        return response.data;
-    } catch (error) {
-        console.error('[ApplicationsApis.getMyApplications] Error:', error);
-        throw error;
-    }
-}
+export const getMyApplications = async (params = {}, signal) => {
+  console.log('[ApplicationsApis.getMyApplications] fetching my applications...', params);
+  try {
+    const config = { params };
+    if (signal) config.signal = signal;
+
+    const res = await axiosInstance.get('/applications', config);
+    console.log('[ApplicationsApis.getMyApplications] raw response →', res.data);
+
+    const list = normalizeListEnvelope(res.data);
+    console.log('[ApplicationsApis.getMyApplications] normalized list length →', list.length);
+
+    return list;
+  } catch (error) {
+    console.error('[ApplicationsApis.getMyApplications] Error:', error);
+    throw error;
+  }
+};
 export const getMyApplicationsLevelOne = async (signal) => {
     console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
     try {
@@ -257,18 +276,8 @@ export const updateDraftApplication = async (instanceId, formData, signal) => {
   };
 
 export const getMyApplications2 = async (params = {}, signal) => {
-    console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
-    try {
-      const config = { params };
-      if (signal) config.signal = signal; 
-      const res = await axiosInstance.get('/applications', config);
-      
-      return res.data?.data ?? res.data;
-    } catch (error) {
-      console.error('[ApplicationsApis.getMyApplications] Error:', error);
-      throw error;
-    }
-  };
+  return getMyApplications(params, signal);
+};
  // src/modules/applications/apis/ApplicationsApis.js
 export const getApplicationByReference = async (referenceNo, signal) => {
   try {

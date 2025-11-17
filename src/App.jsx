@@ -21,7 +21,9 @@ function App() {
   const [sessionExpired, setSessionExpired] = useState(false);
 
  
-  useIdleLogout(() => setSessionExpired(true), 10_000_000);
+  // 40 minutes
+useIdleLogout(() => setSessionExpired(true), 40 * 60 * 1000); // 2_400_000
+
 
   const handleReLogin = () => {
     logout();

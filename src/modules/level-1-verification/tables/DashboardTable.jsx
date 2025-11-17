@@ -141,20 +141,21 @@ export default function MyApplications() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   useEffect(() => {
-    setLoading(true);
-    ApplicationsApis.getMyApplications()
-      .then((data) => {
-        let list = [];
-        if (Array.isArray(data)) list = data;
-        else if (Array.isArray(data.data)) list = data.data;
-        setApplications(list);
-      })
-      .catch((err) => {
-        console.error('[MyApplications] Error fetching applications:', err);
-        openSnackbar('Failed to load applications.', 'error');
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  setLoading(true);
+  ApplicationsApis.getMyApplications()
+    .then((data) => {
+      let list = [];
+      if (Array.isArray(data)) list = data;
+      else if (Array.isArray(data.data)) list = data.data;
+      setApplications(list);
+    })
+    .catch((err) => {
+      console.error('[MyApplications] Error fetching applications:', err);
+      openSnackbar('Failed to load applications.', 'error');
+    })
+    .finally(() => setLoading(false));
+}, []);
+
 
   const openSnackbar = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
   const closeSnackbar = () => setSnackbar((prev) => ({ ...prev, open: false }));

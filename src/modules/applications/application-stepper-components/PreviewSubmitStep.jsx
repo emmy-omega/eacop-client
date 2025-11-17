@@ -647,11 +647,7 @@ const submit = async () => {
           </Box>
 
           <Stack direction="row" spacing={0.5}>
-            <Tooltip title="Open printable preview">
-              <IconButton onClick={openPrintWindow} color="primary">
-                <PrintIcon />
-              </IconButton>
-            </Tooltip>
+           
             <Tooltip title="Download PDF">
               <IconButton onClick={makePdf} color="primary">
                 <PictureAsPdfIcon />
@@ -687,7 +683,7 @@ const submit = async () => {
               Contact: services@ura.go.ug &nbsp; | &nbsp; Tel: 0800 117 000
             </Typography>
           </Box>
-          <Chip label="Preview" color="primary" variant="outlined" />
+         
         </Stack>
 
         <Divider sx={{ mb: 2 }} />
