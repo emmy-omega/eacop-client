@@ -45,9 +45,10 @@ import TinValidateApi from '../apis/TinValidationApi';
 const L1_PRESET = {
   clientApplicantLevel: 'EACOP',
   clientTIN: '1019027017',
-  clientLegalName: 'EAST AFRICAN CRUDE OIL PIPELINE EACOP LTD',
+  clientLegalName: 'East African Crude Oil Pipeline (EACOP) Ltd',
   clientEmailAddress: 'finance.tax.ura@eacop.com',
-  phoneNumber: '0776888677'
+  phoneNumber: '0776888785',
+  brn: '80020002741989'   
 };
 
 const tinRegex = /^\d{10}$/;
@@ -57,7 +58,8 @@ const labelMap = {
   clientTIN: 'Client TIN',
   clientLegalName: 'Client Legal Name',
   clientEmailAddress: 'Client Email',
-  phoneNumber: 'Phone Number'
+  phoneNumber: 'Phone Number',
+  brn: 'BRN'            // ✅ added
 };
 
 const PURPOSES_REQUIRE_REFERENCE = new Set([
@@ -104,7 +106,8 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
           clientTIN: '',
           clientLegalName: '',
           clientEmailAddress: '',
-          phoneNumber: ''
+          phoneNumber: '',
+          brn: ''  
         }
       }));
       setTinValidated(false);
@@ -141,7 +144,8 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
           clientTIN: res.tin,
           clientLegalName: res.taxpayerName,
           clientEmailAddress: res.taxpayerEmail,
-          phoneNumber: res.mobileNumber ?? ''
+          phoneNumber: res.mobileNumber ?? '',
+          brn: res.brn ?? '' 
         });
         setTinValidated(true);
         setAlert({ open: true, sev: 'success', msg: 'TIN validated successfully.' });
@@ -319,7 +323,8 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                         clientTIN: '',
                         clientLegalName: '',
                         clientEmailAddress: '',
-                        phoneNumber: ''
+                        phoneNumber: '',
+                        brn: ''  
                       });
                       setTinValidated(false);
                     }}
@@ -339,7 +344,8 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
                   clientTIN: client.clientTIN,
                   clientLegalName: client.clientLegalName,
                   clientEmailAddress: client.clientEmailAddress,
-                  phoneNumber: client.phoneNumber || '—'
+                  phoneNumber: client.phoneNumber || '—',
+                  brn: client.brn || '—'  
                 }}
               />
             </Grid>
@@ -404,7 +410,8 @@ const PreviewBlock = ({ heading, details }) => {
     clientTIN: 'Client TIN',
     clientLegalName: 'Client Legal Name',
     clientEmailAddress: 'Client Email',
-    phoneNumber: 'Phone Number'
+    phoneNumber: 'Phone Number',
+    brn: 'BRN'   
   };
 
   return (
