@@ -2,6 +2,7 @@ image: node:22.13.1-alpine
 
 stages:
   - build
+  - deploy
 
 variables:
   NODE_ENV: production
@@ -55,3 +56,37 @@ build:
 
     # Skip all other branches
     - when: never
+
+upload_to_nexus:
+  stage: deploy
+  needs: ["build"]
+  script:
+    # Create zip file
+    - zip -r eacop-client.zip eacop-client
+
+    # Upload to Nexus repository
+    - echo "Uploading artifact to Nexus..."
+    - curl -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" \
+        --upload-file eacop-client.zip \
+        "$NEXUS_URL/eacop-client/$NEXUS_SUBPATH/eacop-client-${CI_COMMIT_SHORT_SHA}.zip"
+
+  environment:
+    name: $TARGET_ENV
+
+  rules:
+    # TEST branches
+    - if: '$CI_COMMIT_BRANCH == "uat" || $CI_COMMIT_BRANCH == "pipeline"'
+      variables:
+        TARGET_ENV: test
+        NEXUS_SUBPATH: test
+      when: on_success
+
+    # PRODUCTION branch
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      variables:
+        TARGET_ENV: production
+        NEXUS_SUBPATH: production
+      when: on_success
+
+    - when: never
+
