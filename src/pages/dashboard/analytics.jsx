@@ -22,7 +22,7 @@ import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 
-import DashboardTable from 'modules/level-1-verification/tables/DAshboardTable'
+import DashboardTable from 'modules/level-1-verification/tables/DashboardTable'
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 import useAuth from 'hooks/useAuth';
