@@ -68,9 +68,7 @@ upload_to_nexus:
 
     # Upload to Nexus repository
     - echo "Uploading artifact to Nexus..."
-    - curl -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" \
-        --upload-file eacop-client.zip \
-        "$NEXUS_URL/eacop-client/$NEXUS_SUBPATH/eacop-client-${CI_COMMIT_SHORT_SHA}.zip"
+    - curl -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" --upload-file eacop-client.zip "$NEXUS_URL/eacop-client/$NEXUS_SUBPATH/eacop-client-${CI_COMMIT_SHORT_SHA}.zip"
 
   environment:
     name: $TARGET_ENV
