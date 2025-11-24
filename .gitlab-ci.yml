@@ -38,20 +38,20 @@ build:
     paths:
       - eacop-client/
     expire_in: 1 week
+
+    environment:
+      name: $TARGET_ENV
     
   rules:
     # Test environment for 'uat' and 'pipeline' branches
     - if: '$CI_COMMIT_BRANCH == "uat" || $CI_COMMIT_BRANCH == "pipeline"'
       variables:
         TARGET_ENV: test
-      environment:
-        name: test
+
     # main branch uses production environment variables
     - if: '$CI_COMMIT_BRANCH == "main"'
       variables:
         TARGET_ENV: production
-      environment:
-        name: production
 
     # Skip all other branches
     - when: never
