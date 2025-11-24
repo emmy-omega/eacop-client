@@ -16,27 +16,42 @@ cache:
 
 before_script:
   - npm --version
-  - npm ci
+  - npm ci --force
 
 build:
   stage: build
   script:
+    # Build .env dynamically using GitLab environment-scoped variables
+    - echo "VITE_APP_API_URL=${VITE_APP_API_URL}" > .env
+    - echo "VITE_KC_URL=${VITE_KC_URL}" >> .env
+    - echo "VITE_APP_BASE_API=${VITE_APP_BASE_API}" >> .env
+    - echo "VITE_APP_TIN_API=${VITE_APP_TIN_API}" >> .env
+    - echo "VITE_ENV=${TARGET_ENV}" >> .env
+
+    # Build the app
     - npm run build
+
+    # Rename dist to eacop-client
+    - mv dist eacop-client
+
   artifacts:
     paths:
-      - dist
+      - eacop-client/
     expire_in: 1 week
-  environment:
-    name: $TARGET_ENV
-  variables:
-    TARGET_ENV: production
+    
   rules:
-    # UAT branch builds use test environment variables
-    - if: '$CI_COMMIT_BRANCH == "uat"'
+    # Test environment for 'uat' and 'pipeline' branches
+    - if: '$CI_COMMIT_BRANCH == "uat" || $CI_COMMIT_BRANCH == "pipeline"'
       variables:
         TARGET_ENV: test
-    # Production/main branches use production environment variables
-    - if: '$CI_COMMIT_BRANCH == "production"'
+      environment:
+        name: test
+    # main branch uses production environment variables
     - if: '$CI_COMMIT_BRANCH == "main"'
-    # Ignore other branches by default
+      variables:
+        TARGET_ENV: production
+      environment:
+        name: production
+
+    # Skip all other branches
     - when: never
