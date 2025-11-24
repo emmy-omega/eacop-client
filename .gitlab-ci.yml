@@ -61,7 +61,7 @@ upload_to_nexus:
   stage: deploy
   needs: ["build"]
   before_script:
-    - apk add --no-cache zip
+    - apk add --no-cache zip curl
   script:
     # Create zip file
     - zip -r eacop-client.zip eacop-client
