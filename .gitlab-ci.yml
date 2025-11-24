@@ -1,0 +1,42 @@
+image: node:22.13.1-alpine
+
+stages:
+  - build
+
+variables:
+  NODE_ENV: production
+  NODE_OPTIONS: --max_old_space_size=4096
+  NPM_CONFIG_CACHE: .npm
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .npm/
+    - node_modules/
+
+before_script:
+  - npm --version
+  - npm ci
+
+build:
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist
+    expire_in: 1 week
+  environment:
+    name: $TARGET_ENV
+  variables:
+    TARGET_ENV: production
+  rules:
+    # UAT branch builds use test environment variables
+    - if: '$CI_COMMIT_BRANCH == "uat"'
+      variables:
+        TARGET_ENV: test
+    # Production/main branches use production environment variables
+    - if: '$CI_COMMIT_BRANCH == "production"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    # Ignore other branches by default
+    - when: never
