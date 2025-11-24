@@ -39,8 +39,8 @@ build:
       - eacop-client/
     expire_in: 1 week
 
-    environment:
-      name: $TARGET_ENV
+  environment:
+    name: $TARGET_ENV
     
   rules:
     # Test environment for 'uat' and 'pipeline' branches
