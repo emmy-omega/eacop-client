@@ -1,7 +1,9 @@
 
 
 import axiosInstance from 'utils/axios';
-
+const DEFAULT_PAGE = 0;
+const DEFAULT_SIZE = 30;     // what you suggested
+const MAX_PAGE_SIZE = 100;  
 const normalizeListEnvelope = (payload) => {
   if (!payload) return [];
 
@@ -52,16 +54,34 @@ export const getAllApplications = async (params = {}, signal) => {
     }
 };
 export const getMyApplications = async (params = {}, signal) => {
-  console.log('[ApplicationsApis.getMyApplications] fetching my applications...', params);
+  // Start with safe defaults
+  const p = {
+    page: DEFAULT_PAGE,
+    size: DEFAULT_SIZE,
+    ...params,       // caller can override, but we'll clamp below
+  };
+
+  // Clamp size to avoid insane requests like 10000
+  if (p.size > MAX_PAGE_SIZE) p.size = MAX_PAGE_SIZE;
+  if (!p.size || p.size <= 0) p.size = DEFAULT_SIZE;
+
+  console.log(
+    '[ApplicationsApis.getMyApplications] fetching my applications with params →',
+    p
+  );
+
   try {
-    const config = { params };
+    const config = { params: p };
     if (signal) config.signal = signal;
 
     const res = await axiosInstance.get('/applications', config);
     console.log('[ApplicationsApis.getMyApplications] raw response →', res.data);
 
     const list = normalizeListEnvelope(res.data);
-    console.log('[ApplicationsApis.getMyApplications] normalized list length →', list.length);
+    console.log(
+      '[ApplicationsApis.getMyApplications] normalized list length →',
+      list.length
+    );
 
     return list;
   } catch (error) {
