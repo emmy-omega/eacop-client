@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -106,7 +106,49 @@ const localSuppliesDocs = [
 
 export default function AttachmentsStep({ formData, setFormData, onNext, onBack }) {
   const { applicationPurpose = '', modeOfImportation = '' } = formData;
-  const attachments = formData.attachments ?? [];
+
+  // Original raw attachments coming from parent
+  const rawAttachments = formData.attachments ?? [];
+
+  // --- NEW: Deduplicate attachments (by type+name and by exact content) ---
+  const attachments = useMemo(() => {
+    if (!rawAttachments.length) return rawAttachments;
+
+    const norm = (s) => String(s || '').trim().toLowerCase();
+
+    const seenByName = new Set();     // same attachmentType + fileName
+    const seenByContent = new Set();  // same fileContent anywhere
+    const unique = [];
+    let hasDuplicates = false;
+
+    for (const a of rawAttachments) {
+      const nameKey = `${norm(a.attachmentType)}::${norm(a.fileName)}`;
+      const contentKey = a.fileContent ? String(a.fileContent) : null;
+
+      if (seenByName.has(nameKey) || (contentKey && seenByContent.has(contentKey))) {
+        hasDuplicates = true;
+        continue; // skip duplicate
+      }
+
+      seenByName.add(nameKey);
+      if (contentKey) seenByContent.add(contentKey);
+      unique.push(a);
+    }
+
+    // If nothing was removed, return the original array (keeps referential equality)
+    return hasDuplicates ? unique : rawAttachments;
+  }, [rawAttachments]);
+
+  // --- NEW: Push the deduplicated list back into formData once ---
+  useEffect(() => {
+    if (rawAttachments !== attachments) {
+      setFormData((prev) => ({
+        ...prev,
+        attachments
+      }));
+    }
+  }, [rawAttachments, attachments, setFormData]);
+
 
   const isVehiclePurpose = [
     'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
