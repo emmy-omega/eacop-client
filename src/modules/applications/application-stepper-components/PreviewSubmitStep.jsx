@@ -48,6 +48,11 @@ const vehiclePurposes = [
   'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL'
 ];
 const isVehiclePurposeFn = (purpose) => vehiclePurposes.includes(purpose);
+const GOODS_PRODUCTTYPE_PURPOSES = new Set([
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
+  'IMPORTATION_OF_GOODS',
+]);
 
 const isEmptyValue = (v) => {
   if (v === null || v === undefined) return true;
@@ -489,21 +494,34 @@ if (supplierEntries.length) {
   setSubmitting(true);
 
   try {
-    // Prefer the cleaned/constructed payload if present
-      const base =
-     formData && formData.finalPayload && Object.keys(formData.finalPayload).length
+    // 1) Prefer the cleaned/constructed payload if present
+    const base =
+      formData && formData.finalPayload && Object.keys(formData.finalPayload).length
         ? formData.finalPayload
         : formData || {};
 
     // 2) Get items from wherever the wizard stored them
     const itemsForSubmission = extractItems(formData);
 
-    // 3) Build a new payload that ALWAYS has transactionDetails.transactionItems
+    // 3) Normalise items: for specific purposes, default productType = "GOODS"
+    const normalizedItems = itemsForSubmission.map((it) => {
+      if (GOODS_PRODUCTTYPE_PURPOSES.has(applicationPurpose)) {
+        // default only if missing, so we don't override anything explicitly set
+        return {
+          ...it,
+          productType: it.productType || 'GOODS',
+        };
+      }
+      // for other purposes, keep existing logic/shape
+      return it;
+    });
+
+    // 4) Build a new payload that ALWAYS has transactionDetails.transactionItems
     const payload = {
       ...base,
       transactionDetails: {
         ...(base.transactionDetails || {}),
-        transactionItems: itemsForSubmission,
+        transactionItems: normalizedItems, // ✅ use normalized items
       },
     };
 
@@ -530,6 +548,7 @@ if (supplierEntries.length) {
     setSubmitting(false);
   }
 };
+
 
 
   /* ---------------- Small UI helpers ---------------- */
