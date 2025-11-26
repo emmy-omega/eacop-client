@@ -65,9 +65,11 @@ const extractItems = (formData) => {
   const a = formData?.transactionDetails?.transactionItems;
   const b = formData?.transactionItems;
   const c = formData?.finalPayload?.transactionDetails?.transactionItems;
+  const d = formData?.localSupplyItems; 
   if (Array.isArray(a) && a.length) return a;
   if (Array.isArray(b) && b.length) return b;
   if (Array.isArray(c) && c.length) return c;
+  if (Array.isArray(d) && d.length) return d;
   return [];
 };
 
@@ -488,10 +490,22 @@ if (supplierEntries.length) {
 
   try {
     // Prefer the cleaned/constructed payload if present
-    const payload =
-      formData && formData.finalPayload && Object.keys(formData.finalPayload).length
+      const base =
+     formData && formData.finalPayload && Object.keys(formData.finalPayload).length
         ? formData.finalPayload
-        : formData;
+        : formData || {};
+
+    // 2) Get items from wherever the wizard stored them
+    const itemsForSubmission = extractItems(formData);
+
+    // 3) Build a new payload that ALWAYS has transactionDetails.transactionItems
+    const payload = {
+      ...base,
+      transactionDetails: {
+        ...(base.transactionDetails || {}),
+        transactionItems: itemsForSubmission,
+      },
+    };
 
     // Debug: log payload clearly before submitting
     console.group('[PreviewSubmitStep] Final payload to submit');
@@ -824,63 +838,63 @@ if (supplierEntries.length) {
         </Section>
 
                
-                <Section
-          icon={<InfoOutlinedIcon sx={{ color: 'primary.main' }} />}
-          title={`Transaction Items (${allItems.length})`}
-        >
-          {allItems.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
-              No transaction items.
-            </Typography>
-          ) : applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT' ? (
-            <TransactionsTableLocalSuppliesAmmendment
-              items={allItems}
-              formData={formData}
-              transactionDetails={td}
-            />
-          ) : applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME' ? (
-            <TransactionsTableLocalSuppliesFirstTime
-              items={allItems}
-              formData={formData}
-              transactionDetails={td}
-            />
-           ) : applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME' ? (
-            <TransactionsTableLocalSuppliesFirstTime
-              items={allItems}
-              formData={formData}
-              transactionDetails={td}
-            />
-          ) : applicationPurpose === 'IMPORTATION_OF_GOODS' ? (
-            <TransactionsTableImportationGoods
-              itemRecords={goodsItemsForPreview}
-              title="IMPORTATION OF GOODS ITEMS"
-              stickyHeader
-              maxHeight={420}
-              readOnly
-            />
-          ) : (
-            <>
-              {/* fallback: existing generic tables (vehicles + goods) */}
-              {showVehicleTable && (
-                <Box sx={{ mb: showGoodsTable ? 2 : 0 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
-                    Vehicle Items ({vehicleItems.length})
-                  </Typography>
-                  {renderVehicleTable(vehicleItems)}
-                </Box>
-              )}
+        <Section
+  icon={<InfoOutlinedIcon sx={{ color: 'primary.main' }} />}
+  title={`Transaction Items (${allItems.length})`}
+>
+  {allItems.length === 0 ? (
+    <Typography variant="body2" color="text.secondary">
+      No transaction items.
+    </Typography>
+  ) : applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT' ? (
+    <TransactionsTableLocalSuppliesAmmendment
+      // pass both so the table can use either props shape
+      items={allItems}
+      itemRecords={allItems}
+      formData={formData}
+      transactionDetails={td}
+    />
+  ) : applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME' ? (
+    <TransactionsTableLocalSuppliesFirstTime
+      items={allItems}
+      itemRecords={allItems}
+      formData={formData}
+      transactionDetails={td}
+    />
+  ) : applicationPurpose === 'IMPORTATION_OF_GOODS' ? (
+    <TransactionsTableImportationGoods
+      // for importation we use the transformed goodsItemsForPreview
+      items={goodsItemsForPreview}
+      itemRecords={goodsItemsForPreview}
+      title="IMPORTATION OF GOODS ITEMS"
+      stickyHeader
+      maxHeight={420}
+      readOnly
+    />
+  ) : (
+    <>
+      {/* 🔁 Fallback: keep the original default behaviour (vehicles + goods tables) */}
+      {showVehicleTable && (
+        <Box sx={{ mb: showGoodsTable ? 2 : 0 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+            Vehicle Items ({vehicleItems.length})
+          </Typography>
+          {renderVehicleTable(vehicleItems)}
+        </Box>
+      )}
 
-              {showGoodsTable && (
-                <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
-                    Goods / Services Items ({goodsItems.length || allItems.length})
-                  </Typography>
-                  {renderGoodsTable(goodsItems.length ? goodsItems : allItems)}
-                </Box>
-              )}
-            </>
-          )}
-        </Section>
+      {showGoodsTable && (
+        <Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+            Goods / Services Items ({goodsItems.length || allItems.length})
+          </Typography>
+          {renderGoodsTable(goodsItems.length ? goodsItems : allItems)}
+        </Box>
+      )}
+    </>
+  )}
+</Section>
+
 
 
 

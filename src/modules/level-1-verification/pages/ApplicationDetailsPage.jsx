@@ -191,7 +191,7 @@ const dismissReviewNotice = () => {
 
 const REVIEW_NOTICE_KEY = 'eacop.hideReviewNotice';
 const REJECT_MIN = 10;
-const SUCCESS_AUTO_CLOSE_MS = 1600;
+const SUCCESS_AUTO_CLOSE_MS = 15000;
 
 
 
@@ -699,65 +699,77 @@ export default function ApplicationDetailsPage() {
   
     
 
-    const handleVerify = async () => {
-      if (!task?.id) return;
-    
-      const verified = verifyOpen.type === 'approve';
-    
-      if (!verified && !rejectValid) {
-        toast('Please provide a meaningful rejection reason.', 'warning');
-        return;
-      }
-    
-      const payload = {
-        taskId: task.id,
-        remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
-        verified
-      };
-    
-      
-      setVerifyOpen({ type: null });
-      setSuccessType(verified ? 'approve' : 'reject');
-      setProceedBusy(true);
-      setVerifying(true);
-    
-      try {
-        await verifyContractorFinal(payload);
-    
-        
-        setProceedBusy(false);
-        setOpenSuccess(true);
-        setVerifying(false);
-    
-     
-        toast(
-          verified
-            ? 'Approval submitted successfully. EACOP will proceed with processing.'
-            : 'Rejection submitted. The supplier has been notified.',
-          'success',
-          4500
-        );
-    
-        
-        setTimeout(() => {
-          setOpenSuccess(false);
-          
-          nav('/verifications/lvl1-verification');
-        }, SUCCESS_AUTO_CLOSE_MS);
-      } catch (e) {
-        console.error('[handleVerify] verifyContractor ERROR', e);
-        const apiMsg =
-          e?.response?.data?.message ||
-          e?.message ||
-          'Failed to submit verification.';
-        toast(apiMsg, 'error', 6000);
-    
-       
-        setProceedBusy(false);
-        setOpenSuccess(false);
-        setVerifying(false);
-      }
-    };
+  const handleVerify = async () => {
+  // Work out a usable taskId from all possible sources
+  const effectiveTaskId =
+    task?.id ||
+    task?.taskId ||
+    app?.taskId ||
+    app?.workflowTaskId ||
+    appId; // last-resort fallback (only if your API supports this)
+
+  if (!effectiveTaskId) {
+    toast(
+      'Unable to determine the workflow task ID. Please refresh the page or contact IT support.',
+      'error',
+      8000
+    );
+    return;
+  }
+
+  const verified = verifyOpen.type === 'approve';
+
+  if (!verified && !rejectValid) {
+    toast('Please provide a meaningful rejection reason.', 'warning');
+    return;
+  }
+
+  const payload = {
+    taskId: effectiveTaskId,
+    remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
+    verified
+  };
+
+  // Close the confirm dialog and show the busy state
+  setVerifyOpen({ type: null });
+  setSuccessType(verified ? 'approve' : 'reject');
+  setProceedBusy(true);
+  setVerifying(true);
+
+  try {
+    await verifyContractorFinal(payload);
+
+    setProceedBusy(false);
+    setOpenSuccess(true);
+    setVerifying(false);
+
+    toast(
+      verified
+        ? 'Approval submitted successfully. EACOP will proceed with processing.'
+        : 'Rejection submitted. The supplier has been notified.',
+      'success',
+      4500
+    );
+
+    // Redirect after delay (see next section)
+    setTimeout(() => {
+      setOpenSuccess(false);
+      nav('/verifications/lvl1-verification');
+    }, SUCCESS_AUTO_CLOSE_MS);
+  } catch (e) {
+    console.error('[handleVerify] verifyContractor ERROR', e);
+    const apiMsg =
+      e?.response?.data?.message ||
+      e?.message ||
+      'Failed to submit verification.';
+    toast(apiMsg, 'error', 6000);
+
+    setProceedBusy(false);
+    setOpenSuccess(false);
+    setVerifying(false);
+  }
+};
+
     
 
 

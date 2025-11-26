@@ -363,7 +363,7 @@ const currentUser = user?.username || user?.id || 'Unknown User';
 
     const [snack, setSnack] = useState({ show: false, type: 'success' });
 
-const SUCCESS_AUTO_CLOSE_MS = 2400;
+const SUCCESS_AUTO_CLOSE_MS = 7000;
 const REJECT_MIN = 20;
 
 

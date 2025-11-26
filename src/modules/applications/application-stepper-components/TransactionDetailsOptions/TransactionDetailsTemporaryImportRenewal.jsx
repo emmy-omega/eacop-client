@@ -31,6 +31,21 @@ const DUTY_OPTIONS = [
   { label: 'Infrastructure Levy', value: 'INFRASTRUCTURE_LEVY' }
 ];
 
+const sanitizeAmountInput = (raw = '') => {
+  if (!raw) return '';
+  // keep only digits and dots
+  let value = raw.replace(/[^\d.]/g, '');
+
+  // allow only a single decimal point
+  const firstDotIndex = value.indexOf('.');
+  if (firstDotIndex !== -1) {
+    const before = value.slice(0, firstDotIndex + 1);
+    const after = value.slice(firstDotIndex + 1).replace(/\./g, '');
+    value = before + after;
+  }
+
+  return value;
+};
 
 export default function TransactionDetailsTemporaryImportRenewal({
   formData, setFormData, onNext, onBack
@@ -292,15 +307,30 @@ export default function TransactionDetailsTemporaryImportRenewal({
             </Grid>
 
            
-            <Grid item xs={12} sm={6} md={3}>
-              <TextField
-                size="small" label="Dutiable / Invoice Value *" fullWidth
-                value={vehicleForm.invoiceValue}
-                onChange={e => setVehicleForm(f => ({ ...f, invoiceValue: e.target.value }))}
-                error={!!errors.invoiceValue}
-                helperText={errors.invoiceValue}
-              />
-            </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+  <TextField
+    size="small"
+    label="Dutiable / Invoice Value *"
+    fullWidth
+    type="text"
+    value={vehicleForm.invoiceValue}
+    onChange={(e) =>
+      setVehicleForm((f) => ({
+        ...f,
+        invoiceValue: sanitizeAmountInput(e.target.value),
+      }))
+    }
+    InputProps={{
+      inputMode: 'decimal',
+      startAdornment: vehicleForm.currency ? (
+        <InputAdornment position="start">{vehicleForm.currency}</InputAdornment>
+      ) : undefined,
+    }}
+    error={!!errors.invoiceValue}
+    helperText={errors.invoiceValue || ' '}
+  />
+</Grid>
+
 
           
             <Grid item xs={12} sm={6} md={3}>

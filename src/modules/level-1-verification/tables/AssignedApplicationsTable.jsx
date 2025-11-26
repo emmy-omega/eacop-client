@@ -4,7 +4,7 @@ import {
   Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Chip, Button, TablePagination, InputAdornment, IconButton, Stack,
   CircularProgress, LinearProgress, Typography, TextField, Divider, Grow, Tooltip,
-  Menu, MenuItem, Drawer, Alert,styled, alpha ,Grid, Card, CardContent, useTheme
+  Menu, MenuItem, Drawer, Alert,styled, useMediaQuery,alpha ,Grid, Card, CardContent, useTheme
 } from '@mui/material';
 import GroupIcon from '@mui/icons-material/Group';
 import TimelineIcon from '@mui/icons-material/Timeline';
@@ -216,6 +216,13 @@ export default function AssignedTasksTable({ onlyMine = true, onCount }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const theme = useTheme();
+const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
+const isMdDown = useMediaQuery(theme.breakpoints.down('md'));
+
+// Decide which columns to show on smaller screens
+const showOwnerCol = !isSmDown;       // hide Owner on very small screens
+const showPurposeCol = !isMdDown;     // hide Purpose on md-down
+const showTimestampCol = !isSmDown;   // hide Timestamp on very small screens
 
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState(0);
@@ -437,20 +444,23 @@ const handleViewDetails = async (row) => {
       </Box>
 
    
-    <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 2, overflow: 'hidden' }}>
-  <Table stickyHeader sx={{ tableLayout: 'fixed', width: '100%' }}>
-    {/* Column widths: last column (Actions) takes remaining space */}
-    <colgroup>
-      <col style={{ width: 190 }} />  {/* Reference No (more space) */}
-      <col style={{ width: 280 }} />  {/* Name */}
-      <col style={{ width: 280 }} />  {/* Owner */}
-      <col style={{ width: 290 }} />  {/* Application Purpose */}
-      <col style={{ width: 180 }} />  {/* Status */}
-      <col style={{ width: 200 }} />  
-      <col style={{ width: 140 }} /> {/* Timestamp */}
-      <col />                         {/* Actions = flexible remainder */}
-    </colgroup>
-
+   <TableContainer
+  component={Paper}
+  sx={{
+    borderRadius: 2,
+    boxShadow: 2,
+    overflowX: 'auto',        // allow horizontal scroll
+    overflowY: 'hidden',
+  }}
+>
+  <Table
+    stickyHeader
+    sx={{
+      tableLayout: 'fixed',
+      minWidth: 900,          // gives room for columns but still scrollable
+      width: '100%',
+    }}
+  >
     <TableHead>
       <TableRow
         sx={{
@@ -461,18 +471,26 @@ const handleViewDetails = async (row) => {
             borderBottom: '2px solid #90caf9',
             color: '#184488',
             py: 1.25,
+            whiteSpace: 'nowrap',
           },
         }}
       >
-        {['Reference No','Name','Owner','Application Purpose','Status','Timestamp','Actions']
-          .map((h) => (<TableCell key={h}>{h}</TableCell>))}
+        <TableCell>Reference No</TableCell>
+        <TableCell>Name</TableCell>
+        {showOwnerCol && <TableCell>Owner</TableCell>}
+        {showPurposeCol && <TableCell>Application Purpose</TableCell>}
+        <TableCell>Status</TableCell>
+        {showTimestampCol && <TableCell>Timestamp</TableCell>}
+        <TableCell align="right">Actions</TableCell>
       </TableRow>
     </TableHead>
 
     <TableBody>
       {!filteredRows.length && (
         <TableRow>
-          <TableCell colSpan={7} align="center">No tasks found.</TableCell>
+          <TableCell colSpan={7} align="center">
+            No tasks found.
+          </TableCell>
         </TableRow>
       )}
 
@@ -483,10 +501,13 @@ const handleViewDetails = async (row) => {
           const purposeLabel = (formatEnumLabel(r?.applicationPurpose) || '').toUpperCase();
           const refNo = r.application?.referenceNo || '—';
           const statusColor =
-            r.status === 'SUBMITTED' ? 'info'
-            : r.status === 'APPROVED' ? 'success'
-            : r.status === 'REJECTED' ? 'error'
-            : 'default';
+            r.status === 'SUBMITTED'
+              ? 'info'
+              : r.status === 'APPROVED'
+              ? 'success'
+              : r.status === 'REJECTED'
+              ? 'error'
+              : 'default';
 
           return (
             <TableRow
@@ -497,16 +518,25 @@ const handleViewDetails = async (row) => {
                 '&:hover': { bgcolor: (th) => th.palette.action.selected },
               }}
             >
-              {/* Reference No: more space + padding */}
-              <TableCell sx={{ py: 1, pr: 2, pl: 2, minWidth: 180, wordBreak: 'break-word' }}>
+              {/* Reference No */}
+              <TableCell
+                sx={{
+                  py: 1,
+                  pr: 2,
+                  pl: 2,
+                  minWidth: 140,
+                  wordBreak: 'break-word',
+                  fontWeight: 600,
+                }}
+              >
                 {(refNo || '—').toUpperCase()}
               </TableCell>
 
-              {/* Name */}
-              <TableCell sx={{ py: 0.5 }}>
+              {/* Name + NEW chip */}
+              <TableCell sx={{ py: 1, minWidth: 200 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
                   <Typography
-                    noWrap
+                   
                     sx={{
                       fontWeight: 700,
                       fontSize: 13,
@@ -520,7 +550,6 @@ const handleViewDetails = async (row) => {
                     {r?.name || '—'}
                   </Typography>
 
-                  {/* ensure Grow is imported from @mui/material */}
                   {newRecords.includes(r.id) && (
                     <Grow in timeout={300}>
                       <Chip
@@ -549,13 +578,22 @@ const handleViewDetails = async (row) => {
                 </Box>
               </TableCell>
 
-              <TableCell sx={{ py: 1, wordBreak: 'break-word' }}>
-                {(r?.owner || '—').toUpperCase()}
-              </TableCell>
+              {/* Owner (hidden on very small screens) */}
+              {showOwnerCol && (
+                <TableCell sx={{ py: 1, wordBreak: 'break-word', minWidth: 160 }}>
+                  {(r?.owner || '—').toUpperCase()}
+                </TableCell>
+              )}
 
-              <TableCell sx={{ py: 1 }}>{purposeLabel || '—'}</TableCell>
+              {/* Application Purpose (hidden on md-down) */}
+              {showPurposeCol && (
+                <TableCell sx={{ py: 1, minWidth: 200 }}>
+                  {purposeLabel || '—'}
+                </TableCell>
+              )}
 
-              <TableCell sx={{ py: 1 }}>
+              {/* Status */}
+              <TableCell sx={{ py: 1, minWidth: 120 }}>
                 <Chip
                   variant="outlined"
                   label={r.status || '—'}
@@ -565,27 +603,33 @@ const handleViewDetails = async (row) => {
                 />
               </TableCell>
 
-              <TableCell sx={{ py: 1 }}>
-                <Tooltip title={tsFmt.title || ''} arrow>
-                  <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                    <Typography variant="body2" fontWeight={600}>{tsFmt.primary}</Typography>
-                    {tsFmt.secondary ? (
-                      <Typography variant="caption" color="text.secondary">
-                        {tsFmt.secondary}
+              {/* Timestamp (hidden on very small screens) */}
+              {showTimestampCol && (
+                <TableCell sx={{ py: 1, minWidth: 180 }}>
+                  <Tooltip title={tsFmt.title || ''} arrow>
+                    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                      <Typography variant="body2" fontWeight={600}>
+                        {tsFmt.primary}
                       </Typography>
-                    ) : null}
-                  </Box>
-                </Tooltip>
-              </TableCell>
+                      {tsFmt.secondary ? (
+                        <Typography variant="caption" color="text.secondary">
+                          {tsFmt.secondary}
+                        </Typography>
+                      ) : null}
+                    </Box>
+                  </Tooltip>
+                </TableCell>
+              )}
 
-              {/* Actions: takes remaining space, icons aligned right */}
+              {/* Actions – keep to the right, don’t wrap weirdly */}
               <TableCell
+                align="right"
                 sx={{
                   py: 0.5,
                   pl: 1,
                   pr: 1,
-                  minWidth: 220,
-                  textAlign: 'right',
+                  minWidth: 140,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <Stack
@@ -600,7 +644,9 @@ const handleViewDetails = async (row) => {
                     </IconButton>
                   </Tooltip>
 
-                  <Tooltip title={refNo === '—' ? 'No reference yet' : `Open application ${refNo}`}>
+                  <Tooltip
+                    title={refNo === '—' ? 'No reference yet' : `Open application ${refNo}`}
+                  >
                     <span>
                       <IconButton
                         sx={{ mr: 0.5, color: 'primary.main' }}
@@ -620,6 +666,7 @@ const handleViewDetails = async (row) => {
     </TableBody>
   </Table>
 </TableContainer>
+
 
 
       <TablePagination

@@ -67,7 +67,8 @@ function getComparator(order, orderBy) {
 
 // ——— Component
 export default function TransactionsTableLocalSuppliesFirstTime({
-  itemRecords = [],
+  items,                // preferred prop
+  itemRecords = [],     // backward-compatible
   onEditRow,            // (index) => void
   onViewRow,            // (row) => void
   onDeleteRow,          // (index) => void
@@ -78,6 +79,7 @@ export default function TransactionsTableLocalSuppliesFirstTime({
   const theme = useTheme();
   const isXs = useMediaQuery(theme.breakpoints.down("sm"));
   const isSm = useMediaQuery(theme.breakpoints.down("md"));
+  const rowsSource = items ?? itemRecords;
 
   // State
   const [order, setOrder] = useState("asc");
@@ -89,13 +91,13 @@ export default function TransactionsTableLocalSuppliesFirstTime({
   // Search filter (simple: checks a few key fields)
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return itemRecords;
-    return itemRecords.filter((r) =>
+   if (!q) return rowsSource;
+    return rowsSource.filter((r) =>
   [ r.codeDescription, r.hsCode, r.efrisCode, r.productType, r.description, (r.benefits || []).join(", ") ]
     .filter(Boolean)
     .some((x) => String(x).toLowerCase().includes(q))
 );
-  }, [itemRecords, query]);
+  }, [rowsSource, query]);
 
   // Sorted
   const sorted = useMemo(() => {
@@ -163,7 +165,7 @@ export default function TransactionsTableLocalSuppliesFirstTime({
             {title}{" "}
             <Chip
               size="small"
-              label={itemRecords.length}
+              label={rowsSource.length}
               sx={{ ml: 0.5 }}
               color="primary"
               variant="outlined"
