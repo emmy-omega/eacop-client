@@ -103,6 +103,7 @@ export default function TransactionDetailsTemporaryImportRenewal({
     const newRec = {
     
       itemType: 'Vehicle',
+      productType: 'GOODS',
       entryNumber: vehicleForm.mode,
       registeredOwnerName: vehicleForm.owner,
       vehicleMake:          vehicleForm.make,

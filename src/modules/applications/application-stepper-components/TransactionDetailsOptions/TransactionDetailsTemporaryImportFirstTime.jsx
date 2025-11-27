@@ -251,7 +251,7 @@ useEffect(() => {
 
     const newRec = {
       itemType: 'Vehicle',
-     
+     productType: 'GOODS',
       registeredOwnerName: vehicleForm.owner,
       vehicleMake: vehicleForm.make,
       vehicleEngineNumber: vehicleForm.engine,

@@ -503,18 +503,21 @@ if (supplierEntries.length) {
     // 2) Get items from wherever the wizard stored them
     const itemsForSubmission = extractItems(formData);
 
-    // 3) Normalise items: for specific purposes, default productType = "GOODS"
-    const normalizedItems = itemsForSubmission.map((it) => {
-      if (GOODS_PRODUCTTYPE_PURPOSES.has(applicationPurpose)) {
-        // default only if missing, so we don't override anything explicitly set
-        return {
-          ...it,
-          productType: it.productType || 'GOODS',
-        };
-      }
-      // for other purposes, keep existing logic/shape
-      return it;
-    });
+    // 3) Normalise items: for specific purposes, FORCE productType = "GOODS"
+// 3) Normalise items: for specific purposes, FORCE productType = "GOODS"
+const normalizedItems = itemsForSubmission.map((it) => {
+  if (GOODS_PRODUCTTYPE_PURPOSES.has(applicationPurpose)) {
+    // ✅ Always send productType = "GOODS" for the 3 special purposes
+    return {
+      ...it,
+      productType: 'GOODS',
+    };
+  }
+  // For other purposes, keep item as-is
+  return it;
+});
+
+
 
     // 4) Build a new payload that ALWAYS has transactionDetails.transactionItems
     const payload = {
