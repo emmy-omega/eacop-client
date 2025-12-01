@@ -102,6 +102,7 @@ const FIELD_LABELS = {
   const HIDDEN_TX_FIELDS = [
     'instanceId',
     'customsDuty',
+     'currency',
    
     
   
@@ -451,34 +452,45 @@ export default function ApplicationDetailsPage() {
         // add more as needed, else fallback:
         return col.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase();
     };
-    const tableColumns = useMemo(() => {
-        if (!Array.isArray(items) || items.length === 0) return [];
-      
-        
-        const present = new Set();
-        items.forEach(rec => {
-          Object.entries(rec).forEach(([k, v]) => {
-            if (
-              !HIDDEN_TX_FIELDS.includes(k) &&
-              v !== null &&
-              v !== '' &&
-              !(Array.isArray(v) && v.length === 0)
-            ) {
-              present.add(k);
-            }
-          });
-        });
-      
-        
-        return [...items[0] ? Object.keys(items[0]) : []]  
-          .filter(k => present.has(k))
-          .map(k => ({
-            key: k,
-            label:
-              FIELD_LABELS[k] ??
-              k.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase(),
-          }));
-      }, [items]);
+   const tableColumns = useMemo(() => {
+  if (!Array.isArray(items) || items.length === 0) return [];
+
+  const present = new Set();
+  items.forEach(rec => {
+    Object.entries(rec).forEach(([k, v]) => {
+      if (
+        !HIDDEN_TX_FIELDS.includes(k) &&
+        v !== null &&
+        v !== '' &&
+        !(Array.isArray(v) && v.length === 0)
+      ) {
+        present.add(k);
+      }
+    });
+  });
+
+  const orderedKeys = (items[0] ? Object.keys(items[0]) : []).filter(k => present.has(k));
+
+  const cols = orderedKeys.map(k => ({
+    key: k,
+    label:
+      FIELD_LABELS[k] ??
+      k.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase(),
+  }));
+
+  // 🔁 De-duplicate by label: keep LAST occurrence
+  const seen = new Set();
+  const deduped = [];
+  for (let i = cols.length - 1; i >= 0; i--) {
+    const col = cols[i];
+    if (!seen.has(col.label)) {
+      seen.add(col.label);
+      deduped.unshift(col); // build from the end to keep last one
+    }
+  }
+  return deduped;
+}, [items]);
+
 
       const MONEY_KEYS = new Set([
         'amount',

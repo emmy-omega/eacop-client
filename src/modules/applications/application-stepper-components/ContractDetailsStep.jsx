@@ -78,6 +78,13 @@ function fmtDateDMY(iso) {
 export default function ContractDetailsStep({ formData, setFormData, onNext, onBack }) {
   const { contractDetails = {} } = formData;
   const [infoOpen, setInfoOpen] = useState(false);
+// Level 2 supplier?
+const isLevel2 =
+  (formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2';
+
+// EACOP Transaction Certificate Ref validation (required & must start with EACOP for L2)
+const txRef = (contractDetails.transactionCertificateRef || '').trim();
+const txRefValid = !isLevel2 || (txRef && txRef.toUpperCase().startsWith('EACOP'));
 
   // ----- Amendment mode -----
   const isAmendment = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
@@ -106,7 +113,13 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
   const poDescLen = (contractDetails.purchaseOrderDescription || '').length;
   const coDescLen = (contractDetails.callOffOrderDescription || '').length;
 
-  let isValid = !!contractDetails.contractCategory && currencyValid && amountValid && dateValid;
+  let isValid =
+  !!contractDetails.contractCategory &&
+  currencyValid &&
+  amountValid &&
+  dateValid &&
+  txRefValid; // ⬅️ include Level 2 EACOP ref rule
+
 
   if (isContract || isOthers) {
     isValid &&=
@@ -199,8 +212,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
     });
   };
 
-  const isLevel2 =
-    (formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2';
+  
 
   return (
     <Box>
@@ -570,27 +582,35 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
 </Grid>
 
 
-          {/* Level 2 contractors note */}
-          {((formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2') && (
-            <Grid item xs={12}>
-              <TextField
-                size="small"
-                label="EACOP Transaction Certificate Ref"
-                fullWidth
-                value={contractDetails.transactionCertificateRef || ''}
-                onChange={(e) => !lockedFromRef && update({ transactionCertificateRef: e.target.value })}
-                disabled={lockedFromRef}
-              />
-              <Box sx={{ mt: 0.5 }}>
-                <Chip
-                  size="small"
-                  icon={<TaskAltIcon />}
-                  label="Provide if Level 2 contractor (optional)"
-                  sx={{ borderRadius: 1.5 }}
-                />
-              </Box>
-            </Grid>
-          )}
+         {isLevel2 && (
+  <Grid item xs={12}>
+    <TextField
+      size="small"
+      label="EACOP Transaction Certificate Ref *"
+      fullWidth
+      value={contractDetails.transactionCertificateRef || ''}
+      onChange={(e) =>
+        !lockedFromRef && update({ transactionCertificateRef: e.target.value })
+      }
+      disabled={lockedFromRef}
+      error={!txRefValid}
+      helperText={
+        !txRefValid
+          ? 'Required for Level 2 contractors and must start with "EACOP".'
+          : ' '
+      }
+    />
+    <Box sx={{ mt: 0.5 }}>
+      <Chip
+        size="small"
+        icon={<TaskAltIcon />}
+        label='Mandatory for Level 2 contractors .'
+        sx={{ borderRadius: 1.5 }}
+      />
+    </Box>
+  </Grid>
+)}
+
         </Grid>
       </Paper>
 

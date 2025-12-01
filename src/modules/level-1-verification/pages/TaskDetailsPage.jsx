@@ -352,7 +352,9 @@ const currentUser = user?.username || user?.id || 'Unknown User';
     const [app, setApp] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [tab, setTab] = useState(0);
+   
+     const [tab, setTab] = useState(0);
+ const [visitedTabs, setVisitedTabs] = useState([0]); // Summary is visited by default
     const [itemOpen, setItemOpen] = useState(false);
     const [currentItem, setCurrentItem] = useState(null);
     const previewRef = useRef(null);
@@ -373,7 +375,7 @@ const [successType, setSuccessType] = useState('approve');
 
 
 const title = useMemo(() => {
-  if (proceedBusy) return 'Submitting to EACOP…';
+  if (proceedBusy) return 'Submitting to URA…';
   return successType === 'approve' ? 'Approval Submitted' : 'Rejection Submitted';
 }, [proceedBusy, successType]);
 
@@ -402,6 +404,10 @@ const amount = useMemo(() => {
   if (!currentItem?.amount) return null;
   return fmtMoney(currentItem.amount, currentItem.currency);
 }, [currentItem]);
+ const allTabsVisited = useMemo(
+   () => [0, 1, 2, 3].every((idx) => visitedTabs.includes(idx)),
+   [visitedTabs]
+ );
 
 const unitPrice = useMemo(() => {
   if (!('unitPrice' in (currentItem || {}))) return null;
@@ -467,40 +473,51 @@ const unitPrice = useMemo(() => {
     };
 
    
-    const presentKeys = useMemo(() => {
-      const set = new Set();
-      items.forEach(rec => {
-        Object.entries(rec).forEach(([k, v]) => {
-          if (
-            !HIDDEN_TX_FIELDS.includes(k) &&
-            v !== null &&
-            v !== '' &&
-            !(Array.isArray(v) && v.length === 0)
-          ) {
-            set.add(k);
-          }
-        });
-      });
-      return [...set];                   
-    }, [items]);
+const presentKeys = useMemo(() => {
+  const set = new Set();
+  items.forEach(rec => {
+    Object.entries(rec).forEach(([k, v]) => {
+      if (
+        !HIDDEN_TX_FIELDS.includes(k) &&
+        v !== null &&
+        v !== '' &&
+        !(Array.isArray(v) && v.length === 0)
+      ) {
+        set.add(k);
+      }
+    });
+  });
+  return [...set];
+}, [items]);
 
-   
 const coreInData = CORE_KEYS.filter(k => presentKeys.includes(k));
-
-
 const extraKeys  = presentKeys.filter(k => !coreInData.includes(k));
-
-
 const tableKeys  = [...coreInData, ...extraKeys];
+
+const showEfrisColumn =
+  app?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME' ||
+  app?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
+
+const effectiveTableKeys = useMemo(
+  () =>
+    tableKeys.filter((k) => {
+      if (k === 'efrisCode') return showEfrisColumn;   // show only when local-supply first time/amendment
+      if (k === 'hsCode') return !showEfrisColumn;     // show only when NOT those
+      return true;
+    }),
+  [tableKeys, showEfrisColumn]
+);
+
 
 const tableColumns = useMemo(
   () =>
-    tableKeys.map(k => ({
+    effectiveTableKeys.map(k => ({
       key: k,
-      label: toHeaderLabel(k)        
+      label: toHeaderLabel(k)
     })),
-  [tableKeys]
+  [effectiveTableKeys]
 );
+
 
 const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
 const handleSubmitVerify = async (confirmed) => {
@@ -541,7 +558,7 @@ const handleSubmitVerify = async (confirmed) => {
       show: true,
       type: 'success',
       message: confirmed
-        ? `Approval submitted. EACOP will proceed with processing (Ref: ${app.referenceNo}).`
+        ? `Approval submitted. URA will proceed with processing (Ref: ${app.referenceNo}).`
         : `Rejection submitted with your remarks. Supplier has been notified (Ref: ${app.referenceNo}).`
     });
 
@@ -788,8 +805,13 @@ const handleSubmitVerify = async (confirmed) => {
                 </Paper>
 
                 <Tabs
-                    value={tab}
-                    onChange={(_, v) => setTab(v)}
+     value={tab}
+     onChange={(_, v) => {
+       setTab(v);
+       setVisitedTabs((prev) =>
+         prev.includes(v) ? prev : [...prev, v]
+       );
+     }}
                     variant="scrollable"
                     allowScrollButtonsMobile
                     sx={{ mb: 2 }}
@@ -968,9 +990,9 @@ const handleSubmitVerify = async (confirmed) => {
             View
           </TableCell>
 
-          {tableColumns.map(col => (
-            <TableCell key={col.key}>{col.label}</TableCell>
-          ))}
+           {tableColumns.map(col => (
+   <TableCell key={col.key}>{col.label}</TableCell>
+ ))}
         </TableRow>
       </TableHead>
 
@@ -1000,29 +1022,29 @@ const handleSubmitVerify = async (confirmed) => {
               </Tooltip>
             </TableCell>
 
-            {tableKeys.map(k => {
-              const isMoney = MONEY_KEYS.has(k);
-              const raw = rec[k];
-              const value = isMoney ? fmtMoney(raw, rec.currency) : (raw ?? '');
+            {effectiveTableKeys.map(k => {
+  const isMoney = MONEY_KEYS.has(k);
+  const raw = rec[k];
+  const value = isMoney ? fmtMoney(raw, rec.currency) : (raw ?? '');
 
-              return (
-                <TableCell
-                  key={k}
-                  align={isMoney ? 'right' : 'left'}
-               
-                  title={typeof value === 'string' ? value : undefined}
-                  sx={{
-                    maxWidth: 220,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    ...(isMoney && { fontWeight: 700, color: 'primary.main' })
-                  }}
-                >
-                  {value}
-                </TableCell>
-              );
-            })}
+  return (
+    <TableCell
+      key={k}
+      align={isMoney ? 'right' : 'left'}
+      title={typeof value === 'string' ? value : undefined}
+      sx={{
+        maxWidth: 220,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        ...(isMoney && { fontWeight: 700, color: 'primary.main' })
+      }}
+    >
+      {value}
+    </TableCell>
+  );
+})}
+
           </TableRow>
         ))}
 
@@ -1197,53 +1219,93 @@ const handleSubmitVerify = async (confirmed) => {
 )}
 
 
-               <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
-  <Tooltip
-    title="Reject the application and return it to the client with your remarks."
-    arrow
-    enterDelay={300}
-    placement="top"
-  >
-    <span>
-      <Button
-        aria-label="Reject application"
-        variant="contained"
-        color="error"
-        startIcon={<RejectIcon />}
-        onClick={() => {
-          setVerifyDlg({ open: true, type: 'reject' });
-          setRemarks('');
-          setName('');
-        }}
-      >
-        Reject Application
-      </Button>
-    </span>
-  </Tooltip>
+   <Box
+  sx={{
+    mt: 4,
+    display: 'flex',
+    flexDirection: { xs: 'column', md: 'row' },
+    justifyContent: 'space-between',
+    alignItems: { xs: 'flex-start', md: 'center' },
+    gap: 2,
+    flexWrap: 'wrap'
+  }}
+>
+  {/* Guidance message */}
+  <Stack direction="row" spacing={1} alignItems="center" sx={{ maxWidth: 520 }}>
+    <InfoOutlinedIcon
+      fontSize="small"
+      color={allTabsVisited ? 'success' : 'warning'}
+    />
+    <Typography
+      variant="caption"
+      sx={{ fontWeight: 600 }}
+      color={allTabsVisited ? 'success.main' : 'warning.main'}
+    >
+      {allTabsVisited
+        ? 'All sections reviewed. You can now approve or reject this application.'
+        : 'Please open and review all tabs (Summary, Transaction Items, Attachments, Remarks) before taking action.'}
+    </Typography>
+  </Stack>
 
-  <Tooltip
-    title="Approve and forward to URA for processing."
-    arrow
-    enterDelay={300}
-    placement="top"
+  {/* Action buttons */}
+  <Box
+    sx={{
+      display: 'flex',
+      justifyContent: 'flex-end',
+      gap: 2,
+      flexWrap: 'wrap'
+    }}
   >
-    <span>
-      <Button
-        aria-label="Approve and forward to URA"
-        variant="contained"
-        color="success"
-        startIcon={<ApproveIcon />}
-        onClick={() => {
-          setVerifyDlg({ open: true, type: 'approve' });
-          setRemarks('');
-          setName('');
-        }}
-      >
-        Approve &amp; Forward to URA
-      </Button>
-    </span>
-  </Tooltip>
+    <Tooltip
+      title="Reject the application and return it to the client with your remarks."
+      arrow
+      enterDelay={300}
+      placement="top"
+    >
+      <span>
+        <Button
+          aria-label="Reject application"
+          variant="contained"
+          color="error"
+          startIcon={<RejectIcon />}
+          disabled={!allTabsVisited || proceedBusy || openSuccess}
+          onClick={() => {
+            setVerifyDlg({ open: true, type: 'reject' });
+            setRemarks('');
+            setName('');
+          }}
+        >
+          Reject Application
+        </Button>
+      </span>
+    </Tooltip>
+
+    <Tooltip
+      title="Approve and forward to URA for processing."
+      arrow
+      enterDelay={300}
+      placement="top"
+    >
+      <span>
+        <Button
+          aria-label="Approve and forward to URA"
+          variant="contained"
+          color="success"
+          startIcon={<ApproveIcon />}
+          disabled={!allTabsVisited || proceedBusy || openSuccess}
+          onClick={() => {
+            setVerifyDlg({ open: true, type: 'approve' });
+            setRemarks('');
+            setName('');
+          }}
+        >
+          Approve &amp; Forward to URA
+        </Button>
+      </span>
+    </Tooltip>
+  </Box>
 </Box>
+
             </Box>
 
 
@@ -1434,16 +1496,22 @@ const handleSubmitVerify = async (confirmed) => {
         {'unitPrice' in currentItem && <DisplayPair label="UNIT PRICE" value={unitPrice} />}
 
        
-        {entries
-          .filter(([k]) => !['description','amount','unitPrice', 'benefits', 'hsCode'].includes(k))
-          .map(([k, v]) => (
-            <DisplayPair key={k} label={labelise(k)} value={k === 'hsCode' ? v : fmt(v)} />
-          ))}
+{entries
+  .filter(([k]) =>
+    !['description', 'amount', 'unitPrice', 'benefits', 'hsCode', 'efrisCode'].includes(k)
+  )
+  .map(([k, v]) => (
+    <DisplayPair key={k} label={labelise(k)} value={fmt(v)} />
+  ))}
 
-       
-        {'hsCode' in currentItem && (
-          <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
-        )}
+{showEfrisColumn
+  ? (currentItem?.efrisCode ?? '') !== '' && (
+      <DisplayPair label="EFRIS CODE" value={currentItem.efrisCode} full />
+    )
+  : (currentItem?.hsCode ?? '') !== '' && (
+      <DisplayPair label="HS CODE" value={currentItem.hsCode} full />
+    )}
+
 
        
         {'description' in currentItem && (
@@ -1584,7 +1652,7 @@ const handleSubmitVerify = async (confirmed) => {
         </Box>
 
         <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: 0.3, color: 'primary.main' }}>
-          Submitting&nbsp;to&nbsp;EACOP…
+          Submitting&nbsp;to&nbsp;URA…
         </Typography>
 
         <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
@@ -1623,7 +1691,7 @@ const handleSubmitVerify = async (confirmed) => {
 
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
           {successType === 'approve'
-            ? 'Your approval has been recorded and forwarded to EACOP for processing.'
+            ? 'Your approval has been recorded and forwarded to URA for processing.'
             : 'Your decision and remarks have been sent to the supplier.'}
         </Typography>
       </>

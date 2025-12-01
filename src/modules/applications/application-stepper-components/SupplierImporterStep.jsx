@@ -723,52 +723,22 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
                 <Grid item xs={12} sm={6} md={2}>
                   <InfoField label="Contact Number" value={supplierDetails.contactPersonNumber} />
                 </Grid>
-                <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="TIN Status" value={supplierDetails.registrationStatus} />
-                </Grid>
+               <Grid item xs={12} sm={6} md={2}>
+  <InfoField
+    label={supplierDetails.taxpayerType === "INDI" ? "NIN" : "BRN"}
+    value={
+      supplierDetails.taxpayerType === "INDI"
+        ? supplierDetails.nin
+        : supplierDetails.brn
+    }
+  />
+</Grid>
               </Grid>
             </Box>
           </Grid>
         )}
 
-        {/* BRN / NIN */}
-        <Grid item xs={12} sm={6}>
-          <TextField
-            size="small"
-            label={isIndividual ? "Business Registration Number" : "BRN *"}
-            required={isCompany}
-            fullWidth
-            inputProps={{ maxLength: 30 }}
-            disabled={supplierDetails.brnLocked}
-            value={supplierDetails.brn || ""}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                supplierDetails: { ...supplierDetails, brn: e.target.value }
-              })
-            }
-            error={isCompany && !(!!supplierDetails.brn )}
-            helperText={
-              isCompany && !(!!supplierDetails.brn )
-                ? supplierDetails.brn
-                  ? "Required"
-                  : ""
-                : " "
-            }
-          />
-        </Grid>
-
-        {isIndividual && (
-          <Grid item xs={12} sm={6}>
-            <TextField
-              size="small"
-              label="Individual ID Number"
-              fullWidth
-              disabled
-              value={supplierDetails.individualIdNumber || "—"}
-            />
-          </Grid>
-        )}
+       
 
         <Grid item xs={12} sm={6}>
           <Autocomplete

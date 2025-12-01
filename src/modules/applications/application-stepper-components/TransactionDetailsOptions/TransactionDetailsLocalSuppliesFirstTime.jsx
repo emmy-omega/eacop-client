@@ -848,7 +848,7 @@ const helperNode = (() => {
     size="small"
     error={!itemForm.benefits || itemForm.benefits.length !== 1}
   >
-    <InputLabel id="tax-type">Tax Type *</InputLabel>
+    <InputLabel id="tax-type">Tax Type for Exemption *</InputLabel>
     <Select
       labelId="tax-type"
       label="Tax Type *"

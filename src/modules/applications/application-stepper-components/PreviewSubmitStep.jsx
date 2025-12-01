@@ -91,7 +91,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
   const navigate = useNavigate();
   const theme = useTheme();
   const isSm = useMediaQuery(theme.breakpoints.down('sm'));
-
+const [applicationRef, setApplicationRef] = useState('');
   const [openConfirm, setOpenConfirm] = useState(false);
   const [openSuccess, setOpenSuccess] = useState(false);
   const [proceedBusy, setProceedBusy] = useState(false);
@@ -494,41 +494,31 @@ if (supplierEntries.length) {
   setSubmitting(true);
 
   try {
-    // 1) Prefer the cleaned/constructed payload if present
     const base =
       formData && formData.finalPayload && Object.keys(formData.finalPayload).length
         ? formData.finalPayload
         : formData || {};
 
-    // 2) Get items from wherever the wizard stored them
     const itemsForSubmission = extractItems(formData);
 
-    // 3) Normalise items: for specific purposes, FORCE productType = "GOODS"
-// 3) Normalise items: for specific purposes, FORCE productType = "GOODS"
-const normalizedItems = itemsForSubmission.map((it) => {
-  if (GOODS_PRODUCTTYPE_PURPOSES.has(applicationPurpose)) {
-    // ✅ Always send productType = "GOODS" for the 3 special purposes
-    return {
-      ...it,
-      productType: 'GOODS',
-    };
-  }
-  // For other purposes, keep item as-is
-  return it;
-});
+    const normalizedItems = itemsForSubmission.map((it) => {
+      if (GOODS_PRODUCTTYPE_PURPOSES.has(applicationPurpose)) {
+        return {
+          ...it,
+          productType: 'GOODS',
+        };
+      }
+      return it;
+    });
 
-
-
-    // 4) Build a new payload that ALWAYS has transactionDetails.transactionItems
     const payload = {
       ...base,
       transactionDetails: {
         ...(base.transactionDetails || {}),
-        transactionItems: normalizedItems, // ✅ use normalized items
+        transactionItems: normalizedItems,
       },
     };
 
-    // Debug: log payload clearly before submitting
     console.group('[PreviewSubmitStep] Final payload to submit');
     console.log('payload object:', payload);
     try {
@@ -539,7 +529,21 @@ const normalizedItems = itemsForSubmission.map((it) => {
     }
     console.groupEnd();
 
-    await ApplicationsApis.createApplication(payload);
+
+    // 🔹 Capture API response here
+    const res = await ApplicationsApis.createApplication(payload);
+
+    // 🔹 Try to extract the EACOP reference number from the response
+    const ref =
+      res?.data?.referenceNo ||
+      res?.data?.eacopReferenceNo ||
+      res?.referenceNo ||
+      '';
+
+    if (ref) {
+      setApplicationRef(ref);
+      console.log('EACOP reference number:', ref);
+    }
 
     setProceedBusy(false);
     setOpenSuccess(true);
@@ -551,6 +555,7 @@ const normalizedItems = itemsForSubmission.map((it) => {
     setSubmitting(false);
   }
 };
+
 
 
 
@@ -1315,21 +1320,46 @@ const normalizedItems = itemsForSubmission.map((it) => {
             mb: 2, borderRadius: 2
           }}
         />
-        <DialogContent sx={{ p: 0 }}>
-          {proceedBusy ? (
-            <CircularProgress size={52} sx={{ color: 'primary.main', mb: 2 }} />
-          ) : (
-            <>
-              <CheckCircleIcon sx={{ fontSize: 64, color: 'success.main', mb: 1 }} />
-              <Typography variant="h6" gutterBottom sx={{ color: 'success.main', fontWeight: 700 }}>
-                Your application has been submitted!
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                A confirmation email will be sent to your registered address shortly.
-              </Typography>
-            </>
-          )}
-        </DialogContent>
+       <DialogContent sx={{ p: 0 }}>
+  {proceedBusy ? (
+    <CircularProgress size={52} sx={{ color: 'primary.main', mb: 2 }} />
+  ) : (
+    <>
+      <CheckCircleIcon sx={{ fontSize: 64, color: 'success.main', mb: 1 }} />
+      <Typography
+        variant="h6"
+        gutterBottom
+        sx={{ color: 'success.main', fontWeight: 700 }}
+      >
+        Your application has been submitted!
+      </Typography>
+      {applicationRef && (
+        <Typography
+          variant="body2"
+          sx={{ mt: 0.5, fontWeight: 600 }}
+        >
+          EACOP Reference No:&nbsp;
+          <Box
+            component="span"
+            sx={{
+              fontFamily: 'monospace',
+              px: 0.75,
+              py: 0.25,
+              borderRadius: 1,
+              bgcolor: 'grey.100',
+            }}
+          >
+            {applicationRef}
+          </Box>
+        </Typography>
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        A confirmation email will be sent to your registered address shortly.
+      </Typography>
+    </>
+  )}
+</DialogContent>
+
         {!proceedBusy && (
           <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
             <Button

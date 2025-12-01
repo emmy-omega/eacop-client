@@ -203,31 +203,38 @@ export default function MyApplications() {
 
   const filteredApplications = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return applications.filter((app) => {
-      if (statusFilter && app.status !== statusFilter) return false;
+       return applications
+    .filter((app) => {
+       if (statusFilter && app.status !== statusFilter) return false;
 
-      if (dateFrom) {
-        const from = new Date(dateFrom);
-        const created = new Date(app.createdOn);
-        if (created < from) return false;
-      }
+       if (dateFrom) {
+         const from = new Date(dateFrom);
+         const created = new Date(app.createdOn);
+         if (created < from) return false;
+       }
 
-      if (dateTo) {
-        const to = new Date(dateTo);
-        const created = new Date(app.createdOn);
-        if (created > to) return false;
-      }
+       if (dateTo) {
+         const to = new Date(dateTo);
+         const created = new Date(app.createdOn);
+         if (created > to) return false;
+       }
 
-      if (q) {
-        const ref = (app.referenceNo || '').toLowerCase();
-        const purpose = (formatEnumLabel(app.applicationPurpose) || '').toLowerCase();
-        const name = (app.supplierDetails?.legalName || '').toLowerCase();
+       if (q) {
+         const ref = (app.referenceNo || '').toLowerCase();
+         const purpose = (formatEnumLabel(app.applicationPurpose) || '').toLowerCase();
+         const name = (app.supplierDetails?.legalName || '').toLowerCase();
         const status = (app.status || '').toLowerCase();
-        if (!ref.includes(q) && !purpose.includes(q) && !name.includes(q) && !status.includes(q)) return false;
-      }
+         if (!ref.includes(q) && !purpose.includes(q) && !name.includes(q) && !status.includes(q)) return false;
+       }
 
-      return true;
-    });
+       return true;
+     })
+     // 🔽 sort by createdOn (newest first)
+     .sort((a, b) => {
+       const da = a.createdOn ? new Date(a.createdOn).getTime() : 0;
+       const db = b.createdOn ? new Date(b.createdOn).getTime() : 0;
+       return db - da; // descending
+     });
   }, [applications, statusFilter, dateFrom, dateTo, search]);
 
   const pagedApplications = useMemo(() => {
