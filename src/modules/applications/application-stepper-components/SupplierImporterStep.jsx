@@ -63,7 +63,7 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
 ]);
 
 const NON_RESIDENT_PROXY_TIN = "1019027017"; // as requested
-
+const ALLOWED_REFERENCE_STATUS = "NOT_RECOMMENDED";
 // --- best-effort extraction of login TIN from user/session ---
 const resolveLoginTin = (u) => {
   if (!u) return "";
@@ -213,60 +213,89 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
   };
 
   // ---------- Reference validation (using real API) ----------
-  const handleValidateReference = async () => {
-    const val = refNo?.trim();
-    if (!val) {
-      setRefMsg("Enter an EACOP Reference Number first");
+  // ---------- Reference validation (using real API) ----------
+const handleValidateReference = async () => {
+  const val = refNo?.trim();
+  if (!val) {
+    setRefMsg("Enter an EACOP Reference Number first");
+    setRefValidated(false);
+    return;
+  }
+
+  setRefLoading(true);
+  setRefMsg("");
+
+  try {
+    const result = await ApplicationsApis.fetchApplicationByReference(val);
+
+    if (!result) {
+      // 404 case handled inside API as null
       setRefValidated(false);
+      setRefMsg(
+        "We couldn’t find any EACOP application with this reference under your account. " +
+          "Make sure you’re signed in with the same account that created it."
+      );
       return;
     }
 
-    setRefLoading(true);
-    setRefMsg("");
+    // ---- NEW: status-based validation ----
+    const rawStatus = result.status ?? result.applicationStatus ?? result.currentStatus;
+    const refStatus = rawStatus ? String(rawStatus).trim().toUpperCase() : "";
 
-    try {
-      const result = await ApplicationsApis.fetchApplicationByReference(val);
+    if (refStatus && refStatus !== ALLOWED_REFERENCE_STATUS) {
+      // Do NOT allow prefill/amend for anything other than NOT_RECOMMENDED
+      setRefValidated(false);
 
-      if (!result) {
-        // 404 case handled inside API as null
-        setRefValidated(false);
-        setRefMsg(
-          "We couldn’t find any EACOP application with this reference under your account. " +
-          "Make sure you’re signed in with the same account that created it."
-        );
-      } else {
-        prefillFromReferenceData(result, val);
-        setRefValidated(true);
-        const supplierName =
-          result?.supplierDetails?.legalName ||
-          result?.supplierDetails?.tradingName ||
-          "Reference valid";
-        setRefMsg(`Reference valid – ${supplierName}`);
-      }
-    } catch (e) {
-      // Handle common auth/permission/network scenarios cleanly
-      const status = e?.response?.status;
-      if (status === 401) {
-        setRefValidated(false);
-        setRefMsg("You must be signed in to search references.");
-      } else if (status === 403) {
-        setRefValidated(false);
-        setRefMsg(
-          "You are not authorized to view this reference. You can only search applications created by your account."
-        );
-      } else if (status === 404) {
-        setRefValidated(false);
-        setRefMsg(
-          "Reference not found for your account. Verify the number or use the account that created it."
-        );
-      } else {
-        setRefValidated(false);
-        setRefMsg("Lookup failed. Please check the reference and try again.");
-      }
-    } finally {
-      setRefLoading(false);
+      const humanReadableStatus = refStatus
+        .toLowerCase()
+        .replace(/_/g, " ")
+        .replace(/^\w/, (c) => c.toUpperCase());
+
+      setRefMsg(
+        `This application is currently in status "${humanReadableStatus}" and cannot be amended. ` +
+          `Only applications with status "NOT_RECOMMENDED" can be used for amendment or renewal.`
+      );
+      return;
     }
-  };
+
+    // If we reach here, either status is NOT_RECOMMENDED or backend didn’t send a status.
+    prefillFromReferenceData(result, val);
+    setRefValidated(true);
+
+    const supplierName =
+      result?.supplierDetails?.legalName ||
+      result?.supplierDetails?.tradingName ||
+      "Reference valid";
+
+    setRefMsg(
+      refStatus === ALLOWED_REFERENCE_STATUS
+        ? `Reference valid – ${supplierName} (status: NOT_RECOMMENDED)`
+        : `Reference valid – ${supplierName}`
+    );
+  } catch (e) {
+    // Handle common auth/permission/network scenarios cleanly
+    const status = e?.response?.status;
+    if (status === 401) {
+      setRefValidated(false);
+      setRefMsg("You must be signed in to search references.");
+    } else if (status === 403) {
+      setRefValidated(false);
+      setRefMsg(
+        "You are not authorized to view this reference. You can only search applications created by your account."
+      );
+    } else if (status === 404) {
+      setRefValidated(false);
+      setRefMsg(
+        "Reference not found for your account. Verify the number or use the account that created it."
+      );
+    } else {
+      setRefValidated(false);
+      setRefMsg("Lookup failed. Please check the reference and try again.");
+    }
+  } finally {
+    setRefLoading(false);
+  }
+};
 
   // ---------- TIN validation ----------
   const handleValidateTin = async (forcedTin) => {

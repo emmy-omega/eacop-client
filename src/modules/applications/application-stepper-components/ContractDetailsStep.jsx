@@ -85,7 +85,8 @@ const isLevel2 =
 // EACOP Transaction Certificate Ref validation (required & must start with EACOP for L2)
 const txRef = (contractDetails.transactionCertificateRef || '').trim();
 const txRefValid = !isLevel2 || (txRef && txRef.toUpperCase().startsWith('EACOP'));
-
+const isLocalSupplyAmendment =
+  formData?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
   // ----- Amendment mode -----
   const isAmendment = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
   const hasValidatedRef = !!formData?.transactionDetails?.originalCertificateNumber;
@@ -174,6 +175,34 @@ const txRefValid = !isLevel2 || (txRef && txRef.toUpperCase().startsWith('EACOP'
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+// Auto-fill EACOP Transaction Certificate Ref for Local Supply Amendment
+useEffect(() => {
+  const ref =
+    (formData?.transactionDetails?.originalCertificateNumber || '').trim();
+
+  // Only for Local Supply Payment Amendment and only when we actually have a validated ref
+  if (!isLocalSupplyAmendment || !ref) return;
+
+  setFormData((prev) => {
+    const current =
+      (prev.contractDetails?.transactionCertificateRef || '').trim();
+
+    // Don't override if user already typed/changed something
+    if (current) return prev;
+
+    return {
+      ...prev,
+      contractDetails: {
+        ...prev.contractDetails,
+        transactionCertificateRef: ref
+      }
+    };
+  });
+}, [
+  isLocalSupplyAmendment,
+  formData?.transactionDetails?.originalCertificateNumber,
+  setFormData
+]);
 
   const handleCategoryChange = (e) => {
     if (lockedFromRef) return;
@@ -595,10 +624,13 @@ const txRefValid = !isLevel2 || (txRef && txRef.toUpperCase().startsWith('EACOP'
       disabled={lockedFromRef}
       error={!txRefValid}
       helperText={
-        !txRefValid
-          ? 'Required for Level 2 contractors and must start with "EACOP".'
-          : ' '
-      }
+  !txRefValid
+    ? 'Required for Level 2 contractors and must start with "EACOP".'
+    : (isLocalSupplyAmendment
+        ? 'Auto-filled from your validated EACOP reference; you may adjust if needed.'
+        : ' ')
+}
+
     />
     <Box sx={{ mt: 0.5 }}>
       <Chip

@@ -774,7 +774,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
         />
 
         {/* Fetch by Reference No (Amendment only) */}
-        <Paper
+        {/* <Paper
           elevation={0}
           sx={{
             p: 2,
@@ -817,7 +817,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
               </Button>
             </Grid>
           </Grid>
-        </Paper>
+        </Paper> */}
 
         {/* Quick chips summary */}
         <Box

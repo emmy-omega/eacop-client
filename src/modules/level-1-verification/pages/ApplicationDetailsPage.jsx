@@ -29,6 +29,7 @@ import {
 import { Alert as MuiAlert } from '@mui/material';
 
 import downloadBase64 from 'utils/fileDownload';
+import useAuth from 'hooks/useAuth';
 
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
@@ -294,6 +295,9 @@ const Transition = React.forwardRef(function Transition(props, ref) {
   });
 
 export default function ApplicationDetailsPage() {
+  const { user } = useAuth?.() ?? {};
+const currentUser = user?.username || user?.id || '';
+
     const { appId } = useParams();
     const nav = useNavigate();
     const { state } = useLocation();

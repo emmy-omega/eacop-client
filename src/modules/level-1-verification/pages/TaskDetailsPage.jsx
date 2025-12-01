@@ -498,16 +498,14 @@ const showEfrisColumn =
   app?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME' ||
   app?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
 
+// Final set of keys used in the table
 const effectiveTableKeys = useMemo(
   () =>
-    tableKeys.filter((k) => {
-      if (k === 'efrisCode') return showEfrisColumn;   // show only when local-supply first time/amendment
-      if (k === 'hsCode') return !showEfrisColumn;     // show only when NOT those
-      return true;
-    }),
+    tableKeys.filter((k) =>
+      k === 'efrisCode' ? showEfrisColumn : true
+    ),
   [tableKeys, showEfrisColumn]
 );
-
 
 const tableColumns = useMemo(
   () =>
@@ -522,34 +520,63 @@ const tableColumns = useMemo(
 const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
 const handleSubmitVerify = async (confirmed) => {
   if (!confirmed && !rejectValid) {
-    setSnack({ show: true, type: 'warning', message: 'Please provide a meaningful rejection reason.' });
+    setSnack({
+      show: true,
+      type: 'warning',
+      message: 'Please provide a meaningful rejection reason.'
+    });
     return;
   }
 
-  const newRemarkText = remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
-  const payload = { taskId, confirmed, remarks: newRemarkText };
+  // 1. Build the final remark text (same style as the other page)
+  const newRemarkText =
+    remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
 
- 
+  // 2. Payload sent to backend
+  const payload = {
+    taskId,
+    confirmed,
+    remarks: newRemarkText
+  };
+
+  // 3. UI states
   setVerifyDlg({ open: false, type: null });
   setSuccessType(confirmed ? 'approve' : 'reject');
   setProceedBusy(true);
   setSubmitting(true);
 
   try {
-    await confirmApplication(payload);
+    // 4. Call API – use updated app if backend returns it
+    const res = await confirmApplication(payload);
+    const maybeUpdatedApp = res?.data ?? res; // matches how you handle getApplicationByTask
 
-   
+    // 5. Build a remark object consistent with the rest of the system
     const newRemark = {
       message: newRemarkText,
       author: currentUser,
-      applicationStatus: confirmed ? 'CONTRACTOR_VERIFIED' : 'REJECTED'
+      applicationStatus: confirmed ? 'CONFIRMED' : 'REJECTED',
+      // optional extras if you use them on backend/UI:
+      createdOn: new Date().toISOString()
+      // role: user?.role ?? 'EACOP L2' // if you have a role
     };
-    setApp(prev => prev
-      ? { ...prev, remarks: [...(Array.isArray(prev.remarks) ? prev.remarks : []), newRemark] }
-      : prev
-    );
 
-    
+    // 6. Merge into app.remarks, preferring server response if it exists
+    setApp((prev) => {
+      const base =
+        maybeUpdatedApp && typeof maybeUpdatedApp === 'object'
+          ? maybeUpdatedApp
+          : prev;
+
+      if (!base) return prev;
+
+      const existing = Array.isArray(base.remarks) ? base.remarks : [];
+      return {
+        ...base,
+        remarks: [...existing, newRemark]
+      };
+    });
+
+    // 7. Normal success handling
     setProceedBusy(false);
     setOpenSuccess(true);
     setSubmitting(false);
@@ -562,7 +589,6 @@ const handleSubmitVerify = async (confirmed) => {
         : `Rejection submitted with your remarks. Supplier has been notified (Ref: ${app.referenceNo}).`
     });
 
-    
     setTimeout(() => {
       setOpenSuccess(false);
       nav('/verifications/eacop-verification');
@@ -579,6 +605,7 @@ const handleSubmitVerify = async (confirmed) => {
     setSubmitting(false);
   }
 };
+
 
   
 
@@ -1496,22 +1523,20 @@ const handleSubmitVerify = async (confirmed) => {
         {'unitPrice' in currentItem && <DisplayPair label="UNIT PRICE" value={unitPrice} />}
 
        
-{entries
-  .filter(([k]) =>
-    !['description', 'amount', 'unitPrice', 'benefits', 'hsCode', 'efrisCode'].includes(k)
-  )
+        {entries
+  .filter(([k]) => {
+    if (k === 'efrisCode' && !showEfrisColumn) return false;
+    return !['description','amount','unitPrice', 'benefits', 'hsCode'].includes(k);
+  })
   .map(([k, v]) => (
-    <DisplayPair key={k} label={labelise(k)} value={fmt(v)} />
+    <DisplayPair key={k} label={labelise(k)} value={k === 'hsCode' ? v : fmt(v)} />
   ))}
 
-{showEfrisColumn
-  ? (currentItem?.efrisCode ?? '') !== '' && (
-      <DisplayPair label="EFRIS CODE" value={currentItem.efrisCode} full />
-    )
-  : (currentItem?.hsCode ?? '') !== '' && (
-      <DisplayPair label="HS CODE" value={currentItem.hsCode} full />
-    )}
 
+       
+        {'hsCode' in currentItem && (
+          <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
+        )}
 
        
         {'description' in currentItem && (
@@ -1655,9 +1680,9 @@ const handleSubmitVerify = async (confirmed) => {
           Submitting&nbsp;to&nbsp;URA…
         </Typography>
 
-        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+        {/* <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
           Reference:&nbsp;<Typography component="span" fontWeight={800}>{app.referenceNo}</Typography>
-        </Typography>
+        </Typography> */}
 
         <Typography variant="caption" color="text.secondary">
           Please don’t close this window.
