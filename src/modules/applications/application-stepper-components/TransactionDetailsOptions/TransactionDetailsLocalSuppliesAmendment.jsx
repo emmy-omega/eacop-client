@@ -26,7 +26,7 @@ import {
   Alert
 } from '@mui/material';
 import { Slide } from '@mui/material';
-
+import Autocomplete from '@mui/material/Autocomplete';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import EditIcon from '@mui/icons-material/Edit';
@@ -1172,47 +1172,50 @@ export default function TransactionDetailsLocalSuppliesAmendment({
               />
             </Grid>
 
-            {/* Measure unit (dropdown) */}
             <Grid item xs={12} sm={6} md={3}>
-              <FormControl
-                fullWidth
-                size="small"
-                error={!itemForm.measureUnitCode}
-              >
-                <InputLabel id="uom">Measure Unit *</InputLabel>
-                <Select
-                  labelId="uom"
-                  label="Measure Unit *"
-                  value={itemForm.measureUnitCode}
-                  onChange={(e) => {
-                    const code = String(e.target.value || '');
-                    const desc = code
-                      ? descByValue.get(code) || ''
-                      : '';
-                    setItemForm({
-                      ...itemForm,
-                      measureUnitCode: code,
-                      measureUnit: desc
-                    });
-                  }}
-                  input={<OutlinedInput label="Measure Unit *" />}
-                  renderValue={(val) =>
-                    val ? descByValue.get(String(val)) || '' : ''
-                  }
-                >
-                  {unitOptions.map((o) => (
-                    <MenuItem key={o.value} value={o.value}>
-                      {o.label}
-                    </MenuItem>
-                  ))}
-                </Select>
-                {!itemForm.measureUnitCode && (
-                  <FormHelperText>
-                    This field is required
-                  </FormHelperText>
-                )}
-              </FormControl>
-            </Grid>
+             <Autocomplete
+               size="small"
+               fullWidth
+               options={unitOptions} // [{ value, label }]
+               getOptionLabel={(option) => option?.label || ''}
+               // current value: find by code
+               value={
+                 unitOptions.find((o) => o.value === String(itemForm.measureUnitCode || '')) || null
+               }
+               onChange={(_, newValue) => {
+                 const code = newValue?.value || '';
+                 const desc = newValue?.label || '';
+                 setItemForm((prev) => ({
+                   ...prev,
+                   measureUnitCode: code,
+                   measureUnit: desc
+                 }));
+               }}
+               isOptionEqualToValue={(option, value) =>
+                 option.value === (value?.value || value)
+               }
+               // nicer dropdown: show description + code
+               renderOption={(props, option) => (
+                 <li {...props}>
+                   <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                     <Typography variant="body2">{option.label}</Typography>
+                     <Typography variant="caption" color="text.secondary">
+                       Code: {option.value}
+                     </Typography>
+                   </Box>
+                 </li>
+               )}
+               renderInput={(params) => (
+                 <TextField
+                   {...params}
+                   label="Measure Unit *"
+                   required
+                   error={!itemForm.measureUnitCode}
+                   helperText={!itemForm.measureUnitCode ? 'This field is required' : ' '}
+                 />
+               )}
+             />
+           </Grid>
 
             {/* Currency */}
             <Grid item xs={6} sm={3} md={2}>

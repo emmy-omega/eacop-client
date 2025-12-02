@@ -15,6 +15,7 @@ const keycloak = new Keycloak({ url, realm, clientId });
 // We’ll refresh the token whenever it has < 120 seconds of validity left
 const MIN_VALIDITY = 120; // 2 minutes
 const INITIAL_TTL_FALLBACK = 300; // 5 minutes if exp is missing
+const SAFETY_MARGIN = 15; // seconds before MIN_VALIDITY to refresh again
 
 let resolveReady;
 
@@ -29,14 +30,14 @@ export const getToken = () => keycloak.token || null;
 // One-off “make sure token is fresh before a call”
 export async function ensureFreshToken(min = MIN_VALIDITY) {
   await keycloakReady;
-  if (!keycloak.token) return;
+  if (!keycloak.token) return false;
 
   try {
-    await keycloak.updateToken(min);
+    const refreshed = await keycloak.updateToken(min);
+    return refreshed; // true if refreshed, false if still valid
   } catch (err) {
     console.error('ensureFreshToken: failed to refresh token', err);
-    // Don’t clear token here, we just log and continue.
-    // If the session is really dead, the next API call will 401 and you can handle it.
+    return false;
   }
 }
 
@@ -67,11 +68,10 @@ function scheduleRefresh() {
     const exp = keycloak.tokenParsed?.exp ?? now + INITIAL_TTL_FALLBACK;
 
     // When to refresh next:
-    // exp - now = seconds until expiry
-    // we subtract MIN_VALIDITY (2 min) and add a 15s safety window
+    // We refresh when there are about MIN_VALIDITY + SAFETY_MARGIN seconds left
     const secondsUntilRefresh = Math.max(
       5,
-      exp - now - MIN_VALIDITY + 15
+      exp - now - (MIN_VALIDITY + SAFETY_MARGIN)
     );
 
     setTimeout(tick, secondsUntilRefresh * 1000);

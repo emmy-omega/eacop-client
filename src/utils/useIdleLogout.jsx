@@ -1,28 +1,64 @@
+// utils/useIdleLogout.js
+import { useEffect, useRef, useCallback } from 'react';
 
-import { useRef, useEffect } from 'react';
+const DEFAULT_EVENTS = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'];
 
-function useIdleLogout(onIdle, idleTime = 60000) {
-    const timerId = useRef(null);
+/**
+ * Idle timer with pre-warning.
+ *
+ * @param {object} options
+ * @param {number} options.timeout        // total idle time in ms (e.g. 40 * 60 * 1000)
+ * @param {number} options.warningDuration // how long before timeout to show warning (e.g. 20 * 1000)
+ * @param {function} options.onWarning    // called once when we enter warning window
+ * @param {function} options.onTimeout    // called when we actually time out
+ */
+export default function useIdleLogout({
+  timeout,
+  warningDuration = 20 * 1000,
+  onWarning,
+  onTimeout
+}) {
+  const lastActiveRef = useRef(Date.now());
+  const warningShownRef = useRef(false);
+  const intervalIdRef = useRef(null);
 
-    const resetTimer = () => {
-        if (timerId.current) clearTimeout(timerId.current);
-        timerId.current = setTimeout(onIdle, idleTime);
+  const resetIdle = useCallback(() => {
+    lastActiveRef.current = Date.now();
+    warningShownRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    const handleActivity = () => {
+      resetIdle();
     };
 
-    useEffect(() => {
-        const events = ['mousemove', 'keydown', 'click', 'scroll'];
-        events.forEach((event) => window.addEventListener(event, resetTimer));
+    DEFAULT_EVENTS.forEach((ev) =>
+      window.addEventListener(ev, handleActivity, { passive: true })
+    );
 
-    
-        resetTimer();
+    intervalIdRef.current = window.setInterval(() => {
+      const now = Date.now();
+      const idleFor = now - lastActiveRef.current;
 
-        return () => {
-            events.forEach((event) => window.removeEventListener(event, resetTimer));
-            if (timerId.current) clearTimeout(timerId.current);
-        };
-    }, []);
+      // Enter warning window
+      if (!warningShownRef.current && idleFor >= timeout - warningDuration) {
+        warningShownRef.current = true;
+        onWarning?.();
+      }
 
-    return;
+      // Hard timeout
+      if (idleFor >= timeout) {
+        onTimeout?.();
+      }
+    }, 1000);
+
+    return () => {
+      DEFAULT_EVENTS.forEach((ev) =>
+        window.removeEventListener(ev, handleActivity)
+      );
+      window.clearInterval(intervalIdRef.current);
+    };
+  }, [timeout, warningDuration, onWarning, onTimeout, resetIdle]);
+
+  return { resetIdle };
 }
-
-export default useIdleLogout;

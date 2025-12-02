@@ -1304,9 +1304,9 @@ const currentUser = user?.username || user?.id || '';
           ))}
 
         {/* CODE DESCRIPTION (formerly hsCode) ------------------------ */}
-        {'hsCode' in currentItem && (
+        {/* {'hsCode' in currentItem && (
           <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
-        )}
+        )} */}
 
         {/* User description (full-width, pre-wrap) ------------------- */}
         {'description' in currentItem && (

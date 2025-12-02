@@ -1534,9 +1534,9 @@ const handleSubmitVerify = async (confirmed) => {
 
 
        
-        {'hsCode' in currentItem && (
+        {/* {'hsCode' in currentItem && (
           <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
-        )}
+        )} */}
 
        
         {'description' in currentItem && (
