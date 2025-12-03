@@ -122,12 +122,20 @@ const statusAccent = (status, theme) => {
 
 
 
-export default function MyApplications() {
+export default function MyApplications({ onLoadingChange }) {
+
   const theme = useTheme();
   const nav = useNavigate();
 
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(false);
+    // Let parent (HomePage) know when we are loading
+  useEffect(() => {
+    if (typeof onLoadingChange === 'function') {
+      onLoadingChange(loading);
+    }
+  }, [loading, onLoadingChange]);
+
   const [selectedApp, setSelectedApp] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
@@ -355,9 +363,25 @@ export default function MyApplications() {
       </Stack>
 
      
-      <Backdrop open={loading} sx={{ color: '#fff', zIndex: (t) => t.zIndex.drawer + 1 }}>
-        <CircularProgress color="inherit" />
+            <Backdrop
+        open={loading}
+        sx={{
+          color: '#fff',
+          zIndex: (t) => t.zIndex.drawer + 1,
+          backdropFilter: 'blur(2px)',
+        }}
+      >
+        <Stack spacing={1.5} alignItems="center">
+          <CircularProgress color="inherit" />
+          <Typography variant="body2">
+            Loading your applications…
+          </Typography>
+          <Typography variant="caption" sx={{ opacity: 0.85 }}>
+            Fetching the latest EACOP application records.
+          </Typography>
+        </Stack>
       </Backdrop>
+
 
       
       {!loading && filteredApplications.length === 0 && (

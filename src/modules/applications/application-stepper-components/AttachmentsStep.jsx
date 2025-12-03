@@ -46,7 +46,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CloseIcon from '@mui/icons-material/Close';
 
 const ACCEPTED = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png';
-const MAX_MB = 10;
+const MAX_MB = 20;
 const MAX_BYTES = MAX_MB * 1024 * 1024;
 
 const extIcon = (ext) => {

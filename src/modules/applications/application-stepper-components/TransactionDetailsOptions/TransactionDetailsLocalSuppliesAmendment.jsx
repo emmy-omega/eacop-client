@@ -123,7 +123,7 @@ const TAX_LABELS = {
 // Align FIELD_LABELS with the First-Time page / TransactionRecordDialog
 const FIELD_LABELS = {
   efrisCode: 'EFRIS Code',
-  hsCode: 'HS Code',
+
   codeDescription: 'EFRIS Code Description',
   taxBenefits: 'Tax Benefits'
 };
@@ -232,6 +232,17 @@ export default function TransactionDetailsLocalSuppliesAmendment({
   }, []);
 
   const [itemRecords, setItemRecords] = useState([]);
+// Keep transactionItems in the parent payload in sync with the table
+const syncTransactionItemsToPayload = (updatedItems) => {
+  setFormData((prev) => ({
+    ...prev,
+    transactionDetails: {
+      ...(prev.transactionDetails || {}),
+      // strip any UI-only fields like instanceId if present
+      transactionItems: updatedItems.map(({ instanceId, ...rest }) => rest),
+    },
+  }));
+};
 
   const blank = {
     productType: 'GOODS',
@@ -299,17 +310,19 @@ export default function TransactionDetailsLocalSuppliesAmendment({
 
   // Pull any bulk-upload cache (specific for AMENDMENT)
   useEffect(() => {
-    const raw = localStorage.getItem(BULK_CACHE_KEY);
-    if (raw) {
-      try {
-        const bulk = JSON.parse(raw);
-        setItemRecords(bulk);
-      } catch {
-        // ignore parse errors
-      }
-      localStorage.removeItem(BULK_CACHE_KEY);
+  const raw = localStorage.getItem(BULK_CACHE_KEY);
+  if (raw) {
+    try {
+      const bulk = JSON.parse(raw);
+      setItemRecords(bulk);
+      syncTransactionItemsToPayload(bulk); // 🔄 keep payload in sync
+    } catch {
+      // ignore parse errors
     }
-  }, []);
+    localStorage.removeItem(BULK_CACHE_KEY);
+  }
+}, []);
+
 
   // Strict EFRIS validator (same behaviour as First-Time)
   useEffect(() => {
@@ -469,38 +482,47 @@ export default function TransactionDetailsLocalSuppliesAmendment({
   };
 
   const pushRow = () => {
-    if (!isItemValid()) return;
+  if (!isItemValid()) return;
 
-    const row = {
-      itemType: 'Product',
-      productType: itemForm.productType,
-      efrisCode: itemForm.efrisCode.trim(),
-      hsCode: itemForm.hsCode,
-      codeDescription: itemForm.efrisDesc, // normalized EFRIS desc
-      measureUnitCode: itemForm.measureUnitCode,
-      measureUnit: itemForm.measureUnit,
-      currency: itemForm.currency,
-      unitPrice: +itemForm.unitPrice || 0,
-      quantity: +itemForm.quantity || 0,
-      amount: computedAmount,
-      description: itemForm.description,
-      benefits: [...itemForm.benefits]
-    };
-
-    setItemRecords((r) => {
-      const copy = [...r];
-      if (itemEditIdx === -1) copy.push(row);
-      else copy[itemEditIdx] = row;
-      return copy;
-    });
-
-    setItemForm(blank);
-    setItemEditIdx(-1);
-    showSnackbar(
-      itemEditIdx === -1 ? 'Item added.' : 'Item updated.',
-      'success'
-    );
+  const row = {
+    itemType: 'Product',
+    productType: itemForm.productType,
+    efrisCode: itemForm.efrisCode.trim(),
+    hsCode: itemForm.hsCode,
+    codeDescription: itemForm.efrisDesc, // normalized EFRIS desc
+    measureUnitCode: itemForm.measureUnitCode,
+    measureUnit: itemForm.measureUnit,
+    currency: itemForm.currency,
+    unitPrice: +itemForm.unitPrice || 0,
+    quantity: +itemForm.quantity || 0,
+    amount: computedAmount,
+    description: itemForm.description,
+    benefits: [...itemForm.benefits],
   };
+
+  // Build the new array explicitly so we can sync it
+  const updatedRecords = (() => {
+    const copy = [...itemRecords];
+    if (itemEditIdx === -1) copy.push(row);
+    else copy[itemEditIdx] = row;
+    return copy;
+  })();
+
+  // Update table
+  setItemRecords(updatedRecords);
+
+  // 🔄 Sync to payload immediately
+  syncTransactionItemsToPayload(updatedRecords);
+
+  // Reset form
+  setItemForm(blank);
+  setItemEditIdx(-1);
+  showSnackbar(
+    itemEditIdx === -1 ? 'Item added.' : 'Item updated.',
+    'success'
+  );
+};
+
 
   const editRow = (idx) => {
     const r = itemRecords[idx];
@@ -1497,6 +1519,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
           title="Transaction Record Details"
           FIELD_LABELS={FIELD_LABELS}
           TAX_LABELS={TAX_LABELS}
+          applicationPurpose={formData?.applicationPurpose} 
         />
 
         {/* Delete confirmation dialog */}
@@ -1550,19 +1573,25 @@ export default function TransactionDetailsLocalSuppliesAmendment({
             <Button onClick={() => setDeleteOpen(false)}>
               Cancel
             </Button>
-            <Button
-              variant="contained"
-              color="error"
-              onClick={() => {
-                setItemRecords((prev) =>
-                  prev.filter((_, i) => i !== deleteIdx)
-                );
-                setDeleteOpen(false);
-                showSnackbar('Record deleted.', 'info');
-              }}
-            >
-              Delete
-            </Button>
+           <Button
+  variant="contained"
+  color="error"
+  onClick={() => {
+    const updated = itemRecords.filter((_, i) => i !== deleteIdx);
+
+    // Update table
+    setItemRecords(updated);
+
+    // 🔄 Sync to payload
+    syncTransactionItemsToPayload(updated);
+
+    setDeleteOpen(false);
+    showSnackbar('Record deleted.', 'info');
+  }}
+>
+  Delete
+</Button>
+
           </DialogActions>
         </Dialog>
 

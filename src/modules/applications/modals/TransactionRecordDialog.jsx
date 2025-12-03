@@ -102,6 +102,7 @@ export default function TransactionRecordDialog({
   title = 'Transaction Record Details',
   FIELD_LABELS = {},
   TAX_LABELS = {},
+  applicationPurpose, 
 }) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
@@ -110,7 +111,14 @@ export default function TransactionRecordDialog({
 
   const sections = useMemo(() => {
     const r = record ?? {};
+   const purpose =
+      applicationPurpose ||
+      r.applicationPurpose ||
+      '';
 
+    const isLocalSupplyPurpose =
+      purpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT' ||
+      purpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME';
     // CHANGED: compute a robust amount for display everywhere
     const amountFinal =
       r.amount ??
@@ -121,48 +129,71 @@ export default function TransactionRecordDialog({
 
     // CHANGED: groups keyed to your current row shape (codeDescription + hsCode + efrisCode)
     const groups = [
-      {
+            {
         title: 'Codes',
         icon: <NumbersIcon />,
-        extra:
-          (r.efrisCode || r.hsCode || r.codeDescription) ? (
-            <Box
-              sx={{
-                p: { xs: 1, sm: 1.5 },
-                borderRadius: 2,
-                background:
-                  theme.palette.mode === 'dark' ? 'rgba(25,118,210,0.08)' : 'rgba(244,248,255,0.7)',
-                border: (t) => `1px dashed ${t.palette.primary.light}`,
-              }}
-            >
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
-                  <KVRow
-                    label={FIELD_LABELS['efrisCode'] ?? 'EFRIS Code'}
-                    value={<strong>{r.efrisCode ?? '—'}</strong>}
-                    highlight
-                  />
+        extra: isLocalSupplyPurpose
+          ? // 🔹 LOCAL SUPPLY: show EFRIS Code + Description, hide HS Code
+            (r.efrisCode || r.codeDescription ? (
+              <Box
+                sx={{
+                  p: { xs: 1, sm: 1.5 },
+                  borderRadius: 2,
+                  background:
+                    theme.palette.mode === 'dark'
+                      ? 'rgba(25,118,210,0.08)'
+                      : 'rgba(244,248,255,0.7)',
+                  border: (t) => `1px dashed ${t.palette.primary.light}`,
+                }}
+              >
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <KVRow
+                      label={FIELD_LABELS['efrisCode'] ?? 'EFRIS Code'}
+                      value={<strong>{r.efrisCode ?? '—'}</strong>}
+                      highlight
+                    />
+                  </Grid>
+                  <Grid item xs={12}>
+                    <KVRow
+                      label={FIELD_LABELS['codeDescription'] ?? 'EFRIS Code Description'}
+                      value={<strong>{r.codeDescription ?? '—'}</strong>}
+                      highlight
+                    />
+                  </Grid>
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <KVRow
-                    label={FIELD_LABELS['hsCode'] ?? 'HS Code'}
-                    value={<strong>{r.hsCode ?? '—'}</strong>}
-                    highlight
-                  />
+              </Box>
+            ) : undefined)
+          : // 🔹 OTHER PURPOSES: show HS Code only, hide EFRIS + description
+            (r.hsCode ? (
+              <Box
+                sx={{
+                  p: { xs: 1, sm: 1.5 },
+                  borderRadius: 2,
+                  background:
+                    theme.palette.mode === 'dark'
+                      ? 'rgba(25,118,210,0.08)'
+                      : 'rgba(244,248,255,0.7)',
+                  border: (t) => `1px dashed ${t.palette.primary.light}`,
+                }}
+              >
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={6}>
+                    <KVRow
+                      label={FIELD_LABELS['hsCode'] ?? 'HS Code'}
+                      value={<strong>{r.hsCode ?? '—'}</strong>}
+                      highlight
+                    />
+                  </Grid>
                 </Grid>
-                <Grid item xs={12}>
-                  <KVRow
-                    label={FIELD_LABELS['codeDescription'] ?? 'EFRIS Code Description'}
-                    value={<strong>{r.codeDescription ?? '—'}</strong>}
-                    highlight
-                  />
-                </Grid>
-              </Grid>
-            </Box>
-          ) : undefined,
-        // CHANGED: use codeDescription instead of the old *Description keys
-        keys: ['efrisCode', 'hsCode', 'codeDescription', 'productType'],
+              </Box>
+            ) : undefined),
+        // 🔹 Keys to show in the table section
+        keys: isLocalSupplyPurpose
+          ? ['efrisCode', 'codeDescription', 'productType'] // no hsCode
+          : ['hsCode', 'productType'],                      // no efrisCode / codeDescription
       },
+
       {
         title: 'Item Details',
         icon: <Inventory2OutlinedIcon />,
@@ -264,7 +295,13 @@ export default function TransactionRecordDialog({
 
     return { groups: AdditionalSection ? [...groups, AdditionalSection] : groups, pickRows, amountFinal };
   }, [record, FIELD_LABELS, TAX_LABELS, theme.palette.mode]);
-
+  const purpose =
+    applicationPurpose ||
+    record?.applicationPurpose ||
+    '';
+  const isLocalSupplyPurpose =
+    purpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT' ||
+    purpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME';
   const doPrint = () => {
     if (!printRef.current) return;
     const toPrint = printRef.current.innerHTML;
@@ -363,15 +400,22 @@ export default function TransactionRecordDialog({
                     <Stack direction="row" spacing={1.5} alignItems="center">
                       <NumbersIcon />
                       <Box>
-                        <Typography variant="body2" color="text.secondary">
-                          Code
-                        </Typography>
-                        <Typography variant="subtitle1" fontWeight={800}>
-                          {record?.efrisCode ?? record?.hsCode ?? '—'}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {record?.codeDescription ?? ' '}
-                        </Typography>
+                      <Typography variant="body2" color="text.secondary">
+  Code
+</Typography>
+<Typography variant="subtitle1" fontWeight={800}>
+  {isLocalSupplyPurpose
+    ? (record?.efrisCode ?? '—')   // LOCAL SUPPLY → show EFRIS code
+    : (record?.hsCode ?? '—')      // OTHER → show HS code
+  }
+</Typography>
+<Typography variant="caption" color="text.secondary">
+  {isLocalSupplyPurpose
+    ? (record?.codeDescription ?? ' ') // LOCAL SUPPLY → show description
+    : ' '                              // OTHER → hide EFRIS description
+  }
+</Typography>
+
                       </Box>
                     </Stack>
                   </Grid>

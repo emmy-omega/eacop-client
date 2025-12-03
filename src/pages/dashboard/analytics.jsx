@@ -59,6 +59,35 @@ export default function HomePage() {
 
   const [refreshToggle, setRefreshToggle] = useState(false);
  
+  // Dashboard loading state
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [dashboardLoadingHint, setDashboardLoadingHint] = useState(
+    'Initialising your dashboard…'
+  );
+
+  // Progressively update the hint if loading takes longer
+  useEffect(() => {
+    if (!dashboardLoading) return;
+
+    setDashboardLoadingHint('Initialising your dashboard…');
+
+    const t1 = setTimeout(() => {
+      setDashboardLoadingHint(
+        'Fetching your latest applications and verification queue…'
+      );
+    }, 5000);
+
+    const t2 = setTimeout(() => {
+      setDashboardLoadingHint(
+        'This is taking longer than usual. Please check your internet connection or try refreshing the page.'
+      );
+    }, 7000);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [dashboardLoading]);
 
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
   const openSnackbar = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
@@ -303,10 +332,85 @@ export default function HomePage() {
       </Box>
 
     
-      <Box sx={{ height: 32 }} />
-      <Card sx={{ borderRadius: 3, boxShadow: '0 2px 12px rgba(24,68,136,0.06)' }}>
-        <DashboardTable />
-      </Card>
+           <Box sx={{ height: 32 }} />
+
+      {/* Dashboard section with informative loader */}
+      <Box sx={{ position: 'relative' }}>
+        {dashboardLoading && (
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 2,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              px: 2,
+              background:
+                theme.palette.mode === 'dark'
+                  ? alpha('#000', 0.75)
+                  : 'rgba(255,255,255,0.85)',
+              backdropFilter: 'blur(4px)',
+            }}
+          >
+            <Paper
+              elevation={3}
+              sx={{
+                p: 3,
+                borderRadius: 3,
+                maxWidth: 480,
+                width: '100%',
+                textAlign: 'center',
+                background:
+                  theme.palette.mode === 'dark'
+                    ? alpha('#111827', 0.98)
+                    : alpha('#ffffff', 0.98),
+                border: (t) => `1px solid ${alpha(t.palette.primary.light, 0.35)}`,
+              }}
+            >
+              <Stack spacing={2} alignItems="center">
+                <CircularProgress size={32} thickness={5} />
+
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                  Loading dashboard…
+                </Typography>
+
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ lineHeight: 1.6 }}
+                >
+                  {dashboardLoadingHint}
+                </Typography>
+
+                <Divider flexItem sx={{ my: 1 }} />
+
+                <Stack spacing={0.5}>
+                  <Typography variant="caption" color="text.secondary">
+                    • Pulling your recent applications and verification tasks
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    • If this persists, you can refresh the page or try again later
+                  </Typography>
+                </Stack>
+              </Stack>
+            </Paper>
+          </Box>
+        )}
+
+        <Card
+          sx={{
+            borderRadius: 3,
+            boxShadow: '0 2px 12px rgba(24,68,136,0.06)',
+            opacity: dashboardLoading ? 0.6 : 1,
+            transition: 'opacity 0.25s ease',
+          }}
+        >
+          {/* 🔹 Pass a callback so DashboardTable can toggle the loader */}
+          <DashboardTable onLoadingChange={setDashboardLoading} />
+        </Card>
+      </Box>
+
 
      
      

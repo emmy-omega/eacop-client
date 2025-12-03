@@ -74,7 +74,7 @@ const TAX_LABELS = {
 
 const FIELD_LABELS = {
   efrisCode: 'EFRIS Code',
-  hsCode: 'HS Code',
+  
   codeDescription: 'EFRIS Code Description',  // ✅ this is what we send
   taxBenefits: 'Tax Benefits'
 };
@@ -359,35 +359,54 @@ useEffect(() => {
     }
     return true;
   };
-
+const syncTransactionItemsToPayload = (updatedItems) => {
+  setFormData((prev) => ({
+    ...prev,
+    transactionDetails: {
+      ...(prev.transactionDetails || {}),
+      transactionItems: updatedItems,
+    },
+  }));
+};
   
   const pushRow = () => {
-    if (!isItemValid()) return;
-   const row = {
-  itemType: 'Product',
-  productType: itemForm.productType,
-  efrisCode: itemForm.efrisCode.trim(),
-  hsCode: itemForm.hsCode,
-  codeDescription: itemForm.efrisDesc,  // ✅ EFRIS Description → codeDescription
-  measureUnit: itemForm.measureUnit,
-  currency: itemForm.currency,
-  unitPrice: +itemForm.unitPrice || 0,
-  quantity: +itemForm.quantity || 0,
-  amount: computedAmount,
-  description: itemForm.description,    // ✅ Item Description stays here
-  benefits: [...itemForm.benefits]
+  if (!isItemValid()) return;
+
+  const row = {
+    itemType: 'Product',
+    productType: itemForm.productType,
+    efrisCode: itemForm.efrisCode.trim(),
+    hsCode: itemForm.hsCode,
+    codeDescription: itemForm.efrisDesc,  // ✅ EFRIS Description → codeDescription
+    measureUnit: itemForm.measureUnit,
+    currency: itemForm.currency,
+    unitPrice: +itemForm.unitPrice || 0,
+    quantity: +itemForm.quantity || 0,
+    amount: computedAmount,
+    description: itemForm.description,    // ✅ Item Description stays here
+    benefits: [...itemForm.benefits],
+  };
+
+  // build the new records array
+  const updatedRecords = (() => {
+    const copy = [...itemRecords];
+    if (itemEditIdx === -1) copy.push(row);
+    else copy[itemEditIdx] = row;
+    return copy;
+  })();
+
+  // update local table
+  setItemRecords(updatedRecords);
+
+  // 🔄 sync to payload immediately
+  syncTransactionItemsToPayload(updatedRecords);
+
+  // reset form
+  setItemForm(blank);
+  setItemEditIdx(-1);
+  showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
 };
 
-    setItemRecords((r) => {
-      const copy = [...r];
-      if (itemEditIdx === -1) copy.push(row);
-      else copy[itemEditIdx] = row;
-      return copy;
-    });
-    setItemForm(blank);
-    setItemEditIdx(-1);
-    showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
-  };
 
   const editRow = (idx) => {
    const r = itemRecords[idx];
@@ -431,6 +450,8 @@ setItemForm({
   }, [itemForm, itemEditIdx]);
 
   const mainValid = itemRecords.length > 0 && dateWindowValid;
+// keep transactionItems in parent payload in sync with local table
+
 
   const handleProceed = () => {
     if (!mainValid) return;
@@ -990,6 +1011,7 @@ const helperNode = (() => {
           title="Transaction Record Details"
           FIELD_LABELS={FIELD_LABELS}
           TAX_LABELS={TAX_LABELS}
+          applicationPurpose={formData?.applicationPurpose} 
         />
 
       
@@ -1016,16 +1038,24 @@ const helperNode = (() => {
           <DialogActions sx={{ bgcolor: 'grey.50' }}>
             <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
             <Button
-              variant="contained"
-              color="error"
-              onClick={() => {
-                setItemRecords((prev) => prev.filter((_, i) => i !== deleteIdx));
-                setDeleteOpen(false);
-                showSnackbar('Record deleted.', 'info');
-              }}
-            >
-              Delete
-            </Button>
+  variant="contained"
+  color="error"
+  onClick={() => {
+    const updated = itemRecords.filter((_, i) => i !== deleteIdx);
+
+    // update local table
+    setItemRecords(updated);
+
+    // 🔄 sync to payload
+    syncTransactionItemsToPayload(updated);
+
+    setDeleteOpen(false);
+    showSnackbar('Record deleted.', 'info');
+  }}
+>
+  Delete
+</Button>
+
           </DialogActions>
         </Dialog>
 

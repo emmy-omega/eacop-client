@@ -63,7 +63,11 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
 ]);
 
 const NON_RESIDENT_PROXY_TIN = "1019027017"; // as requested
-const ALLOWED_REFERENCE_STATUS = "NOT_RECOMMENDED";
+const ALLOWED_REFERENCE_STATUSES = new Set([
+  "NOT_RECOMMENDED",
+  "CONTRACTOR_REJECTED"
+]);
+
 // --- best-effort extraction of login TIN from user/session ---
 const resolveLoginTin = (u) => {
   if (!u) return "";
@@ -165,9 +169,10 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
   const isLevel = !!supplierDetails.applicantLevel;
   const isTin = tinRegex.test(supplierDetails.tin || "");
   const isBrn = isCompany ? !!supplierDetails.brn : true;
-  const isContact = !supplierDetails.contactPersonNumber
-    ? true
-    : numberOnly.test(supplierDetails.contactPersonNumber);
+  const isContact = !supplierDetails.mobileNumber
+  ? true
+  : numberOnly.test(supplierDetails.mobileNumber);
+
 
   // form validity
   const isFormValid =
@@ -242,23 +247,28 @@ const handleValidateReference = async () => {
     const rawStatus = result.status ?? result.applicationStatus ?? result.currentStatus;
     const refStatus = rawStatus ? String(rawStatus).trim().toUpperCase() : "";
 
-    if (refStatus && refStatus !== ALLOWED_REFERENCE_STATUS) {
-      // Do NOT allow prefill/amend for anything other than NOT_RECOMMENDED
-      setRefValidated(false);
+    const humanReadableStatus = refStatus
+      ? refStatus
+          .toLowerCase()
+          .replace(/_/g, " ")
+          .replace(/^\w/, (c) => c.toUpperCase())
+      : "";
 
-      const humanReadableStatus = refStatus
-        .toLowerCase()
-        .replace(/_/g, " ")
-        .replace(/^\w/, (c) => c.toUpperCase());
+    const isAllowedStatus =
+      !refStatus || ALLOWED_REFERENCE_STATUSES.has(refStatus);
+
+    if (refStatus && !isAllowedStatus) {
+      // Do NOT allow prefill/amend for statuses outside allowed list
+      setRefValidated(false);
 
       setRefMsg(
         `This application is currently in status "${humanReadableStatus}" and cannot be amended. ` +
-          `Only applications with status "NOT_RECOMMENDED" can be used for amendment or renewal.`
+          `Only applications with status "Not recommended" or "Contractor rejected" can be used for amendment or renewal.`
       );
       return;
     }
 
-    // If we reach here, either status is NOT_RECOMMENDED or backend didn’t send a status.
+    // If we reach here, either status is allowed or backend didn’t send a status.
     prefillFromReferenceData(result, val);
     setRefValidated(true);
 
@@ -268,8 +278,8 @@ const handleValidateReference = async () => {
       "Reference valid";
 
     setRefMsg(
-      refStatus === ALLOWED_REFERENCE_STATUS
-        ? `Reference valid – ${supplierName} (status: NOT_RECOMMENDED)`
+      refStatus && isAllowedStatus
+        ? `Reference valid – ${supplierName} (status: ${humanReadableStatus})`
         : `Reference valid – ${supplierName}`
     );
   } catch (e) {
@@ -297,6 +307,7 @@ const handleValidateReference = async () => {
   }
 };
 
+
   // ---------- TIN validation ----------
   const handleValidateTin = async (forcedTin) => {
     const tinToUse = forcedTin ?? supplierDetails.tin;
@@ -314,16 +325,21 @@ const handleValidateReference = async () => {
       const r = await TinValidateApi.getTinDetails(tinToUse);
 
       setFormData((prev) => {
+        
         const upd = {
-          ...prev.supplierDetails,
-          taxpayerType: r.taxpayerType,
-          tin: r.tin,
-          legalName: r.taxpayerName ?? prev.supplierDetails.legalName,
-          tradingName: r.taxpayerName ?? prev.supplierDetails.tradingName,
-          emailAddress: r.taxpayerEmail ?? prev.supplierDetails.emailAddress,
-          contactPersonNumber: r.mobileNumber ?? prev.supplierDetails.contactPersonNumber,
-          registrationStatus: r.registrationStatus
-        };
+  ...prev.supplierDetails,
+  taxpayerType: r.taxpayerType,
+  tin: r.tin,
+  legalName: r.taxpayerName ?? prev.supplierDetails.legalName,
+  tradingName: r.taxpayerName ?? prev.supplierDetails.tradingName,
+  emailAddress: r.taxpayerEmail ?? prev.supplierDetails.emailAddress,
+  // ✅ canonical field for payload
+  mobileNumber: r.mobileNumber ?? prev.supplierDetails.mobileNumber,
+  // ✅ keep old field in sync for any other code still using it
+  contactPersonNumber: r.mobileNumber ?? prev.supplierDetails.contactPersonNumber,
+  registrationStatus: r.registrationStatus
+};
+
 
         if (r.taxpayerType === "NOIN") {
           upd.brn = r.brn ?? "";
@@ -750,8 +766,12 @@ const handleValidateReference = async () => {
                   <InfoField label="Email Address" value={supplierDetails.emailAddress} />
                 </Grid>
                 <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="Contact Number" value={supplierDetails.contactPersonNumber} />
-                </Grid>
+  <InfoField
+    label="Contact Number"
+    value={supplierDetails.mobileNumber || supplierDetails.contactPersonNumber}
+  />
+</Grid>
+
                <Grid item xs={12} sm={6} md={2}>
   <InfoField
     label={supplierDetails.taxpayerType === "INDI" ? "NIN" : "BRN"}
@@ -804,30 +824,41 @@ const handleValidateReference = async () => {
           />
         </Grid>
 
-        {/* Contact phone */}
-        <Grid item xs={12} sm={6}>
-          <TextField
-            size="small"
-            label="Contact Person Number"
-            fullWidth
-            value={supplierDetails.contactPersonNumber || ""}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                supplierDetails: {
-                  ...supplierDetails,
-                  contactPersonNumber: e.target.value
-                }
-              })
-            }
-            error={!(!supplierDetails.contactPersonNumber || numberOnly.test(supplierDetails.contactPersonNumber))}
-            helperText={
-              !(!supplierDetails.contactPersonNumber || numberOnly.test(supplierDetails.contactPersonNumber))
-                ? "Numeric only"
-                : " "
-            }
-          />
-        </Grid>
+       <Grid item xs={12} sm={6}>
+  <TextField
+    size="small"
+    label="Contact Person Number"
+    fullWidth
+    value={supplierDetails.mobileNumber || ""}
+    onChange={(e) =>
+      setFormData({
+        ...formData,
+        supplierDetails: {
+          ...supplierDetails,
+          // ✅ this is what will go to the payload as `mobileNumber`
+          mobileNumber: e.target.value,
+          // ✅ keep old field in sync in case other parts of the app still read it
+          contactPersonNumber: e.target.value
+        }
+      })
+    }
+    error={
+      !(
+        !supplierDetails.mobileNumber ||
+        numberOnly.test(supplierDetails.mobileNumber)
+      )
+    }
+    helperText={
+      !(
+        !supplierDetails.mobileNumber ||
+        numberOnly.test(supplierDetails.mobileNumber)
+      )
+        ? "Numeric only"
+        : " "
+    }
+  />
+</Grid>
+
 
         {/* Work location */}
         <Grid item xs={12} sm={6}>
