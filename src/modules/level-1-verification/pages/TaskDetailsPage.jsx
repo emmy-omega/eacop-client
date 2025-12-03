@@ -20,7 +20,7 @@ import {
     Modal,
     Dialog,
     DialogTitle,
-    DialogContent,
+    DialogContent,DialogContentText,
     DialogActions,
     TextField,
     Divider,
@@ -518,65 +518,71 @@ const tableColumns = useMemo(
 
 
 const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
-const handleSubmitVerify = async (confirmed) => {
+const handleSubmitVerify = async (isApprove) => {
+  const confirmed = !!isApprove; // true for approve, false for reject
+
   if (!confirmed && !rejectValid) {
     setSnack({
       show: true,
       type: 'warning',
-      message: 'Please provide a meaningful rejection reason.'
+      message: 'Please provide a clear rejection reason (at least 20 characters).'
     });
     return;
   }
 
-  // 1. Build the final remark text (same style as the other page)
+  // Build the final remark text
   const newRemarkText =
     remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
 
-  // 2. Payload sent to backend
   const payload = {
     taskId,
-    confirmed,
-    remarks: newRemarkText
+    remarks: newRemarkText,
+    confirmed         // 👈 this is the ONLY flag backend needs
   };
 
-  // 3. UI states
+  // Useful if you want to double-check in DevTools console
+  console.log('[confirmApplication] payload =>', payload);
+
+  // UI state for progress + success dialog
   setVerifyDlg({ open: false, type: null });
   setSuccessType(confirmed ? 'approve' : 'reject');
   setProceedBusy(true);
   setSubmitting(true);
 
   try {
-    // 4. Call API – use updated app if backend returns it
     const res = await confirmApplication(payload);
-    const maybeUpdatedApp = res?.data ?? res; // matches how you handle getApplicationByTask
+    const maybeUpdatedApp = res?.data ?? res;
+    const derivedStatus = confirmed ? 'CONFIRMED' : 'REJECTED';
 
-    // 5. Build a remark object consistent with the rest of the system
+    // Build a remark object for the timeline
     const newRemark = {
       message: newRemarkText,
       author: currentUser,
-      applicationStatus: confirmed ? 'CONFIRMED' : 'REJECTED',
-      // optional extras if you use them on backend/UI:
+      applicationStatus: derivedStatus,
       createdOn: new Date().toISOString()
-      // role: user?.role ?? 'EACOP L2' // if you have a role
+      // role: user?.role ?? 'EACOP L2'
     };
 
-    // 6. Merge into app.remarks, preferring server response if it exists
     setApp((prev) => {
-      const base =
-        maybeUpdatedApp && typeof maybeUpdatedApp === 'object'
-          ? maybeUpdatedApp
-          : prev;
+  // If nothing to merge, just keep previous
+  if (!prev && !maybeUpdatedApp) return prev;
 
-      if (!base) return prev;
+  // Merge server response INTO previous app so we don't lose fields like referenceNo
+  const merged =
+    maybeUpdatedApp && typeof maybeUpdatedApp === 'object'
+      ? { ...prev, ...maybeUpdatedApp }
+      : prev;
 
-      const existing = Array.isArray(base.remarks) ? base.remarks : [];
-      return {
-        ...base,
-        remarks: [...existing, newRemark]
-      };
-    });
+  const existingRemarks = Array.isArray(merged?.remarks) ? merged.remarks : [];
 
-    // 7. Normal success handling
+  return {
+    ...merged,
+    status: merged.status || derivedStatus,
+    remarks: [...existingRemarks, newRemark]
+  };
+});
+
+
     setProceedBusy(false);
     setOpenSuccess(true);
     setSubmitting(false);
@@ -585,8 +591,8 @@ const handleSubmitVerify = async (confirmed) => {
       show: true,
       type: 'success',
       message: confirmed
-        ? `Approval submitted. URA will proceed with processing (Ref: ${app.referenceNo}).`
-        : `Rejection submitted with your remarks. Supplier has been notified (Ref: ${app.referenceNo}).`
+        ? `Approval submitted. The application has been forwarded to URA for processing (Ref: ${app.referenceNo}).`
+        : `Rejection submitted. The supplier will be notified with your remarks (Ref: ${app.referenceNo}).`
     });
 
     setTimeout(() => {
@@ -605,6 +611,7 @@ const handleSubmitVerify = async (confirmed) => {
     setSubmitting(false);
   }
 };
+
 
 
   
@@ -1375,34 +1382,39 @@ const handleSubmitVerify = async (confirmed) => {
   />
 
   
-  <DialogContent dividers sx={{ pb: 1.5 }}>
-  <TextField
-  label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
-  fullWidth
-  multiline
-  rows={3}
-  value={remarks}
-  onChange={e => setRemarks(e.target.value)}
-  required={verifyDlg.type === 'reject'}
-  helperText={
-    verifyDlg.type === 'reject'
-      ? `${remarks.trim().length}/${REJECT_MIN} — add a clear reason to enable Reject`
-      : 'Optional note for audit trail'
-  }
-  error={verifyDlg.type === 'reject' && !rejectValid}
-/>
+    <DialogContent dividers sx={{ pb: 1.5 }}>
+    <DialogContentText sx={{ mb: 1.5, fontSize: 13 }}>
+      {verifyDlg.type === 'approve'
+        ? 'You are about to approve this application and forward it to URA for processing. This action will be recorded in the audit trail together with your remarks (if provided).'
+        : 'You are about to reject this application. The supplier will see your remarks in the portal and the application will not proceed further until they address them.'}
+    </DialogContentText>
 
-<TextField
-  label="Your name (optional)"
-  fullWidth
-  sx={{ mt: 1.5 }}
-  value={name}
-  onChange={e => setName(e.target.value)}
-/>
+    <TextField
+      label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
+      fullWidth
+      multiline
+      rows={3}
+      value={remarks}
+      onChange={e => setRemarks(e.target.value)}
+      required={verifyDlg.type === 'reject'}
+      helperText={
+        verifyDlg.type === 'reject'
+          ? `${remarks.trim().length}/${REJECT_MIN} — provide a clear, specific reason to enable Reject`
+          : 'Optional note for audit trail (e.g. additional context for approval)'
+      }
+      error={verifyDlg.type === 'reject' && !rejectValid}
+    />
 
+    <TextField
+      label="Your name (optional)"
+      fullWidth
+      sx={{ mt: 1.5 }}
+      value={name}
+      onChange={e => setName(e.target.value)}
+      helperText="If provided, your name will be appended to the remarks for traceability."
+    />
   </DialogContent>
 
- 
   <DialogActions
     sx={{
       py: 2,
@@ -1412,29 +1424,30 @@ const handleSubmitVerify = async (confirmed) => {
       borderBottomRightRadius: 0
     }}
   >
-    <Button onClick={() => setVerifyDlg({ open: false, type: null })}>Cancel</Button>
+    <Button onClick={() => setVerifyDlg({ open: false, type: null })}>
+      Cancel
+    </Button>
 
     <Button
-  variant="contained"
-  color={verifyDlg.type === 'approve' ? 'success' : 'error'}
-  disabled={submitting || (verifyDlg.type === 'reject' && !rejectValid)}
-  startIcon={
-    submitting ? <HourglassEmptyIcon /> :
-    verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
-  }
-  onClick={async () => {
-    
-    await handleSubmitVerify(verifyDlg.type === 'approve');
-  }}
->
-  {submitting
-    ? 'Submitting…'
-    : verifyDlg.type === 'approve'
-      ? 'Approve'
-      : 'Reject'}
-</Button>
-
+      variant="contained"
+      color={verifyDlg.type === 'approve' ? 'success' : 'error'}
+      disabled={submitting || (verifyDlg.type === 'reject' && !rejectValid)}
+      startIcon={
+        submitting ? <HourglassEmptyIcon /> :
+        verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
+      }
+      onClick={async () => {
+        await handleSubmitVerify(verifyDlg.type === 'approve');
+      }}
+    >
+      {submitting
+        ? 'Submitting…'
+        : verifyDlg.type === 'approve'
+          ? 'Confirm Approval'
+          : 'Confirm Rejection'}
+    </Button>
   </DialogActions>
+
 
   
   {verifyDlg.justDone && (
@@ -1689,7 +1702,7 @@ const handleSubmitVerify = async (confirmed) => {
         </Typography>
       </Stack>
     ) : (
-      <>
+       <>
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.5 }}>
           {successType === 'approve' ? (
             <CheckCircleIcon sx={{ fontSize: 84, color: 'success.main', opacity: 0.95 }} />
@@ -1710,14 +1723,42 @@ const handleSubmitVerify = async (confirmed) => {
           {successType === 'approve' ? 'Approval submitted' : 'Rejection submitted'}
         </Typography>
 
-        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', textAlign: 'center', mb: 0.5 }}>
-          Reference:&nbsp;<Typography component="span" fontWeight={800}>{app.referenceNo}</Typography>
+        <Typography
+  variant="body2"
+  sx={{
+    fontWeight: 600,
+    color: 'text.primary',
+    textAlign: 'center',
+    mb: 0.5
+  }}
+>
+  Reference:{' '}
+  <Typography
+    component="span"
+    fontWeight={800}
+    sx={{ ml: 0.25 }}
+  >
+    {app?.referenceNo ?? '—'}
+  </Typography>
+</Typography>
+
+
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ textAlign: 'center', mb: 1 }}
+        >
+          {successType === 'approve'
+            ? 'Your approval has been recorded and forwarded to URA for processing. This application will move off your pending verification worklist.'
+            : 'Your decision and remarks have been recorded and sent to the supplier. The application will appear in their portal with a rejection status and your reason.'}
         </Typography>
 
-        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-          {successType === 'approve'
-            ? 'Your approval has been recorded and forwarded to URA for processing.'
-            : 'Your decision and remarks have been sent to the supplier.'}
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ textAlign: 'center', display: 'block' }}
+        >
+          You will be redirected back to the verification worklist automatically.
         </Typography>
       </>
     )}
