@@ -102,10 +102,23 @@ const columns = [
   { id: "actions", label: "Actions", sortable: false, width: 120 },
 ];
 
+// 🔧 get the value we should sort on (handles computed amount)
+const getSortValue = (row, key) => {
+  if (key === "amount") {
+    const amt =
+      row?.amount ??
+      (row?.unitPrice != null && row?.quantity != null
+        ? Number(row.unitPrice) * Number(row.quantity)
+        : 0);
+    return amt ?? 0;
+  }
+  return row?.[key];
+};
+
 // Generic sort comparator
 function descendingComparator(a, b, orderBy) {
-  const av = a?.[orderBy];
-  const bv = b?.[orderBy];
+  const av = getSortValue(a, orderBy);
+  const bv = getSortValue(b, orderBy);
 
   if (bv == null && av == null) return 0;
   if (bv == null) return -1;
@@ -150,6 +163,9 @@ export default function TransactionsTableLocalSuppliesAmmendment({
   const isXs = useMediaQuery(theme.breakpoints.down("sm"));
   const isSm = useMediaQuery(theme.breakpoints.down("md"));
 
+  // Treat this as the single source of truth
+  const rowsSource = itemRecords;
+
   // State
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("efrisCode");
@@ -157,12 +173,12 @@ export default function TransactionsTableLocalSuppliesAmmendment({
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [query, setQuery] = useState("");
 
-  // Search filter (simple: checks a few key fields)
+  // Search filter
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return itemRecords;
+    if (!q) return rowsSource;
 
-    return itemRecords.filter((r) =>
+    return rowsSource.filter((r) =>
       [
         r.codeDescription,
         r.hsCode,
@@ -174,33 +190,15 @@ export default function TransactionsTableLocalSuppliesAmmendment({
         .filter(Boolean)
         .some((x) => String(x).toLowerCase().includes(q))
     );
-  }, [itemRecords, query]);
+  }, [rowsSource, query]);
 
-  // Sorted (with original index preserved)
+  // Sorted — we keep the *same row objects* so identity is preserved
   const sorted = useMemo(() => {
-    if (!filtered.length) return [];
+    if (!orderBy) return filtered;
+    return [...filtered].sort(getComparator(order, orderBy));
+  }, [filtered, order, orderBy]);
 
-    const withMeta = filtered.map((r) => {
-      const originalIndex = itemRecords.indexOf(r); // index in source array
-      const amountComputed =
-        (r?.amount ?? null) == null &&
-        r?.unitPrice != null &&
-        r?.quantity != null
-          ? Number(r.unitPrice) * Number(r.quantity)
-          : r?.amount;
-
-      return {
-        ...r,
-        amountComputed,
-        __originalIndex: originalIndex,
-      };
-    });
-
-    const key = orderBy === "amount" ? "amountComputed" : orderBy;
-    return [...withMeta].sort(getComparator(order, key));
-  }, [filtered, itemRecords, order, orderBy]);
-
-  // Pagination (over sorted list)
+  // Pagination
   const paged = useMemo(() => {
     const start = page * rowsPerPage;
     return sorted.slice(start, start + rowsPerPage);
@@ -260,7 +258,7 @@ export default function TransactionsTableLocalSuppliesAmmendment({
             {title}{" "}
             <Chip
               size="small"
-              label={itemRecords.length}
+              label={rowsSource.length}
               sx={{ ml: 0.5 }}
               color="primary"
               variant="outlined"
@@ -301,29 +299,16 @@ export default function TransactionsTableLocalSuppliesAmmendment({
           <TableHead>
             <TableRow>
               {columns.map((c) => {
-                // conditional hides
-                if (
-                  c.id === "codeDescription" &&
-                  !showCol.codeDescription
-                )
+                if (c.id === "codeDescription" && !showCol.codeDescription)
                   return null;
                 if (c.id === "efrisCode" && !showCol.efrisCode)
                   return null;
                 if (c.id === "hsCode" && !showCol.hsCode) return null;
-                if (
-                  c.id === "productType" &&
-                  !showCol.productType
-                )
+                if (c.id === "productType" && !showCol.productType)
                   return null;
-                if (
-                  c.id === "description" &&
-                  !showCol.description
-                )
+                if (c.id === "description" && !showCol.description)
                   return null;
-                if (
-                  c.id === "unitPrice" &&
-                  !showCol.unitPrice
-                )
+                if (c.id === "unitPrice" && !showCol.unitPrice)
                   return null;
                 if (c.id === "quantity" && !showCol.quantity)
                   return null;
@@ -399,14 +384,12 @@ export default function TransactionsTableLocalSuppliesAmmendment({
               </TableRow>
             ) : (
               paged.map((row, i) => {
-                const displayIndex = i + page * rowsPerPage; // for the "#" column
-                const originalIndex =
-                  typeof row.__originalIndex === "number"
-                    ? row.__originalIndex
-                    : displayIndex;
+                const displayIndex = i + page * rowsPerPage; // row # on screen
+
+                // 🔑 This is the magic: find index in the original array
+                const originalIndex = rowsSource.indexOf(row);
 
                 const amount =
-                  row.amountComputed ??
                   row.amount ??
                   (row.unitPrice != null &&
                   row.quantity != null
@@ -417,7 +400,7 @@ export default function TransactionsTableLocalSuppliesAmmendment({
                 return (
                   <TableRow
                     hover
-                    key={`${row.efrisCode ?? "row"}-${originalIndex}`}
+                    key={`${row.efrisCode ?? "row"}-${displayIndex}`}
                     sx={{
                       "&:nth-of-type(odd)": {
                         backgroundColor: alpha(
@@ -427,7 +410,7 @@ export default function TransactionsTableLocalSuppliesAmmendment({
                       },
                     }}
                   >
-                    {/* # (row number in current page/sort) */}
+                    {/* # */}
                     <TableCell sx={{ fontWeight: 600 }}>
                       {displayIndex + 1}
                     </TableCell>
@@ -457,15 +440,13 @@ export default function TransactionsTableLocalSuppliesAmmendment({
                     {/* HS Code */}
                     {showCol.hsCode && (
                       <TableCell
-                        title={String(
-                          row.hsCode ?? "—"
-                        )}
+                        title={String(row.hsCode ?? "—")}
                       >
                         {row.hsCode ?? "—"}
                       </TableCell>
                     )}
 
-                    {/* Type (Goods/Service) */}
+                    {/* Type */}
                     {showCol.productType && (
                       <TableCell>
                         {row.productType ?? "—"}
@@ -563,6 +544,7 @@ export default function TransactionsTableLocalSuppliesAmmendment({
                             aria-label="edit"
                             size="small"
                             onClick={() =>
+                              originalIndex > -1 &&
                               onEditRow?.(originalIndex)
                             }
                             color="primary"
@@ -597,6 +579,7 @@ export default function TransactionsTableLocalSuppliesAmmendment({
                             aria-label="delete"
                             size="small"
                             onClick={() =>
+                              originalIndex > -1 &&
                               onDeleteRow?.(originalIndex)
                             }
                             color="error"
@@ -628,7 +611,8 @@ export default function TransactionsTableLocalSuppliesAmmendment({
           )}`,
         }}
       >
-      
+        {/* Uncomment if you want totals shown */}
+        {/* <Totals itemRecords={filtered} /> */}
 
         <Box sx={{ flex: 1 }} />
 
