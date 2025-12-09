@@ -751,7 +751,11 @@ const handleSubmitVerify = async (isApprove) => {
             alert('PDF generation failed – see console for details');
           }
         };
-        
+        const remarksArray = Array.isArray(app?.remarks) ? app.remarks : [];
+const clientName =
+  app?.clientDetails?.clientLegalName ||
+  app?.clientDetails?.clientName || // or whatever other field you may have
+  'Client';
         const txDetails = app.transactionDetails || {};
         const txDetails2 = Object.entries(txDetails).filter(([k]) => k !== 'transactionItems');
     return (
@@ -1154,40 +1158,21 @@ const handleSubmitVerify = async (isApprove) => {
 
 {tab === 3 && (
   <Paper sx={{ p: 3, borderRadius: 3 }}>
-    {(Array.isArray(app.remarks) ? app.remarks : []).length ? (
+    {remarksArray.length ? (
       <Timeline sx={{ p: 0 }}>
-        {app.remarks.map((r, i) => (
+        {remarksArray.map((r, i) => (
           <TimelineItem key={i} sx={{ '&::before': { flex: 0, p: 0 } }}>
-            {/* dot + connector */}
-            <TimelineSeparator>
-              <TimelineDot
-                sx={{
-                  bgcolor: 'primary.main',
-                  color: '#fff',
-                  width: 36,
-                  height: 36,
-                  fontSize: 16,
-                  fontWeight: 700
-                }}
-              >
-                {r.author?.charAt(0).toUpperCase() || '?'}
-              </TimelineDot>
-              {i < app.remarks.length - 1 && <TimelineConnector />}
-            </TimelineSeparator>
+            <TimelineSeparator>...</TimelineSeparator>
 
-           
             <TimelineContent sx={{ pb: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, mr: 1 }}>
-                 
-                 { <Chip
-                    label={app.clientDetails.clientLegalName}
-                    size="small"
-                    color="info"
-                    variant="outlined"
-                    sx={{ fontWeight: 600, mr: 1 }}
-                  />}
-                </Typography>
+                <Chip
+                  label={clientName}
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  sx={{ fontWeight: 600, mr: 1 }}
+                />
 
                 {r.role && (
                   <Chip
@@ -1199,21 +1184,21 @@ const handleSubmitVerify = async (isApprove) => {
                   />
                 )}
 
-<Typography
-  variant="caption"
-  color="text.secondary"
-  sx={{ ml: 'auto' }}
->
-  {app.createdOn &&
-    new Date(app.createdOn).toLocaleString('en-US', {
-      day:    '2-digit',   
-      month:  'short',     
-      year:   'numeric',   
-      hour:   'numeric',   
-      minute: '2-digit',   
-      hour12: true        
-    })}
-</Typography>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ ml: 'auto' }}
+                >
+                  {r.createdOn &&
+                    new Date(r.createdOn).toLocaleString('en-US', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      hour12: true
+                    })}
+                </Typography>
               </Box>
 
               <Paper
@@ -1240,10 +1225,7 @@ const handleSubmitVerify = async (isApprove) => {
       </Timeline>
     ) : (
       <Box sx={{ textAlign: 'center', py: 4 }}>
-        <ChatBubbleOutlineIcon
-          color="disabled"
-          sx={{ fontSize: 48, mb: 1 }}
-        />
+        <ChatBubbleOutlineIcon color="disabled" sx={{ fontSize: 48, mb: 1 }} />
         <Typography variant="body2" color="text.secondary">
           — No remarks —
         </Typography>
