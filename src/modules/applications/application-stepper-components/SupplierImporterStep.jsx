@@ -789,40 +789,76 @@ const handleValidateReference = async () => {
 
        
 
-        <Grid item xs={12} sm={6}>
+                <Grid item xs={12} sm={6}>
           <Autocomplete
             size="small"
             fullWidth
             options={COUNTRY_OPTIONS}
             value={supplierDetails.countryOfIncorporation || null}
+            // When user clicks an option from the dropdown
             onChange={(_, val) =>
-              setFormData({
-                ...formData,
+              setFormData((prev) => ({
+                ...prev,
                 supplierDetails: {
-                  ...supplierDetails,
+                  ...prev.supplierDetails,
                   countryOfIncorporation: val || ""
                 }
-              })
+              }))
             }
+            // ✅ NEW: when user types/searches a value that exists in ALL_COUNTRIES,
+            // push it to the payload as well (not only on dropdown select)
+            onInputChange={(_, newInputValue) => {
+              const typed = (newInputValue || "").trim();
+              if (!typed) {
+                // Clear when user deletes everything
+                setFormData((prev) => ({
+                  ...prev,
+                  supplierDetails: {
+                    ...prev.supplierDetails,
+                    countryOfIncorporation: ""
+                  }
+                }));
+                return;
+              }
+
+              // Only commit if the typed value matches a known country
+              const match = ALL_COUNTRIES.find(
+                (c) => c.toLowerCase() === typed.toLowerCase()
+              );
+              if (match) {
+                setFormData((prev) => ({
+                  ...prev,
+                  supplierDetails: {
+                    ...prev.supplierDetails,
+                    countryOfIncorporation: match
+                  }
+                }));
+              }
+            }}
             getOptionLabel={(opt) => opt || ""}
             isOptionEqualToValue={(opt, val) => opt === val}
             groupBy={(opt) => (TOP_COUNTRIES.includes(opt) ? "Top Countries" : "All Countries")}
             // Only show matches for non-top countries when user typed >=2 chars
             filterOptions={(options, state) => {
               const q = (state.inputValue || "").trim().toLowerCase();
-              const top = options.filter(o => TOP_COUNTRIES.includes(o));
+              const top = options.filter((o) => TOP_COUNTRIES.includes(o));
               if (q.length < 2) return top; // pin-only until user types 2+ chars
-              const rest = options.filter(o => !TOP_COUNTRIES.includes(o));
+              const rest = options.filter((o) => !TOP_COUNTRIES.includes(o));
               return [
                 ...top,
-                ...rest.filter(o => o.toLowerCase().includes(q))
+                ...rest.filter((o) => o.toLowerCase().includes(q))
               ];
             }}
             renderInput={(params) => (
-              <TextField {...params} label="Country of Incorporation" placeholder="Type to search other country options…" />
+              <TextField
+                {...params}
+                label="Country of Incorporation"
+                placeholder="Type to search other country options…"
+              />
             )}
           />
         </Grid>
+
 
        <Grid item xs={12} sm={6}>
   <TextField

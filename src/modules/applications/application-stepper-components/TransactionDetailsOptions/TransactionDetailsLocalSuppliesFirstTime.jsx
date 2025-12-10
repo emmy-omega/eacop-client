@@ -71,7 +71,7 @@ const TAX_LABELS = {
   // WHT5: 'WithHolding 5%',
   // WHT10: 'WithHolding 10%'
 };
-
+const DESC_LIMIT = 200;
 const FIELD_LABELS = {
   efrisCode: 'EFRIS Code',
   
@@ -312,6 +312,10 @@ useEffect(() => {
     const q = parseFloat(itemForm.quantity);
     return !Number.isNaN(p) && !Number.isNaN(q) ? p * q : 0;
   }, [itemForm.unitPrice, itemForm.quantity]);
+    // --- description length helpers (header + item) ---
+  const descLen = description ? description.length : 0;
+  const itemDescLen = itemForm.description ? itemForm.description.length : 0;
+
 
   const dateWindowValid = useMemo(() => {
     if (!startDate || !endDate) return true;
@@ -351,6 +355,9 @@ useEffect(() => {
   if (!efrisValidated)
     return showSnackbar(efrisErrorText || 'EFRIS code not found or not validated.');
         if (!itemForm.measureUnit) return showSnackbar('Measure Unit required');
+          if (itemForm.description && itemForm.description.length > DESC_LIMIT) {
+      return showSnackbar(`Item description must not exceed ${DESC_LIMIT} characters.`);
+    }
     if (!itemForm.currency) return showSnackbar('Currency required');
     if (!itemForm.quantity || !NUMERIC.test(itemForm.quantity)) return showSnackbar('Quantity must be numeric');
     if (itemForm.unitPrice && !NUMERIC.test(itemForm.unitPrice)) return showSnackbar('Unit Price must be numeric');
@@ -604,15 +611,21 @@ const helperNode = (() => {
 </Grid>
 
           <Grid item xs={12} sm={4}>
-            <TextField
-              size="small"
-              label="Description (optional)"
-              multiline
-              rows={3}
-              fullWidth
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
+           <TextField
+  size="small"
+  label="Description (optional)"
+  multiline
+  rows={2}
+  fullWidth
+  value={description}
+  inputProps={{ maxLength: DESC_LIMIT }}
+  onChange={(e) => {
+    const value = (e.target.value || '').slice(0, DESC_LIMIT);
+    setDescription(value);
+  }}
+  helperText={`${descLen}/${DESC_LIMIT}`}
+/>
+
           </Grid>
 
           <Grid item xs={12} sm={4}>
@@ -777,15 +790,24 @@ const helperNode = (() => {
             </Grid>
 
             <Grid item xs={12}>
-              <TextField
-                size="small"
-                label="Item Description (optional)"
-                multiline
-                rows={2}
-                fullWidth
-                value={itemForm.description}
-                onChange={(e) => setItemForm({ ...itemForm, description: e.target.value })}
-              />
+             <TextField
+  size="small"
+  label="Item Description (optional)"
+  multiline
+  rows={2}
+  fullWidth
+  value={itemForm.description}
+  inputProps={{ maxLength: DESC_LIMIT }}
+  onChange={(e) => {
+    const value = (e.target.value || '').slice(0, DESC_LIMIT);
+    setItemForm((prev) => ({
+      ...prev,
+      description: value
+    }));
+  }}
+  helperText={`${itemDescLen}/${DESC_LIMIT}`}
+/>
+
             </Grid>
 
         <Grid item xs={12} sm={6} md={3}>

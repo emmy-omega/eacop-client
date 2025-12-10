@@ -21,12 +21,13 @@ import {
     DialogContent,Stack,
     DialogActions,
     Divider,
-    TextField,useMediaQuery,
-    useTheme, styled,keyframes,
-    alpha,
+    TextField,
+     keyframes,
+    Alert,
     Chip
 } from '@mui/material';
 import { Alert as MuiAlert } from '@mui/material';
+import { alpha, useTheme,styled,useMediaQuery} from '@mui/material';
 
 import downloadBase64 from 'utils/fileDownload';
 import useAuth from 'hooks/useAuth';
@@ -193,6 +194,7 @@ const dismissReviewNotice = () => {
 
 const REVIEW_NOTICE_KEY = 'eacop.hideReviewNotice';
 const REJECT_MIN = 10;
+const DESC_LIMIT = 200;
 const SUCCESS_AUTO_CLOSE_MS = 15000;
 
 
@@ -330,7 +332,13 @@ const currentUser = user?.username || user?.id || '';
       severity: 'info',
       autoHideDuration: 4000
     });
-  
+  // Inside your component, before the JSX:
+const isApprove = verifyOpen.type === 'approve';
+const isReject = verifyOpen.type === 'reject';
+const primaryColor = isApprove ? 'success' : 'error';
+const title2 = isApprove ? 'Confirm Approval' : 'Confirm Rejection';
+const actionLabel = isApprove ? 'Approve Application' : 'Reject Application';
+
     const toast = (message, severity = 'info', autoHideDuration = 4000) =>
       setSnack({ open: true, message, severity, autoHideDuration });
   
@@ -339,7 +347,9 @@ const currentUser = user?.username || user?.id || '';
       setSnack(s => ({ ...s, open: false }));
     };
   
-    const rejectValid = remarks.trim().length >= REJECT_MIN;
+    const trimmedRemarks = remarks.trim();
+const rejectValid = trimmedRemarks.length >= REJECT_MIN;
+
     const entries = Object.entries(currentItem || {})
         .filter(([k, v]) =>
             v !== null && v !== undefined && v !== '' &&
@@ -1413,96 +1423,146 @@ const currentUser = user?.username || user?.id || '';
                 </Box>
 
 
-                <Dialog
-                    open={verifyOpen.type !== null}
-                    onClose={() => setVerifyOpen({ type: null })}
-                    maxWidth="sm"
-                    fullWidth
-                    PaperProps={{
-                        sx: {
-                            borderTop: '6px solid',
-                            borderColor:
-                                verifyOpen.type === 'approve' ? 'success.main' : 'error.main',
-                            borderRadius: 2,
-                            p: 0
-                        }
-                    }}
-                >
-                    <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
-                        {verifyOpen.type === 'approve' ? (
-                            <ApproveIcon color="success" sx={{ mr: 1 }} />
-                        ) : (
-                            <RejectIcon color="error" sx={{ mr: 1 }} />
-                        )}
-                        <DialogTitle
-                            sx={{
-                                p: 0,
-                                flexGrow: 1,
-                                fontWeight: 'bold',
-                                fontSize: 18
-                            }}
-                        >
-                            {verifyOpen.type === 'approve'
-                                ? 'Approve Application'
-                                : 'Reject Application'}
-                        </DialogTitle>
-                        <IconButton onClick={() => setVerifyOpen({ type: null })} sx={{ mt: -1 }}>
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-
-                    <Box
-                        sx={{
-                            height: 2,
-                            background:
-                                verifyOpen.type === 'approve'
-                                    ? 'linear-gradient(90deg,#66BB6A 0%,#C8E6C9 100%)'
-                                    : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)'
-                        }}
-                    />
-
-                    <DialogContent dividers sx={{ maxHeight: 450, pt: 2 }}>
-                    <TextField
-  label={verifyOpen.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
+              <Dialog
+  open={verifyOpen.type !== null}
+  onClose={() => setVerifyOpen({ type: null })}
+  maxWidth="sm"
   fullWidth
-  multiline
-  rows={3}
-  value={remarks}
-  onChange={e => setRemarks(e.target.value)}
-  required={verifyOpen.type === 'reject'}
-  helperText={
-    verifyOpen.type === 'reject'
-      ? `${remarks.trim().length}/${REJECT_MIN} — add a clear reason to enable Reject`
-      : 'Optional but recommended for audit trail'
-  }
-  error={verifyOpen.type === 'reject' && !rejectValid}
-/>
-
-<TextField
-  label="Your name (optional)"
-  fullWidth
-  value={name}
-  onChange={e => setName(e.target.value)}
-/>
-
-                    </DialogContent>
-
-                    <DialogActions sx={{ bgcolor: 'grey.100', p: 2 }}>
-                        <Button onClick={() => setVerifyOpen({ type: null })} variant="outlined">
-                            Cancel
-                        </Button>
-                        <Button
-  variant="contained"
-  color={verifyOpen.type === 'approve' ? 'success' : 'error'}
-  startIcon={verifyOpen.type === 'approve' ? <ApproveIcon /> : <RejectIcon />}
-  disabled={verifying || (verifyOpen.type === 'reject' && !rejectValid)}
-  onClick={handleVerify}
+  PaperProps={{
+    sx: {
+      borderTop: '6px solid',
+      borderColor: `${primaryColor}.main`,
+      borderRadius: 2,
+      p: 0
+    }
+  }}
 >
-  {verifyOpen.type === 'approve' ? 'Approve' : 'Reject'}
-</Button>
+  {/* Header */}
+  <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
+    {isApprove ? (
+      <ApproveIcon color="success" sx={{ mr: 1 }} />
+    ) : (
+      <RejectIcon color="error" sx={{ mr: 1 }} />
+    )}
 
-                    </DialogActions>
-                </Dialog>
+    <DialogTitle
+      sx={{
+        p: 0,
+        flexGrow: 1,
+        fontWeight: 700,
+        fontSize: 18
+      }}
+    >
+      {title}
+    </DialogTitle>
+
+    <IconButton
+      onClick={() => setVerifyOpen({ type: null })}
+      sx={{ mt: -1 }}
+      size="small"
+    >
+      <CloseIcon fontSize="small" />
+    </IconButton>
+  </Box>
+
+  {/* Thin accent bar */}
+  <Box
+    sx={{
+      height: 2,
+      background: isApprove
+        ? 'linear-gradient(90deg,#66BB6A 0%,#C8E6C9 100%)'
+        : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)'
+    }}
+  />
+
+  {/* Body */}
+  <DialogContent dividers sx={{ maxHeight: 450, pt: 2 }}>
+    <Alert
+      severity={isApprove ? 'success' : 'error'}
+      sx={{ mb: 2 }}
+    >
+      {isApprove ? (
+        <>
+          You are about to <strong>approve this application</strong>. This will
+          mark it as <strong>CONTRACTOR VERIFIED</strong> and update the audit trail. Please
+          confirm that you have completed all necessary checks.
+        </>
+      ) : (
+        <>
+          You are about to <strong>reject this application</strong>. This will
+          mark it as <strong>REJECTED</strong> and also communicated to the
+          applicant. Provide a clear, professional reason to support the
+          decision.
+        </>
+      )}
+    </Alert>
+
+    <Typography
+      variant="body2"
+      color="text.secondary"
+      sx={{ mb: 1 }}
+    >
+      The information you capture below will be stored on the{' '}
+      <strong>verification/audit trail</strong> for this application.
+    </Typography>
+
+    <TextField
+      label={
+        isApprove
+          ? 'Remarks (optional)'
+          : 'Rejection reason *'
+      }
+      fullWidth
+      multiline
+      rows={3}
+      value={remarks}
+      onChange={(e) => setRemarks(e.target.value)}
+      inputProps={{ maxLength: DESC_LIMIT }}  
+      required={isReject}
+      helperText={
+        isReject
+          ? `${remarks.trim().length}/${REJECT_MIN} characters — provide a clear, objective reason to enable Reject`
+          : `${remarks.length}/${DESC_LIMIT} characters (optional, for audit trail)`
+      }
+      error={isReject && !rejectValid}
+      sx={{ mb: 2 }}
+    />
+
+    <TextField
+      label="Your name / initials (optional)"
+      fullWidth
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      helperText="Captured for accountability on the verification trail. Leave blank if you prefer to rely on your user account."
+    />
+  </DialogContent>
+
+  {/* Actions */}
+  <DialogActions sx={{ bgcolor: 'grey.100', p: 2 }}>
+    <Button
+      onClick={() => setVerifyOpen({ type: null })}
+      variant="outlined"
+      size="small"
+    >
+      Cancel
+    </Button>
+
+    <Button
+      variant="contained"
+      color={primaryColor}
+      startIcon={isApprove ? <ApproveIcon /> : <RejectIcon />}
+      disabled={verifying || (isReject && !rejectValid)}
+      onClick={handleVerify}
+      size="small"
+      sx={{ minWidth: 150, fontWeight: 600 }}
+    >
+      {verifying
+        ? (isApprove ? 'Approving…' : 'Rejecting…')
+        : actionLabel}
+    </Button>
+  </DialogActions>
+</Dialog>
+
 
                 <Dialog
       open={proceedBusy || openSuccess}
