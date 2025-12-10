@@ -359,15 +359,22 @@ useEffect(() => {
     }
     return true;
   };
-const syncTransactionItemsToPayload = (updatedItems) => {
+const syncTransactionDetailsToPayload = (updatedItems) => {
   setFormData((prev) => ({
     ...prev,
     transactionDetails: {
       ...(prev.transactionDetails || {}),
-      transactionItems: updatedItems,
-    },
+      description,
+      transactionStartDate: startDate,
+      transactionEndDate: endDate,
+      countryOfUsage,
+      countryOfPerformance,
+      isFirstTimeImport: 'Y',
+      transactionItems: updatedItems
+    }
   }));
 };
+
   
   const pushRow = () => {
   if (!isItemValid()) return;
@@ -396,10 +403,11 @@ const syncTransactionItemsToPayload = (updatedItems) => {
   })();
 
   // update local table
-  setItemRecords(updatedRecords);
+setItemRecords(updatedRecords);
 
-  // 🔄 sync to payload immediately
-  syncTransactionItemsToPayload(updatedRecords);
+// 🔄 sync all transaction details (header + lines) to payload
+syncTransactionDetailsToPayload(updatedRecords);
+
 
   // reset form
   setItemForm(blank);
@@ -453,23 +461,13 @@ setItemForm({
 // keep transactionItems in parent payload in sync with local table
 
 
-  const handleProceed = () => {
-    if (!mainValid) return;
-    setFormData({
-      ...formData,
-      transactionDetails: {
-        ...formData.transactionDetails,
-        description,
-        transactionStartDate: startDate,
-        transactionEndDate: endDate,
-        countryOfUsage,
-        countryOfPerformance,
-        isFirstTimeImport: 'Y',
-        transactionItems: itemRecords
-      }
-    });
-    setProceedOpen(true);
-  };
+ const handleProceed = () => {
+  if (!mainValid) return;
+  // ensure latest header + items are in parent payload
+  syncTransactionDetailsToPayload(itemRecords);
+  setProceedOpen(true);
+};
+
 const helperNode = (() => {
   if (efrisLoading) {
     return (
@@ -1040,18 +1038,19 @@ const helperNode = (() => {
             <Button
   variant="contained"
   color="error"
-  onClick={() => {
-    const updated = itemRecords.filter((_, i) => i !== deleteIdx);
+ onClick={() => {
+  const updated = itemRecords.filter((_, i) => i !== deleteIdx);
 
-    // update local table
-    setItemRecords(updated);
+  // update local table
+  setItemRecords(updated);
 
-    // 🔄 sync to payload
-    syncTransactionItemsToPayload(updated);
+  // 🔄 sync all transaction details (header + lines) to payload
+  syncTransactionDetailsToPayload(updated);
 
-    setDeleteOpen(false);
-    showSnackbar('Record deleted.', 'info');
-  }}
+  setDeleteOpen(false);
+  showSnackbar('Record deleted.', 'info');
+}}
+
 >
   Delete
 </Button>

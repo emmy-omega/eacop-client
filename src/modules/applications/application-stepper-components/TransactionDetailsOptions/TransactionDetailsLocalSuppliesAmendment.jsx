@@ -233,16 +233,28 @@ export default function TransactionDetailsLocalSuppliesAmendment({
 
   const [itemRecords, setItemRecords] = useState([]);
 // Keep transactionItems in the parent payload in sync with the table
-const syncTransactionItemsToPayload = (updatedItems) => {
-  setFormData((prev) => ({
-    ...prev,
-    transactionDetails: {
-      ...(prev.transactionDetails || {}),
-      // strip any UI-only fields like instanceId if present
-      transactionItems: updatedItems.map(({ instanceId, ...rest }) => rest),
-    },
-  }));
+// Keep full transaction details (header + items) in the parent payload
+const syncTransactionDetailsToPayload = (updatedItems) => {
+  setFormData((prev) => {
+    const cleanedItems = (updatedItems || []).map(({ instanceId, ...rest }) => rest);
+
+    return {
+      ...prev,
+      transactionDetails: {
+        ...(prev.transactionDetails || {}),
+        referenceNo,
+        description,
+        transactionStartDate: startDate,
+        transactionEndDate: endDate,
+        countryOfUsage,
+        countryOfPerformance,
+        isFirstTimeImport: 'N',
+        transactionItems: cleanedItems
+      }
+    };
+  });
 };
+
 
   const blank = {
     productType: 'GOODS',
@@ -509,10 +521,9 @@ const syncTransactionItemsToPayload = (updatedItems) => {
   })();
 
   // Update table
-  setItemRecords(updatedRecords);
+ setItemRecords(bulk);
+syncTransactionDetailsToPayload(bulk); // 🔄 keep payload in sync (header + items)
 
-  // 🔄 Sync to payload immediately
-  syncTransactionItemsToPayload(updatedRecords);
 
   // Reset form
   setItemForm(blank);
@@ -574,26 +585,12 @@ const syncTransactionItemsToPayload = (updatedItems) => {
   const mainValid = itemRecords.length > 0 && dateWindowValid;
 
   const handleProceed = () => {
-    if (!mainValid) return;
+  if (!mainValid) return;
+  // ensure latest header + items are in parent payload
+  syncTransactionDetailsToPayload(itemRecords);
+  setProceedOpen(true);
+};
 
-    const cleanedItems = itemRecords.map(({ instanceId, ...rest }) => rest);
-
-    setFormData({
-      ...formData,
-      transactionDetails: {
-        ...formData.transactionDetails,
-        referenceNo,
-        description,
-        transactionStartDate: startDate,
-        transactionEndDate: endDate,
-        countryOfUsage,
-        countryOfPerformance,
-        isFirstTimeImport: 'N',
-        transactionItems: cleanedItems
-      }
-    });
-    setProceedOpen(true);
-  };
 
   const helperNode = (() => {
     if (efrisLoading) {
@@ -1576,18 +1573,19 @@ const syncTransactionItemsToPayload = (updatedItems) => {
            <Button
   variant="contained"
   color="error"
-  onClick={() => {
-    const updated = itemRecords.filter((_, i) => i !== deleteIdx);
+onClick={() => {
+  const updated = itemRecords.filter((_, i) => i !== deleteIdx);
 
-    // Update table
-    setItemRecords(updated);
+  // Update table
+  setItemRecords(updated);
 
-    // 🔄 Sync to payload
-    syncTransactionItemsToPayload(updated);
+  // 🔄 Sync full transaction details to payload
+  syncTransactionDetailsToPayload(updated);
 
-    setDeleteOpen(false);
-    showSnackbar('Record deleted.', 'info');
-  }}
+  setDeleteOpen(false);
+  showSnackbar('Record deleted.', 'info');
+}}
+
 >
   Delete
 </Button>
