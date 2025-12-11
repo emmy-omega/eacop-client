@@ -185,14 +185,21 @@ export default function MyApplicationsTable({ onView, onCount }) {
     XLSX.writeFile(wb, 'my-eacop-applications.xlsx');
   };
 
-  const handleView = (app) => {
-    setNewRecords((prev) => prev.filter((id) => id !== app.instanceId));
-    if (onView) {
-      onView(app);
-    } else {
-      navigate(`/verifications/verification/${app.referenceNo}`, { state: app });
-    }
-  };
+
+const handleView = (app) => {
+  // mark as read
+  setNewRecords((prev) => prev.filter((id) => id !== app.instanceId));
+
+  const encodedRef = encodeURIComponent(app.referenceNo); // 👈 encode reference
+
+  if (onView) {
+    onView(app);
+  } else {
+    navigate(`/verifications/verification/${encodedRef}`, { state: app });
+  }
+};
+
+
 
   return (
     <Box sx={{ p: 1 }}>

@@ -155,9 +155,11 @@ const IconButtonCircle = styled(IconButton)(({ theme }) => ({
 
 export default function Level1VerificationDetailPage() {
   const previewRef = useRef(null);
-
   const { state } = useLocation();
-  const { id } = useParams();
+
+  // 👇 IMPORTANT: use appId because route is verification/:appId
+  const { appId } = useParams();
+
   const nav = useNavigate();
   const theme = useTheme();
 
@@ -173,13 +175,19 @@ export default function Level1VerificationDetailPage() {
       setApp(state);
       return;
     }
+
     const abort = new AbortController();
-    getApplicationByRef(id, abort.signal)
+
+    // 👇 Decode what we encoded in MyApplicationsTable
+    const refNo = appId ? decodeURIComponent(appId) : '';
+
+    getApplicationByRef(refNo, abort.signal)
       .then(data => setApp(data))
       .catch(() => nav('/verifications/lvl1-verification'))
       .finally(() => setLoading(false));
+
     return () => abort.abort();
-  }, [id, state]);
+  }, [appId, state, nav]);
 
   const downloadBase64 = (b64, fname, mime = 'application/octet-stream') => {
     const a = document.createElement('a');
@@ -194,18 +202,15 @@ export default function Level1VerificationDetailPage() {
   const [snack, setSnack] = useState({ open: false, msg: '', sev: 'info' });
   const toast = (msg, sev = 'info') => setSnack({ open: true, msg, sev });
 
-  // ---------- Derived data (safe even while loading) ----------
   const items = app?.transactionDetails?.transactionItems || [];
   const txDetails = app?.transactionDetails || {};
   const rawItems = txDetails.transactionItems || [];
   const itemCols = rawItems.length > 0 ? Object.keys(rawItems[0]) : [];
 
-  // Hide internal columns (instanceId, benefits) from the items table
   const displayItemCols = itemCols.filter(
     (col) => col !== 'instanceId' && col !== 'benefits'
   );
 
-  // De-duplicate attachments (by fileName + fileType/mimeType)
   const rawAttachments = Array.isArray(app?.attachments) ? app.attachments : [];
   const attachments = useMemo(() => {
     const seen = new Set();
@@ -217,7 +222,6 @@ export default function Level1VerificationDetailPage() {
     });
   }, [rawAttachments]);
 
-  // Render cell value for transaction items, using benefits under "TAXES"
   const renderItemCellValue = (col, it) => {
     if (col === 'review') {
       const b = it.benefits;

@@ -48,11 +48,11 @@ const filterMeta = {
     icon: <AssignmentIndIcon fontSize="small" />,
     Comp: EacopVerificationTable,
   },
-  applications: {
-    label: 'MY APPLICATIONS',
-    icon: <ListAltIcon fontSize="small" />,
-    Comp: MyApplicationsTable,
-  },
+  // applications: {
+  //   label: 'MY APPLICATIONS',
+  //   icon: <ListAltIcon fontSize="small" />,
+  //   Comp: MyApplicationsTable,
+  // },
 };
 
 

@@ -365,8 +365,11 @@ const currentUser = user?.username || user?.id || 'Unknown User';
 
     const [snack, setSnack] = useState({ show: false, type: 'success' });
 
-const SUCCESS_AUTO_CLOSE_MS = 7000;
+const SUCCESS_AUTO_CLOSE_MS = 8000;
 const REJECT_MIN = 20;
+const DESC_LIMIT = 200; 
+
+
 
 
 const [proceedBusy, setProceedBusy] = useState(false);
@@ -387,7 +390,12 @@ const barGradient = useMemo(() => {
 }, [proceedBusy, successType]);
 
 
-const rejectValid = remarks.trim().length >= REJECT_MIN;
+const trimmedRemarks = remarks.trim();
+const rejectValid = trimmedRemarks.length >= REJECT_MIN;
+const isApproveResult = successType === 'approve';
+const outcomeColor = isApproveResult ? 'success.main' : 'error.main';
+const outcomeLabel = isApproveResult ? 'EACOP APPROVED' : 'REJECTED';
+const outcomeTitle = isApproveResult ? 'Approval submitted' : 'Rejection submitted';
 
 const entries = useMemo(
   () =>
@@ -525,7 +533,7 @@ const handleSubmitVerify = async (isApprove) => {
     setSnack({
       show: true,
       type: 'warning',
-      message: 'Please provide a clear rejection reason (at least 20 characters).'
+      message: `Please provide a clear rejection reason (${REJECT_MIN}–${DESC_LIMIT} characters).`
     });
     return;
   }
@@ -1372,20 +1380,25 @@ const clientName =
     </DialogContentText>
 
     <TextField
-      label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
-      fullWidth
-      multiline
-      rows={3}
-      value={remarks}
-      onChange={e => setRemarks(e.target.value)}
-      required={verifyDlg.type === 'reject'}
-      helperText={
-        verifyDlg.type === 'reject'
-          ? `${remarks.trim().length}/${REJECT_MIN} — provide a clear, specific reason to enable Reject`
-          : 'Optional note for audit trail (e.g. additional context for approval)'
-      }
-      error={verifyDlg.type === 'reject' && !rejectValid}
-    />
+  label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
+  fullWidth
+  multiline
+  rows={3}
+  value={remarks}
+  onChange={e => {
+    const value = (e.target.value || '').slice(0, DESC_LIMIT); 
+    setRemarks(value);
+  }}
+  inputProps={{ maxLength: DESC_LIMIT }} 
+  required={verifyDlg.type === 'reject'}
+  helperText={
+    verifyDlg.type === 'reject'
+      ? `${trimmedRemarks.length}/${DESC_LIMIT} (min ${REJECT_MIN}) — provide a clear, specific reason to enable Reject`
+      : `${remarks.length}/${DESC_LIMIT} characters (optional, for audit trail)`
+  }
+  error={verifyDlg.type === 'reject' && !rejectValid}
+/>
+
 
     <TextField
       label="Your name (optional)"
@@ -1607,13 +1620,13 @@ const clientName =
       width: { xs: '92vw', sm: 420 },
       borderRadius: 3,
       borderTop: '6px solid',
-      borderColor: proceedBusy ? 'primary.main' : (successType === 'approve' ? 'success.main' : 'error.main'),
+      borderColor: proceedBusy ? 'primary.main' : outcomeColor,
       p: { xs: 2, sm: 3 },
       textAlign: 'center',
       backdropFilter: 'blur(10px)',
       WebkitBackdropFilter: 'blur(10px)',
-      background: theme => alpha(theme.palette.background.paper, 0.85),
-      border: theme => `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+      background: (theme) => alpha(theme.palette.background.paper, 0.9),
+      border: (theme) => `1px solid ${alpha(theme.palette.divider, 0.5)}`,
       boxShadow: '0 18px 60px rgba(0,0,0,.25)'
     }
   }}
@@ -1621,7 +1634,7 @@ const clientName =
     sx: {
       backdropFilter: 'blur(2px)',
       WebkitBackdropFilter: 'blur(2px)',
-      backgroundColor: theme => alpha(theme.palette.common.black, 0.35)
+      backgroundColor: (theme) => alpha(theme.palette.common.black, 0.35)
     }
   }}
 >
@@ -1636,7 +1649,7 @@ const clientName =
       alignItems: 'center',
       justifyContent: 'center',
       gap: 1,
-      letterSpacing: .2
+      letterSpacing: 0.2
     }}
   >
     {title}
@@ -1667,29 +1680,44 @@ const clientName =
               justifyContent: 'center'
             }}
           >
-            <HourglassEmptyIcon sx={{ fontSize: 36, color: 'primary.main', opacity: 0.9 }} />
+            <HourglassEmptyIcon
+              sx={{ fontSize: 36, color: 'primary.main', opacity: 0.9 }}
+            />
           </Box>
         </Box>
 
-        <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: 0.3, color: 'primary.main' }}>
-          Submitting&nbsp;to&nbsp;URA…
+        <Typography
+          variant="subtitle1"
+          fontWeight={700}
+          sx={{ letterSpacing: 0.3, color: 'primary.main' }}
+        >
+          Submitting decision to URA…
         </Typography>
 
-        {/* <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-          Reference:&nbsp;<Typography component="span" fontWeight={800}>{app.referenceNo}</Typography>
-        </Typography> */}
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 500, color: 'text.primary' }}
+        >
+          We are securely recording your verification decision and updating the
+          worklist.
+        </Typography>
 
         <Typography variant="caption" color="text.secondary">
-          Please don’t close this window.
+          Please do not close or refresh this window while the submission is in
+          progress.
         </Typography>
       </Stack>
     ) : (
-       <>
+      <>
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.5 }}>
-          {successType === 'approve' ? (
-            <CheckCircleIcon sx={{ fontSize: 84, color: 'success.main', opacity: 0.95 }} />
+          {isApproveResult ? (
+            <CheckCircleIcon
+              sx={{ fontSize: 84, color: 'success.main', opacity: 0.95 }}
+            />
           ) : (
-            <CancelIcon sx={{ fontSize: 84, color: 'error.main', opacity: 0.95 }} />
+            <CancelIcon
+              sx={{ fontSize: 84, color: 'error.main', opacity: 0.95 }}
+            />
           )}
         </Box>
 
@@ -1697,42 +1725,51 @@ const clientName =
           variant="h6"
           gutterBottom
           sx={{
-            color: successType === 'approve' ? 'success.main' : 'error.main',
+            color: outcomeColor,
             fontWeight: 700,
-            letterSpacing: .2
+            letterSpacing: 0.2
           }}
         >
-          {successType === 'approve' ? 'Approval submitted' : 'Rejection submitted'}
+          {outcomeTitle}
         </Typography>
 
-        <Typography
-  variant="body2"
-  sx={{
-    fontWeight: 600,
-    color: 'text.primary',
-    textAlign: 'center',
-    mb: 0.5
-  }}
->
-  Reference:{' '}
-  <Typography
-    component="span"
-    fontWeight={800}
-    sx={{ ml: 0.25 }}
-  >
-    {app?.referenceNo ?? '—'}
-  </Typography>
-</Typography>
-
+        <Stack
+          direction="row"
+          spacing={1}
+          justifyContent="center"
+          alignItems="center"
+          sx={{ mb: 0.75 }}
+        >
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, color: 'text.primary' }}
+          >
+            Reference:
+          </Typography>
+          <Typography
+            component="span"
+            variant="body2"
+            sx={{ fontWeight: 800 }}
+          >
+            {app?.referenceNo ?? '—'}
+          </Typography>
+          <Chip
+            size="small"
+            label={outcomeLabel}
+            color={isApproveResult ? 'success' : 'error'}
+            variant="outlined"
+            sx={{ ml: 0.5, fontWeight: 700, borderRadius: 999 }}
+          />
+        </Stack>
 
         <Typography
           variant="body2"
           color="text.secondary"
           sx={{ textAlign: 'center', mb: 1 }}
         >
-          {successType === 'approve'
+          {isApproveResult
             ? 'Your approval has been recorded and forwarded to URA for processing. This application will move off your pending verification worklist.'
-            : 'Your decision and remarks have been recorded and sent to the supplier. The application will appear in their portal with a rejection status and your reason.'}
+            : 'Your rejection decision and remarks have been recorded and will be made available to the supplier. The application will appear in their portal with a REJECTED status and your reason.'}
         </Typography>
 
         <Typography
@@ -1740,12 +1777,14 @@ const clientName =
           color="text.secondary"
           sx={{ textAlign: 'center', display: 'block' }}
         >
-          You will be redirected back to the verification worklist automatically.
+          You will be redirected back to the verification worklist automatically
+          once the update is complete.
         </Typography>
       </>
     )}
   </DialogContent>
 </Dialog>
+
 
 
 <style>{`
