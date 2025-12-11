@@ -443,7 +443,7 @@ export default function MyApplications({ onLoadingChange }) {
           >
             <TableCell sx={{ minWidth: 160 }}>Reference No</TableCell>
             <TableCell sx={{ minWidth: 200 }}>Application Purpose</TableCell>
-            <TableCell sx={{ minWidth: 200 }}>Name</TableCell>
+            
             <TableCell sx={{ minWidth: 180 }}>Created On</TableCell>
             <TableCell sx={{ minWidth: 140 }}>Status</TableCell>
             <TableCell align="center" sx={{ minWidth: 110 }}>
@@ -517,9 +517,7 @@ export default function MyApplications({ onLoadingChange }) {
                   />
                 </TableCell>
 
-                <TableCell sx={{ py: 1 }}>
-                  {app.supplierDetails?.legalName || '—'}
-                </TableCell>
+               
 
                 <TableCell sx={{ py: 1 }}>
                   {formatDate(app.createdOn)}
