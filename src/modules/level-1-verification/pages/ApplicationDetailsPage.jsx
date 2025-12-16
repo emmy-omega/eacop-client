@@ -59,8 +59,8 @@ import GroupIcon from '@mui/icons-material/Group';
 import DescriptionIcon from '@mui/icons-material/Description';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
-
-import { getApplicationByRef } from '../VerificationApis';
+import { LinearProgress } from '@mui/material';
+import { getApplicationByRef,getApplicationByTask  } from '../VerificationApis';
 import  {verifyContractorFinal}  from '../VerificationApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
@@ -184,6 +184,11 @@ function SmartLines({ k, v }) {
 }
 
 
+const unwrapApplication = (payload) => {
+  const p = payload?.data ?? payload;
+  if (!p) return null;
+  return p.application ?? p.data?.application ?? p.data ?? p;
+};
 
 
 
@@ -298,18 +303,38 @@ const Transition = React.forwardRef(function Transition(props, ref) {
 
 export default function ApplicationDetailsPage() {
   const { user } = useAuth?.() ?? {};
-const currentUser = user?.username || user?.id || '';
+  const currentUser = user?.username || user?.id || '';
 
-    const { appId } = useParams();
-    const nav = useNavigate();
-    const { state } = useLocation();
-    const theme = useTheme();
-    const previewRef = useRef(null);
-    const [task, setTask] = useState(state || null);
-    const [app, setApp] = useState(state?.application || null);
+  const { appId } = useParams();
+  const nav = useNavigate();
 
-    const [loading, setLoading] = useState(!state);
-    const [error, setError] = useState('');
+  // ✅ must come BEFORE you use navState
+  const location = useLocation();
+  const navState = location?.state || {};
+
+  const theme = useTheme();
+  const previewRef = useRef(null);
+
+  // Accept both shapes:
+  // - state is the whole row (your current navigation)
+  // - or state = { taskId, application, task }
+  const seededApp = navState?.application ?? null;
+  const seededTask = navState?.task ?? navState ?? {};
+
+  const [task, setTask] = useState(() => ({
+    id: seededTask?.id ?? navState?.taskId ?? seededApp?.taskId ?? seededApp?.workflowTaskId ?? '',
+    name: seededTask?.name ?? seededTask?.taskName ?? seededApp?.taskName ?? '',
+    description: seededTask?.description ?? seededTask?.taskDescription ?? seededApp?.taskDescription ?? '',
+    owner: seededTask?.owner ?? seededTask?.taskOwner ?? seededApp?.taskOwner ?? '',
+  }));
+
+  const [app, setApp] = useState(() => seededApp);
+  const [loading, setLoading] = useState(() => !seededApp);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  // ... keep the rest of your state hooks (tab, dialogs, snack, etc.)
+
     const [tab, setTab] = useState(0);
     const [visited, setVisited] = useState([true, false, false, false]);
     const [itemOpen, setItemOpen] = useState(false);
@@ -384,27 +409,64 @@ const rejectValid = trimmedRemarks.length >= REJECT_MIN;
     }, [proceedBusy, successType]);
 
 
-    useEffect(() => {
-        if (state) {
-            setLoading(false);
-            return;
-        }
-        const abort = new AbortController();
-        getApplicationByRef(appId, abort.signal)
-            .then(a => {
-                setApp(a);
-                setTask({
-                    id: a.taskId || '',
-                    name: a.taskName || '',
-                    description: a.taskDescription || '',
-                    owner: a.taskOwner || ''
-                });
-            })
-            .catch(() => setError('Could not load application details.'))
-            .finally(() => setLoading(false));
+     useEffect(() => {
+    const abort = new AbortController();
 
-        return () => abort.abort();
-    }, [appId, state]);
+    const load = async () => {
+      try {
+        setError('');
+
+        // if we already have some seeded data, show UI and refresh in background
+        if (app) setRefreshing(true);
+        else setLoading(true);
+
+        const taskId =
+          navState?.taskId ||
+          task?.id ||
+          seededTask?.id ||
+          seededApp?.taskId ||
+          seededApp?.workflowTaskId ||
+          null;
+
+        let payload;
+
+        // ✅ prefer task endpoint (usually returns FULL details)
+        if (taskId) {
+          payload = await getApplicationByTask(taskId, abort.signal);
+        } else {
+          // fallback (e.g. page refresh, no navigation state)
+          payload = await getApplicationByRef(appId, abort.signal);
+        }
+
+        const full = unwrapApplication(payload);
+        if (!full) throw new Error('No application returned');
+
+        setApp(full);
+
+        // hydrate task header if backend provides it
+        setTask((prev) => ({
+          id: full.taskId ?? prev.id ?? taskId ?? '',
+          name: full.taskName ?? prev.name ?? '',
+          description: full.taskDescription ?? prev.description ?? '',
+          owner: full.taskOwner ?? prev.owner ?? '',
+        }));
+      } catch (e) {
+        if (abort.signal.aborted) return;
+        console.error('[ApplicationDetailsPage] load error', e);
+        setError('Could not load application details.');
+      } finally {
+        if (!abort.signal.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    };
+
+    load();
+    return () => abort.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appId]);
+
 
 
     if (loading) {
@@ -908,6 +970,11 @@ const rejectValid = trimmedRemarks.length >= REJECT_MIN;
                         </IconButtonCircle>
                     </Tooltip>
                 </Paper>
+{refreshing && (
+  <Box sx={{ mb: 2 }}>
+    <LinearProgress />
+  </Box>
+)}
 
                 {!allTabsVisited && showReviewNotice && (
   <Paper

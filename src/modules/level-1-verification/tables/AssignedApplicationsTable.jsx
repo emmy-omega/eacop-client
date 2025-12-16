@@ -387,10 +387,24 @@ const handleViewDetails = async (row) => {
   }
 };
 
-  const handleOpenApplication = (row) => {
-    const ref = row?.application?.referenceNo;
-    if (ref) navigate(`/verifications/application/${ref}`, { state: row });
-  };
+ const handleOpenApplication = (row) => {
+  const ref = row?.application?.referenceNo;
+  if (!ref) return;
+
+  navigate(`/verifications/application/${encodeURIComponent(ref)}`, {
+    state: {
+      taskId: row.id,               // IMPORTANT: task id for /applications/task/{id}
+      task: {
+        id: row.id,
+        name: row.name,
+        owner: row.owner,
+        assignee: row.assignee ?? '',
+      },
+      application: row.application,  // seed/preview only
+    },
+  });
+};
+
   const handleCopyRef = async (row) => {
     const ref = row?.application?.referenceNo;
     if (!ref) return;
