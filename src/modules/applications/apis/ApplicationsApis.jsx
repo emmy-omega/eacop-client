@@ -7,16 +7,33 @@ const MAX_PAGE_SIZE = 100;
 const normalizeListEnvelope = (payload) => {
   if (!payload) return [];
 
-  // Many of your APIs return { status, message, data: [...] }
-  // or directly [ ... ].
-  const root = payload.data ?? payload;
+  // payload could be either:
+  // 1) axios full response body -> payload
+  // 2) axios interceptor already unwrapped -> payload
+  // We'll just look for arrays in common places.
 
-  if (Array.isArray(root)) return root;          // e.g. [ {...}, {...} ]
-  if (Array.isArray(root.data)) return root.data; // e.g. { data: [ {...} ] }
-  if (Array.isArray(root.content)) return root.content; // paged: { content: [...] }
+  // direct array
+  if (Array.isArray(payload)) return payload;
+
+  // unwrap one level if needed
+  const root = payload?.data ?? payload;
+
+  // ✅ YOUR CASE: { data: { records: [...] } }
+  if (Array.isArray(root?.records)) return root.records;
+
+  // other common patterns
+  if (Array.isArray(root)) return root;
+  if (Array.isArray(root?.data)) return root.data;
+  if (Array.isArray(root?.content)) return root.content;
+
+  // deeper fallbacks (in case of nested envelopes)
+  if (Array.isArray(root?.data?.records)) return root.data.records;
+  if (Array.isArray(root?.data?.content)) return root.data.content;
 
   return [];
 };
+
+
 export const createApplication = async (formData, signal) => {
     console.log('[createApplication] payload →', formData);
     try {
@@ -54,41 +71,35 @@ export const getAllApplications = async (params = {}, signal) => {
     }
 };
 export const getMyApplications = async (params = {}, signal) => {
-  // Start with safe defaults
   const p = {
     page: DEFAULT_PAGE,
     size: DEFAULT_SIZE,
-    ...params,       // caller can override, but we'll clamp below
+    ...params,
   };
 
-  // Clamp size to avoid insane requests like 10000
+  p.page = Number.isFinite(+p.page) && +p.page >= 0 ? +p.page : DEFAULT_PAGE;
+  p.size = Number.isFinite(+p.size) && +p.size > 0 ? +p.size : DEFAULT_SIZE;
   if (p.size > MAX_PAGE_SIZE) p.size = MAX_PAGE_SIZE;
-  if (!p.size || p.size <= 0) p.size = DEFAULT_SIZE;
 
-  console.log(
-    '[ApplicationsApis.getMyApplications] fetching my applications with params →',
-    p
-  );
+  const config = { params: p };
+  if (signal) config.signal = signal;
 
-  try {
-    const config = { params: p };
-    if (signal) config.signal = signal;
+  const res = await axiosInstance.get('/applications', config);
 
-    const res = await axiosInstance.get('/applications', config);
-    console.log('[ApplicationsApis.getMyApplications] raw response →', res.data);
+  // ✅ support both axios modes
+  const raw = res?.data ?? res;
 
-    const list = normalizeListEnvelope(res.data);
-    console.log(
-      '[ApplicationsApis.getMyApplications] normalized list length →',
-      list.length
-    );
+  console.log('[getMyApplications] raw →', raw);
 
-    return list;
-  } catch (error) {
-    console.error('[ApplicationsApis.getMyApplications] Error:', error);
-    throw error;
-  }
+  const list = normalizeListEnvelope(raw);
+
+  console.log('[getMyApplications] extracted list length →', list.length);
+
+  return list;
 };
+
+
+
 export const getMyApplicationsLevelOne = async (signal) => {
     console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
     try {
@@ -108,7 +119,7 @@ export const getAllApplicationsbyRefNo = async (referenceNo, signal) => {
         const response = await axiosInstance.get(
             '/applications/all',
             {
-                params: { page: 1, size: 50 },
+                params: { page: 0, size: 50 },
                 signal
             }
         );

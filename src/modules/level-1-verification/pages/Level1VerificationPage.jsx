@@ -399,7 +399,7 @@ const [nowTick, setNowTick] = useState(Date.now());
             </Card>
           </Grid>
 
-          <Grid item xs={12} md="auto">
+          {/* <Grid item xs={12} md="auto">
             <Card
               elevation={0}
               sx={{
@@ -434,7 +434,7 @@ const [nowTick, setNowTick] = useState(Date.now());
                 }}
               />
             </Card>
-          </Grid>
+          </Grid> */}
 
           <Grid item xs />
           <Grid item xs="auto">

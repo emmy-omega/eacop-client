@@ -148,21 +148,26 @@ export default function MyApplications({ onLoadingChange }) {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  useEffect(() => {
+useEffect(() => {
+  const ac = new AbortController();
+
   setLoading(true);
-  ApplicationsApis.getMyApplications()
-    .then((data) => {
-      let list = [];
-      if (Array.isArray(data)) list = data;
-      else if (Array.isArray(data.data)) list = data.data;
-      setApplications(list);
+  ApplicationsApis.getMyApplications({ page: 0, size: 100 }, ac.signal)
+    .then((list) => {
+      console.log('[MyApplications] list length →', list?.length);
+      setApplications(Array.isArray(list) ? list : []);
     })
     .catch((err) => {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
       console.error('[MyApplications] Error fetching applications:', err);
       openSnackbar('Failed to load applications.', 'error');
     })
     .finally(() => setLoading(false));
+
+  return () => ac.abort();
 }, []);
+
+
 
 
   const openSnackbar = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
@@ -457,7 +462,8 @@ export default function MyApplications({ onLoadingChange }) {
             const accent = statusAccent(app.status, theme);
             return (
               <TableRow
-                key={app.instanceId}
+                key={app.instanceId ?? app.id ?? app.referenceNo ?? index}
+
                 hover
                 sx={{
                   position: 'relative',

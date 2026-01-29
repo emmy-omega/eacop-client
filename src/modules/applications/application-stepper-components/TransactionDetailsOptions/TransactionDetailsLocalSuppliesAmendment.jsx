@@ -321,19 +321,23 @@ const syncTransactionDetailsToPayload = (updatedItems) => {
   }, [formData]);
 
   // Pull any bulk-upload cache (specific for AMENDMENT)
-  useEffect(() => {
+useEffect(() => {
   const raw = localStorage.getItem(BULK_CACHE_KEY);
-  if (raw) {
-    try {
-      const bulk = JSON.parse(raw);
-      setItemRecords(bulk);
-      syncTransactionItemsToPayload(bulk); // 🔄 keep payload in sync
-    } catch {
-      // ignore parse errors
-    }
+  if (!raw) return;
+
+  try {
+    const bulkItems = JSON.parse(raw);
+    const safe = Array.isArray(bulkItems) ? bulkItems : [];
+
+    setItemRecords(safe);
+    syncTransactionDetailsToPayload(safe); // ✅ correct function
+  } catch {
+    // ignore parse errors
+  } finally {
     localStorage.removeItem(BULK_CACHE_KEY);
   }
 }, []);
+
 
 
   // Strict EFRIS validator (same behaviour as First-Time)
@@ -493,7 +497,7 @@ const syncTransactionDetailsToPayload = (updatedItems) => {
     return true;
   };
 
-  const pushRow = () => {
+const pushRow = () => {
   if (!isItemValid()) return;
 
   const row = {
@@ -501,7 +505,7 @@ const syncTransactionDetailsToPayload = (updatedItems) => {
     productType: itemForm.productType,
     efrisCode: itemForm.efrisCode.trim(),
     hsCode: itemForm.hsCode,
-    codeDescription: itemForm.efrisDesc, // normalized EFRIS desc
+    codeDescription: itemForm.efrisDesc,
     measureUnitCode: itemForm.measureUnitCode,
     measureUnit: itemForm.measureUnit,
     currency: itemForm.currency,
@@ -512,27 +516,24 @@ const syncTransactionDetailsToPayload = (updatedItems) => {
     benefits: [...itemForm.benefits],
   };
 
-  // Build the new array explicitly so we can sync it
-  const updatedRecords = (() => {
-    const copy = [...itemRecords];
+  // ✅ THIS is where it goes (updates state and syncs payload)
+  setItemRecords((prev) => {
+    const copy = [...(prev || [])];
     if (itemEditIdx === -1) copy.push(row);
     else copy[itemEditIdx] = row;
+
+    syncTransactionDetailsToPayload(copy);
     return copy;
-  })();
-
-  // Update table
- setItemRecords(bulk);
-syncTransactionDetailsToPayload(bulk); // 🔄 keep payload in sync (header + items)
-
+  });
 
   // Reset form
   setItemForm(blank);
   setItemEditIdx(-1);
-  showSnackbar(
-    itemEditIdx === -1 ? 'Item added.' : 'Item updated.',
-    'success'
-  );
+
+  showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
 };
+
+
 
 
   const editRow = (idx) => {

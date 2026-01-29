@@ -70,8 +70,13 @@ export default function ApprovedApplicationsTable() {
     const [sortOrder, setSortOrder] = useState('asc');
 
 
-    const [detailOpen, setDetailOpen] = useState(false);
-    const [selected, setSelected] = useState(null);
+   const [detailOpen, setDetailOpen] = useState(false);
+const [selected, setSelected] = useState(null);
+
+// NEW: dialog fetch state
+const [detailLoading, setDetailLoading] = useState(false);
+const [detailError, setDetailError] = useState('');
+
 
 
     useEffect(() => {
@@ -117,6 +122,35 @@ export default function ApprovedApplicationsTable() {
             return 0;
         });
     }, [rows, statusFilter, purposeFilter, sortField, sortOrder]);
+const handleViewDetails = async (row) => {
+  const ref = row?.referenceNo;
+  if (!ref) return;
+
+  // open dialog immediately with loader
+  setDetailOpen(true);
+  setSelected(null);        // DetailDialog already shows spinner when app is null
+  setDetailError('');
+  setDetailLoading(true);
+
+  try {
+    const full = await ApplicationsApis.fetchApplicationByReference(ref);
+
+    if (!full) {
+      // 404 or null from API wrapper
+      setDetailError(`No application found for reference: ${ref}`);
+      setSelected(null);
+      return;
+    }
+
+    setSelected(full); // ✅ this is the detailed object (supplierDetails, contractDetails, items, attachments…)
+  } catch (e) {
+    console.error('[handleViewDetails] failed:', e);
+    setDetailError('Failed to load application details. Please try again.');
+    setSelected(null);
+  } finally {
+    setDetailLoading(false);
+  }
+};
 
     const handleExportExcel = () => {
         const data = filteredSorted.map(a => ({
@@ -313,15 +347,13 @@ export default function ApprovedApplicationsTable() {
 
           <TableCell>
             <Button
-              size="small"
-              startIcon={<VisibilityIcon />}
-              onClick={() => {
-                setSelected(app);
-                setDetailOpen(true);
-              }}
-            >
-              View
-            </Button>
+  size="small"
+  startIcon={<VisibilityIcon />}
+  onClick={() => handleViewDetails(app)}
+>
+  View
+</Button>
+
           </TableCell>
         </TableRow>
       ))}
@@ -354,9 +386,17 @@ export default function ApprovedApplicationsTable() {
 
 <DetailDialog
   open={detailOpen}
-  onClose={() => setDetailOpen(false)}
+  onClose={() => {
+    setDetailOpen(false);
+    setSelected(null);
+    setDetailError('');
+    setDetailLoading(false);
+  }}
   app={selected}
+  loading={detailLoading}
+  error={detailError}
 />
+
         </Paper>
     );
 }

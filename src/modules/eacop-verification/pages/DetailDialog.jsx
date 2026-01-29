@@ -121,7 +121,8 @@ const dedupeAttachments = (attachments = []) => {
 };
 
 // ---------- main component ----------
-export default function DetailDialog({ open, onClose, app }) {
+export default function DetailDialog({ open, onClose, app, loading = false, error = '' }) {
+
   const theme = useTheme();
   const bgAccent = alpha(theme.palette.primary.main, 0.04);
 
@@ -248,20 +249,29 @@ export default function DetailDialog({ open, onClose, app }) {
 
       {/* Body */}
       <DialogContent dividers sx={{ p: 0 }}>
-        {!app ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress />
-          </Box>
-        ) : (
+  {error ? (
+    <Box sx={{ p: 3 }}>
+      <Typography color="error" fontWeight={700}>
+        {error}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        Close and try again.
+      </Typography>
+    </Box>
+  ) : loading || !app ? (
+    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+      <CircularProgress />
+    </Box>
+  ) : (
           <Box
-            sx={{
-              p: 3,
-              backgroundColor: bgAccent,
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-              gap: 2
-            }}
-          >
+      sx={{
+        p: 3,
+        backgroundColor: bgAccent,
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+        gap: 2
+      }}
+    >
             {/* BASIC INFORMATION */}
             <Section icon={<InfoOutlinedIcon color="primary" />} title="Basic Information">
               {renderRows(basicScalars)}
