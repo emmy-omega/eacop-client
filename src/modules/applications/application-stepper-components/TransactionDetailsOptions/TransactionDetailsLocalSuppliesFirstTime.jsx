@@ -24,6 +24,8 @@ import {
   Snackbar,
   Alert
 } from '@mui/material';
+import Autocomplete from '@mui/material/Autocomplete';
+
 import { Slide } from '@mui/material';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
@@ -69,10 +71,10 @@ const TAX_LABELS = {
   // WHT5: 'WithHolding 5%',
   // WHT10: 'WithHolding 10%'
 };
-
+const DESC_LIMIT = 200;
 const FIELD_LABELS = {
   efrisCode: 'EFRIS Code',
-  hsCode: 'HS Code',
+  
   codeDescription: 'EFRIS Code Description',  // ✅ this is what we send
   taxBenefits: 'Tax Benefits'
 };
@@ -310,6 +312,10 @@ useEffect(() => {
     const q = parseFloat(itemForm.quantity);
     return !Number.isNaN(p) && !Number.isNaN(q) ? p * q : 0;
   }, [itemForm.unitPrice, itemForm.quantity]);
+    // --- description length helpers (header + item) ---
+  const descLen = description ? description.length : 0;
+  const itemDescLen = itemForm.description ? itemForm.description.length : 0;
+
 
   const dateWindowValid = useMemo(() => {
     if (!startDate || !endDate) return true;
@@ -349,6 +355,9 @@ useEffect(() => {
   if (!efrisValidated)
     return showSnackbar(efrisErrorText || 'EFRIS code not found or not validated.');
         if (!itemForm.measureUnit) return showSnackbar('Measure Unit required');
+          if (itemForm.description && itemForm.description.length > DESC_LIMIT) {
+      return showSnackbar(`Item description must not exceed ${DESC_LIMIT} characters.`);
+    }
     if (!itemForm.currency) return showSnackbar('Currency required');
     if (!itemForm.quantity || !NUMERIC.test(itemForm.quantity)) return showSnackbar('Quantity must be numeric');
     if (itemForm.unitPrice && !NUMERIC.test(itemForm.unitPrice)) return showSnackbar('Unit Price must be numeric');
@@ -357,35 +366,62 @@ useEffect(() => {
     }
     return true;
   };
+const syncTransactionDetailsToPayload = (updatedItems) => {
+  setFormData((prev) => ({
+    ...prev,
+    transactionDetails: {
+      ...(prev.transactionDetails || {}),
+      description,
+      transactionStartDate: startDate,
+      transactionEndDate: endDate,
+      countryOfUsage,
+      countryOfPerformance,
+      isFirstTimeImport: 'Y',
+      transactionItems: updatedItems
+    }
+  }));
+};
 
   
   const pushRow = () => {
-    if (!isItemValid()) return;
-   const row = {
-  itemType: 'Product',
-  productType: itemForm.productType,
-  efrisCode: itemForm.efrisCode.trim(),
-  hsCode: itemForm.hsCode,
-  codeDescription: itemForm.efrisDesc,  // ✅ EFRIS Description → codeDescription
-  measureUnit: itemForm.measureUnit,
-  currency: itemForm.currency,
-  unitPrice: +itemForm.unitPrice || 0,
-  quantity: +itemForm.quantity || 0,
-  amount: computedAmount,
-  description: itemForm.description,    // ✅ Item Description stays here
-  benefits: [...itemForm.benefits]
+  if (!isItemValid()) return;
+
+  const row = {
+    itemType: 'Product',
+    productType: itemForm.productType,
+    efrisCode: itemForm.efrisCode.trim(),
+    hsCode: itemForm.hsCode,
+    codeDescription: itemForm.efrisDesc,  // ✅ EFRIS Description → codeDescription
+    measureUnit: itemForm.measureUnit,
+    currency: itemForm.currency,
+    unitPrice: +itemForm.unitPrice || 0,
+    quantity: +itemForm.quantity || 0,
+    amount: computedAmount,
+    description: itemForm.description,    // ✅ Item Description stays here
+    benefits: [...itemForm.benefits],
+  };
+
+  // build the new records array
+  const updatedRecords = (() => {
+    const copy = [...itemRecords];
+    if (itemEditIdx === -1) copy.push(row);
+    else copy[itemEditIdx] = row;
+    return copy;
+  })();
+
+  // update local table
+setItemRecords(updatedRecords);
+
+// 🔄 sync all transaction details (header + lines) to payload
+syncTransactionDetailsToPayload(updatedRecords);
+
+
+  // reset form
+  setItemForm(blank);
+  setItemEditIdx(-1);
+  showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
 };
 
-    setItemRecords((r) => {
-      const copy = [...r];
-      if (itemEditIdx === -1) copy.push(row);
-      else copy[itemEditIdx] = row;
-      return copy;
-    });
-    setItemForm(blank);
-    setItemEditIdx(-1);
-    showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
-  };
 
   const editRow = (idx) => {
    const r = itemRecords[idx];
@@ -429,24 +465,16 @@ setItemForm({
   }, [itemForm, itemEditIdx]);
 
   const mainValid = itemRecords.length > 0 && dateWindowValid;
+// keep transactionItems in parent payload in sync with local table
 
-  const handleProceed = () => {
-    if (!mainValid) return;
-    setFormData({
-      ...formData,
-      transactionDetails: {
-        ...formData.transactionDetails,
-        description,
-        transactionStartDate: startDate,
-        transactionEndDate: endDate,
-        countryOfUsage,
-        countryOfPerformance,
-        isFirstTimeImport: 'Y',
-        transactionItems: itemRecords
-      }
-    });
-    setProceedOpen(true);
-  };
+
+ const handleProceed = () => {
+  if (!mainValid) return;
+  // ensure latest header + items are in parent payload
+  syncTransactionDetailsToPayload(itemRecords);
+  setProceedOpen(true);
+};
+
 const helperNode = (() => {
   if (efrisLoading) {
     return (
@@ -583,15 +611,21 @@ const helperNode = (() => {
 </Grid>
 
           <Grid item xs={12} sm={4}>
-            <TextField
-              size="small"
-              label="Description (optional)"
-              multiline
-              rows={3}
-              fullWidth
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
+           <TextField
+  size="small"
+  label="Description (optional)"
+  multiline
+  rows={2}
+  fullWidth
+  value={description}
+  inputProps={{ maxLength: DESC_LIMIT }}
+  onChange={(e) => {
+    const value = (e.target.value || '').slice(0, DESC_LIMIT);
+    setDescription(value);
+  }}
+  helperText={`${descLen}/${DESC_LIMIT}`}
+/>
+
           </Grid>
 
           <Grid item xs={12} sm={4}>
@@ -756,41 +790,71 @@ const helperNode = (() => {
             </Grid>
 
             <Grid item xs={12}>
-              <TextField
-                size="small"
-                label="Item Description (optional)"
-                multiline
-                rows={2}
-                fullWidth
-                value={itemForm.description}
-                onChange={(e) => setItemForm({ ...itemForm, description: e.target.value })}
-              />
+             <TextField
+  size="small"
+  label="Item Description (optional)"
+  multiline
+  rows={2}
+  fullWidth
+  value={itemForm.description}
+  inputProps={{ maxLength: DESC_LIMIT }}
+  onChange={(e) => {
+    const value = (e.target.value || '').slice(0, DESC_LIMIT);
+    setItemForm((prev) => ({
+      ...prev,
+      description: value
+    }));
+  }}
+  helperText={`${itemDescLen}/${DESC_LIMIT}`}
+/>
+
             </Grid>
 
-            <Grid item xs={12} sm={6} md={3}>
-  <FormControl fullWidth size="small" error={!itemForm.measureUnitCode}>
-    <InputLabel id="uom">Measure Unit *</InputLabel>
-    <Select
-      labelId="uom"
-      label="Measure Unit *"
-      value={itemForm.measureUnitCode}
-      onChange={(e) => {
-        const code = String(e.target.value || '');
-        const desc = code ? (descByValue.get(code) || '') : '';
-        setItemForm({ ...itemForm, measureUnitCode: code, measureUnit: desc });
-      }}
-      input={<OutlinedInput label="Measure Unit *" />}
-      renderValue={(val) => (val ? (descByValue.get(String(val)) || '') : '')}
-    >
-      {unitOptions.map((o) => (
-        <MenuItem key={o.value} value={o.value}>
-          {o.label}
-        </MenuItem>
-      ))}
-    </Select>
-    {!itemForm.measureUnitCode && <FormHelperText>This field is required</FormHelperText>}
-  </FormControl>
+        <Grid item xs={12} sm={6} md={3}>
+  <Autocomplete
+    size="small"
+    fullWidth
+    options={unitOptions} // [{ value, label }]
+    getOptionLabel={(option) => option?.label || ''}
+    // current value: find by code
+    value={
+      unitOptions.find((o) => o.value === String(itemForm.measureUnitCode || '')) || null
+    }
+    onChange={(_, newValue) => {
+      const code = newValue?.value || '';
+      const desc = newValue?.label || '';
+      setItemForm((prev) => ({
+        ...prev,
+        measureUnitCode: code,
+        measureUnit: desc
+      }));
+    }}
+    isOptionEqualToValue={(option, value) =>
+      option.value === (value?.value || value)
+    }
+    // nicer dropdown: show description + code
+    renderOption={(props, option) => (
+      <li {...props}>
+        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+          <Typography variant="body2">{option.label}</Typography>
+          <Typography variant="caption" color="text.secondary">
+            Code: {option.value}
+          </Typography>
+        </Box>
+      </li>
+    )}
+    renderInput={(params) => (
+      <TextField
+        {...params}
+        label="Measure Unit *"
+        required
+        error={!itemForm.measureUnitCode}
+        helperText={!itemForm.measureUnitCode ? 'This field is required' : ' '}
+      />
+    )}
+  />
 </Grid>
+
 
 
             <Grid item xs={6} sm={3} md={2}>
@@ -848,7 +912,7 @@ const helperNode = (() => {
     size="small"
     error={!itemForm.benefits || itemForm.benefits.length !== 1}
   >
-    <InputLabel id="tax-type">Tax Type *</InputLabel>
+    <InputLabel id="tax-type">Tax Type for Exemption *</InputLabel>
     <Select
       labelId="tax-type"
       label="Tax Type *"
@@ -967,6 +1031,7 @@ const helperNode = (() => {
           title="Transaction Record Details"
           FIELD_LABELS={FIELD_LABELS}
           TAX_LABELS={TAX_LABELS}
+          applicationPurpose={formData?.applicationPurpose} 
         />
 
       
@@ -993,16 +1058,25 @@ const helperNode = (() => {
           <DialogActions sx={{ bgcolor: 'grey.50' }}>
             <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
             <Button
-              variant="contained"
-              color="error"
-              onClick={() => {
-                setItemRecords((prev) => prev.filter((_, i) => i !== deleteIdx));
-                setDeleteOpen(false);
-                showSnackbar('Record deleted.', 'info');
-              }}
-            >
-              Delete
-            </Button>
+  variant="contained"
+  color="error"
+ onClick={() => {
+  const updated = itemRecords.filter((_, i) => i !== deleteIdx);
+
+  // update local table
+  setItemRecords(updated);
+
+  // 🔄 sync all transaction details (header + lines) to payload
+  syncTransactionDetailsToPayload(updated);
+
+  setDeleteOpen(false);
+  showSnackbar('Record deleted.', 'info');
+}}
+
+>
+  Delete
+</Button>
+
           </DialogActions>
         </Dialog>
 

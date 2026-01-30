@@ -63,6 +63,10 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
 ]);
 
 const NON_RESIDENT_PROXY_TIN = "1019027017"; // as requested
+const ALLOWED_REFERENCE_STATUSES = new Set([
+  "NOT_RECOMMENDED",
+  "CONTRACTOR_REJECTED"
+]);
 
 // --- best-effort extraction of login TIN from user/session ---
 const resolveLoginTin = (u) => {
@@ -165,9 +169,10 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
   const isLevel = !!supplierDetails.applicantLevel;
   const isTin = tinRegex.test(supplierDetails.tin || "");
   const isBrn = isCompany ? !!supplierDetails.brn : true;
-  const isContact = !supplierDetails.contactPersonNumber
-    ? true
-    : numberOnly.test(supplierDetails.contactPersonNumber);
+  const isContact = !supplierDetails.mobileNumber
+  ? true
+  : numberOnly.test(supplierDetails.mobileNumber);
+
 
   // form validity
   const isFormValid =
@@ -213,60 +218,95 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
   };
 
   // ---------- Reference validation (using real API) ----------
-  const handleValidateReference = async () => {
-    const val = refNo?.trim();
-    if (!val) {
-      setRefMsg("Enter an EACOP Reference Number first");
+  // ---------- Reference validation (using real API) ----------
+const handleValidateReference = async () => {
+  const val = refNo?.trim();
+  if (!val) {
+    setRefMsg("Enter an EACOP Reference Number first");
+    setRefValidated(false);
+    return;
+  }
+
+  setRefLoading(true);
+  setRefMsg("");
+
+  try {
+    const result = await ApplicationsApis.fetchApplicationByReference(val);
+
+    if (!result) {
+      // 404 case handled inside API as null
       setRefValidated(false);
+      setRefMsg(
+        "We couldn’t find any EACOP application with this reference under your account. " +
+          "Make sure you’re signed in with the same account that created it."
+      );
       return;
     }
 
-    setRefLoading(true);
-    setRefMsg("");
+    // ---- NEW: status-based validation ----
+    const rawStatus = result.status ?? result.applicationStatus ?? result.currentStatus;
+    const refStatus = rawStatus ? String(rawStatus).trim().toUpperCase() : "";
 
-    try {
-      const result = await ApplicationsApis.fetchApplicationByReference(val);
+    const humanReadableStatus = refStatus
+      ? refStatus
+          .toLowerCase()
+          .replace(/_/g, " ")
+          .replace(/^\w/, (c) => c.toUpperCase())
+      : "";
 
-      if (!result) {
-        // 404 case handled inside API as null
-        setRefValidated(false);
-        setRefMsg(
-          "We couldn’t find any EACOP application with this reference under your account. " +
-          "Make sure you’re signed in with the same account that created it."
-        );
-      } else {
-        prefillFromReferenceData(result, val);
-        setRefValidated(true);
-        const supplierName =
-          result?.supplierDetails?.legalName ||
-          result?.supplierDetails?.tradingName ||
-          "Reference valid";
-        setRefMsg(`Reference valid – ${supplierName}`);
-      }
-    } catch (e) {
-      // Handle common auth/permission/network scenarios cleanly
-      const status = e?.response?.status;
-      if (status === 401) {
-        setRefValidated(false);
-        setRefMsg("You must be signed in to search references.");
-      } else if (status === 403) {
-        setRefValidated(false);
-        setRefMsg(
-          "You are not authorized to view this reference. You can only search applications created by your account."
-        );
-      } else if (status === 404) {
-        setRefValidated(false);
-        setRefMsg(
-          "Reference not found for your account. Verify the number or use the account that created it."
-        );
-      } else {
-        setRefValidated(false);
-        setRefMsg("Lookup failed. Please check the reference and try again.");
-      }
-    } finally {
-      setRefLoading(false);
+    const isAllowedStatus =
+      !refStatus || ALLOWED_REFERENCE_STATUSES.has(refStatus);
+
+    if (refStatus && !isAllowedStatus) {
+      // Do NOT allow prefill/amend for statuses outside allowed list
+      setRefValidated(false);
+
+      setRefMsg(
+        `This application is currently in status "${humanReadableStatus}" and cannot be amended. ` +
+          `Only applications with status "Not recommended" or "Contractor rejected" can be used for amendment or renewal.`
+      );
+      return;
     }
-  };
+
+    // If we reach here, either status is allowed or backend didn’t send a status.
+    prefillFromReferenceData(result, val);
+    setRefValidated(true);
+
+    const supplierName =
+      result?.supplierDetails?.legalName ||
+      result?.supplierDetails?.tradingName ||
+      "Reference valid";
+
+    setRefMsg(
+      refStatus && isAllowedStatus
+        ? `Reference valid – ${supplierName} (status: ${humanReadableStatus})`
+        : `Reference valid – ${supplierName}`
+    );
+  } catch (e) {
+    // Handle common auth/permission/network scenarios cleanly
+    const status = e?.response?.status;
+    if (status === 401) {
+      setRefValidated(false);
+      setRefMsg("You must be signed in to search references.");
+    } else if (status === 403) {
+      setRefValidated(false);
+      setRefMsg(
+        "You are not authorized to view this reference. You can only search applications created by your account."
+      );
+    } else if (status === 404) {
+      setRefValidated(false);
+      setRefMsg(
+        "Reference not found for your account. Verify the number or use the account that created it."
+      );
+    } else {
+      setRefValidated(false);
+      setRefMsg("Lookup failed. Please check the reference and try again.");
+    }
+  } finally {
+    setRefLoading(false);
+  }
+};
+
 
   // ---------- TIN validation ----------
   const handleValidateTin = async (forcedTin) => {
@@ -285,16 +325,21 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
       const r = await TinValidateApi.getTinDetails(tinToUse);
 
       setFormData((prev) => {
+        
         const upd = {
-          ...prev.supplierDetails,
-          taxpayerType: r.taxpayerType,
-          tin: r.tin,
-          legalName: r.taxpayerName ?? prev.supplierDetails.legalName,
-          tradingName: r.taxpayerName ?? prev.supplierDetails.tradingName,
-          emailAddress: r.taxpayerEmail ?? prev.supplierDetails.emailAddress,
-          contactPersonNumber: r.mobileNumber ?? prev.supplierDetails.contactPersonNumber,
-          registrationStatus: r.registrationStatus
-        };
+  ...prev.supplierDetails,
+  taxpayerType: r.taxpayerType,
+  tin: r.tin,
+  legalName: r.taxpayerName ?? prev.supplierDetails.legalName,
+  tradingName: r.taxpayerName ?? prev.supplierDetails.tradingName,
+  emailAddress: r.taxpayerEmail ?? prev.supplierDetails.emailAddress,
+  // ✅ canonical field for payload
+  mobileNumber: r.mobileNumber ?? prev.supplierDetails.mobileNumber,
+  // ✅ keep old field in sync for any other code still using it
+  contactPersonNumber: r.mobileNumber ?? prev.supplierDetails.contactPersonNumber,
+  registrationStatus: r.registrationStatus
+};
+
 
         if (r.taxpayerType === "NOIN") {
           upd.brn = r.brn ?? "";
@@ -721,114 +766,135 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
                   <InfoField label="Email Address" value={supplierDetails.emailAddress} />
                 </Grid>
                 <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="Contact Number" value={supplierDetails.contactPersonNumber} />
-                </Grid>
-                <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="TIN Status" value={supplierDetails.registrationStatus} />
-                </Grid>
+  <InfoField
+    label="Contact Number"
+    value={supplierDetails.mobileNumber || supplierDetails.contactPersonNumber}
+  />
+</Grid>
+
+               <Grid item xs={12} sm={6} md={2}>
+  <InfoField
+    label={supplierDetails.taxpayerType === "INDI" ? "NIN" : "BRN"}
+    value={
+      supplierDetails.taxpayerType === "INDI"
+        ? supplierDetails.nin
+        : supplierDetails.brn
+    }
+  />
+</Grid>
               </Grid>
             </Box>
           </Grid>
         )}
 
-        {/* BRN / NIN */}
-        <Grid item xs={12} sm={6}>
-          <TextField
-            size="small"
-            label={isIndividual ? "Business Registration Number" : "BRN *"}
-            required={isCompany}
-            fullWidth
-            inputProps={{ maxLength: 30 }}
-            disabled={supplierDetails.brnLocked}
-            value={supplierDetails.brn || ""}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                supplierDetails: { ...supplierDetails, brn: e.target.value }
-              })
-            }
-            error={isCompany && !(!!supplierDetails.brn )}
-            helperText={
-              isCompany && !(!!supplierDetails.brn )
-                ? supplierDetails.brn
-                  ? "Required"
-                  : ""
-                : " "
-            }
-          />
-        </Grid>
+       
 
-        {isIndividual && (
-          <Grid item xs={12} sm={6}>
-            <TextField
-              size="small"
-              label="Individual ID Number"
-              fullWidth
-              disabled
-              value={supplierDetails.individualIdNumber || "—"}
-            />
-          </Grid>
-        )}
-
-        <Grid item xs={12} sm={6}>
+                <Grid item xs={12} sm={6}>
           <Autocomplete
             size="small"
             fullWidth
             options={COUNTRY_OPTIONS}
             value={supplierDetails.countryOfIncorporation || null}
+            // When user clicks an option from the dropdown
             onChange={(_, val) =>
-              setFormData({
-                ...formData,
+              setFormData((prev) => ({
+                ...prev,
                 supplierDetails: {
-                  ...supplierDetails,
+                  ...prev.supplierDetails,
                   countryOfIncorporation: val || ""
                 }
-              })
+              }))
             }
+            // ✅ NEW: when user types/searches a value that exists in ALL_COUNTRIES,
+            // push it to the payload as well (not only on dropdown select)
+            onInputChange={(_, newInputValue) => {
+              const typed = (newInputValue || "").trim();
+              if (!typed) {
+                // Clear when user deletes everything
+                setFormData((prev) => ({
+                  ...prev,
+                  supplierDetails: {
+                    ...prev.supplierDetails,
+                    countryOfIncorporation: ""
+                  }
+                }));
+                return;
+              }
+
+              // Only commit if the typed value matches a known country
+              const match = ALL_COUNTRIES.find(
+                (c) => c.toLowerCase() === typed.toLowerCase()
+              );
+              if (match) {
+                setFormData((prev) => ({
+                  ...prev,
+                  supplierDetails: {
+                    ...prev.supplierDetails,
+                    countryOfIncorporation: match
+                  }
+                }));
+              }
+            }}
             getOptionLabel={(opt) => opt || ""}
             isOptionEqualToValue={(opt, val) => opt === val}
             groupBy={(opt) => (TOP_COUNTRIES.includes(opt) ? "Top Countries" : "All Countries")}
             // Only show matches for non-top countries when user typed >=2 chars
             filterOptions={(options, state) => {
               const q = (state.inputValue || "").trim().toLowerCase();
-              const top = options.filter(o => TOP_COUNTRIES.includes(o));
+              const top = options.filter((o) => TOP_COUNTRIES.includes(o));
               if (q.length < 2) return top; // pin-only until user types 2+ chars
-              const rest = options.filter(o => !TOP_COUNTRIES.includes(o));
+              const rest = options.filter((o) => !TOP_COUNTRIES.includes(o));
               return [
                 ...top,
-                ...rest.filter(o => o.toLowerCase().includes(q))
+                ...rest.filter((o) => o.toLowerCase().includes(q))
               ];
             }}
             renderInput={(params) => (
-              <TextField {...params} label="Country of Incorporation" placeholder="Type to search other country options…" />
+              <TextField
+                {...params}
+                label="Country of Incorporation"
+                placeholder="Type to search other country options…"
+              />
             )}
           />
         </Grid>
 
-        {/* Contact phone */}
-        <Grid item xs={12} sm={6}>
-          <TextField
-            size="small"
-            label="Contact Person Number"
-            fullWidth
-            value={supplierDetails.contactPersonNumber || ""}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                supplierDetails: {
-                  ...supplierDetails,
-                  contactPersonNumber: e.target.value
-                }
-              })
-            }
-            error={!(!supplierDetails.contactPersonNumber || numberOnly.test(supplierDetails.contactPersonNumber))}
-            helperText={
-              !(!supplierDetails.contactPersonNumber || numberOnly.test(supplierDetails.contactPersonNumber))
-                ? "Numeric only"
-                : " "
-            }
-          />
-        </Grid>
+
+       <Grid item xs={12} sm={6}>
+  <TextField
+    size="small"
+    label="Contact Person Number"
+    fullWidth
+    value={supplierDetails.mobileNumber || ""}
+    onChange={(e) =>
+      setFormData({
+        ...formData,
+        supplierDetails: {
+          ...supplierDetails,
+          // ✅ this is what will go to the payload as `mobileNumber`
+          mobileNumber: e.target.value,
+          // ✅ keep old field in sync in case other parts of the app still read it
+          contactPersonNumber: e.target.value
+        }
+      })
+    }
+    error={
+      !(
+        !supplierDetails.mobileNumber ||
+        numberOnly.test(supplierDetails.mobileNumber)
+      )
+    }
+    helperText={
+      !(
+        !supplierDetails.mobileNumber ||
+        numberOnly.test(supplierDetails.mobileNumber)
+      )
+        ? "Numeric only"
+        : " "
+    }
+  />
+</Grid>
+
 
         {/* Work location */}
         <Grid item xs={12} sm={6}>

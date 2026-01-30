@@ -9,7 +9,7 @@ import {
   Button,
   Typography,
   Table,
-  TableBody,
+  TableBody,useMediaQuery,
   TableCell,
   TablePagination,
   TableContainer,
@@ -96,7 +96,12 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const theme = useTheme();
+  const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
+  const isMdDown = useMediaQuery(theme.breakpoints.down('md'));
 
+  // Responsive visibility flags
+  const showNameCol = !isSmDown;   // Hide "Name" on very small screens
+  const showCreatedCol = !isMdDown; // Hide "Created On" on md-down
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -392,111 +397,142 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
 
      
       <TableContainer
-        component={Paper}
+  component={Paper}
+  variant="outlined"
+  sx={{
+    borderRadius: 1,
+    boxShadow: 2,
+    overflowX: 'auto',    // allow horizontal scroll
+    overflowY: 'hidden',
+  }}
+>
+  <Table
+    stickyHeader
+    sx={{
+      tableLayout: 'fixed',
+      minWidth: 900,      // enough room but scrollable
+      width: '100%',
+    }}
+  >
+    <TableHead>
+      <TableRow
         sx={{
-          borderRadius: 2,
-          boxShadow: 2,
-          overflow: 'hidden',
+          '& th': {
+            background: '#e3f2fd',
+            fontWeight: 700,
+            letterSpacing: 0.3,
+            borderBottom: '2px solid #90caf9',
+            color: '#184488',
+            py: 1.25,
+            whiteSpace: 'nowrap',
+          },
         }}
       >
-        <Table stickyHeader>
-          <TableHead>
-            <TableRow
-              sx={{
-                '& th': {
-                  background: '#e3f2fd',
-                  fontWeight: 700,
-                  letterSpacing: 0.3,
-                  borderBottom: '2px solid #90caf9',
-                  color: '#184488',
-                  py: 1.25,
-                },
-              }}
-            >
-              {['Reference No', 'Application Purpose', 'Name', 'Created On', 'Status', 'Action'].map(
-                (h, idx) => (
-                  <TableCell
-                    key={h}
-                    sx={{
-                      borderRight: idx < 5 ? '1px solid rgba(0,0,0,0.05)' : 'none',
-                    }}
-                  >
-                    {h}
-                  </TableCell>
-                )
-              )}
-            </TableRow>
-          </TableHead>
+        <TableCell>Reference No</TableCell>
+        <TableCell>Application Purpose</TableCell>
+        {showNameCol && <TableCell>Name</TableCell>}
+        {showCreatedCol && <TableCell>Created On</TableCell>}
+        <TableCell>Status</TableCell>
+        <TableCell align="right">Action</TableCell>
+      </TableRow>
+    </TableHead>
 
-          <TableBody>
-            {!filteredApplications.length && (
-              <TableRow>
-                <TableCell colSpan={6} align="center">
-                  No applications found.
-                </TableCell>
-              </TableRow>
+    <TableBody>
+      {!filteredApplications.length && (
+        <TableRow>
+          <TableCell colSpan={6} align="center">
+            No applications found.
+          </TableCell>
+        </TableRow>
+      )}
+
+      {filteredApplications
+        .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
+        .map((app) => (
+          <TableRow
+            key={app.instanceId}
+            hover
+            sx={{
+              '&:nth-of-type(odd)': { bgcolor: (th) => th.palette.action.hover },
+              '&:hover': { bgcolor: (th) => th.palette.action.selected },
+            }}
+          >
+            {/* Reference No */}
+            <TableCell sx={{ py: 0.75, fontWeight: 600, minWidth: 140 }}>
+              {app.referenceNo || '—'}
+              {newRecords.includes(app.instanceId) && (
+                <Grow in timeout={500}>
+                  <Chip
+                    label="NEW"
+                    size="small"
+                    color="info"
+                    sx={{ ml: 1, height: 22 }}
+                  />
+                </Grow>
+              )}
+            </TableCell>
+
+            {/* Application Purpose */}
+            <TableCell sx={{ py: 0.75, minWidth: 180 }}>
+              {(formatEnumLabel(app.applicationPurpose) || '').toUpperCase()}
+            </TableCell>
+
+            {/* Supplier Name (hidden on xs) */}
+            {showNameCol && (
+              <TableCell sx={{ py: 0.75, minWidth: 200 }}>
+                {app.supplierDetails?.legalName || '—'}
+              </TableCell>
             )}
 
-            {filteredApplications
-              .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
-              .map((app, idx) => (
-                <TableRow
-                  key={app.instanceId}
-                  hover
-                  sx={{
-                    '&:nth-of-type(odd)': { bgcolor: (th) => th.palette.action.hover },
-                    '&:hover': { bgcolor: (th) => th.palette.action.selected },
-                  }}
-                >
-                  <TableCell sx={{ py: 0.75, fontWeight: 600 }}>
-                    {app.referenceNo || '—'}
-                    {newRecords.includes(app.instanceId) && (
-                      <Grow in timeout={500}>
-                        <Chip label="NEW" size="small" color="info" sx={{ ml: 1, height: 22 }} />
-                      </Grow>
-                    )}
-                  </TableCell>
+            {/* Created On (hidden on md-down) */}
+            {showCreatedCol && (
+              <TableCell sx={{ py: 0.75, minWidth: 180 }}>
+                {formatDate(app.createdOn)}
+              </TableCell>
+            )}
 
-                  <TableCell sx={{ py: 0.75 }}>
-                    {(formatEnumLabel(app.applicationPurpose) || '').toUpperCase()}
-                  </TableCell>
+            {/* Status */}
+            <TableCell sx={{ py: 0.75, minWidth: 130 }}>
+              <Chip
+                variant="outlined"
+                size="small"
+                {...{
+                  ...getStatusChipProps(app.status),
+                  label: getStatusChipProps(app.status).label?.toUpperCase(),
+                }}
+                sx={{ borderRadius: '16px' }}
+              />
+            </TableCell>
 
-                  <TableCell sx={{ py: 0.75 }}>{app.supplierDetails?.legalName || '—'}</TableCell>
+            {/* Action – keep visible & right-aligned */}
+            <TableCell
+              align="right"
+              sx={{
+                py: 0.75,
+                minWidth: 120,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  color: 'primary.main',
+                  cursor: 'pointer',
+                  '&:hover': { textDecoration: 'underline' },
+                }}
+                onClick={() => handleView(app)}
+              >
+                <VisibilityIcon fontSize="small" sx={{ mr: 0.5 }} />
+                View
+              </Box>
+            </TableCell>
+          </TableRow>
+        ))}
+    </TableBody>
+  </Table>
+</TableContainer>
 
-                  <TableCell sx={{ py: 0.75 }}>{formatDate(app.createdOn)}</TableCell>
-
-                  <TableCell sx={{ py: 0.75 }}>
-                    <Chip
-                      variant="outlined"
-                      size="small"
-                      {...{
-                        ...getStatusChipProps(app.status),
-                        label: getStatusChipProps(app.status).label?.toUpperCase(),
-                      }}
-                      sx={{ borderRadius: '16px' }}
-                    />
-                  </TableCell>
-
-                  <TableCell sx={{ py: 0.75 }}>
-                    <Box
-                      sx={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        color: 'primary.main',
-                        cursor: 'pointer',
-                        '&:hover': { textDecoration: 'underline' },
-                      }}
-                      onClick={() => handleView(app)}
-                    >
-                      <VisibilityIcon fontSize="small" sx={{ mr: 0.5 }} />
-                      View
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
 
       <TablePagination
         component="div"

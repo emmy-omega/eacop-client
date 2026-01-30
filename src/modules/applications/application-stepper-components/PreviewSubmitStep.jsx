@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useEffect,useMemo } from 'react';
 import {
   Box, Typography, Paper, Divider, Button, Grid, Chip,
   Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
@@ -22,6 +22,9 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
+import TransactionsTableLocalSuppliesAmmendment from '../tables/TransactionsTableLocalSuppliesAmmendment';
+import TransactionsTableLocalSuppliesFirstTime from '../tables/TransactionsTableLocalSuppliesFirstTime';
+import TransactionsTableImportationGoods from '../tables/TransactionsTableImportationGoods';
 
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -45,6 +48,11 @@ const vehiclePurposes = [
   'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL'
 ];
 const isVehiclePurposeFn = (purpose) => vehiclePurposes.includes(purpose);
+const GOODS_PRODUCTTYPE_PURPOSES = new Set([
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
+  'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
+  'IMPORTATION_OF_GOODS',
+]);
 
 const isEmptyValue = (v) => {
   if (v === null || v === undefined) return true;
@@ -62,9 +70,11 @@ const extractItems = (formData) => {
   const a = formData?.transactionDetails?.transactionItems;
   const b = formData?.transactionItems;
   const c = formData?.finalPayload?.transactionDetails?.transactionItems;
+  const d = formData?.localSupplyItems; 
   if (Array.isArray(a) && a.length) return a;
   if (Array.isArray(b) && b.length) return b;
   if (Array.isArray(c) && c.length) return c;
+  if (Array.isArray(d) && d.length) return d;
   return [];
 };
 
@@ -81,7 +91,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
   const navigate = useNavigate();
   const theme = useTheme();
   const isSm = useMediaQuery(theme.breakpoints.down('sm'));
-
+const [applicationRef, setApplicationRef] = useState('');
   const [openConfirm, setOpenConfirm] = useState(false);
   const [openSuccess, setOpenSuccess] = useState(false);
   const [proceedBusy, setProceedBusy] = useState(false);
@@ -93,8 +103,9 @@ export default function PreviewSubmitStep({ formData, onBack }) {
 
   const td = formData?.transactionDetails ?? {};
   const allItems = extractItems(formData);
-  // prefer explicit purpose, but also tolerate mixed lists by splitting
-  const isVehiclePurpose = isVehiclePurposeFn(formData?.applicationPurpose);
+
+  const applicationPurpose = formData?.applicationPurpose || '';
+  const isVehiclePurpose = isVehiclePurposeFn(applicationPurpose);
 
   const vehicleItems = useMemo(
     () => allItems.filter(isVehicleItem),
@@ -105,6 +116,46 @@ export default function PreviewSubmitStep({ formData, onBack }) {
     () => allItems.filter((it) => !isVehicleItem(it) && isGoodsLikeItem(it)),
     [allItems]
   );
+
+  // Adapt transactionItems (backend shape) into the row shape
+  // expected by TransactionsTableImportationGoods
+  const goodsItemsForPreview = useMemo(() => {
+    const source =
+      goodsItems.length > 0
+        ? goodsItems
+        : allItems.filter((it) => isGoodsLikeItem(it) && !isVehicleItem(it));
+
+    return source.map((it) => ({
+      hsDesc: it.codeDescription || it.description || '',
+      hsCode: it.efrisCode || it.hsCode || '',
+      measureUnit: it.measureUnit || '',
+      quantity: it.quantity,
+      unitPrice: it.unitPrice,
+      total:
+        it.amount != null && it.amount !== ''
+          ? it.amount
+          : it.unitPrice != null && it.quantity != null
+          ? Number(it.unitPrice) * Number(it.quantity)
+          : null,
+      currency: it.currency || '',
+      mode: it.modeOfImportation || it.mode || '',
+      benefits: Array.isArray(it.benefits) ? it.benefits : [],
+      desc: it.description || '',
+    }));
+  }, [goodsItems, allItems]);
+
+  // Debug what preview is seeing
+  useEffect(() => {
+    console.group('[PreviewSubmitStep] preview state');
+    console.log('applicationPurpose:', applicationPurpose);
+    console.log('transactionDetails:', td);
+    console.log('allItems (extracted):', allItems);
+    console.log('vehicleItems:', vehicleItems);
+    console.log('goodsItems:', goodsItems);
+    console.log('goodsItemsForPreview (table rows):', goodsItemsForPreview);
+    console.groupEnd();
+  }, [applicationPurpose, td, allItems, vehicleItems, goodsItems, goodsItemsForPreview]);
+
 
   const showVehicleTable = isVehiclePurpose ? vehicleItems.length > 0 : vehicleItems.length > 0;
   const showGoodsTable = goodsItems.length > 0 || (!showVehicleTable && allItems.length > 0);
@@ -437,31 +488,63 @@ if (supplierEntries.length) {
     } catch (e) { toast('Download failed', 'error'); }
   };
 
-  /* ---------------- Submit ---------------- */
- // --- replace your existing submit() with this ---
-const submit = async () => {
+ const submit = async () => {
   setOpenConfirm(false);
   setProceedBusy(true);
   setSubmitting(true);
 
   try {
-    // Prefer the cleaned/constructed payload if present
-    const payload =
+    const base =
       formData && formData.finalPayload && Object.keys(formData.finalPayload).length
         ? formData.finalPayload
-        : formData;
+        : formData || {};
 
-    // Debug: log payload before submitting
+    const itemsForSubmission = extractItems(formData);
+
+    const normalizedItems = itemsForSubmission.map((it) => {
+      if (GOODS_PRODUCTTYPE_PURPOSES.has(applicationPurpose)) {
+        return {
+          ...it,
+          productType: 'GOODS',
+        };
+      }
+      return it;
+    });
+
+    const payload = {
+      ...base,
+      transactionDetails: {
+        ...(base.transactionDetails || {}),
+        transactionItems: normalizedItems,
+      },
+    };
+
     console.group('[PreviewSubmitStep] Final payload to submit');
     console.log('payload object:', payload);
     try {
-      console.log('payload JSON:', JSON.stringify(payload, null, 2));
+      const payloadJson = JSON.stringify(payload, null, 2);
+      console.log('payload JSON (will be sent to API):\n', payloadJson);
     } catch (e) {
       console.warn('Stringify failed (circular/large data?):', e);
     }
     console.groupEnd();
 
-    await ApplicationsApis.createApplication(payload);
+
+    // 🔹 Capture API response here
+    const res = await ApplicationsApis.createApplication(payload);
+
+    // 🔹 Try to extract the EACOP reference number from the response
+    const ref =
+      res?.data?.referenceNo ||
+      res?.data?.eacopReferenceNo ||
+      res?.referenceNo ||
+      '';
+
+    if (ref) {
+      setApplicationRef(ref);
+      console.log('EACOP reference number:', ref);
+    }
+
     setProceedBusy(false);
     setOpenSuccess(true);
   } catch (e) {
@@ -472,6 +555,9 @@ const submit = async () => {
     setSubmitting(false);
   }
 };
+
+
+
 
   /* ---------------- Small UI helpers ---------------- */
   const Section = ({ icon, title, children, mb = 3 }) => (
@@ -778,35 +864,67 @@ const submit = async () => {
           </Grid>
         </Section>
 
-        {/* Items — render whichever groups exist */}
+               
         <Section
-          icon={<InfoOutlinedIcon sx={{ color: 'primary.main' }} />}
-          title={`Transaction Items (${allItems.length})`}
-        >
-          {allItems.length === 0 && (
-            <Typography variant="body2" color="text.secondary">
-              No transaction items.
-            </Typography>
-          )}
+  icon={<InfoOutlinedIcon sx={{ color: 'primary.main' }} />}
+  title={`Transaction Items (${allItems.length})`}
+>
+  {allItems.length === 0 ? (
+    <Typography variant="body2" color="text.secondary">
+      No transaction items.
+    </Typography>
+  ) : applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT' ? (
+    <TransactionsTableLocalSuppliesAmmendment
+      // pass both so the table can use either props shape
+      items={allItems}
+      itemRecords={allItems}
+      formData={formData}
+      transactionDetails={td}
+    />
+  ) : applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME' ? (
+    <TransactionsTableLocalSuppliesFirstTime
+      items={allItems}
+      itemRecords={allItems}
+      formData={formData}
+      transactionDetails={td}
+    />
+  ) : applicationPurpose === 'IMPORTATION_OF_GOODS' ? (
+    <TransactionsTableImportationGoods
+      // for importation we use the transformed goodsItemsForPreview
+      items={goodsItemsForPreview}
+      itemRecords={goodsItemsForPreview}
+      title="IMPORTATION OF GOODS ITEMS"
+      stickyHeader
+      maxHeight={420}
+      readOnly
+    />
+  ) : (
+    <>
+      {/* 🔁 Fallback: keep the original default behaviour (vehicles + goods tables) */}
+      {showVehicleTable && (
+        <Box sx={{ mb: showGoodsTable ? 2 : 0 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+            Vehicle Items ({vehicleItems.length})
+          </Typography>
+          {renderVehicleTable(vehicleItems)}
+        </Box>
+      )}
 
-          {showVehicleTable && (
-            <Box sx={{ mb: showGoodsTable ? 2 : 0 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
-                Vehicle Items ({vehicleItems.length})
-              </Typography>
-              {renderVehicleTable(vehicleItems)}
-            </Box>
-          )}
+      {showGoodsTable && (
+        <Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
+            Goods / Services Items ({goodsItems.length || allItems.length})
+          </Typography>
+          {renderGoodsTable(goodsItems.length ? goodsItems : allItems)}
+        </Box>
+      )}
+    </>
+  )}
+</Section>
 
-          {showGoodsTable && (
-            <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
-                Goods / Services Items ({goodsItems.length || allItems.length})
-              </Typography>
-              {renderGoodsTable(goodsItems.length ? goodsItems : allItems)}
-            </Box>
-          )}
-        </Section>
+
+
+
 
         {/* Attachments */}
         <Section
@@ -1202,21 +1320,46 @@ const submit = async () => {
             mb: 2, borderRadius: 2
           }}
         />
-        <DialogContent sx={{ p: 0 }}>
-          {proceedBusy ? (
-            <CircularProgress size={52} sx={{ color: 'primary.main', mb: 2 }} />
-          ) : (
-            <>
-              <CheckCircleIcon sx={{ fontSize: 64, color: 'success.main', mb: 1 }} />
-              <Typography variant="h6" gutterBottom sx={{ color: 'success.main', fontWeight: 700 }}>
-                Your application has been submitted!
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                A confirmation email will be sent to your registered address shortly.
-              </Typography>
-            </>
-          )}
-        </DialogContent>
+       <DialogContent sx={{ p: 0 }}>
+  {proceedBusy ? (
+    <CircularProgress size={52} sx={{ color: 'primary.main', mb: 2 }} />
+  ) : (
+    <>
+      <CheckCircleIcon sx={{ fontSize: 64, color: 'success.main', mb: 1 }} />
+      <Typography
+        variant="h6"
+        gutterBottom
+        sx={{ color: 'success.main', fontWeight: 700 }}
+      >
+        Your application has been submitted!
+      </Typography>
+      {applicationRef && (
+        <Typography
+          variant="body2"
+          sx={{ mt: 0.5, fontWeight: 600 }}
+        >
+          EACOP Reference No:&nbsp;
+          <Box
+            component="span"
+            sx={{
+              fontFamily: 'monospace',
+              px: 0.75,
+              py: 0.25,
+              borderRadius: 1,
+              bgcolor: 'grey.100',
+            }}
+          >
+            {applicationRef}
+          </Box>
+        </Typography>
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        A confirmation email will be sent to your registered address shortly.
+      </Typography>
+    </>
+  )}
+</DialogContent>
+
         {!proceedBusy && (
           <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
             <Button

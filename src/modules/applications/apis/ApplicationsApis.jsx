@@ -1,20 +1,39 @@
 
 
 import axiosInstance from 'utils/axios';
-
+const DEFAULT_PAGE = 0;
+const DEFAULT_SIZE = 30;     // what you suggested
+const MAX_PAGE_SIZE = 100;  
 const normalizeListEnvelope = (payload) => {
   if (!payload) return [];
 
-  // Many of your APIs return { status, message, data: [...] }
-  // or directly [ ... ].
-  const root = payload.data ?? payload;
+  // payload could be either:
+  // 1) axios full response body -> payload
+  // 2) axios interceptor already unwrapped -> payload
+  // We'll just look for arrays in common places.
 
-  if (Array.isArray(root)) return root;          // e.g. [ {...}, {...} ]
-  if (Array.isArray(root.data)) return root.data; // e.g. { data: [ {...} ] }
-  if (Array.isArray(root.content)) return root.content; // paged: { content: [...] }
+  // direct array
+  if (Array.isArray(payload)) return payload;
+
+  // unwrap one level if needed
+  const root = payload?.data ?? payload;
+
+  // ✅ YOUR CASE: { data: { records: [...] } }
+  if (Array.isArray(root?.records)) return root.records;
+
+  // other common patterns
+  if (Array.isArray(root)) return root;
+  if (Array.isArray(root?.data)) return root.data;
+  if (Array.isArray(root?.content)) return root.content;
+
+  // deeper fallbacks (in case of nested envelopes)
+  if (Array.isArray(root?.data?.records)) return root.data.records;
+  if (Array.isArray(root?.data?.content)) return root.data.content;
 
   return [];
 };
+
+
 export const createApplication = async (formData, signal) => {
     console.log('[createApplication] payload →', formData);
     try {
@@ -52,23 +71,35 @@ export const getAllApplications = async (params = {}, signal) => {
     }
 };
 export const getMyApplications = async (params = {}, signal) => {
-  console.log('[ApplicationsApis.getMyApplications] fetching my applications...', params);
-  try {
-    const config = { params };
-    if (signal) config.signal = signal;
+  const p = {
+    page: DEFAULT_PAGE,
+    size: DEFAULT_SIZE,
+    ...params,
+  };
 
-    const res = await axiosInstance.get('/applications', config);
-    console.log('[ApplicationsApis.getMyApplications] raw response →', res.data);
+  p.page = Number.isFinite(+p.page) && +p.page >= 0 ? +p.page : DEFAULT_PAGE;
+  p.size = Number.isFinite(+p.size) && +p.size > 0 ? +p.size : DEFAULT_SIZE;
+  if (p.size > MAX_PAGE_SIZE) p.size = MAX_PAGE_SIZE;
 
-    const list = normalizeListEnvelope(res.data);
-    console.log('[ApplicationsApis.getMyApplications] normalized list length →', list.length);
+  const config = { params: p };
+  if (signal) config.signal = signal;
 
-    return list;
-  } catch (error) {
-    console.error('[ApplicationsApis.getMyApplications] Error:', error);
-    throw error;
-  }
+  const res = await axiosInstance.get('/applications', config);
+
+  // ✅ support both axios modes
+  const raw = res?.data ?? res;
+
+  console.log('[getMyApplications] raw →', raw);
+
+  const list = normalizeListEnvelope(raw);
+
+  console.log('[getMyApplications] extracted list length →', list.length);
+
+  return list;
 };
+
+
+
 export const getMyApplicationsLevelOne = async (signal) => {
     console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
     try {
@@ -88,7 +119,7 @@ export const getAllApplicationsbyRefNo = async (referenceNo, signal) => {
         const response = await axiosInstance.get(
             '/applications/all',
             {
-                params: { page: 1, size: 50 },
+                params: { page: 0, size: 50 },
                 signal
             }
         );

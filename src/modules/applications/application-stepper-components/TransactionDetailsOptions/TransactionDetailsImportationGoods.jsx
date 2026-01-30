@@ -49,7 +49,7 @@ import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
  import { getMeasureUnits } from 'modules/applications/apis/ApplicationsApis';
-
+import TransactionsTableImportationGoods from 'modules/applications/tables/TransactionsTableImportationGoods';
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 
 
@@ -500,35 +500,66 @@ export default function TransactionDetailsImportationGoods({
     setConfirmOpen(true);
   };
 
-  const proceed = () => {
-    const payload = {
-      referenceNo: formData.referenceNo || '',
-      applicationPurpose: 'IMPORTATION_OF_GOODS',  
-      verificationLevel: 'NONE',
-  
-      supplierDetails: formData.supplierDetails,
-      clientDetails: formData.clientDetails,
-      contractDetails: formData.contractDetails,
-  
-      transactionDetails: {
-        description,
-        transactionStartDate: startDate,
-        transactionEndDate: endDate,
-        originalCertificateNumber: '',
-        countryOfUsage: formData.transactionDetails?.countryOfUsage || '',
-        countryOfPerformance: formData.transactionDetails?.countryOfPerformance || '',
-        isFirstTimeImport: 'Y',
-        transactionItems: mapToTransactionItems()
-      },
-  
-      attachments: formData.attachments ?? [],
-      remarks: []                               
-      
-    };
-  
-    setFormData({ ...formData, finalPayload: payload });
-    onNext();
+const proceed = () => {
+  const transactionItems = mapToTransactionItems();
+
+  if (!transactionItems.length) {
+    toast('No goods items to submit.', 'error');
+    return;
+  }
+
+  // Debug logs – see what you’re sending forward
+  console.group('[TransactionDetailsImportationGoods] proceed -> build payload');
+  console.log('raw formData:', formData);
+  console.log('itemRecords (UI rows):', itemRecords);
+  console.log('mapped transactionItems (payload):', transactionItems);
+  console.groupEnd();
+
+  // Build transactionDetails including BOTH transactionItems and goodsRecords
+  const updatedTransactionDetails = {
+    ...(formData.transactionDetails || {}),
+    description,
+    transactionStartDate: startDate,
+    transactionEndDate: endDate,
+    originalCertificateNumber: '',
+    countryOfUsage: formData.transactionDetails?.countryOfUsage || '',
+    countryOfPerformance: formData.transactionDetails?.countryOfPerformance || '',
+    isFirstTimeImport: 'Y',
+    transactionItems,          // what backend will use
+    goodsRecords: itemRecords  // UI-friendly copy for rehydrating this step
   };
+
+  const payload = {
+    referenceNo: formData.referenceNo || '',
+    // keep any existing purpose / verification level, but default correctly
+    applicationPurpose: formData.applicationPurpose || 'IMPORTATION_OF_GOODS',
+    verificationLevel: formData.verificationLevel || 'NONE',
+
+    supplierDetails: formData.supplierDetails,
+    clientDetails: formData.clientDetails,
+    contractDetails: formData.contractDetails,
+
+    transactionDetails: updatedTransactionDetails,
+    attachments: formData.attachments ?? [],
+    remarks: formData.remarks ?? []
+  };
+
+  console.group('[TransactionDetailsImportationGoods] updated structures');
+  console.log('updatedTransactionDetails:', updatedTransactionDetails);
+  console.log('finalPayload passed to Preview:', payload);
+  console.groupEnd();
+
+  // Functional update to avoid stale state issues
+  setFormData((prev) => ({
+    ...prev,
+    transactionDetails: updatedTransactionDetails,
+    finalPayload: payload
+  }));
+
+  onNext(); // go to preview step
+};
+
+
   
   return (
     <>
@@ -960,96 +991,17 @@ export default function TransactionDetailsImportationGoods({
         </Paper>
 
        
-        {itemRecords.length ? (
-          <TableContainer
-            component={Paper}
-            sx={{
-              my: 3,
-              borderRadius: 2,
-              boxShadow: '0 2px 12px rgba(24,68,136,0.08)'
-            }}
-          >
-            <Table size="small" stickyHeader>
-              <TableHead>
-                <TableRow
-                  sx={{
-                    '& th': {
-                      bgcolor: 'primary.main',
-                      color: '#fff',
-                      fontWeight: 800,
-                      py: 1
-                    }
-                  }}
-                >
-                  {[
-                    '#',
-                    'HS  Description',
-                    'HS  Code',
-                    'Measure',
-                    'Qty',
-                    'Unit Price',
-                    'Amount',
-                    'Currency',
-                    'Mode',
-                    'Benefits',
-                    'Actions'
-                  ].map((h) => (
-                    <TableCell key={h}>{h}</TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {itemRecords.map((r, i) => (
-                  <TableRow
-                    key={`${r.hsCode}-${i}`}
-                    hover
-                    sx={{
-                      '&:nth-of-type(odd)': (t) => ({
-                        backgroundColor: alpha(t.palette.primary.light, 0.04)
-                      })
-                    }}
-                  >
-                    <TableCell>{i + 1}</TableCell>
-                    <TableCell>{r.hsDesc || '—'}</TableCell>
-                    <TableCell>{r.hsCode}</TableCell>
-                    <TableCell>{r.measureUnit}</TableCell>
-                    <TableCell>{fmt(r.quantity)}</TableCell>
-                    <TableCell>{fmt(r.unitPrice)}</TableCell>
-                    <TableCell>{fmt(r.total)}</TableCell>
-                    <TableCell>{r.currency}</TableCell>
-                    <TableCell>{r.mode}</TableCell>
-                    <TableCell>{(r.benefits || []).join(', ') || '—'}</TableCell>
-                    <TableCell>
-                      <Tooltip title="View">
-                        <IconButton
-                          size="small"
-                          onClick={() => {
-                            setViewRecord(r);
-                            setViewOpen(true);
-                          }}
-                          sx={{ mr: 0.5 }}
-                        >
-                          <VisibilityIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Edit">
-                        <IconButton size="small" onClick={() => editRow(i)} sx={{ mr: 0.5 }}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Delete">
-                        <IconButton size="small" color="error" onClick={() => deleteRow(i)}>
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))}
-               
-              </TableBody>
-            </Table>
-          </TableContainer>
-        ) : (
+       {itemRecords.length ? (
+  <TransactionsTableImportationGoods
+    itemRecords={itemRecords}
+    onEditRow={(idx) => editRow(idx)}
+    onViewRow={(row) => {
+      setViewRecord(row);
+      setViewOpen(true);
+    }}
+    onDeleteRow={(idx) => deleteRow(idx)}
+  />
+) : (
           <Paper
             elevation={0}
             sx={{

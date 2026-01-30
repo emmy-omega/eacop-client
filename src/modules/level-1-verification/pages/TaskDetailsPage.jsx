@@ -20,7 +20,7 @@ import {
     Modal,
     Dialog,
     DialogTitle,
-    DialogContent,
+    DialogContent,DialogContentText,
     DialogActions,
     TextField,
     Divider,
@@ -352,7 +352,9 @@ const currentUser = user?.username || user?.id || 'Unknown User';
     const [app, setApp] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [tab, setTab] = useState(0);
+   
+     const [tab, setTab] = useState(0);
+ const [visitedTabs, setVisitedTabs] = useState([0]); // Summary is visited by default
     const [itemOpen, setItemOpen] = useState(false);
     const [currentItem, setCurrentItem] = useState(null);
     const previewRef = useRef(null);
@@ -363,8 +365,11 @@ const currentUser = user?.username || user?.id || 'Unknown User';
 
     const [snack, setSnack] = useState({ show: false, type: 'success' });
 
-const SUCCESS_AUTO_CLOSE_MS = 2400;
+const SUCCESS_AUTO_CLOSE_MS = 8000;
 const REJECT_MIN = 20;
+const DESC_LIMIT = 200; 
+
+
 
 
 const [proceedBusy, setProceedBusy] = useState(false);
@@ -373,7 +378,7 @@ const [successType, setSuccessType] = useState('approve');
 
 
 const title = useMemo(() => {
-  if (proceedBusy) return 'Submitting to EACOP…';
+  if (proceedBusy) return 'Submitting to URA…';
   return successType === 'approve' ? 'Approval Submitted' : 'Rejection Submitted';
 }, [proceedBusy, successType]);
 
@@ -385,7 +390,12 @@ const barGradient = useMemo(() => {
 }, [proceedBusy, successType]);
 
 
-const rejectValid = remarks.trim().length >= REJECT_MIN;
+const trimmedRemarks = remarks.trim();
+const rejectValid = trimmedRemarks.length >= REJECT_MIN;
+const isApproveResult = successType === 'approve';
+const outcomeColor = isApproveResult ? 'success.main' : 'error.main';
+const outcomeLabel = isApproveResult ? 'EACOP APPROVED' : 'REJECTED';
+const outcomeTitle = isApproveResult ? 'Approval submitted' : 'Rejection submitted';
 
 const entries = useMemo(
   () =>
@@ -402,6 +412,10 @@ const amount = useMemo(() => {
   if (!currentItem?.amount) return null;
   return fmtMoney(currentItem.amount, currentItem.currency);
 }, [currentItem]);
+ const allTabsVisited = useMemo(
+   () => [0, 1, 2, 3].every((idx) => visitedTabs.includes(idx)),
+   [visitedTabs]
+ );
 
 const unitPrice = useMemo(() => {
   if (!('unitPrice' in (currentItem || {}))) return null;
@@ -467,72 +481,116 @@ const unitPrice = useMemo(() => {
     };
 
    
-    const presentKeys = useMemo(() => {
-      const set = new Set();
-      items.forEach(rec => {
-        Object.entries(rec).forEach(([k, v]) => {
-          if (
-            !HIDDEN_TX_FIELDS.includes(k) &&
-            v !== null &&
-            v !== '' &&
-            !(Array.isArray(v) && v.length === 0)
-          ) {
-            set.add(k);
-          }
-        });
-      });
-      return [...set];                   
-    }, [items]);
+const presentKeys = useMemo(() => {
+  const set = new Set();
+  items.forEach(rec => {
+    Object.entries(rec).forEach(([k, v]) => {
+      if (
+        !HIDDEN_TX_FIELDS.includes(k) &&
+        v !== null &&
+        v !== '' &&
+        !(Array.isArray(v) && v.length === 0)
+      ) {
+        set.add(k);
+      }
+    });
+  });
+  return [...set];
+}, [items]);
 
-   
 const coreInData = CORE_KEYS.filter(k => presentKeys.includes(k));
-
-
 const extraKeys  = presentKeys.filter(k => !coreInData.includes(k));
-
-
 const tableKeys  = [...coreInData, ...extraKeys];
+
+const showEfrisColumn =
+  app?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_FIRST_TIME' ||
+  app?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
+
+// Final set of keys used in the table
+const effectiveTableKeys = useMemo(
+  () =>
+    tableKeys.filter((k) =>
+      k === 'efrisCode' ? showEfrisColumn : true
+    ),
+  [tableKeys, showEfrisColumn]
+);
 
 const tableColumns = useMemo(
   () =>
-    tableKeys.map(k => ({
+    effectiveTableKeys.map(k => ({
       key: k,
-      label: toHeaderLabel(k)        
+      label: toHeaderLabel(k)
     })),
-  [tableKeys]
+  [effectiveTableKeys]
 );
 
+
 const previewOnlyKeys = presentKeys.filter(k => !tableKeys.includes(k));
-const handleSubmitVerify = async (confirmed) => {
+const handleSubmitVerify = async (isApprove) => {
+  const confirmed = !!isApprove; // true for approve, false for reject
+
   if (!confirmed && !rejectValid) {
-    setSnack({ show: true, type: 'warning', message: 'Please provide a meaningful rejection reason.' });
+    setSnack({
+      show: true,
+      type: 'warning',
+      message: `Please provide a clear rejection reason (${REJECT_MIN}–${DESC_LIMIT} characters).`
+    });
     return;
   }
 
-  const newRemarkText = remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
-  const payload = { taskId, confirmed, remarks: newRemarkText };
+  // Build the final remark text
+  const newRemarkText =
+    remarks.trim() + (name.trim() ? ` – ${name.trim()}` : '');
 
- 
+  const payload = {
+    taskId,
+    remarks: newRemarkText,
+    confirmed         // 👈 this is the ONLY flag backend needs
+  };
+
+  // Useful if you want to double-check in DevTools console
+  console.log('[confirmApplication] payload =>', payload);
+
+  // UI state for progress + success dialog
   setVerifyDlg({ open: false, type: null });
   setSuccessType(confirmed ? 'approve' : 'reject');
   setProceedBusy(true);
   setSubmitting(true);
 
   try {
-    await confirmApplication(payload);
+    const res = await confirmApplication(payload);
+    const maybeUpdatedApp = res?.data ?? res;
+    const derivedStatus = confirmed ? 'CONFIRMED' : 'REJECTED';
 
-   
+    // Build a remark object for the timeline
     const newRemark = {
       message: newRemarkText,
       author: currentUser,
-      applicationStatus: confirmed ? 'CONTRACTOR_VERIFIED' : 'REJECTED'
+      applicationStatus: derivedStatus,
+      createdOn: new Date().toISOString()
+      // role: user?.role ?? 'EACOP L2'
     };
-    setApp(prev => prev
-      ? { ...prev, remarks: [...(Array.isArray(prev.remarks) ? prev.remarks : []), newRemark] }
-      : prev
-    );
 
-    
+    setApp((prev) => {
+  // If nothing to merge, just keep previous
+  if (!prev && !maybeUpdatedApp) return prev;
+
+  // Merge server response INTO previous app so we don't lose fields like referenceNo
+  const merged =
+    maybeUpdatedApp && typeof maybeUpdatedApp === 'object'
+      ? { ...prev, ...maybeUpdatedApp }
+      : prev;
+
+  const existingRemarks = Array.isArray(merged?.remarks) ? merged.remarks : [];
+
+  return {
+    ...merged,
+    status: merged.status || derivedStatus,
+    remarks: [...existingRemarks, newRemark]
+  };
+});
+
+
     setProceedBusy(false);
     setOpenSuccess(true);
     setSubmitting(false);
@@ -541,11 +599,10 @@ const handleSubmitVerify = async (confirmed) => {
       show: true,
       type: 'success',
       message: confirmed
-        ? `Approval submitted. EACOP will proceed with processing (Ref: ${app.referenceNo}).`
-        : `Rejection submitted with your remarks. Supplier has been notified (Ref: ${app.referenceNo}).`
+        ? `Approval submitted. The application has been forwarded to URA for processing (Ref: ${app.referenceNo}).`
+        : `Rejection submitted. The supplier will be notified with your remarks (Ref: ${app.referenceNo}).`
     });
 
-    
     setTimeout(() => {
       setOpenSuccess(false);
       nav('/verifications/eacop-verification');
@@ -562,6 +619,8 @@ const handleSubmitVerify = async (confirmed) => {
     setSubmitting(false);
   }
 };
+
+
 
   
 
@@ -700,7 +759,11 @@ const handleSubmitVerify = async (confirmed) => {
             alert('PDF generation failed – see console for details');
           }
         };
-        
+        const remarksArray = Array.isArray(app?.remarks) ? app.remarks : [];
+const clientName =
+  app?.clientDetails?.clientLegalName ||
+  app?.clientDetails?.clientName || // or whatever other field you may have
+  'Client';
         const txDetails = app.transactionDetails || {};
         const txDetails2 = Object.entries(txDetails).filter(([k]) => k !== 'transactionItems');
     return (
@@ -788,8 +851,13 @@ const handleSubmitVerify = async (confirmed) => {
                 </Paper>
 
                 <Tabs
-                    value={tab}
-                    onChange={(_, v) => setTab(v)}
+     value={tab}
+     onChange={(_, v) => {
+       setTab(v);
+       setVisitedTabs((prev) =>
+         prev.includes(v) ? prev : [...prev, v]
+       );
+     }}
                     variant="scrollable"
                     allowScrollButtonsMobile
                     sx={{ mb: 2 }}
@@ -968,9 +1036,9 @@ const handleSubmitVerify = async (confirmed) => {
             View
           </TableCell>
 
-          {tableColumns.map(col => (
-            <TableCell key={col.key}>{col.label}</TableCell>
-          ))}
+           {tableColumns.map(col => (
+   <TableCell key={col.key}>{col.label}</TableCell>
+ ))}
         </TableRow>
       </TableHead>
 
@@ -1000,29 +1068,29 @@ const handleSubmitVerify = async (confirmed) => {
               </Tooltip>
             </TableCell>
 
-            {tableKeys.map(k => {
-              const isMoney = MONEY_KEYS.has(k);
-              const raw = rec[k];
-              const value = isMoney ? fmtMoney(raw, rec.currency) : (raw ?? '');
+            {effectiveTableKeys.map(k => {
+  const isMoney = MONEY_KEYS.has(k);
+  const raw = rec[k];
+  const value = isMoney ? fmtMoney(raw, rec.currency) : (raw ?? '');
 
-              return (
-                <TableCell
-                  key={k}
-                  align={isMoney ? 'right' : 'left'}
-               
-                  title={typeof value === 'string' ? value : undefined}
-                  sx={{
-                    maxWidth: 220,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    ...(isMoney && { fontWeight: 700, color: 'primary.main' })
-                  }}
-                >
-                  {value}
-                </TableCell>
-              );
-            })}
+  return (
+    <TableCell
+      key={k}
+      align={isMoney ? 'right' : 'left'}
+      title={typeof value === 'string' ? value : undefined}
+      sx={{
+        maxWidth: 220,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        ...(isMoney && { fontWeight: 700, color: 'primary.main' })
+      }}
+    >
+      {value}
+    </TableCell>
+  );
+})}
+
           </TableRow>
         ))}
 
@@ -1098,40 +1166,21 @@ const handleSubmitVerify = async (confirmed) => {
 
 {tab === 3 && (
   <Paper sx={{ p: 3, borderRadius: 3 }}>
-    {(Array.isArray(app.remarks) ? app.remarks : []).length ? (
+    {remarksArray.length ? (
       <Timeline sx={{ p: 0 }}>
-        {app.remarks.map((r, i) => (
+        {remarksArray.map((r, i) => (
           <TimelineItem key={i} sx={{ '&::before': { flex: 0, p: 0 } }}>
-            {/* dot + connector */}
-            <TimelineSeparator>
-              <TimelineDot
-                sx={{
-                  bgcolor: 'primary.main',
-                  color: '#fff',
-                  width: 36,
-                  height: 36,
-                  fontSize: 16,
-                  fontWeight: 700
-                }}
-              >
-                {r.author?.charAt(0).toUpperCase() || '?'}
-              </TimelineDot>
-              {i < app.remarks.length - 1 && <TimelineConnector />}
-            </TimelineSeparator>
+            <TimelineSeparator>...</TimelineSeparator>
 
-           
             <TimelineContent sx={{ pb: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, mr: 1 }}>
-                 
-                 { <Chip
-                    label={app.clientDetails.clientLegalName}
-                    size="small"
-                    color="info"
-                    variant="outlined"
-                    sx={{ fontWeight: 600, mr: 1 }}
-                  />}
-                </Typography>
+                <Chip
+                  label={clientName}
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  sx={{ fontWeight: 600, mr: 1 }}
+                />
 
                 {r.role && (
                   <Chip
@@ -1143,21 +1192,21 @@ const handleSubmitVerify = async (confirmed) => {
                   />
                 )}
 
-<Typography
-  variant="caption"
-  color="text.secondary"
-  sx={{ ml: 'auto' }}
->
-  {app.createdOn &&
-    new Date(app.createdOn).toLocaleString('en-US', {
-      day:    '2-digit',   
-      month:  'short',     
-      year:   'numeric',   
-      hour:   'numeric',   
-      minute: '2-digit',   
-      hour12: true        
-    })}
-</Typography>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ ml: 'auto' }}
+                >
+                  {r.createdOn &&
+                    new Date(r.createdOn).toLocaleString('en-US', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      hour12: true
+                    })}
+                </Typography>
               </Box>
 
               <Paper
@@ -1184,10 +1233,7 @@ const handleSubmitVerify = async (confirmed) => {
       </Timeline>
     ) : (
       <Box sx={{ textAlign: 'center', py: 4 }}>
-        <ChatBubbleOutlineIcon
-          color="disabled"
-          sx={{ fontSize: 48, mb: 1 }}
-        />
+        <ChatBubbleOutlineIcon color="disabled" sx={{ fontSize: 48, mb: 1 }} />
         <Typography variant="body2" color="text.secondary">
           — No remarks —
         </Typography>
@@ -1197,53 +1243,93 @@ const handleSubmitVerify = async (confirmed) => {
 )}
 
 
-               <Box sx={{ mt: 4, display: 'flex', justifyContent: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
-  <Tooltip
-    title="Reject the application and return it to the client with your remarks."
-    arrow
-    enterDelay={300}
-    placement="top"
-  >
-    <span>
-      <Button
-        aria-label="Reject application"
-        variant="contained"
-        color="error"
-        startIcon={<RejectIcon />}
-        onClick={() => {
-          setVerifyDlg({ open: true, type: 'reject' });
-          setRemarks('');
-          setName('');
-        }}
-      >
-        Reject Application
-      </Button>
-    </span>
-  </Tooltip>
+   <Box
+  sx={{
+    mt: 4,
+    display: 'flex',
+    flexDirection: { xs: 'column', md: 'row' },
+    justifyContent: 'space-between',
+    alignItems: { xs: 'flex-start', md: 'center' },
+    gap: 2,
+    flexWrap: 'wrap'
+  }}
+>
+  {/* Guidance message */}
+  <Stack direction="row" spacing={1} alignItems="center" sx={{ maxWidth: 520 }}>
+    <InfoOutlinedIcon
+      fontSize="small"
+      color={allTabsVisited ? 'success' : 'warning'}
+    />
+    <Typography
+      variant="caption"
+      sx={{ fontWeight: 600 }}
+      color={allTabsVisited ? 'success.main' : 'warning.main'}
+    >
+      {allTabsVisited
+        ? 'All sections reviewed. You can now approve or reject this application.'
+        : 'Please open and review all tabs (Summary, Transaction Items, Attachments, Remarks) before taking action.'}
+    </Typography>
+  </Stack>
 
-  <Tooltip
-    title="Approve and forward to URA for processing."
-    arrow
-    enterDelay={300}
-    placement="top"
+  {/* Action buttons */}
+  <Box
+    sx={{
+      display: 'flex',
+      justifyContent: 'flex-end',
+      gap: 2,
+      flexWrap: 'wrap'
+    }}
   >
-    <span>
-      <Button
-        aria-label="Approve and forward to URA"
-        variant="contained"
-        color="success"
-        startIcon={<ApproveIcon />}
-        onClick={() => {
-          setVerifyDlg({ open: true, type: 'approve' });
-          setRemarks('');
-          setName('');
-        }}
-      >
-        Approve &amp; Forward to URA
-      </Button>
-    </span>
-  </Tooltip>
+    <Tooltip
+      title="Reject the application and return it to the client with your remarks."
+      arrow
+      enterDelay={300}
+      placement="top"
+    >
+      <span>
+        <Button
+          aria-label="Reject application"
+          variant="contained"
+          color="error"
+          startIcon={<RejectIcon />}
+          disabled={!allTabsVisited || proceedBusy || openSuccess}
+          onClick={() => {
+            setVerifyDlg({ open: true, type: 'reject' });
+            setRemarks('');
+            setName('');
+          }}
+        >
+          Reject Application
+        </Button>
+      </span>
+    </Tooltip>
+
+    <Tooltip
+      title="Approve and forward to URA for processing."
+      arrow
+      enterDelay={300}
+      placement="top"
+    >
+      <span>
+        <Button
+          aria-label="Approve and forward to URA"
+          variant="contained"
+          color="success"
+          startIcon={<ApproveIcon />}
+          disabled={!allTabsVisited || proceedBusy || openSuccess}
+          onClick={() => {
+            setVerifyDlg({ open: true, type: 'approve' });
+            setRemarks('');
+            setName('');
+          }}
+        >
+          Approve &amp; Forward to URA
+        </Button>
+      </span>
+    </Tooltip>
+  </Box>
 </Box>
+
             </Box>
 
 
@@ -1286,34 +1372,44 @@ const handleSubmitVerify = async (confirmed) => {
   />
 
   
-  <DialogContent dividers sx={{ pb: 1.5 }}>
-  <TextField
+    <DialogContent dividers sx={{ pb: 1.5 }}>
+    <DialogContentText sx={{ mb: 1.5, fontSize: 13 }}>
+      {verifyDlg.type === 'approve'
+        ? 'You are about to approve this application and forward it to URA for processing. This action will be recorded in the audit trail together with your remarks (if provided).'
+        : 'You are about to reject this application. The supplier will see your remarks in the portal and the application will not proceed further until they address them.'}
+    </DialogContentText>
+
+    <TextField
   label={verifyDlg.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
   fullWidth
   multiline
   rows={3}
   value={remarks}
-  onChange={e => setRemarks(e.target.value)}
+  onChange={e => {
+    const value = (e.target.value || '').slice(0, DESC_LIMIT); 
+    setRemarks(value);
+  }}
+  inputProps={{ maxLength: DESC_LIMIT }} 
   required={verifyDlg.type === 'reject'}
   helperText={
     verifyDlg.type === 'reject'
-      ? `${remarks.trim().length}/${REJECT_MIN} — add a clear reason to enable Reject`
-      : 'Optional note for audit trail'
+      ? `${trimmedRemarks.length}/${DESC_LIMIT} (min ${REJECT_MIN}) — provide a clear, specific reason to enable Reject`
+      : `${remarks.length}/${DESC_LIMIT} characters (optional, for audit trail)`
   }
   error={verifyDlg.type === 'reject' && !rejectValid}
 />
 
-<TextField
-  label="Your name (optional)"
-  fullWidth
-  sx={{ mt: 1.5 }}
-  value={name}
-  onChange={e => setName(e.target.value)}
-/>
 
+    <TextField
+      label="Your name (optional)"
+      fullWidth
+      sx={{ mt: 1.5 }}
+      value={name}
+      onChange={e => setName(e.target.value)}
+      helperText="If provided, your name will be appended to the remarks for traceability."
+    />
   </DialogContent>
 
- 
   <DialogActions
     sx={{
       py: 2,
@@ -1323,29 +1419,30 @@ const handleSubmitVerify = async (confirmed) => {
       borderBottomRightRadius: 0
     }}
   >
-    <Button onClick={() => setVerifyDlg({ open: false, type: null })}>Cancel</Button>
+    <Button onClick={() => setVerifyDlg({ open: false, type: null })}>
+      Cancel
+    </Button>
 
     <Button
-  variant="contained"
-  color={verifyDlg.type === 'approve' ? 'success' : 'error'}
-  disabled={submitting || (verifyDlg.type === 'reject' && !rejectValid)}
-  startIcon={
-    submitting ? <HourglassEmptyIcon /> :
-    verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
-  }
-  onClick={async () => {
-    
-    await handleSubmitVerify(verifyDlg.type === 'approve');
-  }}
->
-  {submitting
-    ? 'Submitting…'
-    : verifyDlg.type === 'approve'
-      ? 'Approve'
-      : 'Reject'}
-</Button>
-
+      variant="contained"
+      color={verifyDlg.type === 'approve' ? 'success' : 'error'}
+      disabled={submitting || (verifyDlg.type === 'reject' && !rejectValid)}
+      startIcon={
+        submitting ? <HourglassEmptyIcon /> :
+        verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
+      }
+      onClick={async () => {
+        await handleSubmitVerify(verifyDlg.type === 'approve');
+      }}
+    >
+      {submitting
+        ? 'Submitting…'
+        : verifyDlg.type === 'approve'
+          ? 'Confirm Approval'
+          : 'Confirm Rejection'}
+    </Button>
   </DialogActions>
+
 
   
   {verifyDlg.justDone && (
@@ -1435,15 +1532,19 @@ const handleSubmitVerify = async (confirmed) => {
 
        
         {entries
-          .filter(([k]) => !['description','amount','unitPrice', 'benefits', 'hsCode'].includes(k))
-          .map(([k, v]) => (
-            <DisplayPair key={k} label={labelise(k)} value={k === 'hsCode' ? v : fmt(v)} />
-          ))}
+  .filter(([k]) => {
+    if (k === 'efrisCode' && !showEfrisColumn) return false;
+    return !['description','amount','unitPrice', 'benefits', 'hsCode'].includes(k);
+  })
+  .map(([k, v]) => (
+    <DisplayPair key={k} label={labelise(k)} value={k === 'hsCode' ? v : fmt(v)} />
+  ))}
+
 
        
-        {'hsCode' in currentItem && (
+        {/* {'hsCode' in currentItem && (
           <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
-        )}
+        )} */}
 
        
         {'description' in currentItem && (
@@ -1519,13 +1620,13 @@ const handleSubmitVerify = async (confirmed) => {
       width: { xs: '92vw', sm: 420 },
       borderRadius: 3,
       borderTop: '6px solid',
-      borderColor: proceedBusy ? 'primary.main' : (successType === 'approve' ? 'success.main' : 'error.main'),
+      borderColor: proceedBusy ? 'primary.main' : outcomeColor,
       p: { xs: 2, sm: 3 },
       textAlign: 'center',
       backdropFilter: 'blur(10px)',
       WebkitBackdropFilter: 'blur(10px)',
-      background: theme => alpha(theme.palette.background.paper, 0.85),
-      border: theme => `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+      background: (theme) => alpha(theme.palette.background.paper, 0.9),
+      border: (theme) => `1px solid ${alpha(theme.palette.divider, 0.5)}`,
       boxShadow: '0 18px 60px rgba(0,0,0,.25)'
     }
   }}
@@ -1533,7 +1634,7 @@ const handleSubmitVerify = async (confirmed) => {
     sx: {
       backdropFilter: 'blur(2px)',
       WebkitBackdropFilter: 'blur(2px)',
-      backgroundColor: theme => alpha(theme.palette.common.black, 0.35)
+      backgroundColor: (theme) => alpha(theme.palette.common.black, 0.35)
     }
   }}
 >
@@ -1548,7 +1649,7 @@ const handleSubmitVerify = async (confirmed) => {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 1,
-      letterSpacing: .2
+      letterSpacing: 0.2
     }}
   >
     {title}
@@ -1579,29 +1680,44 @@ const handleSubmitVerify = async (confirmed) => {
               justifyContent: 'center'
             }}
           >
-            <HourglassEmptyIcon sx={{ fontSize: 36, color: 'primary.main', opacity: 0.9 }} />
+            <HourglassEmptyIcon
+              sx={{ fontSize: 36, color: 'primary.main', opacity: 0.9 }}
+            />
           </Box>
         </Box>
 
-        <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: 0.3, color: 'primary.main' }}>
-          Submitting&nbsp;to&nbsp;EACOP…
+        <Typography
+          variant="subtitle1"
+          fontWeight={700}
+          sx={{ letterSpacing: 0.3, color: 'primary.main' }}
+        >
+          Submitting decision to URA…
         </Typography>
 
-        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-          Reference:&nbsp;<Typography component="span" fontWeight={800}>{app.referenceNo}</Typography>
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 500, color: 'text.primary' }}
+        >
+          We are securely recording your verification decision and updating the
+          worklist.
         </Typography>
 
         <Typography variant="caption" color="text.secondary">
-          Please don’t close this window.
+          Please do not close or refresh this window while the submission is in
+          progress.
         </Typography>
       </Stack>
     ) : (
       <>
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.5 }}>
-          {successType === 'approve' ? (
-            <CheckCircleIcon sx={{ fontSize: 84, color: 'success.main', opacity: 0.95 }} />
+          {isApproveResult ? (
+            <CheckCircleIcon
+              sx={{ fontSize: 84, color: 'success.main', opacity: 0.95 }}
+            />
           ) : (
-            <CancelIcon sx={{ fontSize: 84, color: 'error.main', opacity: 0.95 }} />
+            <CancelIcon
+              sx={{ fontSize: 84, color: 'error.main', opacity: 0.95 }}
+            />
           )}
         </Box>
 
@@ -1609,27 +1725,66 @@ const handleSubmitVerify = async (confirmed) => {
           variant="h6"
           gutterBottom
           sx={{
-            color: successType === 'approve' ? 'success.main' : 'error.main',
+            color: outcomeColor,
             fontWeight: 700,
-            letterSpacing: .2
+            letterSpacing: 0.2
           }}
         >
-          {successType === 'approve' ? 'Approval submitted' : 'Rejection submitted'}
+          {outcomeTitle}
         </Typography>
 
-        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', textAlign: 'center', mb: 0.5 }}>
-          Reference:&nbsp;<Typography component="span" fontWeight={800}>{app.referenceNo}</Typography>
+        <Stack
+          direction="row"
+          spacing={1}
+          justifyContent="center"
+          alignItems="center"
+          sx={{ mb: 0.75 }}
+        >
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, color: 'text.primary' }}
+          >
+            Reference:
+          </Typography>
+          <Typography
+            component="span"
+            variant="body2"
+            sx={{ fontWeight: 800 }}
+          >
+            {app?.referenceNo ?? '—'}
+          </Typography>
+          <Chip
+            size="small"
+            label={outcomeLabel}
+            color={isApproveResult ? 'success' : 'error'}
+            variant="outlined"
+            sx={{ ml: 0.5, fontWeight: 700, borderRadius: 999 }}
+          />
+        </Stack>
+
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ textAlign: 'center', mb: 1 }}
+        >
+          {isApproveResult
+            ? 'Your approval has been recorded and forwarded to URA for processing. This application will move off your pending verification worklist.'
+            : 'Your rejection decision and remarks have been recorded and will be made available to the supplier. The application will appear in their portal with a REJECTED status and your reason.'}
         </Typography>
 
-        <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-          {successType === 'approve'
-            ? 'Your approval has been recorded and forwarded to EACOP for processing.'
-            : 'Your decision and remarks have been sent to the supplier.'}
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ textAlign: 'center', display: 'block' }}
+        >
+          You will be redirected back to the verification worklist automatically
+          once the update is complete.
         </Typography>
       </>
     )}
   </DialogContent>
 </Dialog>
+
 
 
 <style>{`

@@ -53,17 +53,28 @@ const isEmpty = (val) =>
   (Array.isArray(val) && val.length === 0) ||
   (typeof val === 'object' && !Array.isArray(val) && Object.keys(val).length === 0);
 
+const numberFmt = (amount) =>
+  amount != null && amount !== ''
+    ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(amount)
+    : '—';
+
 const currencyFmt = (amount, currency = 'UGX') =>
-  amount != null
-    ? new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
+  amount != null && amount !== ''
+    ? new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 2
+      }).format(amount)
     : '—';
 
 const formatDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const formatDateTime = (d) =>
+  d ? new Date(d).toLocaleString(undefined, { hour12: false }) : '—';
 
 const Row = ({ label, value }) =>
   isEmpty(value) ? null : (
     <Box sx={{ display: 'flex', gap: 1, mb: 0.5, alignItems: 'baseline' }}>
-      <Typography component="span" fontWeight={600} sx={{ minWidth: 160 }}>
+      <Typography component="span" fontWeight={600} sx={{ minWidth: 170 }}>
         {label}:
       </Typography>
       <Typography component="span" sx={{ wordBreak: 'break-word' }}>
@@ -94,13 +105,52 @@ const renderRows = (obj, formatters = {}) =>
     return <Row key={k} label={prettify(k)} value={val} />;
   });
 
-// ---------- main component ----------
-export default function DetailDialog({ open, onClose, app }) {
-  const theme = useTheme();
-  const bgAccent = alpha(theme.palette.primary.main, 0.07);
+// Deduplicate attachments by type + name + description
+const dedupeAttachments = (attachments = []) => {
+  const seen = new Set();
+  return attachments.filter((a) => {
+    const key = [
+      a.attachmentType || '',
+      a.fileName || '',
+      a.fileDescription || ''
+    ].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
 
-  const { attachments = [], remarks = [], reviews = [] } = app || {};
+// ---------- main component ----------
+export default function DetailDialog({ open, onClose, app, loading = false, error = '' }) {
+
+  const theme = useTheme();
+  const bgAccent = alpha(theme.palette.primary.main, 0.04);
+
+  const isLocalSupply = useMemo(() => {
+    const raw = (app?.applicationPurpose || '').toString().toUpperCase();
+    if (!raw) return false;
+    return raw.includes('LOCAL_SUPPLY') || raw.includes('LOCAL SUPPLY');
+  }, [app?.applicationPurpose]);
+
+  const rawAttachments = app?.attachments || [];
+  const attachments = useMemo(
+    () => dedupeAttachments(rawAttachments),
+    [rawAttachments]
+  );
+  const remarks = app?.remarks || [];
+  const reviews = app?.reviews || [];
+
   const items = app?.transactionDetails?.transactionItems || [];
+
+  const itemsByType = useMemo(() => {
+    const map = {};
+    items.forEach((it) => {
+      const type = it.itemType || 'Item';
+      if (!map[type]) map[type] = [];
+      map[type] = [...map[type], it];
+    });
+    return map;
+  }, [items]);
 
   const statusChipColor = useMemo(() => {
     switch (app?.status) {
@@ -122,19 +172,20 @@ export default function DetailDialog({ open, onClose, app }) {
     }
   }, [app?.status]);
 
-  // top‑level scalar fields to show
+  // top-level scalar fields to show
   const basicScalars = (({
     referenceNo,
     applicationPurpose,
     createdOn,
-    
-    status,
+    lastUpdatedOn,
+    instanceId,
     verificationLevel
   }) => ({
     ReferenceNo: referenceNo,
     Purpose: applicationPurpose?.replace(/_/g, ' '),
-    CreatedOn: formatDate(createdOn),
-    
+    InstanceId: instanceId,
+    CreatedOn: formatDateTime(createdOn),
+    LastUpdatedOn: formatDateTime(lastUpdatedOn),
     VerificationLevel: verificationLevel
   }))(app || {});
 
@@ -142,70 +193,115 @@ export default function DetailDialog({ open, onClose, app }) {
     <Dialog
       open={open}
       onClose={onClose}
-      maxWidth="md"
+      maxWidth="lg"
       fullWidth
       TransitionComponent={Transition}
       aria-labelledby="app-details-title"
       PaperProps={{
-        sx: { borderRadius: 1.5, boxShadow: '0 8px 32px 0 #1976d222', background: 'rgba(255,255,255,0.98)' }
+        sx: {
+          borderRadius: 2.5,
+          boxShadow: '0 18px 45px rgba(0,0,0,0.20)',
+          background: 'rgba(255,255,255,0.98)'
+        }
       }}
       BackdropProps={{
-        sx: { backgroundColor: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(2px)' }
+        sx: { backgroundColor: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(3px)' }
       }}
     >
-     
+      {/* Header */}
       <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
         <AssignmentIcon sx={{ color: 'primary.main', mr: 1, fontSize: 28 }} />
-        <DialogTitle id="app-details-title" sx={{ p: 0, fontWeight: 800, flexGrow: 1 }}>
-          Application Details
+        <DialogTitle
+          id="app-details-title"
+          sx={{ p: 0, fontWeight: 800, flexGrow: 1 }}
+        >
+          {app?.referenceNo || 'Application Details'}
         </DialogTitle>
-        <IconButton onClick={onClose} aria-label="close">
+
+        {app?.status && (
+          <Chip
+            label={app.status}
+            color={statusChipColor}
+            size="small"
+            sx={{ mr: 1, fontWeight: 600 }}
+          />
+        )}
+
+        {app?.verificationLevel && (
+          <Chip
+            label={`Level: ${app.verificationLevel}`}
+            size="small"
+            variant="outlined"
+          />
+        )}
+
+        <IconButton onClick={onClose} aria-label="close" sx={{ ml: 1 }}>
           <CloseIcon />
         </IconButton>
       </Box>
-      <Box sx={{ height: 3, background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)', mb: 2 }} />
-
-     
-      <DialogContent dividers sx={{ p: 0 }}>
-        {!app ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress />
-          </Box>
-        ) : (
-          <Box
-            sx={{
-              p: 3,
-              backgroundColor: bgAccent,
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-              gap: 2
-            }}
-          >
-          <Section icon={<InfoOutlinedIcon color="primary" />} title="Basic Information">
-  {renderRows(basicScalars)}
-  <Row
-    label="Status"
-    value={
-      <Chip
-        size="small"
-        color={statusChipColor}
-        label={app.status}
-        sx={{ fontWeight: 600 }}
+      <Box
+        sx={{
+          height: 3,
+          background: 'linear-gradient(93deg,#1976d2 20%,#FFF9C4 100%)',
+          mb: 2
+        }}
       />
-    }
-  />
-</Section>
 
-          
+      {/* Body */}
+      <DialogContent dividers sx={{ p: 0 }}>
+  {error ? (
+    <Box sx={{ p: 3 }}>
+      <Typography color="error" fontWeight={700}>
+        {error}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        Close and try again.
+      </Typography>
+    </Box>
+  ) : loading || !app ? (
+    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+      <CircularProgress />
+    </Box>
+  ) : (
+          <Box
+      sx={{
+        p: 3,
+        backgroundColor: bgAccent,
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+        gap: 2
+      }}
+    >
+            {/* BASIC INFORMATION */}
+            <Section icon={<InfoOutlinedIcon color="primary" />} title="Basic Information">
+              {renderRows(basicScalars)}
+              {/* Status row as chip, but only once */}
+              {app.status && (
+                <Row
+                  label="Status"
+                  value={
+                    <Chip
+                      size="small"
+                      color={statusChipColor}
+                      label={app.status}
+                      sx={{ fontWeight: 600 }}
+                    />
+                  }
+                />
+              )}
+            </Section>
+
+            {/* SUPPLIER */}
             <Section icon={<BusinessIcon color="primary" />} title="Supplier Details">
               {renderRows(app?.supplierDetails)}
             </Section>
 
+            {/* CLIENT */}
             <Section icon={<BadgeIcon color="primary" />} title="Client Details">
               {renderRows(app?.clientDetails)}
             </Section>
 
-          
+            {/* CONTRACT */}
             <Section icon={<ReceiptLongIcon color="primary" />} title="Contract Details">
               {renderRows(app?.contractDetails, {
                 startDate: formatDate,
@@ -214,46 +310,287 @@ export default function DetailDialog({ open, onClose, app }) {
               })}
             </Section>
 
-         
-            <Section icon={<Inventory2Icon color="primary" />} title="Transaction Details">
-              {renderRows(app?.transactionDetails, {
-                transactionStartDate: formatDate,
-                transactionEndDate: formatDate
-              })}
+            {/* TRANSACTION META + ITEMS */}
+           {/* TRANSACTION META + ITEMS */}
+<Section icon={<Inventory2Icon color="primary" />} title="Transaction Details">
+  {/* Transaction metadata (excluding items list) */}
+  {renderRows(
+    (() => {
+      const td = app?.transactionDetails || {};
+      const { transactionItems, ...meta } = td;
+      return meta;
+    })(),
+    {
+      transactionStartDate: formatDate,
+      transactionEndDate: formatDate
+    }
+  )}
 
-             
-              <Table size="small" sx={{ mt: 1 }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Description</TableCell>
-                    <TableCell>Item&nbsp;Type</TableCell>
-                    <TableCell>Entry&nbsp;No</TableCell>
-                    <TableCell>Owner</TableCell>
-                    <TableCell align="right">Invoice&nbsp;Value</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {items.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} align="center">
-                        No items
-                      </TableCell>
-                    </TableRow>
+  {/* Transaction items grouped by type */}
+  {Object.entries(itemsByType).map(([type, list]) => {
+    if (!list || !list.length) return null;
+
+    const isVehicleType = type.toLowerCase() === 'vehicle';
+
+    // ───────────────────────────── VEHICLE ITEMS ─────────────────────────────
+    if (isVehicleType) {
+      return (
+        <Box key={type} sx={{ mt: 2 }}>
+          <Typography
+            variant="subtitle2"
+            sx={{ fontWeight: 700, mb: 0.5 }}
+          >
+            Items – Vehicle
+          </Typography>
+
+          <Table
+            size="small"
+            sx={{
+              borderRadius: 1,
+              overflow: 'hidden',
+              backgroundColor: 'background.paper'
+            }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700 }}>#</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>
+                  Registered&nbsp;Owner
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Vehicle&nbsp;Make</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>
+                  Engine&nbsp;Number
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>
+                  Manufacture&nbsp;Year
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>
+                  Mode&nbsp;of&nbsp;Importation
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {list.map((it, idx) => (
+                <TableRow key={it.instanceId || idx}>
+                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell>{it.registeredOwnerName || '—'}</TableCell>
+                  <TableCell>{it.vehicleMake || '—'}</TableCell>
+                  <TableCell>{it.vehicleEngineNumber || '—'}</TableCell>
+                  <TableCell>{it.manufactureYear || '—'}</TableCell>
+                  <TableCell>{it.modeOfImportation || '—'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
+      );
+    }
+
+    // ───────────────────── OTHER ITEM TYPES (Product, etc.) ──────────────────
+    const showHs = !isLocalSupply;
+    const showEfris = isLocalSupply;
+
+    return (
+      <Box key={type} sx={{ mt: 2 }}>
+        <Typography
+          variant="subtitle2"
+          sx={{ fontWeight: 700, mb: 0.5 }}
+        >
+          Items – {type}
+        </Typography>
+
+        <Table
+          size="small"
+          sx={{
+            borderRadius: 1,
+            overflow: 'hidden',
+            backgroundColor: 'background.paper'
+          }}
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700 }}>#</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Description</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Product&nbsp;Type</TableCell>
+              {showEfris && (
+                <TableCell sx={{ fontWeight: 700 }}>
+                  EFRIS&nbsp;Code
+                </TableCell>
+              )}
+              {showHs && (
+                <TableCell sx={{ fontWeight: 700 }}>
+                  HS&nbsp;Code
+                </TableCell>
+              )}
+              {list.some((i) => i.modeOfImportation) && (
+                <TableCell sx={{ fontWeight: 700 }}>Mode</TableCell>
+              )}
+              {list.some((i) => i.measureUnit) && (
+                <TableCell sx={{ fontWeight: 700 }}>
+                  Measure&nbsp;Unit
+                </TableCell>
+              )}
+              {list.some((i) => i.currency) && (
+                <TableCell sx={{ fontWeight: 700 }}>
+                  Currency
+                </TableCell>
+              )}
+              {list.some((i) => i.unitPrice != null) && (
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  Unit&nbsp;Price
+                </TableCell>
+              )}
+              {list.some((i) => i.quantity != null) && (
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  Quantity
+                </TableCell>
+              )}
+              {list.some((i) => i.amount != null) && (
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  Amount
+                </TableCell>
+              )}
+              {list.some((i) => i.customsDuty != null) && (
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  Customs&nbsp;Duty
+                </TableCell>
+              )}
+              <TableCell sx={{ fontWeight: 700 }}>Benefits</TableCell>
+              {list.some((i) => i.review) && (
+                <TableCell sx={{ fontWeight: 700 }}>
+                  L1&nbsp;Review
+                </TableCell>
+              )}
+            </TableRow>
+          </TableHead>
+
+          <TableBody>
+            {list.map((it, idx) => {
+              const benefits = Array.isArray(it.benefits) ? it.benefits : [];
+              const review = it.review;
+
+              return (
+                <TableRow key={it.instanceId || idx}>
+                  <TableCell>{idx + 1}</TableCell>
+                  <TableCell sx={{ maxWidth: 260 }}>
+                    {it.codeDescription || it.description || '—'}
+                  </TableCell>
+                  <TableCell>{it.productType || '—'}</TableCell>
+                  {showEfris && (
+                    <TableCell>{it.efrisCode || '—'}</TableCell>
                   )}
-                  {items.map((it, idx) => (
-                    <TableRow key={idx}>
-                      <TableCell sx={{ maxWidth: 220, wordBreak: 'break-word' }}>{it.description || '—'}</TableCell>
-                      <TableCell>{it.itemType}</TableCell>
-                      <TableCell>{it.entryNumber}</TableCell>
-                      <TableCell>{it.registeredOwnerName}</TableCell>
-                      <TableCell align="right">{currencyFmt(it.dutiableInvoiceValue)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Section>
+                  {showHs && <TableCell>{it.hsCode || '—'}</TableCell>}
+                  {list.some((i) => i.modeOfImportation) && (
+                    <TableCell>{it.modeOfImportation || '—'}</TableCell>
+                  )}
+                  {list.some((i) => i.measureUnit) && (
+                    <TableCell>{it.measureUnit || '—'}</TableCell>
+                  )}
+                  {list.some((i) => i.currency) && (
+                    <TableCell>{it.currency || '—'}</TableCell>
+                  )}
+                  {list.some((i) => i.unitPrice != null) && (
+                    <TableCell align="right">
+                      {numberFmt(it.unitPrice)}
+                    </TableCell>
+                  )}
+                  {list.some((i) => i.quantity != null) && (
+                    <TableCell align="right">
+                      {numberFmt(it.quantity)}
+                    </TableCell>
+                  )}
+                  {list.some((i) => i.amount != null) && (
+                    <TableCell align="right">
+                      {numberFmt(it.amount)}
+                    </TableCell>
+                  )}
+                  {list.some((i) => i.customsDuty != null) && (
+                    <TableCell align="right">
+                      {numberFmt(it.customsDuty)}
+                    </TableCell>
+                  )}
 
-          
+                  {/* Benefits */}
+                  <TableCell>
+                    {benefits.length ? (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: 0.5
+                        }}
+                      >
+                        {benefits.map((b) => (
+                          <Chip
+                            key={b}
+                            size="small"
+                            label={b}
+                            variant="outlined"
+                          />
+                        ))}
+                      </Box>
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
+
+                  {/* L1 Review summary */}
+                  {list.some((i) => i.review) && (
+                    <TableCell>
+                      {!review ? (
+                        '—'
+                      ) : (
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 0.25
+                          }}
+                        >
+                          <Chip
+                            size="small"
+                            color={
+                              review.approved
+                                ? 'success'
+                                : review.approved === false
+                                ? 'error'
+                                : 'default'
+                            }
+                            label={
+                              review.approved
+                                ? 'Approved'
+                                : review.approved === false
+                                ? 'Rejected'
+                                : 'Pending'
+                            }
+                            sx={{ alignSelf: 'flex-start' }}
+                          />
+                          <Typography variant="caption">
+                            Qty: {numberFmt(review.quantity)} | Amt:{' '}
+                            {numberFmt(review.amount)}
+                          </Typography>
+                          {Array.isArray(review.benefits) &&
+                            review.benefits.length > 0 && (
+                              <Typography variant="caption">
+                                Benefits: {review.benefits.join(', ')}
+                              </Typography>
+                            )}
+                        </Box>
+                      )}
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Box>
+    );
+  })}
+</Section>
+
+
+            {/* ATTACHMENTS (deduped) */}
             {attachments.length > 0 && (
               <Section icon={<AttachFileIcon color="primary" />} title="Attachments">
                 <List dense disablePadding>
@@ -262,45 +599,90 @@ export default function DetailDialog({ open, onClose, app }) {
                       <ListItemIcon sx={{ minWidth: 32 }}>
                         <AttachFileIcon fontSize="small" color="action" />
                       </ListItemIcon>
-                      <ListItemText primary={att.fileName} secondary={att.fileDescription} />
+                      <ListItemText
+                        primary={att.fileName}
+                        secondary={
+                          att.fileDescription ||
+                          att.attachmentType ||
+                          att.fileType
+                        }
+                      />
                     </ListItem>
                   ))}
                 </List>
               </Section>
             )}
 
-    
+            {/* REMARKS TIMELINE */}
             {remarks.length > 0 && (
               <Section icon={<CommentIcon color="primary" />} title="Remarks">
                 <List dense disablePadding>
                   {remarks.map((r, i) => (
                     <ListItem key={i} disableGutters sx={{ py: 0.4 }}>
-                      <ListItemText primary={r.message} secondary={`${r.applicationStatus} • ${r.author}`} />
+                      <ListItemText
+                        primary={
+                          <>
+                            <Typography
+                              variant="body2"
+                              component="span"
+                              sx={{ fontWeight: 600 }}
+                            >
+                              {r.author || 'Unknown'}
+                            </Typography>
+                            {r.applicationStatus && (
+                              <Chip
+                                size="small"
+                                variant="outlined"
+                                sx={{ ml: 1 }}
+                                label={r.applicationStatus}
+                              />
+                            )}
+                            {r.verificationLevel && (
+                              <Chip
+                                size="small"
+                                variant="outlined"
+                                sx={{ ml: 0.5 }}
+                                label={r.verificationLevel}
+                              />
+                            )}
+                          </>
+                        }
+                        secondary={
+                          <Typography
+                            variant="body2"
+                            sx={{ whiteSpace: 'pre-wrap' }}
+                          >
+                            {r.message}
+                          </Typography>
+                        }
+                      />
                     </ListItem>
                   ))}
                 </List>
               </Section>
             )}
 
-        
-            {reviews.length > 0 && (
-              <Section icon={<InfoOutlinedIcon color="primary" />} title="Reviews">
-                <List dense disablePadding>
-                  {reviews.map((rev, i) => (
-                    <ListItem key={i} disableGutters sx={{ py: 0.4 }}>
-                      <ListItemText primary={rev.comment || '—'} secondary={`By: ${rev.reviewer || '—'}`} />
-                    </ListItem>
-                  ))}
-                </List>
-              </Section>
-            )}
+           
           </Box>
         )}
       </DialogContent>
 
-    
-      <DialogActions sx={{ py: 1, px: 2, bgcolor: 'grey.50' }}>
-        <Button onClick={onClose} variant="contained" startIcon={<CloseIcon />} sx={{ fontWeight: 700 }}>
+      {/* Footer */}
+      <DialogActions sx={{ py: 1, px: 2.5, bgcolor: 'grey.50' }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ flexGrow: 1 }}
+        >
+          Created: {formatDateTime(app?.createdOn)} • Last updated:{' '}
+          {formatDateTime(app?.lastUpdatedOn)}
+        </Typography>
+        <Button
+          onClick={onClose}
+          variant="contained"
+          startIcon={<CloseIcon />}
+          sx={{ fontWeight: 700 }}
+        >
           Close
         </Button>
       </DialogActions>

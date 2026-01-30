@@ -26,8 +26,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import DeleteIcon from "@mui/icons-material/Delete";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import TransactionRecordDialog from "../modals/TransactionRecordDialog";
+
 // ——— Helpers
 const nf = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const fmtNum = (v) => (v === null || v === undefined ? "—" : nf.format(v));
@@ -36,11 +35,10 @@ const fmtCurrency = (currency, amount) =>
 
 const columns = [
   { id: "rownum", label: "#", sortable: false, width: 56 },
-  { id: "codeDescription", label: "EFRIS Code Description", sortable: true, minWidth: 200 }, // ✅
-  { id: "hsCode", label: "EFRIS Code", sortable: true, minWidth: 120 },                         // ✅
+  { id: "codeDescription", label: "EFRIS Code Description", sortable: true, minWidth: 200 },
+  { id: "hsCode", label: "EFRIS Code", sortable: true, minWidth: 120 },
   { id: "efrisCode", label: "Type", sortable: true, minWidth: 140 },
   { id: "productType", label: "User Description", sortable: true, minWidth: 120 },
-
   { id: "unitPrice", label: "Unit Price", sortable: true, align: "right", minWidth: 120, isNumber: true },
   { id: "quantity", label: "Qty", sortable: true, align: "right", minWidth: 80, isNumber: true },
   { id: "amount", label: "Amount", sortable: true, align: "right", minWidth: 140, isNumber: true },
@@ -48,17 +46,31 @@ const columns = [
   { id: "actions", label: "Actions", sortable: false, width: 120 },
 ];
 
+// 🔧 helper to get correct sort value (incl. computed amount)
+const getSortValue = (row, key) => {
+  if (key === "amount") {
+    const amt =
+      row?.amount ??
+      (row?.unitPrice != null && row?.quantity != null
+        ? Number(row.unitPrice) * Number(row.quantity)
+        : null);
+    return amt ?? 0;
+  }
+  return row?.[key];
+};
 
-// Generic sort comparator
 function descendingComparator(a, b, orderBy) {
-  const av = a?.[orderBy];
-  const bv = b?.[orderBy];
+  const av = getSortValue(a, orderBy);
+  const bv = getSortValue(b, orderBy);
+
   if (bv == null && av == null) return 0;
   if (bv == null) return -1;
   if (av == null) return 1;
+
   if (typeof bv === "number" && typeof av === "number") return bv - av;
   return String(bv).localeCompare(String(av));
 }
+
 function getComparator(order, orderBy) {
   return order === "desc"
     ? (a, b) => descendingComparator(a, b, orderBy)
@@ -67,10 +79,11 @@ function getComparator(order, orderBy) {
 
 // ——— Component
 export default function TransactionsTableLocalSuppliesFirstTime({
-  itemRecords = [],
-  onEditRow,            // (index) => void
+  items,                // preferred prop
+  itemRecords = [],     // backward-compatible
+  onEditRow,            // (indexInOriginalArray) => void
   onViewRow,            // (row) => void
-  onDeleteRow,          // (index) => void
+  onDeleteRow,          // (indexInOriginalArray) => void
   title = "TRANSACTION ITEMS",
   stickyHeader = true,
   maxHeight = 520,
@@ -79,6 +92,9 @@ export default function TransactionsTableLocalSuppliesFirstTime({
   const isXs = useMediaQuery(theme.breakpoints.down("sm"));
   const isSm = useMediaQuery(theme.breakpoints.down("md"));
 
+  // Original source array (what parent owns)
+  const rowsSource = items ?? itemRecords;
+
   // State
   const [order, setOrder] = useState("asc");
   const [orderBy, setOrderBy] = useState("hsCode");
@@ -86,30 +102,29 @@ export default function TransactionsTableLocalSuppliesFirstTime({
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [query, setQuery] = useState("");
 
-  // Search filter (simple: checks a few key fields)
+  // Search filter
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return itemRecords;
-    return itemRecords.filter((r) =>
-  [ r.codeDescription, r.hsCode, r.efrisCode, r.productType, r.description, (r.benefits || []).join(", ") ]
-    .filter(Boolean)
-    .some((x) => String(x).toLowerCase().includes(q))
-);
-  }, [itemRecords, query]);
+    if (!q) return rowsSource;
 
-  // Sorted
+    return rowsSource.filter((r) =>
+      [
+        r.codeDescription,
+        r.hsCode,
+        r.efrisCode,
+        r.productType,
+        r.description,
+        (r.benefits || []).join(", "),
+      ]
+        .filter(Boolean)
+        .some((x) => String(x).toLowerCase().includes(q))
+    );
+  }, [rowsSource, query]);
+
+  // 🔧 Sorted (no cloning of rows → keeps identity)
   const sorted = useMemo(() => {
     if (!orderBy) return filtered;
-    const withAmount = filtered.map((r) => ({
-      ...r,
-      // If amount is missing, compute naive amount = unitPrice * quantity
-      amountComputed:
-        (r?.amount ?? null) == null && r?.unitPrice != null && r?.quantity != null
-          ? Number(r.unitPrice) * Number(r.quantity)
-          : r?.amount,
-    }));
-    const key = orderBy === "amount" ? "amountComputed" : orderBy;
-    return [...withAmount].sort(getComparator(order, key));
+    return [...filtered].sort(getComparator(order, orderBy));
   }, [filtered, order, orderBy]);
 
   // Pagination
@@ -125,17 +140,16 @@ export default function TransactionsTableLocalSuppliesFirstTime({
     setPage(0);
   };
 
- const showCol = {
-  codeDescription: true,           // ✅ always show; tweak if you want to hide on xs
-  efrisCode: !isXs,
-  productType: !isXs,
-  description: !isXs,
-  unitPrice: !isXs,
-  benefits: !isXs && !isSm ? true : !isSm,
-  amount: true,
-  quantity: !isXs,
-};
-
+  const showCol = {
+    codeDescription: true,
+    efrisCode: !isXs,
+    productType: !isXs,
+    description: !isXs,
+    unitPrice: !isXs,
+    benefits: !isXs && !isSm ? true : !isSm,
+    amount: true,
+    quantity: !isXs,
+  };
 
   return (
     <Paper
@@ -163,13 +177,12 @@ export default function TransactionsTableLocalSuppliesFirstTime({
             {title}{" "}
             <Chip
               size="small"
-              label={itemRecords.length}
+              label={rowsSource.length}
               sx={{ ml: 0.5 }}
               color="primary"
               variant="outlined"
             />
           </Typography>
-         
         </Stack>
 
         <Box sx={{ flex: 1 }} />
@@ -200,12 +213,10 @@ export default function TransactionsTableLocalSuppliesFirstTime({
             <TableRow>
               {columns.map((c) => {
                 // conditional hide for some columns
-                if (c.id === "efrisCode" && !showCol.codeDescription) return null;
+                if (c.id === "efrisCode" && !showCol.efrisCode) return null;
                 if (c.id === "productType" && !showCol.productType) return null;
                 if (c.id === "description" && !showCol.description) return null;
                 if (c.id === "unitPrice" && !showCol.unitPrice) return null;
-               
-if (c.id === "description" && !showCol.description) return null;
                 if (c.id === "quantity" && !showCol.quantity) return null;
                 if (c.id === "benefits" && !showCol.benefits) return null;
 
@@ -261,15 +272,19 @@ if (c.id === "description" && !showCol.description) return null;
               </TableRow>
             ) : (
               paged.map((r, i) => {
-                const idx = i + page * rowsPerPage;
-                const amount = r.amount ?? (r.unitPrice != null && r.quantity != null
-                  ? Number(r.unitPrice) * Number(r.quantity)
-                  : null);
+                const displayIndex = i + page * rowsPerPage;         // what you show in "#"
+                const sourceIndex = rowsSource.indexOf(r);            // 🔧 index in original array
+
+                const amount =
+                  r.amount ??
+                  (r.unitPrice != null && r.quantity != null
+                    ? Number(r.unitPrice) * Number(r.quantity)
+                    : null);
 
                 return (
                   <TableRow
                     hover
-                    key={`${r.codeDescription ?? "row"}-${idx}`}
+                    key={`${r.codeDescription ?? "row"}-${displayIndex}`}
                     sx={{
                       "&:nth-of-type(odd)": {
                         backgroundColor: alpha(theme.palette.primary.main, 0.02),
@@ -277,11 +292,12 @@ if (c.id === "description" && !showCol.description) return null;
                     }}
                   >
                     {/* # */}
-                    <TableCell sx={{ fontWeight: 600 }}>{idx + 1}</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>{displayIndex + 1}</TableCell>
 
-                   <TableCell title={String(r.codeDescription ?? "—")}>
-  {r.codeDescription ?? "—"}
-</TableCell>
+                    {/* EFRIS Description */}
+                    <TableCell title={String(r.codeDescription ?? "—")}>
+                      {r.codeDescription ?? "—"}
+                    </TableCell>
 
                     {/* EFRIS/HS Code */}
                     {showCol.efrisCode && (
@@ -295,19 +311,20 @@ if (c.id === "description" && !showCol.description) return null;
                       <TableCell>{r.productType ?? "—"}</TableCell>
                     )}
 
-{/* Description */}
+                    {/* Description */}
                     {showCol.description && (
                       <TableCell
-                      sx={{
-                        maxWidth: 220,                 // limit width so actions are visible
-                        whiteSpace: "normal",          // allow wrapping
-                        wordBreak: "break-word",       // break long words
-                        overflowWrap: "anywhere",      // fallback for older browsers
-                      }}
-                    >
-                      {r.description || "—"}
-                    </TableCell>
+                        sx={{
+                          maxWidth: 220,
+                          whiteSpace: "normal",
+                          wordBreak: "break-word",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {r.description || "—"}
+                      </TableCell>
                     )}
+
                     {/* Unit Price */}
                     {showCol.unitPrice && (
                       <TableCell align="right">{fmtNum(r.unitPrice)}</TableCell>
@@ -357,7 +374,10 @@ if (c.id === "description" && !showCol.description) return null;
                           <IconButton
                             aria-label="edit"
                             size="small"
-                            onClick={() => (onEditRow ? onEditRow(idx) : null)}
+                            // 🔧 use index in original array
+                            onClick={() =>
+                              onEditRow && sourceIndex !== -1 && onEditRow(sourceIndex)
+                            }
                             color="primary"
                           >
                             <EditIcon fontSize="small" />
@@ -379,7 +399,10 @@ if (c.id === "description" && !showCol.description) return null;
                           <IconButton
                             aria-label="delete"
                             size="small"
-                            onClick={() => (onDeleteRow ? onDeleteRow(idx) : null)}
+                            // 🔧 use index in original array
+                            onClick={() =>
+                              onDeleteRow && sourceIndex !== -1 && onDeleteRow(sourceIndex)
+                            }
                             color="error"
                           >
                             <DeleteIcon fontSize="small" />
@@ -433,11 +456,11 @@ if (c.id === "description" && !showCol.description) return null;
 // ——— Subcomponents
 
 function Totals({ itemRecords }) {
-  // Simple total: prefer explicit amount; else unitPrice*quantity
   const total = useMemo(() => {
     return itemRecords.reduce((acc, r) => {
       const a =
-        r?.amount ?? (r?.unitPrice != null && r?.quantity != null
+        r?.amount ??
+        (r?.unitPrice != null && r?.quantity != null
           ? Number(r.unitPrice) * Number(r.quantity)
           : 0);
       return acc + (Number.isFinite(a) ? Number(a) : 0);
@@ -446,16 +469,13 @@ function Totals({ itemRecords }) {
 
   if (!itemRecords.length) return null;
 
-  // If multiple currencies exist, show "—"; otherwise show currency + total
   const uniqueCurrencies = new Set(itemRecords.map((r) => r.currency).filter(Boolean));
   const oneCurrency = uniqueCurrencies.size === 1 ? [...uniqueCurrencies][0] : null;
 
   return (
     <Stack direction="row" spacing={1} alignItems="center">
-      {/* <Typography variant="body2" sx={{ opacity: 0.7 }}>
-        Totalff
-      </Typography> */}
       <Divider orientation="vertical" flexItem />
+      {/* Uncomment if you want to show total */}
       {/* <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
         {oneCurrency ? fmtCurrency(oneCurrency, total) : fmtNum(total)}
       </Typography> */}
@@ -470,9 +490,7 @@ function EmptyState({ query }) {
         {query ? "No matches found" : "No items yet"}
       </Typography>
       <Typography variant="body2" sx={{ opacity: 0.7 }}>
-        {query
-          ? "Try adjusting your search terms."
-          : "Items you add will appear here."}
+        {query ? "Try adjusting your search terms." : "Items you add will appear here."}
       </Typography>
     </Box>
   );

@@ -122,12 +122,20 @@ const statusAccent = (status, theme) => {
 
 
 
-export default function MyApplications() {
+export default function MyApplications({ onLoadingChange }) {
+
   const theme = useTheme();
   const nav = useNavigate();
 
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(false);
+    // Let parent (HomePage) know when we are loading
+  useEffect(() => {
+    if (typeof onLoadingChange === 'function') {
+      onLoadingChange(loading);
+    }
+  }, [loading, onLoadingChange]);
+
   const [selectedApp, setSelectedApp] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
@@ -140,21 +148,26 @@ export default function MyApplications() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  useEffect(() => {
+useEffect(() => {
+  const ac = new AbortController();
+
   setLoading(true);
-  ApplicationsApis.getMyApplications()
-    .then((data) => {
-      let list = [];
-      if (Array.isArray(data)) list = data;
-      else if (Array.isArray(data.data)) list = data.data;
-      setApplications(list);
+  ApplicationsApis.getMyApplications({ page: 0, size: 100 }, ac.signal)
+    .then((list) => {
+      console.log('[MyApplications] list length →', list?.length);
+      setApplications(Array.isArray(list) ? list : []);
     })
     .catch((err) => {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
       console.error('[MyApplications] Error fetching applications:', err);
       openSnackbar('Failed to load applications.', 'error');
     })
     .finally(() => setLoading(false));
+
+  return () => ac.abort();
 }, []);
+
+
 
 
   const openSnackbar = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
@@ -203,31 +216,38 @@ export default function MyApplications() {
 
   const filteredApplications = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return applications.filter((app) => {
-      if (statusFilter && app.status !== statusFilter) return false;
+       return applications
+    .filter((app) => {
+       if (statusFilter && app.status !== statusFilter) return false;
 
-      if (dateFrom) {
-        const from = new Date(dateFrom);
-        const created = new Date(app.createdOn);
-        if (created < from) return false;
-      }
+       if (dateFrom) {
+         const from = new Date(dateFrom);
+         const created = new Date(app.createdOn);
+         if (created < from) return false;
+       }
 
-      if (dateTo) {
-        const to = new Date(dateTo);
-        const created = new Date(app.createdOn);
-        if (created > to) return false;
-      }
+       if (dateTo) {
+         const to = new Date(dateTo);
+         const created = new Date(app.createdOn);
+         if (created > to) return false;
+       }
 
-      if (q) {
-        const ref = (app.referenceNo || '').toLowerCase();
-        const purpose = (formatEnumLabel(app.applicationPurpose) || '').toLowerCase();
-        const name = (app.supplierDetails?.legalName || '').toLowerCase();
+       if (q) {
+         const ref = (app.referenceNo || '').toLowerCase();
+         const purpose = (formatEnumLabel(app.applicationPurpose) || '').toLowerCase();
+         const name = (app.supplierDetails?.legalName || '').toLowerCase();
         const status = (app.status || '').toLowerCase();
-        if (!ref.includes(q) && !purpose.includes(q) && !name.includes(q) && !status.includes(q)) return false;
-      }
+         if (!ref.includes(q) && !purpose.includes(q) && !name.includes(q) && !status.includes(q)) return false;
+       }
 
-      return true;
-    });
+       return true;
+     })
+     // 🔽 sort by createdOn (newest first)
+     .sort((a, b) => {
+       const da = a.createdOn ? new Date(a.createdOn).getTime() : 0;
+       const db = b.createdOn ? new Date(b.createdOn).getTime() : 0;
+       return db - da; // descending
+     });
   }, [applications, statusFilter, dateFrom, dateTo, search]);
 
   const pagedApplications = useMemo(() => {
@@ -348,9 +368,25 @@ export default function MyApplications() {
       </Stack>
 
      
-      <Backdrop open={loading} sx={{ color: '#fff', zIndex: (t) => t.zIndex.drawer + 1 }}>
-        <CircularProgress color="inherit" />
+            <Backdrop
+        open={loading}
+        sx={{
+          color: '#fff',
+          zIndex: (t) => t.zIndex.drawer + 1,
+          backdropFilter: 'blur(2px)',
+        }}
+      >
+        <Stack spacing={1.5} alignItems="center">
+          <CircularProgress color="inherit" />
+          <Typography variant="body2">
+            Loading your applications…
+          </Typography>
+          <Typography variant="caption" sx={{ opacity: 0.85 }}>
+            Fetching the latest EACOP application records.
+          </Typography>
+        </Stack>
       </Backdrop>
+
 
       
       {!loading && filteredApplications.length === 0 && (
@@ -412,7 +448,7 @@ export default function MyApplications() {
           >
             <TableCell sx={{ minWidth: 160 }}>Reference No</TableCell>
             <TableCell sx={{ minWidth: 200 }}>Application Purpose</TableCell>
-            <TableCell sx={{ minWidth: 200 }}>Name</TableCell>
+            
             <TableCell sx={{ minWidth: 180 }}>Created On</TableCell>
             <TableCell sx={{ minWidth: 140 }}>Status</TableCell>
             <TableCell align="center" sx={{ minWidth: 110 }}>
@@ -426,7 +462,8 @@ export default function MyApplications() {
             const accent = statusAccent(app.status, theme);
             return (
               <TableRow
-                key={app.instanceId}
+                key={app.instanceId ?? app.id ?? app.referenceNo ?? index}
+
                 hover
                 sx={{
                   position: 'relative',
@@ -486,9 +523,7 @@ export default function MyApplications() {
                   />
                 </TableCell>
 
-                <TableCell sx={{ py: 1 }}>
-                  {app.supplierDetails?.legalName || '—'}
-                </TableCell>
+               
 
                 <TableCell sx={{ py: 1 }}>
                   {formatDate(app.createdOn)}

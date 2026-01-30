@@ -78,7 +78,15 @@ function fmtDateDMY(iso) {
 export default function ContractDetailsStep({ formData, setFormData, onNext, onBack }) {
   const { contractDetails = {} } = formData;
   const [infoOpen, setInfoOpen] = useState(false);
+// Level 2 supplier?
+const isLevel2 =
+  (formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2';
 
+// EACOP Transaction Certificate Ref validation (required & must start with EACOP for L2)
+const txRef = (contractDetails.transactionCertificateRef || '').trim();
+const txRefValid = !isLevel2 || (txRef && txRef.toUpperCase().startsWith('EACOP'));
+const isLocalSupplyAmendment =
+  formData?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
   // ----- Amendment mode -----
   const isAmendment = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
   const hasValidatedRef = !!formData?.transactionDetails?.originalCertificateNumber;
@@ -106,7 +114,13 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
   const poDescLen = (contractDetails.purchaseOrderDescription || '').length;
   const coDescLen = (contractDetails.callOffOrderDescription || '').length;
 
-  let isValid = !!contractDetails.contractCategory && currencyValid && amountValid && dateValid;
+  let isValid =
+  !!contractDetails.contractCategory &&
+  currencyValid &&
+  amountValid &&
+  dateValid &&
+  txRefValid; // ⬅️ include Level 2 EACOP ref rule
+
 
   if (isContract || isOthers) {
     isValid &&=
@@ -161,6 +175,34 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+// Auto-fill EACOP Transaction Certificate Ref for Local Supply Amendment
+useEffect(() => {
+  const ref =
+    (formData?.transactionDetails?.originalCertificateNumber || '').trim();
+
+  // Only for Local Supply Payment Amendment and only when we actually have a validated ref
+  if (!isLocalSupplyAmendment || !ref) return;
+
+  setFormData((prev) => {
+    const current =
+      (prev.contractDetails?.transactionCertificateRef || '').trim();
+
+    // Don't override if user already typed/changed something
+    if (current) return prev;
+
+    return {
+      ...prev,
+      contractDetails: {
+        ...prev.contractDetails,
+        transactionCertificateRef: ref
+      }
+    };
+  });
+}, [
+  isLocalSupplyAmendment,
+  formData?.transactionDetails?.originalCertificateNumber,
+  setFormData
+]);
 
   const handleCategoryChange = (e) => {
     if (lockedFromRef) return;
@@ -199,8 +241,7 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
     });
   };
 
-  const isLevel2 =
-    (formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2';
+  
 
   return (
     <Box>
@@ -570,27 +611,38 @@ export default function ContractDetailsStep({ formData, setFormData, onNext, onB
 </Grid>
 
 
-          {/* Level 2 contractors note */}
-          {((formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2') && (
-            <Grid item xs={12}>
-              <TextField
-                size="small"
-                label="EACOP Transaction Certificate Ref"
-                fullWidth
-                value={contractDetails.transactionCertificateRef || ''}
-                onChange={(e) => !lockedFromRef && update({ transactionCertificateRef: e.target.value })}
-                disabled={lockedFromRef}
-              />
-              <Box sx={{ mt: 0.5 }}>
-                <Chip
-                  size="small"
-                  icon={<TaskAltIcon />}
-                  label="Provide if Level 2 contractor (optional)"
-                  sx={{ borderRadius: 1.5 }}
-                />
-              </Box>
-            </Grid>
-          )}
+         {isLevel2 && (
+  <Grid item xs={12}>
+    <TextField
+      size="small"
+      label="EACOP Transaction Certificate Ref *"
+      fullWidth
+      value={contractDetails.transactionCertificateRef || ''}
+      onChange={(e) =>
+        !lockedFromRef && update({ transactionCertificateRef: e.target.value })
+      }
+      disabled={lockedFromRef}
+      error={!txRefValid}
+      helperText={
+  !txRefValid
+    ? 'Required for Level 2 contractors and must start with "EACOP".'
+    : (isLocalSupplyAmendment
+        ? 'Auto-filled from your validated EACOP reference; you may adjust if needed.'
+        : ' ')
+}
+
+    />
+    <Box sx={{ mt: 0.5 }}>
+      <Chip
+        size="small"
+        icon={<TaskAltIcon />}
+        label='Mandatory for Level 2 contractors .'
+        sx={{ borderRadius: 1.5 }}
+      />
+    </Box>
+  </Grid>
+)}
+
         </Grid>
       </Paper>
 

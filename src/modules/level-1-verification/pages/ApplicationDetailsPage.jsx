@@ -21,14 +21,16 @@ import {
     DialogContent,Stack,
     DialogActions,
     Divider,
-    TextField,useMediaQuery,
-    useTheme, styled,keyframes,
-    alpha,
+    TextField,
+     keyframes,
+    Alert,
     Chip
 } from '@mui/material';
 import { Alert as MuiAlert } from '@mui/material';
+import { alpha, useTheme,styled,useMediaQuery} from '@mui/material';
 
 import downloadBase64 from 'utils/fileDownload';
+import useAuth from 'hooks/useAuth';
 
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
@@ -57,8 +59,8 @@ import GroupIcon from '@mui/icons-material/Group';
 import DescriptionIcon from '@mui/icons-material/Description';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
-
-import { getApplicationByRef } from '../VerificationApis';
+import { LinearProgress } from '@mui/material';
+import { getApplicationByRef,getApplicationByTask  } from '../VerificationApis';
 import  {verifyContractorFinal}  from '../VerificationApis';
 import URALogo from 'assets/images/uganda_revenue_authority_ura_logo.jpg';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
@@ -102,6 +104,7 @@ const FIELD_LABELS = {
   const HIDDEN_TX_FIELDS = [
     'instanceId',
     'customsDuty',
+     'currency',
    
     
   
@@ -181,6 +184,11 @@ function SmartLines({ k, v }) {
 }
 
 
+const unwrapApplication = (payload) => {
+  const p = payload?.data ?? payload;
+  if (!p) return null;
+  return p.application ?? p.data?.application ?? p.data ?? p;
+};
 
 
 
@@ -191,7 +199,8 @@ const dismissReviewNotice = () => {
 
 const REVIEW_NOTICE_KEY = 'eacop.hideReviewNotice';
 const REJECT_MIN = 10;
-const SUCCESS_AUTO_CLOSE_MS = 1600;
+const DESC_LIMIT = 200;
+const SUCCESS_AUTO_CLOSE_MS = 15000;
 
 
 
@@ -293,16 +302,39 @@ const Transition = React.forwardRef(function Transition(props, ref) {
   });
 
 export default function ApplicationDetailsPage() {
-    const { appId } = useParams();
-    const nav = useNavigate();
-    const { state } = useLocation();
-    const theme = useTheme();
-    const previewRef = useRef(null);
-    const [task, setTask] = useState(state || null);
-    const [app, setApp] = useState(state?.application || null);
+  const { user } = useAuth?.() ?? {};
+  const currentUser = user?.username || user?.id || '';
 
-    const [loading, setLoading] = useState(!state);
-    const [error, setError] = useState('');
+  const { appId } = useParams();
+  const nav = useNavigate();
+
+  // ✅ must come BEFORE you use navState
+  const location = useLocation();
+  const navState = location?.state || {};
+
+  const theme = useTheme();
+  const previewRef = useRef(null);
+
+  // Accept both shapes:
+  // - state is the whole row (your current navigation)
+  // - or state = { taskId, application, task }
+  const seededApp = navState?.application ?? null;
+  const seededTask = navState?.task ?? navState ?? {};
+
+  const [task, setTask] = useState(() => ({
+    id: seededTask?.id ?? navState?.taskId ?? seededApp?.taskId ?? seededApp?.workflowTaskId ?? '',
+    name: seededTask?.name ?? seededTask?.taskName ?? seededApp?.taskName ?? '',
+    description: seededTask?.description ?? seededTask?.taskDescription ?? seededApp?.taskDescription ?? '',
+    owner: seededTask?.owner ?? seededTask?.taskOwner ?? seededApp?.taskOwner ?? '',
+  }));
+
+  const [app, setApp] = useState(() => seededApp);
+  const [loading, setLoading] = useState(() => !seededApp);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  // ... keep the rest of your state hooks (tab, dialogs, snack, etc.)
+
     const [tab, setTab] = useState(0);
     const [visited, setVisited] = useState([true, false, false, false]);
     const [itemOpen, setItemOpen] = useState(false);
@@ -325,7 +357,13 @@ export default function ApplicationDetailsPage() {
       severity: 'info',
       autoHideDuration: 4000
     });
-  
+  // Inside your component, before the JSX:
+const isApprove = verifyOpen.type === 'approve';
+const isReject = verifyOpen.type === 'reject';
+const primaryColor = isApprove ? 'success' : 'error';
+const title2 = isApprove ? 'Confirm Approval' : 'Confirm Rejection';
+const actionLabel = isApprove ? 'Approve Application' : 'Reject Application';
+
     const toast = (message, severity = 'info', autoHideDuration = 4000) =>
       setSnack({ open: true, message, severity, autoHideDuration });
   
@@ -334,7 +372,9 @@ export default function ApplicationDetailsPage() {
       setSnack(s => ({ ...s, open: false }));
     };
   
-    const rejectValid = remarks.trim().length >= REJECT_MIN;
+    const trimmedRemarks = remarks.trim();
+const rejectValid = trimmedRemarks.length >= REJECT_MIN;
+
     const entries = Object.entries(currentItem || {})
         .filter(([k, v]) =>
             v !== null && v !== undefined && v !== '' &&
@@ -369,27 +409,64 @@ export default function ApplicationDetailsPage() {
     }, [proceedBusy, successType]);
 
 
-    useEffect(() => {
-        if (state) {
-            setLoading(false);
-            return;
-        }
-        const abort = new AbortController();
-        getApplicationByRef(appId, abort.signal)
-            .then(a => {
-                setApp(a);
-                setTask({
-                    id: a.taskId || '',
-                    name: a.taskName || '',
-                    description: a.taskDescription || '',
-                    owner: a.taskOwner || ''
-                });
-            })
-            .catch(() => setError('Could not load application details.'))
-            .finally(() => setLoading(false));
+     useEffect(() => {
+    const abort = new AbortController();
 
-        return () => abort.abort();
-    }, [appId, state]);
+    const load = async () => {
+      try {
+        setError('');
+
+        // if we already have some seeded data, show UI and refresh in background
+        if (app) setRefreshing(true);
+        else setLoading(true);
+
+        const taskId =
+          navState?.taskId ||
+          task?.id ||
+          seededTask?.id ||
+          seededApp?.taskId ||
+          seededApp?.workflowTaskId ||
+          null;
+
+        let payload;
+
+        // ✅ prefer task endpoint (usually returns FULL details)
+        if (taskId) {
+          payload = await getApplicationByTask(taskId, abort.signal);
+        } else {
+          // fallback (e.g. page refresh, no navigation state)
+          payload = await getApplicationByRef(appId, abort.signal);
+        }
+
+        const full = unwrapApplication(payload);
+        if (!full) throw new Error('No application returned');
+
+        setApp(full);
+
+        // hydrate task header if backend provides it
+        setTask((prev) => ({
+          id: full.taskId ?? prev.id ?? taskId ?? '',
+          name: full.taskName ?? prev.name ?? '',
+          description: full.taskDescription ?? prev.description ?? '',
+          owner: full.taskOwner ?? prev.owner ?? '',
+        }));
+      } catch (e) {
+        if (abort.signal.aborted) return;
+        console.error('[ApplicationDetailsPage] load error', e);
+        setError('Could not load application details.');
+      } finally {
+        if (!abort.signal.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    };
+
+    load();
+    return () => abort.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appId]);
+
 
 
     if (loading) {
@@ -451,34 +528,45 @@ export default function ApplicationDetailsPage() {
         // add more as needed, else fallback:
         return col.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase();
     };
-    const tableColumns = useMemo(() => {
-        if (!Array.isArray(items) || items.length === 0) return [];
-      
-        
-        const present = new Set();
-        items.forEach(rec => {
-          Object.entries(rec).forEach(([k, v]) => {
-            if (
-              !HIDDEN_TX_FIELDS.includes(k) &&
-              v !== null &&
-              v !== '' &&
-              !(Array.isArray(v) && v.length === 0)
-            ) {
-              present.add(k);
-            }
-          });
-        });
-      
-        
-        return [...items[0] ? Object.keys(items[0]) : []]  
-          .filter(k => present.has(k))
-          .map(k => ({
-            key: k,
-            label:
-              FIELD_LABELS[k] ??
-              k.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase(),
-          }));
-      }, [items]);
+   const tableColumns = useMemo(() => {
+  if (!Array.isArray(items) || items.length === 0) return [];
+
+  const present = new Set();
+  items.forEach(rec => {
+    Object.entries(rec).forEach(([k, v]) => {
+      if (
+        !HIDDEN_TX_FIELDS.includes(k) &&
+        v !== null &&
+        v !== '' &&
+        !(Array.isArray(v) && v.length === 0)
+      ) {
+        present.add(k);
+      }
+    });
+  });
+
+  const orderedKeys = (items[0] ? Object.keys(items[0]) : []).filter(k => present.has(k));
+
+  const cols = orderedKeys.map(k => ({
+    key: k,
+    label:
+      FIELD_LABELS[k] ??
+      k.replace(/([A-Z])/g, ' $1').replace(/[_\-]+/g, ' ').toUpperCase(),
+  }));
+
+  // 🔁 De-duplicate by label: keep LAST occurrence
+  const seen = new Set();
+  const deduped = [];
+  for (let i = cols.length - 1; i >= 0; i--) {
+    const col = cols[i];
+    if (!seen.has(col.label)) {
+      seen.add(col.label);
+      deduped.unshift(col); // build from the end to keep last one
+    }
+  }
+  return deduped;
+}, [items]);
+
 
       const MONEY_KEYS = new Set([
         'amount',
@@ -699,65 +787,77 @@ export default function ApplicationDetailsPage() {
   
     
 
-    const handleVerify = async () => {
-      if (!task?.id) return;
-    
-      const verified = verifyOpen.type === 'approve';
-    
-      if (!verified && !rejectValid) {
-        toast('Please provide a meaningful rejection reason.', 'warning');
-        return;
-      }
-    
-      const payload = {
-        taskId: task.id,
-        remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
-        verified
-      };
-    
-      
-      setVerifyOpen({ type: null });
-      setSuccessType(verified ? 'approve' : 'reject');
-      setProceedBusy(true);
-      setVerifying(true);
-    
-      try {
-        await verifyContractorFinal(payload);
-    
-        
-        setProceedBusy(false);
-        setOpenSuccess(true);
-        setVerifying(false);
-    
-     
-        toast(
-          verified
-            ? 'Approval submitted successfully. EACOP will proceed with processing.'
-            : 'Rejection submitted. The supplier has been notified.',
-          'success',
-          4500
-        );
-    
-        
-        setTimeout(() => {
-          setOpenSuccess(false);
-          
-          nav('/verifications/lvl1-verification');
-        }, SUCCESS_AUTO_CLOSE_MS);
-      } catch (e) {
-        console.error('[handleVerify] verifyContractor ERROR', e);
-        const apiMsg =
-          e?.response?.data?.message ||
-          e?.message ||
-          'Failed to submit verification.';
-        toast(apiMsg, 'error', 6000);
-    
-       
-        setProceedBusy(false);
-        setOpenSuccess(false);
-        setVerifying(false);
-      }
-    };
+  const handleVerify = async () => {
+  // Work out a usable taskId from all possible sources
+  const effectiveTaskId =
+    task?.id ||
+    task?.taskId ||
+    app?.taskId ||
+    app?.workflowTaskId ||
+    appId; // last-resort fallback (only if your API supports this)
+
+  if (!effectiveTaskId) {
+    toast(
+      'Unable to determine the workflow task ID. Please refresh the page or contact IT support.',
+      'error',
+      8000
+    );
+    return;
+  }
+
+  const verified = verifyOpen.type === 'approve';
+
+  if (!verified && !rejectValid) {
+    toast('Please provide a meaningful rejection reason.', 'warning');
+    return;
+  }
+
+  const payload = {
+    taskId: effectiveTaskId,
+    remarks: remarks.trim() + (name.trim() ? ` – ${name.trim()}` : ''),
+    verified
+  };
+
+  // Close the confirm dialog and show the busy state
+  setVerifyOpen({ type: null });
+  setSuccessType(verified ? 'approve' : 'reject');
+  setProceedBusy(true);
+  setVerifying(true);
+
+  try {
+    await verifyContractorFinal(payload);
+
+    setProceedBusy(false);
+    setOpenSuccess(true);
+    setVerifying(false);
+
+    toast(
+      verified
+        ? 'Approval submitted successfully. EACOP will proceed with processing.'
+        : 'Rejection submitted. The supplier has been notified.',
+      'success',
+      4500
+    );
+
+    // Redirect after delay (see next section)
+    setTimeout(() => {
+      setOpenSuccess(false);
+      nav('/verifications/lvl1-verification');
+    }, SUCCESS_AUTO_CLOSE_MS);
+  } catch (e) {
+    console.error('[handleVerify] verifyContractor ERROR', e);
+    const apiMsg =
+      e?.response?.data?.message ||
+      e?.message ||
+      'Failed to submit verification.';
+    toast(apiMsg, 'error', 6000);
+
+    setProceedBusy(false);
+    setOpenSuccess(false);
+    setVerifying(false);
+  }
+};
+
     
 
 
@@ -870,6 +970,11 @@ export default function ApplicationDetailsPage() {
                         </IconButtonCircle>
                     </Tooltip>
                 </Paper>
+{refreshing && (
+  <Box sx={{ mb: 2 }}>
+    <LinearProgress />
+  </Box>
+)}
 
                 {!allTabsVisited && showReviewNotice && (
   <Paper
@@ -1276,9 +1381,9 @@ export default function ApplicationDetailsPage() {
           ))}
 
         {/* CODE DESCRIPTION (formerly hsCode) ------------------------ */}
-        {'hsCode' in currentItem && (
+        {/* {'hsCode' in currentItem && (
           <DisplayPair label="CODE DESCRIPTION" value={currentItem.hsCode} full />
-        )}
+        )} */}
 
         {/* User description (full-width, pre-wrap) ------------------- */}
         {'description' in currentItem && (
@@ -1385,96 +1490,146 @@ export default function ApplicationDetailsPage() {
                 </Box>
 
 
-                <Dialog
-                    open={verifyOpen.type !== null}
-                    onClose={() => setVerifyOpen({ type: null })}
-                    maxWidth="sm"
-                    fullWidth
-                    PaperProps={{
-                        sx: {
-                            borderTop: '6px solid',
-                            borderColor:
-                                verifyOpen.type === 'approve' ? 'success.main' : 'error.main',
-                            borderRadius: 2,
-                            p: 0
-                        }
-                    }}
-                >
-                    <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
-                        {verifyOpen.type === 'approve' ? (
-                            <ApproveIcon color="success" sx={{ mr: 1 }} />
-                        ) : (
-                            <RejectIcon color="error" sx={{ mr: 1 }} />
-                        )}
-                        <DialogTitle
-                            sx={{
-                                p: 0,
-                                flexGrow: 1,
-                                fontWeight: 'bold',
-                                fontSize: 18
-                            }}
-                        >
-                            {verifyOpen.type === 'approve'
-                                ? 'Approve Application'
-                                : 'Reject Application'}
-                        </DialogTitle>
-                        <IconButton onClick={() => setVerifyOpen({ type: null })} sx={{ mt: -1 }}>
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-
-                    <Box
-                        sx={{
-                            height: 2,
-                            background:
-                                verifyOpen.type === 'approve'
-                                    ? 'linear-gradient(90deg,#66BB6A 0%,#C8E6C9 100%)'
-                                    : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)'
-                        }}
-                    />
-
-                    <DialogContent dividers sx={{ maxHeight: 450, pt: 2 }}>
-                    <TextField
-  label={verifyOpen.type === 'approve' ? 'Remarks (optional)' : 'Rejection Reason *'}
+              <Dialog
+  open={verifyOpen.type !== null}
+  onClose={() => setVerifyOpen({ type: null })}
+  maxWidth="sm"
   fullWidth
-  multiline
-  rows={3}
-  value={remarks}
-  onChange={e => setRemarks(e.target.value)}
-  required={verifyOpen.type === 'reject'}
-  helperText={
-    verifyOpen.type === 'reject'
-      ? `${remarks.trim().length}/${REJECT_MIN} — add a clear reason to enable Reject`
-      : 'Optional but recommended for audit trail'
-  }
-  error={verifyOpen.type === 'reject' && !rejectValid}
-/>
-
-<TextField
-  label="Your name (optional)"
-  fullWidth
-  value={name}
-  onChange={e => setName(e.target.value)}
-/>
-
-                    </DialogContent>
-
-                    <DialogActions sx={{ bgcolor: 'grey.100', p: 2 }}>
-                        <Button onClick={() => setVerifyOpen({ type: null })} variant="outlined">
-                            Cancel
-                        </Button>
-                        <Button
-  variant="contained"
-  color={verifyOpen.type === 'approve' ? 'success' : 'error'}
-  startIcon={verifyOpen.type === 'approve' ? <ApproveIcon /> : <RejectIcon />}
-  disabled={verifying || (verifyOpen.type === 'reject' && !rejectValid)}
-  onClick={handleVerify}
+  PaperProps={{
+    sx: {
+      borderTop: '6px solid',
+      borderColor: `${primaryColor}.main`,
+      borderRadius: 2,
+      p: 0
+    }
+  }}
 >
-  {verifyOpen.type === 'approve' ? 'Approve' : 'Reject'}
-</Button>
+  {/* Header */}
+  <Box sx={{ display: 'flex', alignItems: 'center', px: 3, pt: 2 }}>
+    {isApprove ? (
+      <ApproveIcon color="success" sx={{ mr: 1 }} />
+    ) : (
+      <RejectIcon color="error" sx={{ mr: 1 }} />
+    )}
 
-                    </DialogActions>
-                </Dialog>
+    <DialogTitle
+      sx={{
+        p: 0,
+        flexGrow: 1,
+        fontWeight: 700,
+        fontSize: 18
+      }}
+    >
+      {title}
+    </DialogTitle>
+
+    <IconButton
+      onClick={() => setVerifyOpen({ type: null })}
+      sx={{ mt: -1 }}
+      size="small"
+    >
+      <CloseIcon fontSize="small" />
+    </IconButton>
+  </Box>
+
+  {/* Thin accent bar */}
+  <Box
+    sx={{
+      height: 2,
+      background: isApprove
+        ? 'linear-gradient(90deg,#66BB6A 0%,#C8E6C9 100%)'
+        : 'linear-gradient(90deg,#E53935 0%,#FFCDD2 100%)'
+    }}
+  />
+
+  {/* Body */}
+  <DialogContent dividers sx={{ maxHeight: 450, pt: 2 }}>
+    <Alert
+      severity={isApprove ? 'success' : 'error'}
+      sx={{ mb: 2 }}
+    >
+      {isApprove ? (
+        <>
+          You are about to <strong>approve this application</strong>. This will
+          mark it as <strong>CONTRACTOR VERIFIED</strong> and update the audit trail. Please
+          confirm that you have completed all necessary checks.
+        </>
+      ) : (
+        <>
+          You are about to <strong>reject this application</strong>. This will
+          mark it as <strong>REJECTED</strong> and also communicated to the
+          applicant. Provide a clear, professional reason to support the
+          decision.
+        </>
+      )}
+    </Alert>
+
+    <Typography
+      variant="body2"
+      color="text.secondary"
+      sx={{ mb: 1 }}
+    >
+      The information you capture below will be stored on the{' '}
+      <strong>verification/audit trail</strong> for this application.
+    </Typography>
+
+    <TextField
+      label={
+        isApprove
+          ? 'Remarks (optional)'
+          : 'Rejection reason *'
+      }
+      fullWidth
+      multiline
+      rows={3}
+      value={remarks}
+      onChange={(e) => setRemarks(e.target.value)}
+      inputProps={{ maxLength: DESC_LIMIT }}  
+      required={isReject}
+      helperText={
+        isReject
+          ? `${remarks.trim().length}/${REJECT_MIN} characters — provide a clear, objective reason to enable Reject`
+          : `${remarks.length}/${DESC_LIMIT} characters (optional, for audit trail)`
+      }
+      error={isReject && !rejectValid}
+      sx={{ mb: 2 }}
+    />
+
+    <TextField
+      label="Your name / initials (optional)"
+      fullWidth
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      helperText="Captured for accountability on the verification trail. Leave blank if you prefer to rely on your user account."
+    />
+  </DialogContent>
+
+  {/* Actions */}
+  <DialogActions sx={{ bgcolor: 'grey.100', p: 2 }}>
+    <Button
+      onClick={() => setVerifyOpen({ type: null })}
+      variant="outlined"
+      size="small"
+    >
+      Cancel
+    </Button>
+
+    <Button
+      variant="contained"
+      color={primaryColor}
+      startIcon={isApprove ? <ApproveIcon /> : <RejectIcon />}
+      disabled={verifying || (isReject && !rejectValid)}
+      onClick={handleVerify}
+      size="small"
+      sx={{ minWidth: 150, fontWeight: 600 }}
+    >
+      {verifying
+        ? (isApprove ? 'Approving…' : 'Rejecting…')
+        : actionLabel}
+    </Button>
+  </DialogActions>
+</Dialog>
+
 
                 <Dialog
       open={proceedBusy || openSuccess}
