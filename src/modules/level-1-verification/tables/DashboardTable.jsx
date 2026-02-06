@@ -57,7 +57,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import { alpha } from '@mui/material/styles';
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 import { useNavigate } from 'react-router-dom';
-
+import { EditNote as EditNoteIcon } from '@mui/icons-material';
 
 
 function formatEnumLabel(enumValue) {
@@ -102,7 +102,13 @@ function getStatusChipProps(status) {
 }
 
 const LEFT_STRIPE_W = 3;
+const AMENDMENT_PURPOSE = 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
+const AMENDABLE_STATUSES = new Set(['CONTRACTOR_REJECTED', 'NOT_RECOMMENDED', 'REJECTED']);
 
+const canAmend = (app) =>
+  !!app?.referenceNo &&
+  app?.applicationPurpose === AMENDMENT_PURPOSE &&
+  AMENDABLE_STATUSES.has(app?.status);
 const statusAccent = (status, theme) => {
   const map = {
     APPROVED: theme.palette.success.main,
@@ -254,7 +260,24 @@ useEffect(() => {
     const start = page * rowsPerPage;
     return filteredApplications.slice(start, start + rowsPerPage);
   }, [filteredApplications, page, rowsPerPage]);
+const handleStartAmendment = (app) => {
+  if (!app?.referenceNo) {
+    openSnackbar('Missing reference number; cannot start amendment.', 'error');
+    return;
+  }
+  if (!canAmend(app)) {
+    openSnackbar('This application is not eligible for amendment.', 'warning');
+    return;
+  }
 
+  nav('/applications/new-application', {
+    state: {
+      mode: 'AMEND',
+      purpose: AMENDMENT_PURPOSE,
+      referenceNo: app.referenceNo
+    }
+  });
+};
 
 
   return (
@@ -274,7 +297,7 @@ useEffect(() => {
   }}
 >
   <Typography variant="h6" fontWeight={800} color="primary" sx={{ textTransform: 'uppercase' }}>
-    My Applicationssss
+    My Applications
   </Typography>
 
   <TextField
@@ -529,28 +552,65 @@ useEffect(() => {
                   {formatDate(app.createdOn)}
                 </TableCell>
 
-                <TableCell sx={{ py: 1 }}>
-                  <Chip
-                    variant="outlined"
-                    size="small"
-                    {...{
-                      ...getStatusChipProps(app.status),
-                      label: getStatusChipProps(app.status).label?.toUpperCase()
-                    }}
-                    sx={{ borderRadius: '16px' }}
-                  />
-                </TableCell>
+              <TableCell sx={{ py: 1 }}>
+  <Tooltip
+    title={
+      canAmend(app)
+        ? 'Click to amend / resubmit this application'
+        : ''
+    }
+    disableHoverListener={!canAmend(app)}
+  >
+    <Chip
+      variant="outlined"
+      size="small"
+      {...{
+        ...getStatusChipProps(app.status),
+        label: getStatusChipProps(app.status).label?.toUpperCase()
+      }}
+      clickable={canAmend(app)}
+      onClick={() => {
+        if (canAmend(app)) handleStartAmendment(app);
+      }}
+      sx={{
+        borderRadius: '16px',
+        cursor: canAmend(app) ? 'pointer' : 'default',
+        ...(canAmend(app) && {
+          fontWeight: 900,
+          boxShadow: '0 2px 10px rgba(245, 124, 0, 0.15)'
+        })
+      }}
+    />
+  </Tooltip>
+</TableCell>
 
                 <TableCell align="center" sx={{ py: 0.5 }}>
-                  <Button
-                    size="small"
-                    startIcon={<VisibilityIcon />}
-                    onClick={() => handleOpenModal(app)}
-                    sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700 }}
-                  >
-                    View
-                  </Button>
-                </TableCell>
+  <Stack direction="row" spacing={1} justifyContent="center">
+    <Button
+      size="small"
+      startIcon={<VisibilityIcon />}
+      onClick={() => handleOpenModal(app)}
+      sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 700 }}
+    >
+      View
+    </Button>
+
+    {canAmend(app) && (
+      <Tooltip title="Amend / resubmit this Local Supply Payment Amendment application">
+        <Button
+          size="small"
+          color="warning"
+          variant="outlined"
+          startIcon={<EditNoteIcon />}
+          onClick={() => handleStartAmendment(app)}
+          sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 800 }}
+        >
+          Amend
+        </Button>
+      </Tooltip>
+    )}
+  </Stack>
+</TableCell>
               </TableRow>
             );
           })}
@@ -749,6 +809,17 @@ useEffect(() => {
           >
             Close
           </Button>
+          {selectedApp && canAmend(selectedApp) && (
+  <Button
+    variant="outlined"
+    color="warning"
+    startIcon={<EditNoteIcon />}
+    onClick={() => handleStartAmendment(selectedApp)}
+    sx={{ borderRadius: 2, fontWeight: 800 }}
+  >
+    Amend / Resubmit
+  </Button>
+)}
           <Button
             variant="contained"
             color="primary"

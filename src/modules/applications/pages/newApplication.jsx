@@ -1,12 +1,13 @@
 // src/modules/applications/pages/NewApplication.jsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Paper, Typography, Stepper, Step, StepLabel, StepConnector,
   Box, Snackbar, Alert, CircularProgress, Backdrop
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { stepConnectorClasses } from '@mui/material/StepConnector';
-import { useNavigate } from 'react-router-dom';
+
 import Tooltip from '@mui/material/Tooltip';
 import Fab from '@mui/material/Fab';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
@@ -75,10 +76,27 @@ function BackToDashboardFab({ onClick }) {
 
 export default function NewApplication() {
   const navigate = useNavigate();
+  const location = useLocation();
 
+  const amendState = location.state;
+  const isAmendMode = amendState?.mode === 'AMEND';
+  const amendPurpose = amendState?.purpose;      // expected LOCAL_SUPPLY_PAYMENT_AMENDMENT
+  const amendRefNo = amendState?.referenceNo;    // expected referenceNo
   const [consented, setConsented] = useState(false);
-  const [activeStep, setActiveStep] = useState(0);
-  const [formData, setFormData] = useState(defaultFormData);
+    const [activeStep, setActiveStep] = useState(() => (isAmendMode ? 1 : 0));
+
+  const [formData, setFormData] = useState(() => {
+    if (!isAmendMode) return defaultFormData;
+
+    return {
+      ...defaultFormData,
+      applicationPurpose: amendPurpose || defaultFormData.applicationPurpose,
+      transactionDetails: {
+        ...defaultFormData.transactionDetails,
+        originalCertificateNumber: amendRefNo || ''
+      }
+    };
+  });
   const [bulkUploadMode, setBulkUploadMode] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
   const [submittingFinal, setSubmittingFinal] = useState(false);
@@ -98,7 +116,14 @@ export default function NewApplication() {
   const closeSnackbar = () => setSnackbar((s) => ({ ...s, open: false }));
 
   const handleNext = () => setActiveStep((s) => s + 1);
-  const handleBack = () => setActiveStep((s) => s - 1);
+    const handleBack = () => {
+    // In amend mode, step 1 is the first meaningful step; back should return user to previous page
+    if (isAmendMode && activeStep === 1) {
+      navigate(-1);
+      return;
+    }
+    setActiveStep((s) => s - 1);
+  };
 
   const handleBulkUploadSubmit = (bulkRecords) => {
     setFormData((prev) => ({
@@ -142,7 +167,20 @@ export default function NewApplication() {
       setSubmittingFinal(false);
     }
   };
+  useEffect(() => {
+    if (!isAmendMode) return;
 
+    setActiveStep(1);
+    setFormData((prev) => ({
+      ...prev,
+      applicationPurpose: amendPurpose || prev.applicationPurpose,
+      transactionDetails: {
+        ...prev.transactionDetails,
+        originalCertificateNumber: amendRefNo || prev.transactionDetails?.originalCertificateNumber || ''
+      }
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAmendMode, amendPurpose, amendRefNo]);
   const getStepContent = (step) => {
     switch (step) {
       case 0:

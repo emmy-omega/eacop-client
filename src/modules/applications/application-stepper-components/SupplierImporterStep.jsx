@@ -65,7 +65,8 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
 const NON_RESIDENT_PROXY_TIN = "1019027017"; // as requested
 const ALLOWED_REFERENCE_STATUSES = new Set([
   "NOT_RECOMMENDED",
-  "CONTRACTOR_REJECTED"
+  "CONTRACTOR_REJECTED",
+  "REJECTED"
 ]);
 
 // --- best-effort extraction of login TIN from user/session ---
@@ -141,9 +142,8 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
     formData?.transactionDetails?.originalCertificateNumber || ""
   );
   const [refLoading, setRefLoading] = useState(false);
-  const [refValidated, setRefValidated] = useState(
-    Boolean(formData?.transactionDetails?.originalCertificateNumber)
-  );
+  const [refValidated, setRefValidated] = useState(false);
+const [autoRefAttempted, setAutoRefAttempted] = useState(false);
   const [refMsg, setRefMsg] = useState("");
 
   // ---------- TIN validation states ----------
@@ -262,7 +262,7 @@ const handleValidateReference = async () => {
 
       setRefMsg(
         `This application is currently in status "${humanReadableStatus}" and cannot be amended. ` +
-          `Only applications with status "Not recommended" or "Contractor rejected" can be used for amendment or renewal.`
+          `Only applications with status "Not recommended", "Contractor rejected" or "Rejected" can be used for amendment or renewal.`
       );
       return;
     }
@@ -305,7 +305,16 @@ const handleValidateReference = async () => {
     setRefLoading(false);
   }
 };
+useEffect(() => {
+  if (!requiresRef) return;
+  const val = (refNo || "").trim();
+  if (!val) return;
+  if (autoRefAttempted) return;
 
+  setAutoRefAttempted(true);
+  handleValidateReference();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [requiresRef, refNo, autoRefAttempted]);
 
   // ---------- TIN validation ----------
   const handleValidateTin = async (forcedTin) => {
@@ -553,11 +562,12 @@ else if (!contactIsNumeric) errs.push("Contact Person Number must be numeric");
                 label="EACOP Reference Number"
                 placeholder="e.g., EACOPDT250812123"
                 value={refNo}
-                onChange={(e) => {
-                  setRefNo(e.target.value.trim());
-                  setRefValidated(false);
-                  setRefMsg("");
-                }}
+               onChange={(e) => {
+  setRefNo(e.target.value.trim());
+  setRefValidated(false);
+  setRefMsg("");
+  setAutoRefAttempted(false);
+}}
                 InputProps={{
                   startAdornment: <SearchIcon sx={{ mr: 1, color: "action.active" }} />
                 }}
