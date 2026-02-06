@@ -169,10 +169,9 @@ export default function SupplierImporterStep({ formData, setFormData, onNext, on
   const isLevel = !!supplierDetails.applicantLevel;
   const isTin = tinRegex.test(supplierDetails.tin || "");
   const isBrn = isCompany ? !!supplierDetails.brn : true;
-  const isContact = !supplierDetails.mobileNumber
-  ? true
-  : numberOnly.test(supplierDetails.mobileNumber);
-
+ const contactVal = String(supplierDetails.mobileNumber ?? "").trim();
+const contactIsNumeric = numberOnly.test(contactVal);
+const isContact = contactVal.length > 0 && contactIsNumeric;
 
   // form validity
   const isFormValid =
@@ -436,7 +435,8 @@ const handleValidateReference = async () => {
     if (!isTin) errs.push("TIN must be exactly 10 digits");
     if (!tinValidated) errs.push("TIN must be validated");
     if (!isBrn && isCompany) errs.push("Business Reg. No. is required");
-    if (!isContact) errs.push("Contact Person Number must be numeric");
+    if (!contactVal) errs.push("Contact Person Number is required");
+else if (!contactIsNumeric) errs.push("Contact Person Number must be numeric");
     if (requiresRef && !refValidated) errs.push("Valid EACOP Reference is required for this purpose");
 
     setInvalidList(errs);
@@ -861,9 +861,11 @@ const handleValidateReference = async () => {
 
 
        <Grid item xs={12} sm={6}>
+  <Grid item xs={12} sm={6}>
   <TextField
     size="small"
-    label="Contact Person Number"
+    label="Contact Person Number *"
+    required
     fullWidth
     value={supplierDetails.mobileNumber || ""}
     onChange={(e) =>
@@ -871,28 +873,28 @@ const handleValidateReference = async () => {
         ...formData,
         supplierDetails: {
           ...supplierDetails,
-          // ✅ this is what will go to the payload as `mobileNumber`
+          // ✅ payload field
           mobileNumber: e.target.value,
-          // ✅ keep old field in sync in case other parts of the app still read it
+          // ✅ keep legacy field in sync
           contactPersonNumber: e.target.value
         }
       })
     }
     error={
-      !(
-        !supplierDetails.mobileNumber ||
-        numberOnly.test(supplierDetails.mobileNumber)
-      )
+      // show required error when user tries to proceed
+      (!contactVal && openInvalid) ||
+      // show numeric error whenever they typed something invalid
+      (!!contactVal && !contactIsNumeric)
     }
     helperText={
-      !(
-        !supplierDetails.mobileNumber ||
-        numberOnly.test(supplierDetails.mobileNumber)
-      )
-        ? "Numeric only"
-        : " "
+      (!contactVal && openInvalid)
+        ? "Required"
+        : (!!contactVal && !contactIsNumeric)
+          ? "Numeric only"
+          : " "
     }
   />
+</Grid>
 </Grid>
 
 
@@ -1158,7 +1160,7 @@ function InfoDialog({ open, onClose }) {
           <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1 }}>
             <PhoneAndroidIcon color="info" sx={{ mt: "3px", mr: 1 }} />
             <Typography variant="body2">
-              Contact numbers should be digits only; include country code if applicable.
+              Contact numbers should be digits only and <b>mandatory</b>; include country code if applicable.
             </Typography>
           </Box>
           <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1 }}>

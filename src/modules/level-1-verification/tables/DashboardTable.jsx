@@ -274,7 +274,7 @@ useEffect(() => {
   }}
 >
   <Typography variant="h6" fontWeight={800} color="primary" sx={{ textTransform: 'uppercase' }}>
-    My Applications
+    My Applicationssss
   </Typography>
 
   <TextField
