@@ -173,7 +173,7 @@ useEffect(() => {
     efrisDesc: '',
     hsCode: '',
     measureUnit: '',
-    //measureUnitCode: '',
+    measureUnitCode: '',
     currency: '',
     unitPrice: '',
     quantity: '',
@@ -354,7 +354,7 @@ useEffect(() => {
     return showSnackbar('Please wait for EFRIS validation to complete.');
   if (!efrisValidated)
     return showSnackbar(efrisErrorText || 'EFRIS code not found or not validated.');
-        if (!itemForm.measureUnit) return showSnackbar('Measure Unit required');
+        if (!itemForm.measureUnitCode) return showSnackbar('Measure Unit required');
           if (itemForm.description && itemForm.description.length > DESC_LIMIT) {
       return showSnackbar(`Item description must not exceed ${DESC_LIMIT} characters.`);
     }
@@ -392,7 +392,7 @@ const syncTransactionDetailsToPayload = (updatedItems) => {
     efrisCode: itemForm.efrisCode.trim(),
     hsCode: itemForm.hsCode,
     codeDescription: itemForm.efrisDesc,  // ✅ EFRIS Description → codeDescription
-    measureUnit: itemForm.measureUnit,
+   measureUnit: String(itemForm.measureUnitCode || ''), // ✅ send code/value
     currency: itemForm.currency,
     unitPrice: +itemForm.unitPrice || 0,
     quantity: +itemForm.quantity || 0,
@@ -425,21 +425,24 @@ syncTransactionDetailsToPayload(updatedRecords);
 
   const editRow = (idx) => {
    const r = itemRecords[idx];
+const rawMu = String(r.measureUnit || '');
+
+// If rawMu is already a valid code, use it. Otherwise treat it as description and map to code.
 const code =
   r.measureUnitCode ||
-  (r.measureUnit ? valueByDesc.get(r.measureUnit) : '') || '';
-
+  (descByValue.has(rawMu) ? rawMu : valueByDesc.get(rawMu)) ||
+  '';
 setItemForm({
   productType: r.productType,
   efrisCode: r.efrisCode,
-  efrisDesc: r.codeDescription || '',   // ✅ use codeDescription from the row
+  efrisDesc: r.codeDescription || '',
   hsCode: r.hsCode,
   measureUnitCode: code,
-  measureUnit: code ? (descByValue.get(String(code)) || r.measureUnit || '') : (r.measureUnit || ''),
+  measureUnit: code ? (descByValue.get(code) || '') : '', // ✅ description for UI
   currency: r.currency,
   unitPrice: String(r.unitPrice ?? ''),
   quantity: String(r.quantity ?? ''),
-  description: r.description || '',     // ✅ Item Description (optional)
+  description: r.description || '',
   benefits: [...r.benefits]
 });
 
