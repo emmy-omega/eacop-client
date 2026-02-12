@@ -48,6 +48,28 @@ import CloseIcon from '@mui/icons-material/Close';
 const ACCEPTED = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png';
 const MAX_MB = 20;
 const MAX_BYTES = MAX_MB * 1024 * 1024;
+const MAX_DESC_WORDS = 50;
+
+const countWords = (text) => {
+  const m = String(text || '').match(/\S+/g);
+  return m ? m.length : 0;
+};
+
+// Preserves user spacing/newlines up to the 200th word (better UX than join(' '))
+const truncateByWords = (text, maxWords) => {
+  const s = String(text || '');
+  const re = /(\S+)(\s*)/g;
+  let out = '';
+  let count = 0;
+  let match;
+
+  while ((match = re.exec(s)) !== null) {
+    if (count >= maxWords) break;
+    out += match[1] + match[2];
+    count++;
+  }
+  return out.trimEnd();
+};
 
 const extIcon = (ext) => {
   switch (ext) {
@@ -289,6 +311,9 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
     const { attachmentType: fileType, file, fileDescription } = attachmentForm;
 
     if (!fileType) return showSnack('Choose an attachment type first.', 'warning');
+if (countWords(fileDescription) > MAX_DESC_WORDS) {
+  return showSnack(`Description cannot exceed ${MAX_DESC_WORDS} words.`, 'warning');
+}
 
     // If editing and no new file chosen, keep the old file content/name/type
     const editingExisting = editIdx > -1 ? attachments[editIdx] : null;
@@ -507,15 +532,29 @@ export default function AttachmentsStep({ formData, setFormData, onNext, onBack 
           </Grid>
 
           <Grid item xs={12} sm={4}>
-            <TextField
-              size="small"
-              fullWidth
-              label="File Description (required for OTHERS)"
-              value={attachmentForm.fileDescription}
-              onChange={(e) =>
-                setAttachmentForm({ ...attachmentForm, fileDescription: e.target.value })
-              }
-            />
+           <TextField
+  size="small"
+  fullWidth
+  label="File Description (required for OTHERS)"
+  value={attachmentForm.fileDescription}
+  onChange={(e) => {
+    const next = e.target.value;
+    const words = countWords(next);
+
+    if (words <= MAX_DESC_WORDS) {
+      setAttachmentForm({ ...attachmentForm, fileDescription: next });
+    } else {
+      // Auto-stop: keep only first 200 words
+      setAttachmentForm({
+        ...attachmentForm,
+        fileDescription: truncateByWords(next, MAX_DESC_WORDS)
+      });
+    }
+  }}
+  helperText={`${countWords(attachmentForm.fileDescription)}/${MAX_DESC_WORDS} words`}
+  FormHelperTextProps={{ sx: { textAlign: 'right' } }}
+/>
+
           </Grid>
         </Grid>
 

@@ -232,11 +232,28 @@ export default function TransactionDetailsLocalSuppliesAmendment({
   }, []);
 
   const [itemRecords, setItemRecords] = useState([]);
-// Keep transactionItems in the parent payload in sync with the table
-// Keep full transaction details (header + items) in the parent payload
-const syncTransactionDetailsToPayload = (updatedItems) => {
+
+  const syncTransactionDetailsToPayload = (updatedItems) => {
   setFormData((prev) => {
-    const cleanedItems = (updatedItems || []).map(({ instanceId, ...rest }) => rest);
+    const cleanedItems = (updatedItems || []).map((r) => {
+      const { instanceId, measureUnitLabel, ...rest } = r || {};
+
+      // ✅ enforce code in measureUnit:
+      // if measureUnit is still a label (old data), convert using valueByDesc map when possible
+      const raw = String(rest.measureUnit || '');
+      const resolvedCode =
+        // if raw is already a known code, keep it
+        (descByValue.has(raw) ? raw : '') ||
+        // else try to map label -> code
+        (valueByDesc.get(raw) || '') ||
+        // fallback
+        raw;
+
+      return {
+        ...rest,
+        measureUnit: String(resolvedCode || ''),
+      };
+    });
 
     return {
       ...prev,
@@ -249,8 +266,8 @@ const syncTransactionDetailsToPayload = (updatedItems) => {
         countryOfUsage,
         countryOfPerformance,
         isFirstTimeImport: 'N',
-        transactionItems: cleanedItems
-      }
+        transactionItems: cleanedItems,
+      },
     };
   });
 };
@@ -501,20 +518,25 @@ const pushRow = () => {
   if (!isItemValid()) return;
 
   const row = {
-    itemType: 'Product',
-    productType: itemForm.productType,
-    efrisCode: itemForm.efrisCode.trim(),
-    hsCode: itemForm.hsCode,
-    codeDescription: itemForm.efrisDesc,
-    measureUnitCode: itemForm.measureUnitCode,
-    measureUnit: itemForm.measureUnit,
-    currency: itemForm.currency,
-    unitPrice: +itemForm.unitPrice || 0,
-    quantity: +itemForm.quantity || 0,
-    amount: computedAmount,
-    description: itemForm.description,
-    benefits: [...itemForm.benefits],
-  };
+  itemType: 'Product',
+  productType: itemForm.productType,
+  efrisCode: itemForm.efrisCode.trim(),
+  hsCode: itemForm.hsCode,
+  codeDescription: itemForm.efrisDesc,
+
+  // ✅ SEND CODE in measureUnit
+  measureUnit: String(itemForm.measureUnitCode || ''),
+
+  // ✅ Keep label separately for UI/table (NOT to be sent)
+  measureUnitLabel: itemForm.measureUnit,
+
+  currency: itemForm.currency,
+  unitPrice: +itemForm.unitPrice || 0,
+  quantity: +itemForm.quantity || 0,
+  amount: computedAmount,
+  description: itemForm.description,
+  benefits: [...itemForm.benefits],
+};
 
   // ✅ THIS is where it goes (updates state and syncs payload)
   setItemRecords((prev) => {
@@ -538,26 +560,32 @@ const pushRow = () => {
 
   const editRow = (idx) => {
     const r = itemRecords[idx];
-    const code =
-      r.measureUnitCode ||
-      (r.measureUnit ? valueByDesc.get(r.measureUnit) : '') ||
-      '';
+   const rawMu = String(r.measureUnit || '');
 
-    setItemForm({
-      productType: r.productType,
-      efrisCode: r.efrisCode,
-      efrisDesc: r.codeDescription || '',
-      hsCode: r.hsCode,
-      measureUnitCode: code,
-      measureUnit: code
-        ? descByValue.get(String(code)) || r.measureUnit || ''
-        : r.measureUnit || '',
-      currency: r.currency,
-      unitPrice: String(r.unitPrice ?? ''),
-      quantity: String(r.quantity ?? ''),
-      description: r.description || '',
-      benefits: Array.isArray(r.benefits) ? [...r.benefits] : []
-    });
+// if rawMu is already a code, use it; otherwise treat it as label and map -> code
+const code =
+  (descByValue.has(rawMu) ? rawMu : '') ||
+  valueByDesc.get(rawMu) ||
+  '';
+
+   setItemForm({
+  productType: r.productType,
+  efrisCode: r.efrisCode,
+  efrisDesc: r.codeDescription || '',
+  hsCode: r.hsCode,
+
+  measureUnitCode: code,
+  measureUnit:
+    r.measureUnitLabel ||
+    (code ? (descByValue.get(code) || '') : '') ||
+    '',
+
+  currency: r.currency,
+  unitPrice: String(r.unitPrice ?? ''),
+  quantity: String(r.quantity ?? ''),
+  description: r.description || '',
+  benefits: Array.isArray(r.benefits) ? [...r.benefits] : [],
+});
     setItemEditIdx(idx);
   };
 
