@@ -191,7 +191,7 @@ export default function TransactionDetailsLocalSuppliesAmendment({
   const [description, setDescription] = useState('');
   const [countryOfUsage, setCountryOfUsage] = useState('');
   const [countryOfPerformance, setCountryOfPerformance] = useState('');
-
+const [attemptedNext, setAttemptedNext] = useState(false);
   // Measure units from API: [{ typeCode, value, description }]
   const [units, setUnits] = useState([]);
 
@@ -611,15 +611,31 @@ const code =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemForm, itemEditIdx]);
 
-  const mainValid = itemRecords.length > 0 && dateWindowValid;
+  const periodPresent = !!startDate && !!endDate;
+  const mainValid = itemRecords.length > 0 && periodPresent && dateWindowValid;
 
   const handleProceed = () => {
-  if (!mainValid) return;
-  // ensure latest header + items are in parent payload
-  syncTransactionDetailsToPayload(itemRecords);
-  setProceedOpen(true);
-};
+    setAttemptedNext(true);
 
+    if (!startDate || !endDate) {
+      showSnackbar('Transaction period is required: select Start Date and End Date.');
+      return;
+    }
+
+    if (!dateWindowValid) {
+      showSnackbar('End date cannot be before start date.');
+      return;
+    }
+
+    if (itemRecords.length < 1) {
+      showSnackbar('Add at least one item.');
+      return;
+    }
+
+    // ensure latest header + items are in parent payload
+    syncTransactionDetailsToPayload(itemRecords);
+    setProceedOpen(true);
+  };
 
   const helperNode = (() => {
     if (efrisLoading) {
@@ -791,6 +807,7 @@ const code =
                   setItemRecords([]);
                   setItemForm(blank);
                   setItemEditIdx(-1);
+                    setAttemptedNext(false);
                 }}
               >
                 Reset
@@ -927,36 +944,47 @@ const code =
         {/* Header form fields */}
         <Grid container spacing={1.5}>
           <Grid item xs={12} sm={4}>
-            <TextField
-              size="small"
-              label="Start Date"
-              type="date"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              helperText={startDate ? formatDMY(startDate) : ' '}
-            />
+           <TextField
+  size="small"
+  label="Start Date *"
+  type="date"
+  fullWidth
+  required
+  InputLabelProps={{ shrink: true }}
+  value={startDate}
+  onChange={(e) => setStartDate(e.target.value)}
+  error={attemptedNext && !startDate}
+  helperText={
+    attemptedNext && !startDate
+      ? 'Start date is required'
+      : startDate
+      ? formatDMY(startDate)
+      : ' '
+  }
+/>
           </Grid>
 
           <Grid item xs={12} sm={4}>
-            <TextField
-              size="small"
-              label="End Date"
-              type="date"
-              fullWidth
-              InputLabelProps={{ shrink: true }}
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              error={!dateWindowValid}
-              helperText={
-                !dateWindowValid
-                  ? 'End date cannot be before start date'
-                  : endDate
-                  ? formatDMY(endDate)
-                  : ' '
-              }
-            />
+           <TextField
+  size="small"
+  label="End Date *"
+  type="date"
+  fullWidth
+  required
+  InputLabelProps={{ shrink: true }}
+  value={endDate}
+  onChange={(e) => setEndDate(e.target.value)}
+  error={(attemptedNext && !endDate) || (!dateWindowValid && !!startDate && !!endDate)}
+  helperText={
+    attemptedNext && !endDate
+      ? 'End date is required'
+      : !dateWindowValid && !!startDate && !!endDate
+      ? 'End date cannot be before start date'
+      : endDate
+      ? formatDMY(endDate)
+      : ' '
+  }
+/>
           </Grid>
 
           <Grid item xs={12} sm={4}>
@@ -1507,15 +1535,17 @@ const code =
           <Button variant="outlined" onClick={onBack}>
             Back
           </Button>
-          <Tooltip
-            title={
-              !mainValid
-                ? !dateWindowValid
-                  ? 'Fix date window'
-                  : 'Add at least one item'
-                : ''
-            }
-          >
+        <Tooltip
+  title={
+    !mainValid
+      ? (!startDate || !endDate)
+        ? 'Select Start Date and End Date'
+        : !dateWindowValid
+        ? 'Fix date window'
+        : 'Add at least one item'
+      : ''
+  }
+>
             <span>
               <Button
                 variant="contained"
