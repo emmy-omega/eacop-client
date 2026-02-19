@@ -1604,7 +1604,7 @@ const mainValid =
     ? !contractWindowPresent
       ? 'Contract period missing (go back and fill Contract dates)'
       : (!startDate || !endDate)
-      ? 'Select Start Date and End Date'
+      ? 'Select Start Date and End Dates'
       : !dateWindowValid
       ? 'Fix date window'
       : !txWithinContract
