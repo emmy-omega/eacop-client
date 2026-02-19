@@ -66,7 +66,13 @@ function dateFromISO(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
 }
-
+function todayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`; // YYYY-MM-DD
+}
 function fmtDateDMY(iso) {
   const d = dateFromISO(iso);
   if (!d) return '—';
@@ -99,16 +105,41 @@ const isLocalSupplyAmendment =
   const isPO = contractDetails.contractCategory === 'PURCHASE_ORDER';
   const isOthers = contractDetails.contractCategory === 'OTHERS';
 
-  const amountFilled =
-    contractDetails.value !== '' && contractDetails.value !== undefined && contractDetails.value !== null;
+  // Amount is mandatory for ALL categories once a category is selected
+const amountRequired = !!contractDetails.contractCategory;
 
-  const amountValid = amountFilled ? NUMERIC.test(contractDetails.displayValue || '') : !isPO;
-  const currencyValid = isPO ? (contractDetails.currency ?? '') !== '' : true;
+// Use displayValue for "filled" checks because it's what user types
+const amountText = (contractDetails.displayValue || '').trim();
+const amountFilled = amountText.length > 0;
 
-  const dateValid = useMemo(() => {
-    const { startDate, endDate } = contractDetails;
-    return !(startDate && endDate) || new Date(endDate) >= new Date(startDate);
-  }, [contractDetails]);
+// ✅ required + numeric when category is selected; otherwise don't block (category itself is required anyway)
+const amountValid = !amountRequired ? true : (amountFilled && NUMERIC.test(amountText));
+
+const currencyValid = isPO ? (contractDetails.currency ?? '') !== '' : true;
+ // --- Dates are mandatory and validated with local-safe parsing ---
+const todayIso = todayISO();
+
+const startDateIso = (contractDetails.startDate || '').trim();
+const endDateIso = (contractDetails.endDate || '').trim();
+
+const startMissing = !startDateIso;
+const endMissing = !endDateIso;
+
+// Start date cannot be in the future (<= sysdate)
+const startInFuture =
+  !startMissing && dateFromISO(startDateIso) > dateFromISO(todayIso);
+
+// End date cannot be before start date
+const endBeforeStart =
+  !startMissing && !endMissing && dateFromISO(endDateIso) < dateFromISO(startDateIso);
+
+// Final date validity (MANDATORY + RULES)
+const dateValid =
+  !startMissing &&
+  !endMissing &&
+  !startInFuture &&
+  !endBeforeStart;
+
 
   const descLen = (contractDetails.description || '').length;
   const poDescLen = (contractDetails.purchaseOrderDescription || '').length;
@@ -144,7 +175,12 @@ const isLocalSupplyAmendment =
       ...formData,
       contractDetails: { ...contractDetails, ...obj }
     });
-
+useEffect(() => {
+  if (lockedFromRef) return;
+  const cur = (contractDetails.currency || '').trim();
+  if (!cur) update({ currency: 'UGX' });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [lockedFromRef, contractDetails.currency]);
   const pretty = (v) =>
     v === '' || v === undefined || v === null ? '' : Number(v).toLocaleString('en-US');
 
@@ -218,7 +254,7 @@ useEffect(() => {
       hasPOContractNumber: '',
       value: '',
       displayValue: '',
-      currency: ''
+       currency: 'UGX'
     });
   };
 
@@ -360,21 +396,44 @@ useEffect(() => {
         <Grid container spacing={1.5}>
           {/* Category */}
           <Grid item xs={12} sm={6}>
-            <FormControl fullWidth size="small" error={!contractDetails.contractCategory}>
-              <InputLabel id="cat-lbl">Contract Category *</InputLabel>
-              <Select
-                labelId="cat-lbl"
-                label="Contract Category *"
-                value={contractDetails.contractCategory || ''}
-                onChange={handleCategoryChange}
-                disabled={lockedFromRef}
-              >
-                <MenuItem value="CONTRACT">Contract</MenuItem>
-                <MenuItem value="PURCHASE_ORDER">Purchase Order</MenuItem>
-                <MenuItem value="OTHERS">Others</MenuItem>
-              </Select>
-            </FormControl>
-          </Grid>
+  <FormControl fullWidth size="small" required error={!contractDetails.contractCategory}>
+    <InputLabel
+      id="cat-lbl"
+      sx={{
+        fontWeight: 700,
+        "& .MuiFormLabel-asterisk": {
+          color: "error.main",
+          fontWeight: 900,
+          fontSize: "1.8em",
+          lineHeight: 1,
+          marginLeft: "6px",
+          textShadow: "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)",
+          filter: "drop-shadow(0 0 6px rgba(211,47,47,0.35))",
+          animation: "reqPulse 1.15s ease-in-out infinite"
+        },
+        "@keyframes reqPulse": {
+          "0%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 },
+          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
+          "100%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 }
+        }
+      }}
+    >
+      Contract Category
+    </InputLabel>
+
+    <Select
+      labelId="cat-lbl"
+      label="Contract Category"
+      value={contractDetails.contractCategory || ""}
+      onChange={handleCategoryChange}
+      disabled={lockedFromRef}
+    >
+      <MenuItem value="CONTRACT">Contract</MenuItem>
+      <MenuItem value="PURCHASE_ORDER">Purchase Order</MenuItem>
+      <MenuItem value="OTHERS">Others</MenuItem>
+    </Select>
+  </FormControl>
+</Grid>
 
           {/* CONTRACT */}
           {isContract && (
@@ -556,37 +615,90 @@ useEffect(() => {
             </FormControl>
           </Grid>
 
-          <Grid item xs={12} sm={6}>
-            <TextField
-              size="small"
-              label={`Amount ${isPO ? '*' : ''}`}
-              value={contractDetails.displayValue || ''}
-              onChange={handleAmtChange}
-              onBlur={handleAmtBlur}
-              fullWidth
-              error={!amountValid}
-              helperText={!amountValid ? (isPO ? 'Required & numeric' : 'Numeric value') : ' '}
-              InputProps={{
-                startAdornment: contractDetails.currency ? (
-                  <InputAdornment position="start">{contractDetails.currency}</InputAdornment>
-                ) : undefined,
-                inputMode: 'decimal'
-              }}
-              disabled={lockedFromRef}
-            />
-          </Grid>
+     <Grid item xs={12} sm={6}>
+  <TextField
+    size="small"
+    label="Amount"
+    required={amountRequired}
+    value={contractDetails.displayValue || ""}
+    onChange={handleAmtChange}
+    onBlur={handleAmtBlur}
+    fullWidth
+    error={!amountValid}
+    helperText={
+      <Box component="span" sx={{ display: "block" }}>
+        {/* validation message */}
+        {!amountValid
+          ? "Required & numeric( Amount is mandatory to complete EFRIS deeming.)"
+          : " "}
+
+        {/* EFRIS note (keep only for PO or make always show — your call) */}
+      
+      </Box>
+    }
+    InputProps={{
+      startAdornment: contractDetails.currency ? (
+        <InputAdornment position="start">{contractDetails.currency}</InputAdornment>
+      ) : undefined,
+      inputMode: "decimal"
+    }}
+    disabled={lockedFromRef}
+    InputLabelProps={{
+      sx: {
+        fontWeight: 700,
+
+        "& .MuiFormLabel-asterisk": {
+          color: "error.main",
+          fontWeight: 900,
+
+          // 🔥 pulse ONLY when required and still empty
+          fontSize: (amountRequired && !amountFilled) ? "1.8em" : "1.35em",
+          lineHeight: 1,
+          marginLeft: "6px",
+          transform: "translateY(-1px) scale(1.05)",
+          textShadow: (amountRequired && !amountFilled)
+            ? "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)"
+            : "0 0 4px rgba(211,47,47,0.35)",
+          filter: (amountRequired && !amountFilled)
+            ? "drop-shadow(0 0 6px rgba(211,47,47,0.35))"
+            : "none",
+          animation: (amountRequired && !amountFilled)
+            ? "reqPulse 1.15s ease-in-out infinite"
+            : "none"
+        },
+
+        "@keyframes reqPulse": {
+          "0%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 },
+          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
+          "100%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 }
+        }
+      }
+    }}
+  />
+</Grid>
 
           {/* Dates */}
-          <Grid item xs={12} sm={6}>
+   <Grid item xs={12} sm={6}>
   <TextField
     size="small"
     type="date"
     label="Start Date"
+    required
     fullWidth
     InputLabelProps={{ shrink: true }}
     value={contractDetails.startDate || ''}
     onChange={(e) => !lockedFromRef && update({ startDate: e.target.value })}
-    helperText={contractDetails.startDate ? fmtDateDMY(contractDetails.startDate) : ' '}
+    inputProps={{
+      max: todayIso // prevents selecting future date in the picker
+    }}
+    error={(!lockedFromRef) && (startMissing || startInFuture)}
+    helperText={
+      startMissing
+        ? 'Required'
+        : startInFuture
+          ? 'Start date cannot be in the future'
+          : (contractDetails.startDate ? fmtDateDMY(contractDetails.startDate) : ' ')
+    }
     disabled={lockedFromRef}
   />
 </Grid>
@@ -596,15 +708,21 @@ useEffect(() => {
     size="small"
     type="date"
     label="End Date"
+    required
     fullWidth
     InputLabelProps={{ shrink: true }}
     value={contractDetails.endDate || ''}
     onChange={(e) => !lockedFromRef && update({ endDate: e.target.value })}
-    error={!dateValid}
+    inputProps={{
+      min: startDateIso || undefined // prevents selecting a date before start date
+    }}
+    error={(!lockedFromRef) && (endMissing || endBeforeStart)}
     helperText={
-      !dateValid
-        ? 'End date cannot be before start date'
-        : (contractDetails.endDate ? fmtDateDMY(contractDetails.endDate) : ' ')
+      endMissing
+        ? 'Required'
+        : endBeforeStart
+          ? 'End date cannot be before start date'
+          : (contractDetails.endDate ? fmtDateDMY(contractDetails.endDate) : ' ')
     }
     disabled={lockedFromRef}
   />

@@ -173,6 +173,8 @@ const [autoRefAttempted, setAutoRefAttempted] = useState(false);
 const contactIsNumeric = numberOnly.test(contactVal);
 const isContact = contactVal.length > 0 && contactIsNumeric;
 
+const workLocationVal = String(supplierDetails.workLocation ?? "").trim();
+const isWorkLocation = workLocationVal.length > 0;
   // form validity
   const isFormValid =
     isLevel &&
@@ -180,6 +182,7 @@ const isContact = contactVal.length > 0 && contactIsNumeric;
     tinValidated &&
     isBrn &&
     isContact &&
+    isWorkLocation &&
     (!requiresRef || refValidated);
 
   // ---------- Prefill mapping from reference result ----------
@@ -446,6 +449,7 @@ useEffect(() => {
     if (!isBrn && isCompany) errs.push("Business Reg. No. is required");
     if (!contactVal) errs.push("Contact Person Number is required");
 else if (!contactIsNumeric) errs.push("Contact Person Number must be numeric");
+if (!workLocationVal) errs.push("Work Location is required");
     if (requiresRef && !refValidated) errs.push("Valid EACOP Reference is required for this purpose");
 
     setInvalidList(errs);
@@ -871,10 +875,10 @@ else if (!contactIsNumeric) errs.push("Contact Person Number must be numeric");
 
 
        <Grid item xs={12} sm={6}>
-  <Grid item xs={12} sm={6}>
+ <Grid item xs={12} sm={6}>
   <TextField
     size="small"
-    label="Contact Person Number *"
+    label="Contact Person Number"
     required
     fullWidth
     value={supplierDetails.mobileNumber || ""}
@@ -891,9 +895,7 @@ else if (!contactIsNumeric) errs.push("Contact Person Number must be numeric");
       })
     }
     error={
-      // show required error when user tries to proceed
       (!contactVal && openInvalid) ||
-      // show numeric error whenever they typed something invalid
       (!!contactVal && !contactIsNumeric)
     }
     helperText={
@@ -903,29 +905,84 @@ else if (!contactIsNumeric) errs.push("Contact Person Number must be numeric");
           ? "Numeric only"
           : " "
     }
+    InputLabelProps={{
+      sx: {
+        fontWeight: 700,
+
+        "& .MuiFormLabel-asterisk": {
+          color: "error.main",
+          fontWeight: 900,
+          fontSize: !contactVal ? "1.8em" : "1.35em",
+          lineHeight: 1,
+          marginLeft: "6px",
+          transform: !contactVal ? "translateY(-1px) scale(1.05)" : "translateY(-1px)",
+          textShadow: !contactVal
+            ? "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)"
+            : "0 0 4px rgba(211,47,47,0.35)",
+          filter: !contactVal ? "drop-shadow(0 0 6px rgba(211,47,47,0.35))" : "none",
+          animation: !contactVal ? "reqPulse 1.15s ease-in-out infinite" : "none"
+        },
+
+        "@keyframes reqPulse": {
+          "0%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 },
+          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
+          "100%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 }
+        }
+      }
+    }}
   />
 </Grid>
 </Grid>
 
 
-        {/* Work location */}
-        <Grid item xs={12} sm={6}>
-          <TextField
-            size="small"
-            label="Work Location"
-            fullWidth
-            value={supplierDetails.workLocation || ""}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                supplierDetails: {
-                  ...supplierDetails,
-                  workLocation: e.target.value
-                }
-              })
-            }
-          />
-        </Grid>
+<Grid item xs={12} sm={6}>
+  <TextField
+    size="small"
+    label="Work Location"
+    required
+    fullWidth
+    value={supplierDetails.workLocation || ""}
+    onChange={(e) =>
+      setFormData({
+        ...formData,
+        supplierDetails: {
+          ...supplierDetails,
+          workLocation: e.target.value
+        }
+      })
+    }
+    error={!workLocationVal && openInvalid}
+    helperText={!workLocationVal && openInvalid ? "Required" : " "}
+    InputLabelProps={{
+      sx: {
+        // Keep the label itself slightly stronger
+        fontWeight: 700,
+
+        // Style the required asterisk
+        "& .MuiFormLabel-asterisk": {
+          color: "error.main",
+          fontWeight: 900,
+          fontSize: !workLocationVal ? "1.8em" : "1.35em",
+          lineHeight: 1,
+          marginLeft: "6px",
+          transform: !workLocationVal ? "translateY(-1px) scale(1.05)" : "translateY(-1px)",
+          textShadow: !workLocationVal
+            ? "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)"
+            : "0 0 4px rgba(211,47,47,0.35)",
+          filter: !workLocationVal ? "drop-shadow(0 0 6px rgba(211,47,47,0.35))" : "none",
+          animation: !workLocationVal ? "reqPulse 1.15s ease-in-out infinite" : "none"
+        },
+
+        // Keyframes inside sx
+        "@keyframes reqPulse": {
+          "0%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 },
+          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
+          "100%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 }
+        }
+      }
+    }}
+  />
+</Grid>
       </Grid>
 
       {/* Actions */}

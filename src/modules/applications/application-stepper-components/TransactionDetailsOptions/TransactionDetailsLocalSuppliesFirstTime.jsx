@@ -137,14 +137,29 @@ export default function TransactionDetailsLocalSuppliesFirstTime({
 // Units from API: [{ typeCode, value, description }]
 const [units, setUnits] = useState([]);
   const [attemptedNext, setAttemptedNext] = useState(false);
+// ✅ pull contract window + currency from previous step (ContractDetailsStep)
+const contractStartIso = (formData?.contractDetails?.startDate || '').trim(); // YYYY-MM-DD
+const contractEndIso   = (formData?.contractDetails?.endDate || '').trim();   // YYYY-MM-DD
 
+// default currency for line items from previous step
+const contractCurrency =
+  (formData?.contractDetails?.currency || 'UGX').trim();
+
+// helper: is contract window present?
+const contractWindowPresent = !!contractStartIso && !!contractEndIso;
 // Build lookups
 const descByValue = useMemo(() => {
   const m = new Map();
   for (const u of units) m.set(String(u.value), u.description);
   return m;
 }, [units]);
-
+useEffect(() => {
+  // only auto-fill when user hasn't already selected currency
+  setItemForm((prev) => {
+    if ((prev.currency || '').trim()) return prev;
+    return { ...prev, currency: contractCurrency || 'UGX' };
+  });
+}, [contractCurrency]);
 const valueByDesc = useMemo(() => {
   const m = new Map();
   for (const u of units) m.set(u.description, String(u.value));
@@ -175,7 +190,7 @@ useEffect(() => {
     hsCode: '',
     measureUnit: '',
     measureUnitCode: '',
-    currency: '',
+    currency: contractCurrency || 'UGX',
     unitPrice: '',
     quantity: '',
     description: '',
@@ -323,7 +338,28 @@ useEffect(() => {
     return toLocalDate(endDate) >= toLocalDate(startDate);
   }, [startDate, endDate]);
   
+// ✅ Transaction dates must fall within Contract period
+const txWithinContract = useMemo(() => {
+  // if contract dates not present, don't hard-crash UI; block later in proceed
+  if (!contractWindowPresent) return true;
 
+  // only validate when tx dates exist
+  const txStart = startDate ? toLocalDate(startDate) : null;
+  const txEnd   = endDate ? toLocalDate(endDate) : null;
+
+  const cStart = toLocalDate(contractStartIso);
+  const cEnd   = toLocalDate(contractEndIso);
+
+  // start date must be within contract
+  const startOk =
+    !txStart ? true : (txStart >= cStart && txStart <= cEnd);
+
+  // strongly recommended: end date must also be within contract
+  const endOk =
+    !txEnd ? true : (txEnd >= cStart && txEnd <= cEnd);
+
+  return startOk && endOk;
+}, [startDate, endDate, contractStartIso, contractEndIso, contractWindowPresent]);
   const windowDays = useMemo(() => {
     if (!startDate || !endDate) return null;
     const ms = new Date(endDate).getTime() - new Date(startDate).getTime();
@@ -418,7 +454,7 @@ syncTransactionDetailsToPayload(updatedRecords);
 
 
   // reset form
-  setItemForm(blank);
+ setItemForm({ ...blank, currency: contractCurrency || 'UGX' });
   setItemEditIdx(-1);
   showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
 };
@@ -468,12 +504,23 @@ setItemForm({
     
   }, [itemForm, itemEditIdx]);
 
-  const periodPresent = !!startDate && !!endDate;
-  const mainValid = itemRecords.length > 0 && periodPresent && dateWindowValid;
+ const periodPresent = !!startDate && !!endDate;
+const mainValid =
+  itemRecords.length > 0 &&
+  periodPresent &&
+  dateWindowValid &&
+  txWithinContract &&
+  contractWindowPresent; // contract must exist (previous step)
 
 
 const handleProceed = () => {
   setAttemptedNext(true);
+
+  // ✅ contract window must exist (previous step)
+  if (!contractWindowPresent) {
+    showSnackbar('Contract period is missing. Please go back and enter Contract Start/End dates.');
+    return;
+  }
 
   if (!startDate || !endDate) {
     showSnackbar('Transaction period is required: select Start Date and End Date.');
@@ -482,6 +529,13 @@ const handleProceed = () => {
 
   if (!dateWindowValid) {
     showSnackbar('End date cannot be before start date.');
+    return;
+  }
+
+  if (!txWithinContract) {
+    showSnackbar(
+      `Transaction dates must fall within the Contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}).`
+    );
     return;
   }
 
@@ -599,7 +653,7 @@ const helperNode = (() => {
      
         <Grid container spacing={1.5}>
         <Grid item xs={12} sm={4}>
- <TextField
+<TextField
   size="small"
   label="Start Date *"
   type="date"
@@ -608,10 +662,19 @@ const helperNode = (() => {
   InputLabelProps={{ shrink: true }}
   value={startDate}
   onChange={(e) => setStartDate(e.target.value)}
-  error={attemptedNext && !startDate}
+  inputProps={{
+    min: contractStartIso || undefined,
+    max: contractEndIso || undefined
+  }}
+  error={
+    (attemptedNext && !startDate) ||
+    (contractWindowPresent && !!startDate && !txWithinContract)
+  }
   helperText={
     attemptedNext && !startDate
       ? 'Start date is required'
+      : contractWindowPresent && !!startDate && !(toLocalDate(startDate) >= toLocalDate(contractStartIso) && toLocalDate(startDate) <= toLocalDate(contractEndIso))
+      ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)})`
       : startDate
       ? formatDMY(startDate)
       : ' '
@@ -629,12 +692,22 @@ const helperNode = (() => {
   InputLabelProps={{ shrink: true }}
   value={endDate}
   onChange={(e) => setEndDate(e.target.value)}
-  error={(attemptedNext && !endDate) || (!dateWindowValid && !!startDate && !!endDate)}
+  inputProps={{
+    min: startDate || contractStartIso || undefined,
+    max: contractEndIso || undefined
+  }}
+  error={
+    (attemptedNext && !endDate) ||
+    (!dateWindowValid && !!startDate && !!endDate) ||
+    (contractWindowPresent && !!endDate && !txWithinContract)
+  }
   helperText={
     attemptedNext && !endDate
       ? 'End date is required'
       : !dateWindowValid && !!startDate && !!endDate
       ? 'End date cannot be before start date'
+      : contractWindowPresent && !!endDate && !(toLocalDate(endDate) >= toLocalDate(contractStartIso) && toLocalDate(endDate) <= toLocalDate(contractEndIso))
+      ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)})`
       : endDate
       ? formatDMY(endDate)
       : ' '
@@ -728,7 +801,7 @@ const helperNode = (() => {
                   variant="text"
                   startIcon={<RestartAltIcon />}
                   onClick={() => {
-                    setItemForm(blank);
+                    setItemForm({ ...blank, currency: contractCurrency || 'UGX' });
                     setItemEditIdx(-1);
                   }}
                 >
