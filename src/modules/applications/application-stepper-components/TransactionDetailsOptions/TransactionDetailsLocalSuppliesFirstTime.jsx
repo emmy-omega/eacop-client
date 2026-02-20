@@ -366,7 +366,31 @@ const txWithinContract = useMemo(() => {
     if (Number.isNaN(ms) || ms < 0) return null;
     return Math.round(ms / (1000 * 60 * 60 * 24)) + 1;
   }, [startDate, endDate]);
+// ✅ ADD: local "today" in YYYY-MM-DD (avoids UTC shift issues)
+const todayIso = useMemo(() => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}, []);
 
+// ✅ ADD: max allowed for START date = min(contractEnd, today)
+const startDateMaxIso = useMemo(() => {
+  if (!contractEndIso) return todayIso;
+
+  const cEnd = toLocalDate(contractEndIso);
+  const tdy = toLocalDate(todayIso);
+
+  // if contract ends before today -> cap at contract end
+  return cEnd && tdy && cEnd < tdy ? contractEndIso : todayIso;
+}, [contractEndIso, todayIso]);
+
+// ✅ ADD: start date must not be in future
+const startNotFuture = useMemo(() => {
+  if (!startDate) return true;
+  return toLocalDate(startDate) <= toLocalDate(todayIso);
+}, [startDate, todayIso]);
   const currencies = useMemo(
     () => Array.from(new Set(itemRecords.map((r) => r.currency).filter(Boolean))),
     [itemRecords]
@@ -526,7 +550,13 @@ const handleProceed = () => {
     showSnackbar('Transaction period is required: select Start Date and End Date.');
     return;
   }
-
+// ✅ ADD: start date must be today or earlier (EFRIS processing requirement)
+if (startDate && toLocalDate(startDate) > toLocalDate(todayIso)) {
+  showSnackbar(
+    `Transaction Start Date cannot be after today (${formatDMY(todayIso)}). This is required for EFRIS processing.`
+  );
+  return;
+}
   if (!dateWindowValid) {
     showSnackbar('End date cannot be before start date.');
     return;
@@ -664,19 +694,25 @@ const helperNode = (() => {
   onChange={(e) => setStartDate(e.target.value)}
   inputProps={{
     min: contractStartIso || undefined,
-    max: contractEndIso || undefined
+    max: startDateMaxIso || undefined // ✅ CHANGE: cap to today/contractEnd
   }}
   error={
     (attemptedNext && !startDate) ||
-    (contractWindowPresent && !!startDate && !txWithinContract)
+    (contractWindowPresent && !!startDate && !txWithinContract) ||
+    (!!startDate && !startNotFuture) // ✅ ADD: no future
   }
   helperText={
     attemptedNext && !startDate
-      ? 'Start date is required'
-      : contractWindowPresent && !!startDate && !(toLocalDate(startDate) >= toLocalDate(contractStartIso) && toLocalDate(startDate) <= toLocalDate(contractEndIso))
-      ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)})`
+      ? 'Start date is required (EFRIS validation requirement).'
+      : !!startDate && !startNotFuture
+      ? `Start date cannot be in the future. Required for EFRIS processing (max ${formatDMY(todayIso)}).`
+      : contractWindowPresent &&
+        !!startDate &&
+        !(toLocalDate(startDate) >= toLocalDate(contractStartIso) &&
+          toLocalDate(startDate) <= toLocalDate(contractEndIso))
+      ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}).`
       : startDate
-      ? formatDMY(startDate)
+      ? `${formatDMY(startDate)} — EFRIS requires start date to be today or earlier.`
       : ' '
   }
 />

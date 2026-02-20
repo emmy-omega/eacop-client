@@ -48,28 +48,29 @@ const options = [
     subtitle:
       'You already hold a certificate (or have a pending one) and need updates: adjust figures, items, or upload missing attachments.',
     Icon: EditNoteIcon
-  },
-  {
-    value: 'IMPORTATION_OF_GOODS',
-    label: 'Importation of Goods',
-    subtitle:
-      'For equipment/materials imported for EACOP. Customs/shipping documents are required; ensure entries are accurate and complete.',
-    Icon: LocalShippingIcon
-  },
-  {
-    value: 'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
-    label: 'Temporary Importation of Motor Vehicles — First Time',
-    subtitle:
-      'Bringing a vehicle for EACOP activities on a first-time temporary basis. Provide ownership/registration documents and validity details.',
-    Icon: DirectionsCarFilledOutlinedIcon
-  },
-  {
-    value: 'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
-    label: 'Temporary Importation of Motor Vehicles — Renewal',
-    subtitle:
-      'Renew a previous temporary import permit for a vehicle used for EACOP. Quote prior permit/reference and fulfill renewal criteria.',
-    Icon: AutorenewIcon
   }
+  // ,
+  // {
+  //   value: 'IMPORTATION_OF_GOODS',
+  //   label: 'Importation of Goods',
+  //   subtitle:
+  //     'For equipment/materials imported for EACOP. Customs/shipping documents are required; ensure entries are accurate and complete.',
+  //   Icon: LocalShippingIcon
+  // },
+  // {
+  //   value: 'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_FIRST_TIME',
+  //   label: 'Temporary Importation of Motor Vehicles — First Time',
+  //   subtitle:
+  //     'Bringing a vehicle for EACOP activities on a first-time temporary basis. Provide ownership/registration documents and validity details.',
+  //   Icon: DirectionsCarFilledOutlinedIcon
+  // },
+  // {
+  //   value: 'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
+  //   label: 'Temporary Importation of Motor Vehicles — Renewal',
+  //   subtitle:
+  //     'Renew a previous temporary import permit for a vehicle used for EACOP. Quote prior permit/reference and fulfill renewal criteria.',
+  //   Icon: AutorenewIcon
+  // }
 ];
 
 

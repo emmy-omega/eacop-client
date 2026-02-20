@@ -1465,7 +1465,7 @@ const rejectValid = trimmedRemarks.length >= REJECT_MIN;
                                 disabled={!allTabsVisited}
                                 onClick={() => setVerifyOpen({ type: 'reject' })}
                             >
-                                Reject
+                                Reject Application
                             </Button>
                         </span>
                     </Tooltip>
@@ -1474,11 +1474,15 @@ const rejectValid = trimmedRemarks.length >= REJECT_MIN;
                             <Button
                                 variant="contained"
                                 color="success"
+                                sx={{
+    bgcolor: '#2E7D32',
+    '&:hover': { bgcolor: '#1B5E20' }
+  }}
                                 startIcon={<ApproveIcon />}
                                 disabled={!allTabsVisited}
                                 onClick={() => setVerifyOpen({ type: 'approve' })}
                             >
-                                Approve
+                                Approve Application 
                             </Button>
                         </span>
                     </Tooltip>
@@ -1616,12 +1620,16 @@ const rejectValid = trimmedRemarks.length >= REJECT_MIN;
 
     <Button
       variant="contained"
+      sx={{
+    bgcolor: '#2E7D32',
+    '&:hover': { bgcolor: '#1B5E20' }
+  }}
       color={primaryColor}
       startIcon={isApprove ? <ApproveIcon /> : <RejectIcon />}
       disabled={verifying || (isReject && !rejectValid)}
       onClick={handleVerify}
       size="small"
-      sx={{ minWidth: 150, fontWeight: 600 }}
+     
     >
       {verifying
         ? (isApprove ? 'Approving…' : 'Rejecting…')
@@ -1810,6 +1818,7 @@ const rejectValid = trimmedRemarks.length >= REJECT_MIN;
             }}
             autoFocus
             sx={{ px: 3, fontWeight: 700, borderRadius: 2 }}
+            
           >
             Go to Dashboard
           </Button>

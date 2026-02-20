@@ -396,7 +396,7 @@ const isApproveResult = successType === 'approve';
 const outcomeColor = isApproveResult ? 'success.main' : 'error.main';
 const outcomeLabel = isApproveResult ? 'EACOP APPROVED' : 'REJECTED';
 const outcomeTitle = isApproveResult ? 'Approval submitted' : 'Rejection submitted';
-
+const goToList = () => nav('/verifications/eacop-verification');
 const entries = useMemo(
   () =>
     Object.entries(currentItem || {}).filter(
@@ -1315,6 +1315,10 @@ const clientName =
           aria-label="Approve and forward to URA"
           variant="contained"
           color="success"
+          sx={{
+    bgcolor: '#2E7D32',
+    '&:hover': { bgcolor: '#1B5E20' }
+  }}
           startIcon={<ApproveIcon />}
           disabled={!allTabsVisited || proceedBusy || openSuccess}
           onClick={() => {
@@ -1425,6 +1429,10 @@ const clientName =
 
     <Button
       variant="contained"
+      sx={{
+    bgcolor: '#2E7D32',
+    '&:hover': { bgcolor: '#1B5E20' }
+  }}
       color={verifyDlg.type === 'approve' ? 'success' : 'error'}
       disabled={submitting || (verifyDlg.type === 'reject' && !rejectValid)}
       startIcon={
@@ -1587,23 +1595,46 @@ const clientName =
   </DialogContent>
 
  
-  <DialogActions
-    sx={{
-      py: 1,
-      px: 1,
-      bgcolor: 'grey.100',
-      borderBottomLeftRadius: 0,
-      borderBottomRightRadius: 0
+ <DialogActions
+  sx={{
+    py: 2,
+    px: 2.5,
+    bgcolor: 'grey.50',
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0
+  }}
+>
+  <Button onClick={() => setVerifyDlg({ open: false, type: null })}>
+    Cancel
+  </Button>
+
+  <Button
+    variant="outlined"
+    disabled={submitting}
+    onClick={goToList}
+  >
+    Return to List
+  </Button>
+
+  <Button
+    variant="contained"
+    color={verifyDlg.type === 'approve' ? 'success' : 'error'}
+    disabled={submitting || (verifyDlg.type === 'reject' && !rejectValid)}
+    startIcon={
+      submitting ? <HourglassEmptyIcon /> :
+      verifyDlg.type === 'approve' ? <CheckCircleIcon /> : <CancelIcon />
+    }
+    onClick={async () => {
+      await handleSubmitVerify(verifyDlg.type === 'approve');
     }}
   >
-    <Button
-      onClick={() => setItemOpen(false)}
-      variant="contained"
-      sx={{ borderRadius: 2, fontWeight: 700, minWidth: 98 }}
-    >
-      Close
-    </Button>
-  </DialogActions>
+    {submitting
+      ? 'Submitting…'
+      : verifyDlg.type === 'approve'
+        ? 'Confirm Approval'
+        : 'Confirm Rejection'}
+  </Button>
+</DialogActions>
 </Dialog>
 
 
@@ -1783,6 +1814,17 @@ const clientName =
       </>
     )}
   </DialogContent>
+  {!proceedBusy && (
+  <DialogActions sx={{ pt: 2, justifyContent: 'center' }}>
+    <Button
+      variant="contained"
+      onClick={goToList}
+      sx={{ fontWeight: 800, px: 3, borderRadius: 2 }}
+    >
+      Back to List
+    </Button>
+  </DialogActions>
+)}
 </Dialog>
 
 

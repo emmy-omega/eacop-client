@@ -951,7 +951,7 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           <SummaryPill label="Purpose" value={applicationPurpose || '—'} />
           <SummaryPill label="Items" value={String(allItems.length)} color="info" />
           <SummaryPill label="Attachments" value={String(attachmentCount)} color="info" />
-          <SummaryPill label="Total (best effort)" value={totalsLabel} color="success" />
+          <SummaryPill label="Total" value={totalsLabel} color="success" />
         </Stack>
 
         {/* Meta block */}
@@ -1154,13 +1154,9 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           loading={submitting}
           startIcon={<CheckCircleIcon />}
           sx={{
-            minWidth: 180,
-            fontWeight: 900,
-            borderRadius: 2,
-            boxShadow: '0 6px 20px rgba(30,79,145,0.18)',
-            background: 'linear-gradient(93deg,#2E6ACB 0%,#1E4F91 100%)',
-            '&:hover': { background: 'linear-gradient(93deg,#1E4F91 0%,#2E6ACB 100%)' },
-          }}
+    bgcolor: '#2E7D32',
+    '&:hover': { bgcolor: '#1B5E20' }
+  }}
         >
           Submit Application
         </LoadingButton>
@@ -1435,7 +1431,10 @@ export default function PreviewSubmitStep({ formData, onBack }) {
           <Button variant="outlined" onClick={() => setOpenConfirm(false)} startIcon={<CloseIcon />}>
             Cancel
           </Button>
-          <LoadingButton onClick={submit} loading={submitting} startIcon={<CheckCircleIcon />} variant="contained">
+          <LoadingButton onClick={submit} loading={submitting} startIcon={<CheckCircleIcon />} variant="contained"  sx={{
+    bgcolor: '#2E7D32',
+    '&:hover': { bgcolor: '#1B5E20' }
+  }}>
             Submit Application
           </LoadingButton>
         </DialogActions>
@@ -1516,7 +1515,10 @@ export default function PreviewSubmitStep({ formData, onBack }) {
 
         {!proceedBusy && (
           <DialogActions sx={{ justifyContent: 'center', mt: 2 }}>
-            <Button variant="contained" color="success" onClick={() => { setOpenSuccess(false); navigate('/dashboard'); }}>
+            <Button variant="contained" color="success"  sx={{
+    bgcolor: '#2E7D32',
+    '&:hover': { bgcolor: '#1B5E20' }
+  }} onClick={() => { setOpenSuccess(false); navigate('/dashboard'); }}>
               Go to Dashboard
             </Button>
           </DialogActions>
