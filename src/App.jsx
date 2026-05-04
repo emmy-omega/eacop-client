@@ -4,8 +4,9 @@ import { RouterProvider } from 'react-router-dom';
 
 import ThemeCustomization from 'themes';
 import useIdleLogout from 'utils/useIdleLogout';
+
 import SessionTimeoutModal from 'utils/SessionTimeoutModal';
-import SessionExpiredModal from 'utils/SessionExpiredModal'; // keep for “hard” expiry
+import SessionExpiredModal from 'utils/SessionExpiredModal';
 
 import Locales from 'components/Locales';
 import RTLLayout from 'components/RTLLayout';
@@ -17,20 +18,20 @@ import { UserProvider } from 'contexts/UserContext';
 import useAuth from 'hooks/useAuth';
 import router from 'routes';
 
-import { ensureFreshToken } from './keycloak'; // <-- import from the file you showed
+import { ensureFreshToken } from './keycloak'; 
 
 function App() {
   const { logout } = useAuth();
 
-  // 1) Pre-timeout warning modal
+ 
   const [showWarning, setShowWarning] = useState(false);
   const [countdown, setCountdown] = useState(20);
 
-  // 2) Hard session-expired modal (e.g. when you get a 401)
+  
   const [sessionExpired, setSessionExpired] = useState(false);
 
   const WARNING_SECONDS = 20;
-  const IDLE_TIMEOUT_MS = 40 * 60 * 1000; // 40 minutes
+  const IDLE_TIMEOUT_MS = 40 * 60 * 1000; 
 
   const { resetIdle } = useIdleLogout({
     timeout: IDLE_TIMEOUT_MS,
@@ -40,7 +41,7 @@ function App() {
       setShowWarning(true);
     },
     onTimeout: () => {
-      // If user ignored the warning for full 20 seconds
+      
       setShowWarning(false);
       setSessionExpired(true);
       logout();
@@ -66,21 +67,22 @@ function App() {
   }, [showWarning]);
 
   const handleStayLoggedIn = async () => {
-    try {
-      // This uses the refresh_token behind the scenes
-      await ensureFreshToken();
+  try {
+    const ok = await ensureFreshToken();
 
-      // Reset idle timer & close modal
-      resetIdle();
-      setShowWarning(false);
-    } catch (err) {
-      console.error('Failed to refresh token on StayLoggedIn', err);
-      // If refresh fails, treat it as expired
-      setShowWarning(false);
-      setSessionExpired(true);
-      logout();
+    if (!ok) {
+      throw new Error('No valid token after refresh');
     }
-  };
+
+    resetIdle();
+    setShowWarning(false);
+  } catch (err) {
+    console.error('Failed to refresh token on StayLoggedIn', err);
+    setShowWarning(false);
+    setSessionExpired(true);
+    logout();
+  }
+};
 
   const handleLogoutNow = () => {
     setShowWarning(false);

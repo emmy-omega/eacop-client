@@ -11,7 +11,7 @@ const TIN_API_BASE = import.meta.env.VITE_APP_API_URL;
  *   Otherwise throws a descriptive Error.
  */
 async function getTinDetails(tin) {
-  const url = `${TIN_API_BASE}/utility/taxpayer_details?tin=${encodeURIComponent(
+  const url = `${TIN_API_BASE}utility/taxpayer_details?tin=${encodeURIComponent(
     tin
   )}`;
 

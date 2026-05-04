@@ -1,4 +1,4 @@
-// src/modules/applications/application-stepper-components/SupplierImporterStep.jsx
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -54,22 +54,33 @@ import TinValidateApi from "../apis/TinValidationApi";
 import ApplicationsApis from "../apis/ApplicationsApis";
 
 const tinRegex = /^\d{10}$/;
-const numberOnly = /^\d*$/;
+const ugPhoneRegex = /^07\d{8}$/;
 
-// Purposes that require an existing EACOP reference first
+
+const normalizeUgPhone = (value) => {
+  const raw = String(value || "").replace(/\D/g, "");
+
+  if (!raw) return "";
+  if (/^07\d{8}$/.test(raw)) return raw;
+  if (/^2567\d{8}$/.test(raw)) return `0${raw.slice(3)}`;
+
+  return raw;
+};
+
+
 const PURPOSES_REQUIRE_REFERENCE = new Set([
   "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL",
   "LOCAL_SUPPLY_PAYMENT_AMENDMENT"
 ]);
 
-const NON_RESIDENT_PROXY_TIN = "1019027017"; // as requested
+const NON_RESIDENT_PROXY_TIN = "1019027017"; 
 const ALLOWED_REFERENCE_STATUSES = new Set([
   "NOT_RECOMMENDED",
   "CONTRACTOR_REJECTED",
   "REJECTED"
 ]);
 
-// --- best-effort extraction of login TIN from user/session ---
+
 const resolveLoginTin = (u) => {
   if (!u) return "";
   const candidates = [
@@ -169,13 +180,12 @@ const [autoRefAttempted, setAutoRefAttempted] = useState(false);
   const isLevel = !!supplierDetails.applicantLevel;
   const isTin = tinRegex.test(supplierDetails.tin || "");
   const isBrn = isCompany ? !!supplierDetails.brn : true;
- const contactVal = String(supplierDetails.mobileNumber ?? "").trim();
-const contactIsNumeric = numberOnly.test(contactVal);
-const isContact = contactVal.length > 0 && contactIsNumeric;
+const contactVal = normalizeUgPhone(supplierDetails.mobileNumber ?? "");
+const isContact = ugPhoneRegex.test(contactVal);
 
 const workLocationVal = String(supplierDetails.workLocation ?? "").trim();
 const isWorkLocation = workLocationVal.length > 0;
-  // form validity
+ 
   const isFormValid =
     isLevel &&
     isTin &&
@@ -185,7 +195,7 @@ const isWorkLocation = workLocationVal.length > 0;
     isWorkLocation &&
     (!requiresRef || refValidated);
 
-  // ---------- Prefill mapping from reference result ----------
+ 
   const prefillFromReferenceData = (data, referenceTyped) => {
     const safeAttachments =
       Array.isArray(data.attachments) && data.attachments.length ? data.attachments : [];
@@ -344,10 +354,12 @@ useEffect(() => {
   legalName: r.taxpayerName ?? prev.supplierDetails.legalName,
   tradingName: r.taxpayerName ?? prev.supplierDetails.tradingName,
   emailAddress: r.taxpayerEmail ?? prev.supplierDetails.emailAddress,
-  // ✅ canonical field for payload
-  mobileNumber: r.mobileNumber ?? prev.supplierDetails.mobileNumber,
-  // ✅ keep old field in sync for any other code still using it
-  contactPersonNumber: r.mobileNumber ?? prev.supplierDetails.contactPersonNumber,
+  
+ mobileNumber: normalizeUgPhone(r.mobileNumber ?? prev.supplierDetails.mobileNumber),
+
+contactPersonNumber: normalizeUgPhone(
+  r.mobileNumber ?? prev.supplierDetails.contactPersonNumber
+),
   registrationStatus: r.registrationStatus
 };
 
@@ -447,8 +459,8 @@ useEffect(() => {
     if (!isTin) errs.push("TIN must be exactly 10 digits");
     if (!tinValidated) errs.push("TIN must be validated");
     if (!isBrn && isCompany) errs.push("Business Reg. No. is required");
-    if (!contactVal) errs.push("Contact Person Number is required");
-else if (!contactIsNumeric) errs.push("Contact Person Number must be numeric");
+   if (!contactVal) errs.push("Contact Person Number is required");
+else if (!isContact) errs.push("Contact Person Number must be a valid Ugandan mobile number (e.g. 0779080555)");
 if (!workLocationVal) errs.push("Work Location is required");
     if (requiresRef && !refValidated) errs.push("Valid EACOP Reference is required for this purpose");
 
@@ -882,33 +894,34 @@ if (!workLocationVal) errs.push("Work Location is required");
     required
     fullWidth
     value={supplierDetails.mobileNumber || ""}
-    onChange={(e) =>
+    onChange={(e) => {
+      const raw = e.target.value.replace(/\D/g, "").slice(0, 10);
+
       setFormData({
         ...formData,
         supplierDetails: {
           ...supplierDetails,
-          // ✅ payload field
-          mobileNumber: e.target.value,
-          // ✅ keep legacy field in sync
-          contactPersonNumber: e.target.value
+          mobileNumber: raw,
+          contactPersonNumber: raw
         }
-      })
-    }
-    error={
-      (!contactVal && openInvalid) ||
-      (!!contactVal && !contactIsNumeric)
-    }
+      });
+    }}
+    error={(!contactVal && openInvalid) || (!!contactVal && !isContact)}
     helperText={
       (!contactVal && openInvalid)
         ? "Required"
-        : (!!contactVal && !contactIsNumeric)
-          ? "Numeric only"
-          : " "
+        : (!!contactVal && !isContact)
+          ? "Enter a valid Ugandan mobile number, e.g. 077XXXXXXXX"
+          : "Format: 07XXXXXXXX"
     }
+    inputProps={{
+      inputMode: "numeric",
+      maxLength: 10,
+      pattern: "07[0-9]{8}"
+    }}
     InputLabelProps={{
       sx: {
         fontWeight: 700,
-
         "& .MuiFormLabel-asterisk": {
           color: "error.main",
           fontWeight: 900,
@@ -922,7 +935,6 @@ if (!workLocationVal) errs.push("Work Location is required");
           filter: !contactVal ? "drop-shadow(0 0 6px rgba(211,47,47,0.35))" : "none",
           animation: !contactVal ? "reqPulse 1.15s ease-in-out infinite" : "none"
         },
-
         "@keyframes reqPulse": {
           "0%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 },
           "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
