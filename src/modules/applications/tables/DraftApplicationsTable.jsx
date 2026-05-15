@@ -1,5 +1,6 @@
 // src/modules/applications/pages/DraftApplicationsTable.jsx
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -11,7 +12,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Divider,
   IconButton,
   InputAdornment,
   Paper,
@@ -27,7 +27,6 @@ import {
   TextField,
   Tooltip,
   Typography,
-  useMediaQuery,
   useTheme
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -44,17 +43,9 @@ import { useNavigate } from 'react-router-dom';
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 
 const DEFAULT_PAGE_SIZE = 10;
-const SERVER_DRAFT_REQUEST = Object.freeze({
-  page: 0,
-  size: 100,
+const SERVER_PAGE_SIZE = 100;
 
-  // Keep this as a STRING, not an array.
-  // Array sort becomes sort[]=lastUpdatedOn,desc in Axios and can break CORS/preflight
-  // or backend parameter binding on the EACOP test environment.
-  sort: 'lastUpdatedOn,desc'
-});
-
-const DRAFT_STATUSES = new Set(['DRAFT', 'DRAFTED', 'SAVED', 'IN_PROGRESS']);
+const DRAFT_STATUS = 'DRAFTED';
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
@@ -64,56 +55,81 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit'
 });
 
-const releaseFocus = () => {
+const isDev =
+  typeof import.meta !== 'undefined'
+    ? Boolean(import.meta.env?.DEV)
+    : false;
+
+function releaseFocus() {
   if (typeof document === 'undefined') return;
 
   const active = document.activeElement;
   if (active && typeof active.blur === 'function') {
     active.blur();
   }
-};
+}
 
-const normalizeText = (value) => String(value ?? '').trim();
+function normalizeText(value) {
+  return String(value ?? '').trim();
+}
 
-const normalizeUpper = (value) => normalizeText(value).toUpperCase();
+function normalizeStatus(value) {
+  if (value == null) return '';
 
-const formatEnumLabel = (value) => {
-  const raw = normalizeText(value);
-  if (!raw) return '—';
+  if (typeof value === 'object') {
+    return String(value.name ?? value.code ?? value.value ?? value.status ?? '')
+      .trim()
+      .toUpperCase();
+  }
 
-  return raw
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-};
+  return String(value).trim().toUpperCase();
+}
 
-const formatDateTime = (value) => {
-  if (!value) return '—';
+/**
+ * Handles both shapes:
+ * 1. Direct application object:
+ *    { status: 'DRAFTED', applicationPurpose: '...' }
+ *
+ * 2. Wrapped object:
+ *    { id: '...', application: { status: 'DRAFTED', applicationPurpose: '...' } }
+ */
+function unwrapApplicationRow(row) {
+  if (!row) return null;
 
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? '—' : dateFormatter.format(parsed);
-};
+  const inner =
+    row.application ||
+    row.app ||
+    row.record ||
+    row.data?.application ||
+    row.data ||
+    row;
 
-const getErrorMessage = (error, fallback = 'Something went wrong. Please try again.') => {
-  return (
-    error?.response?.data?.message ||
-    error?.response?.data?.error ||
-    error?.response?.data?.detail ||
-    error?.message ||
-    fallback
-  );
-};
+  if (!inner || typeof inner !== 'object') return row;
 
-const normalizeDraftList = (payload) => {
-  if (Array.isArray(payload)) return payload;
+  return {
+    ...inner,
+
+    /**
+     * Keep wrapper values as fallbacks because sometimes the identifier is on the wrapper,
+     * while the application details are inside row.application.
+     */
+    __raw: row,
+    __wrapperId: row.id || row.instanceId || row.taskId || row.applicationId || '',
+    __wrapperDraftId: row.draftId || row.applicationId || row.instanceId || row.id || '',
+    __wrapperCreatedOn: row.createdOn || row.createdAt || row.dateCreated || '',
+    __wrapperUpdatedOn: row.lastUpdatedOn || row.updatedOn || row.updatedAt || row.modifiedOn || ''
+  };
+}
+
+function normalizeApplicationsList(payload) {
+  if (Array.isArray(payload)) return payload.map(unwrapApplicationRow).filter(Boolean);
 
   const candidates = [
     payload?.records,
     payload?.content,
     payload?.items,
     payload?.results,
+
     payload?.data,
     payload?.data?.records,
     payload?.data?.content,
@@ -122,123 +138,187 @@ const normalizeDraftList = (payload) => {
     payload?.data?.data,
     payload?.data?.data?.records,
     payload?.data?.data?.content,
+
     payload?.payload,
     payload?.payload?.records,
-    payload?.payload?.content
+    payload?.payload?.content,
+    payload?.payload?.items
   ];
 
   const list = candidates.find(Array.isArray);
-  return Array.isArray(list) ? list : [];
-};
+  return Array.isArray(list) ? list.map(unwrapApplicationRow).filter(Boolean) : [];
+}
 
-const normalizeSingleDraft = (payload) => {
+function normalizeSingleApplication(payload) {
   if (!payload) return null;
 
-  if (payload?.application) return payload.application;
-  if (payload?.draft) return payload.draft;
-  if (payload?.data?.application) return payload.data.application;
-  if (payload?.data?.draft) return payload.data.draft;
-  if (payload?.data && !Array.isArray(payload.data)) return payload.data;
-  if (payload?.payload && !Array.isArray(payload.payload)) return payload.payload;
+  const candidate =
+    payload?.application ||
+    payload?.draft ||
+    payload?.data?.application ||
+    payload?.data?.draft ||
+    payload?.data ||
+    payload?.payload ||
+    payload;
 
-  return payload;
-};
+  return unwrapApplicationRow(candidate);
+}
 
-const getDraftId = (draft) => {
+function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
   return (
-    draft?.instanceId ||
+    error?.response?.data?.header?.message ||
+    error?.response?.data?.message ||
+    error?.response?.data?.error ||
+    error?.response?.data?.detail ||
+    error?.message ||
+    fallback
+  );
+}
+
+function getDraftStatus(draft) {
+  return (
+    draft?.status ||
+    draft?.applicationStatus ||
+    draft?.stage ||
+    draft?.savedState?.status ||
+    draft?.formData?.status ||
+    draft?.__raw?.status ||
+    draft?.__raw?.applicationStatus ||
+    draft?.__raw?.stage ||
+    draft?.__raw?.application?.status ||
+    DRAFT_STATUS
+  );
+}
+
+function isDraftedApplication(row) {
+  const draft = unwrapApplicationRow(row);
+  return normalizeStatus(getDraftStatus(draft)) === DRAFT_STATUS;
+}
+
+function formatEnumLabel(value) {
+  const raw = normalizeText(value);
+
+  if (!raw) return '—';
+
+  return raw
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function formatDateTime(value) {
+  if (!value) return '—';
+
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? '—' : dateFormatter.format(parsed);
+}
+
+function getDraftId(draft) {
+  return (
     draft?.draftId ||
-    draft?.id ||
     draft?.applicationId ||
     draft?.applicationID ||
+    draft?.instanceId ||
+    draft?.id ||
     draft?.applicationNo ||
     draft?.applicationNumber ||
     draft?.referenceNo ||
     draft?.referenceNumber ||
+    draft?.__wrapperDraftId ||
+    draft?.__wrapperId ||
+    draft?.__raw?.draftId ||
+    draft?.__raw?.applicationId ||
+    draft?.__raw?.instanceId ||
+    draft?.__raw?.id ||
     ''
   );
-};
+}
 
-const getDraftReference = (draft, index = 0) => {
+function getDraftPurpose(draft) {
   return (
-    draft?.referenceNo ||
-    draft?.referenceNumber ||
-    draft?.applicationReference ||
-    draft?.applicationNo ||
-    draft?.applicationNumber ||
-    draft?.transactionDetails?.referenceNo ||
-    draft?.transactionDetails?.originalCertificateNumber ||
-    `Draft ${index + 1}`
-  );
-};
-
-const getDraftPurpose = (draft) => {
-  return draft?.applicationPurpose || draft?.purpose || draft?.applicationType || '';
-};
-
-const getDraftStatus = (draft) => {
-  return draft?.status || draft?.applicationStatus || draft?.stage || 'DRAFTED';
-};
-
-const getDraftApplicant = (draft) => {
-  return (
-    draft?.supplierDetails?.legalName ||
-    draft?.supplierDetails?.tradingName ||
-    draft?.clientDetails?.clientLegalName ||
-    draft?.applicantName ||
-    draft?.supplierName ||
-    draft?.businessName ||
-    draft?.taxpayerName ||
-    'Applicant details pending'
-  );
-};
-
-const getDraftTin = (draft) => {
-  return (
-    draft?.supplierDetails?.tin ||
-    draft?.tin ||
-    draft?.taxpayerTin ||
-    draft?.taxpayerTIN ||
+    draft?.applicationPurpose ||
+    draft?.purpose ||
+    draft?.applicationType ||
+    draft?.formData?.applicationPurpose ||
+    draft?.savedState?.applicationPurpose ||
+    draft?.__raw?.applicationPurpose ||
+    draft?.__raw?.application?.applicationPurpose ||
     ''
   );
-};
+}
 
-const getDraftUpdatedDate = (draft) => {
+function getDraftCreatedOn(draft) {
+  return (
+    draft?.createdOn ||
+    draft?.createdAt ||
+    draft?.dateCreated ||
+    draft?.submittedOn ||
+    draft?.__wrapperCreatedOn ||
+    draft?.__raw?.createdOn ||
+    draft?.__raw?.application?.createdOn ||
+    draft?.lastUpdatedOn ||
+    draft?.updatedOn ||
+    draft?.modifiedOn ||
+    ''
+  );
+}
+
+function getDraftUpdatedOn(draft) {
   return (
     draft?.lastUpdatedOn ||
     draft?.updatedOn ||
     draft?.updatedAt ||
     draft?.modifiedOn ||
     draft?.lastModifiedDate ||
+    draft?.__wrapperUpdatedOn ||
+    draft?.__raw?.lastUpdatedOn ||
+    draft?.__raw?.application?.lastUpdatedOn ||
     draft?.createdOn ||
     draft?.createdAt ||
-    draft?.dateCreated
+    draft?.dateCreated ||
+    ''
   );
-};
+}
 
-const getDraftStepFromMetadata = (draft) => {
+function getDraftStepFromMetadata(draft) {
   const candidates = [
     draft?.draftStep,
     draft?.activeStep,
     draft?.currentStep,
     draft?.step,
     draft?.resumeStep,
+
     draft?.draftMeta?.activeStep,
     draft?.draftMeta?.currentStep,
+
     draft?.metadata?.activeStep,
-    draft?.metadata?.currentStep
+    draft?.metadata?.currentStep,
+
+    draft?.savedState?.activeStep,
+    draft?.savedState?.currentStep,
+
+    draft?.formData?.activeStep,
+    draft?.formData?.currentStep,
+
+    draft?.__raw?.activeStep,
+    draft?.__raw?.currentStep,
+    draft?.__raw?.application?.activeStep,
+    draft?.__raw?.application?.currentStep
   ];
 
   const found = candidates.find((value) => Number.isInteger(Number(value)) && Number(value) >= 0);
-  return found === undefined ? null : Math.min(Number(found), 6);
-};
 
-const deriveStepFromDraftBody = (draft) => {
-  const purpose = normalizeText(draft?.applicationPurpose);
+  return found === undefined ? null : Math.min(Number(found), 6);
+}
+
+function deriveStepFromDraftBody(draft) {
+  const purpose = normalizeText(getDraftPurpose(draft));
   if (!purpose) return 0;
 
   const supplier = draft?.supplierDetails || {};
-  if (!normalizeText(supplier.tin) || !normalizeText(supplier.applicantLevel)) return 1;
+  if (!normalizeText(supplier.tin) && !normalizeText(supplier.legalName)) return 1;
 
   const client = draft?.clientDetails || {};
   if (
@@ -250,62 +330,168 @@ const deriveStepFromDraftBody = (draft) => {
   }
 
   const contract = draft?.contractDetails || {};
-  if (!normalizeText(contract.contractCategory)) return 3;
+  if (
+    !normalizeText(contract.number) &&
+    !normalizeText(contract.contractNo) &&
+    !normalizeText(contract.contractCategory)
+  ) {
+    return 3;
+  }
 
   const tx = draft?.transactionDetails || {};
   const items = Array.isArray(tx.transactionItems) ? tx.transactionItems : [];
-  if (!tx.transactionStartDate || !tx.transactionEndDate || items.length === 0) return 4;
+
+  if (!tx.transactionStartDate || !tx.transactionEndDate || items.length === 0) {
+    return 4;
+  }
 
   const attachments = Array.isArray(draft?.attachments) ? draft.attachments : [];
-  if (attachments.length === 0) return 5;
+
+  if (attachments.length === 0) {
+    return 5;
+  }
 
   return 6;
-};
+}
 
-const getResumeStep = (draft) => {
+function getResumeStep(draft) {
   const fromMeta = getDraftStepFromMetadata(draft);
   return fromMeta === null ? deriveStepFromDraftBody(draft) : fromMeta;
-};
+}
 
-const isDraftLike = (draft) => {
-  const status = normalizeUpper(getDraftStatus(draft));
+function hasFullDraftBody(draft) {
+  return Boolean(
+    draft?.supplierDetails ||
+      draft?.clientDetails ||
+      draft?.contractDetails ||
+      draft?.transactionDetails ||
+      draft?.attachments ||
+      draft?.savedState ||
+      draft?.formData
+  );
+}
 
-  /*
-   * The /applications/drafts endpoint may already return draft-only rows.
-   * If status is missing, keep the row instead of hiding a valid server draft.
-   */
-  return !status || DRAFT_STATUSES.has(status);
-};
-
-const buildDraftSearchText = (draft, index) => {
+function buildDraftSearchText(draft) {
   return [
-    getDraftReference(draft, index),
     getDraftPurpose(draft),
     getDraftStatus(draft),
-    getDraftApplicant(draft),
-    getDraftTin(draft),
-    draft?.instanceId,
-    draft?.draftId,
-    draft?.id
+    draft?.referenceNo,
+    draft?.referenceNumber,
+    draft?.supplierDetails?.legalName,
+    draft?.supplierDetails?.tin,
+    draft?.clientDetails?.clientLegalName,
+    draft?.clientDetails?.clientTIN,
+    draft?.contractDetails?.number,
+    draft?.contractDetails?.contractNo,
+    draft?.__raw?.application?.supplierDetails?.legalName,
+    draft?.__raw?.application?.supplierDetails?.tin
   ]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
-};
+}
 
-const getStatusChipColor = (status) => {
-  const normalized = normalizeUpper(status);
+function getComparableDate(value) {
+  const parsed = new Date(value || 0).getTime();
+  return Number.isFinite(parsed) ? parsed : 0;
+}
 
-  if (normalized === 'DRAFTED' || normalized === 'DRAFT') return 'warning';
-  if (normalized === 'IN_PROGRESS' || normalized === 'SAVED') return 'info';
+function isAbortError(error) {
+  return (
+    error?.name === 'AbortError' ||
+    error?.name === 'CanceledError' ||
+    error?.code === 'ERR_CANCELED' ||
+    /aborted|canceled|cancelled/i.test(error?.message || '')
+  );
+}
 
-  return 'default';
-};
+function isLikelyPagedPayload(payload, pageSize) {
+  const data = payload?.data ?? payload;
 
-export default function DraftApplicationsTable() {
+  return Boolean(
+    data?.content ||
+      data?.records ||
+      data?.items ||
+      data?.totalElements ||
+      data?.totalPages ||
+      data?.last !== undefined ||
+      data?.number !== undefined ||
+      data?.page !== undefined ||
+      normalizeApplicationsList(payload).length === pageSize
+  );
+}
+
+/**
+ * Fetch enough pages to avoid missing drafts that are not in page 0.
+ * Still uses ApplicationsApis.getMyApplications as requested.
+ */
+async function fetchAllMyApplications(signal) {
+  const firstPayload = await ApplicationsApis.getMyApplications(
+    {
+      page: 0,
+      size: SERVER_PAGE_SIZE
+    },
+    signal
+  );
+
+  const firstRows = normalizeApplicationsList(firstPayload);
+
+  const all = [...firstRows];
+
+  const data = firstPayload?.data ?? firstPayload;
+  const totalPages = Number(data?.totalPages ?? data?.data?.totalPages ?? 0);
+  const firstPageLooksFull = firstRows.length >= SERVER_PAGE_SIZE;
+
+  if (!isLikelyPagedPayload(firstPayload, SERVER_PAGE_SIZE) || (!totalPages && !firstPageLooksFull)) {
+    return all;
+  }
+
+  const maxPages = totalPages > 0 ? Math.min(totalPages, 20) : 20;
+
+  for (let page = 1; page < maxPages; page += 1) {
+    if (signal?.aborted) break;
+
+    const payload = await ApplicationsApis.getMyApplications(
+      {
+        page,
+        size: SERVER_PAGE_SIZE
+      },
+      signal
+    );
+
+    const rows = normalizeApplicationsList(payload);
+    all.push(...rows);
+
+    if (rows.length < SERVER_PAGE_SIZE) break;
+  }
+
+  return all;
+}
+
+async function loadFullDraftForEdit(draft, signal) {
+  if (hasFullDraftBody(draft)) {
+    return draft;
+  }
+
+  const draftId = getDraftId(draft);
+
+  if (draftId && typeof ApplicationsApis.getApplicationById === 'function') {
+    try {
+      const payload = await ApplicationsApis.getApplicationById(draftId, signal);
+      const full = normalizeSingleApplication(payload);
+
+      if (full) return full;
+    } catch {
+      // Keep fallback below.
+    }
+  }
+
+  return draft;
+}
+
+function DraftApplicationsTable() {
   const navigate = useNavigate();
   const theme = useTheme();
-  const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
 
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState(0);
@@ -316,7 +502,7 @@ export default function DraftApplicationsTable() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState('');
 
-  const [continuingId, setContinuingId] = useState('');
+  const [editingId, setEditingId] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingId, setDeletingId] = useState('');
 
@@ -327,52 +513,67 @@ export default function DraftApplicationsTable() {
   });
 
   const openSnackbar = useCallback((message, severity = 'info') => {
-    setSnackbar({ open: true, message, severity });
+    setSnackbar({
+      open: true,
+      message,
+      severity
+    });
   }, []);
 
   const closeSnackbar = useCallback((_, reason) => {
     if (reason === 'clickaway') return;
-    setSnackbar((previous) => ({ ...previous, open: false }));
+
+    setSnackbar((previous) => ({
+      ...previous,
+      open: false
+    }));
   }, []);
 
-  const loadDrafts = useCallback(
-    async (signal) => {
-      setLoading(true);
-      setError('');
+  const loadDrafts = useCallback(async (signal) => {
+    setLoading(true);
+    setError('');
 
-      try {
-        const payload = await ApplicationsApis.getApplicationDrafts(
-          SERVER_DRAFT_REQUEST,
-          signal
-        );
+    try {
+      const allApplications = await fetchAllMyApplications(signal);
 
-        const drafts = normalizeDraftList(payload)
-          .filter(isDraftLike)
-          .sort((a, b) => {
-            const aTime = new Date(getDraftUpdatedDate(a) || 0).getTime();
-            const bTime = new Date(getDraftUpdatedDate(b) || 0).getTime();
-            return bTime - aTime;
-          });
+      const drafts = allApplications
+        .map(unwrapApplicationRow)
+        .filter(Boolean)
+        .filter(isDraftedApplication)
+        .sort((a, b) => getComparableDate(getDraftUpdatedOn(b)) - getComparableDate(getDraftUpdatedOn(a)));
 
-        setRows(drafts);
-      } catch (err) {
-        if (signal?.aborted || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
-          return;
-        }
+      if (isDev) {
+        const statusSummary = allApplications.reduce((acc, item) => {
+          const app = unwrapApplicationRow(item);
+          const status = normalizeStatus(getDraftStatus(app)) || 'NO_STATUS';
+          acc[status] = (acc[status] || 0) + 1;
+          return acc;
+        }, {});
 
-        console.error('[DraftApplicationsTable] loadDrafts failed:', err);
-        setError(getErrorMessage(err, 'Could not load drafts.'));
-      } finally {
-        if (!signal?.aborted) {
-          setLoading(false);
-        }
+        console.groupCollapsed('[DraftApplicationsTable] getMyApplications result');
+        console.log('Total rows:', allApplications.length);
+        console.log('Status summary:', statusSummary);
+        console.log('Drafted rows:', drafts);
+        console.groupEnd();
       }
-    },
-    []
-  );
+
+      setRows(drafts);
+    } catch (err) {
+      if (isAbortError(err) || signal?.aborted) return;
+
+      console.error('[DraftApplicationsTable] loadDrafts failed:', err);
+      setRows([]);
+      setError(getErrorMessage(err, 'Could not load drafted applications.'));
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
+
     loadDrafts(controller.signal);
 
     return () => controller.abort();
@@ -383,7 +584,7 @@ export default function DraftApplicationsTable() {
 
     if (!query) return rows;
 
-    return rows.filter((draft, index) => buildDraftSearchText(draft, index).includes(query));
+    return rows.filter((draft) => buildDraftSearchText(draft).includes(query));
   }, [rows, search]);
 
   const pagedRows = useMemo(() => {
@@ -401,55 +602,59 @@ export default function DraftApplicationsTable() {
     setRefreshKey((current) => current + 1);
   }, []);
 
-  const handleContinueDraft = useCallback(
+  const handleEditDraft = useCallback(
     async (draft) => {
       releaseFocus();
 
       const draftId = getDraftId(draft);
 
       if (!draftId) {
-        openSnackbar('This draft has no identifier and cannot be resumed.', 'error');
+        openSnackbar('This drafted application has no identifier and cannot be edited.', 'error');
         return;
       }
 
-      setContinuingId(String(draftId));
+      setEditingId(String(draftId));
 
       const controller = new AbortController();
 
       try {
-        /*
-         * Load the full draft before navigating. List endpoints often return summary rows,
-         * while the new-application form needs supplierDetails, contractDetails,
-         * transactionDetails, and attachments.
-         */
-        const payload = await ApplicationsApis.getApplicationDrafts(draftId, controller.signal);
-        const fullDraft = normalizeSingleDraft(payload) || draft;
+        const fullDraft = await loadFullDraftForEdit(draft, controller.signal);
         const resumeStep = getResumeStep(fullDraft);
 
         navigate('/applications/new-application', {
           state: {
-            mode: 'resume-draft',
+            mode: 'EDIT_DRAFT',
+            source: 'draft-applications-table',
             draftId,
-            draft: fullDraft,
+            applicationId: draftId,
+            applicationStatus: DRAFT_STATUS,
 
-            /*
-             * Backward compatibility for older NewApplication implementations that expect
-             * location.state.draft.formData and location.state.draft.activeStep.
-             */
+            draft: fullDraft,
+            formData: fullDraft,
+            initialValues: fullDraft,
+            activeStep: resumeStep,
+
             draftResume: {
               formData: fullDraft,
-              activeStep: resumeStep
+              activeStep: resumeStep,
+              draftId
             },
-            activeStep: resumeStep
+
+            restoredState: {
+              formData: fullDraft,
+              activeStep: resumeStep,
+              draftId,
+              mode: 'EDIT_DRAFT'
+            }
           }
         });
       } catch (err) {
         if (controller.signal.aborted) return;
 
-        console.error('[DraftApplicationsTable] continue draft failed:', err);
-        openSnackbar(getErrorMessage(err, 'Could not open this draft.'), 'error');
+        console.error('[DraftApplicationsTable] edit draft failed:', err);
+        openSnackbar(getErrorMessage(err, 'Could not open this draft for editing.'), 'error');
       } finally {
-        setContinuingId('');
+        setEditingId('');
       }
     },
     [navigate, openSnackbar]
@@ -469,7 +674,7 @@ export default function DraftApplicationsTable() {
     const draftId = getDraftId(deleteTarget);
 
     if (!draftId) {
-      openSnackbar('This draft has no identifier and cannot be deleted.', 'error');
+      openSnackbar('This drafted application has no identifier and cannot be deleted.', 'error');
       setDeleteTarget(null);
       return;
     }
@@ -484,26 +689,25 @@ export default function DraftApplicationsTable() {
       setRows((previous) =>
         previous.filter((draft) => String(getDraftId(draft)) !== String(draftId))
       );
+
       setDeleteTarget(null);
-      openSnackbar('Draft deleted successfully.', 'success');
+      openSnackbar('Drafted application deleted successfully.', 'success');
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (isAbortError(err) || controller.signal.aborted) return;
 
       console.error('[DraftApplicationsTable] delete draft failed:', err);
-      openSnackbar(getErrorMessage(err, 'Could not delete this draft.'), 'error');
+      openSnackbar(getErrorMessage(err, 'Could not delete this drafted application.'), 'error');
     } finally {
       setDeletingId('');
     }
   }, [deleteTarget, openSnackbar]);
 
-  const clearFilters = useCallback(() => {
+  const clearSearch = useCallback(() => {
     setSearch('');
     setPage(0);
   }, []);
 
-  const deleteReference = deleteTarget
-    ? getDraftReference(deleteTarget, rows.indexOf(deleteTarget))
-    : '';
+  const deletePurpose = deleteTarget ? formatEnumLabel(getDraftPurpose(deleteTarget)) : '';
 
   if (loading) {
     return (
@@ -518,10 +722,10 @@ export default function DraftApplicationsTable() {
       >
         <CircularProgress size={34} thickness={4.5} />
         <Typography variant="subtitle1" sx={{ mt: 2, fontWeight: 800 }}>
-          Loading saved drafts
+          Loading drafted applications
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Fetching applications saved before submission.
+          Fetching applications currently saved as DRAFTED.
         </Typography>
       </Paper>
     );
@@ -570,40 +774,38 @@ export default function DraftApplicationsTable() {
           justifyContent="space-between"
           sx={{ mb: 2 }}
         >
-          <Box>
-            <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-              <Box
-                sx={{
-                  width: 40,
-                  height: 40,
-                  display: 'grid',
-                  placeItems: 'center',
-                  borderRadius: 2,
-                  bgcolor: alpha(theme.palette.primary.main, 0.08),
-                  color: theme.palette.primary.main
-                }}
-              >
-                <InsertDriveFileRoundedIcon />
-              </Box>
+          <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                display: 'grid',
+                placeItems: 'center',
+                borderRadius: 2,
+                bgcolor: alpha(theme.palette.primary.main, 0.08),
+                color: theme.palette.primary.main
+              }}
+            >
+              <InsertDriveFileRoundedIcon />
+            </Box>
 
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 900, lineHeight: 1.15 }}>
-                  My Draft Applications
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Continue or remove applications saved before final submission.
-                </Typography>
-              </Box>
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 900, lineHeight: 1.15 }}>
+                Draft Applications
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Edit or delete applications saved in DRAFTED status.
+              </Typography>
+            </Box>
 
-              <Chip
-                size="small"
-                label={`${rows.length} saved`}
-                color={rows.length ? 'warning' : 'default'}
-                variant="outlined"
-                sx={{ fontWeight: 800 }}
-              />
-            </Stack>
-          </Box>
+            <Chip
+              size="small"
+              label={`${rows.length} drafted`}
+              color={rows.length ? 'warning' : 'default'}
+              variant="outlined"
+              sx={{ fontWeight: 800 }}
+            />
+          </Stack>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="stretch">
             <TextField
@@ -613,7 +815,7 @@ export default function DraftApplicationsTable() {
                 setSearch(event.target.value);
                 setPage(0);
               }}
-              placeholder="Search reference, purpose, applicant, TIN…"
+              placeholder="Search purpose, supplier, TIN, contract…"
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -635,8 +837,6 @@ export default function DraftApplicationsTable() {
           </Stack>
         </Stack>
 
-        <Divider sx={{ mb: 1.5 }} />
-
         <TableContainer
           sx={{
             borderRadius: 2,
@@ -644,7 +844,7 @@ export default function DraftApplicationsTable() {
             maxHeight: 620
           }}
         >
-          <Table size="small" stickyHeader aria-label="Draft applications table">
+          <Table size="small" stickyHeader aria-label="Drafted applications table">
             <TableHead>
               <TableRow
                 sx={{
@@ -657,33 +857,38 @@ export default function DraftApplicationsTable() {
                   }
                 }}
               >
-                <TableCell>Reference</TableCell>
-                {!isSmall && <TableCell>Applicant</TableCell>}
-                <TableCell>Purpose</TableCell>
+                <TableCell>Application Purpose</TableCell>
+                <TableCell>Created On</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell>Saved On</TableCell>
-                <TableCell align="right">Actions</TableCell>
+                <TableCell align="right">Action</TableCell>
               </TableRow>
             </TableHead>
 
             <TableBody>
               {pagedRows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={isSmall ? 5 : 6}>
+                  <TableCell colSpan={4}>
                     <Box sx={{ py: 7, textAlign: 'center' }}>
                       <InsertDriveFileRoundedIcon
-                        sx={{ fontSize: 46, color: alpha(theme.palette.primary.main, 0.4), mb: 1 }}
+                        sx={{
+                          fontSize: 46,
+                          color: alpha(theme.palette.primary.main, 0.4),
+                          mb: 1
+                        }}
                       />
+
                       <Typography variant="subtitle1" sx={{ fontWeight: 850 }}>
-                        {search ? 'No drafts match your search' : 'No drafts found'}
+                        {search ? 'No drafted applications match your search' : 'No drafted applications found'}
                       </Typography>
+
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                         {search
-                          ? 'Try a different reference, applicant name, TIN, or purpose.'
-                          : 'Drafts appear here after you save an application before submission.'}
+                          ? 'Try a different purpose, supplier, TIN, contract number, or clear your search.'
+                          : 'Applications saved as DRAFTED will appear here.'}
                       </Typography>
+
                       {search && (
-                        <Button sx={{ mt: 2 }} variant="outlined" onClick={clearFilters}>
+                        <Button sx={{ mt: 2 }} variant="outlined" onClick={clearSearch}>
                           Clear search
                         </Button>
                       )}
@@ -694,52 +899,33 @@ export default function DraftApplicationsTable() {
                 pagedRows.map((draft, localIndex) => {
                   const absoluteIndex = page * size + localIndex;
                   const draftId = getDraftId(draft);
-                  const reference = getDraftReference(draft, absoluteIndex);
                   const purpose = getDraftPurpose(draft);
-                  const applicant = getDraftApplicant(draft);
-                  const tin = getDraftTin(draft);
+                  const createdOn = getDraftCreatedOn(draft);
                   const status = getDraftStatus(draft);
-                  const updatedOn = getDraftUpdatedDate(draft);
-                  const continuing = continuingId === String(draftId);
+
+                  const editing = editingId === String(draftId);
                   const deleting = deletingId === String(draftId);
 
                   return (
                     <TableRow
                       hover
-                      key={`${draftId || reference}-${absoluteIndex}`}
+                      key={`${draftId || purpose || 'draft'}-${absoluteIndex}`}
                       sx={{
-                        '& td': { py: 1.2, verticalAlign: 'top' },
+                        '& td': {
+                          py: 1.25,
+                          verticalAlign: 'middle'
+                        },
                         '&:nth-of-type(odd)': {
                           bgcolor: alpha(theme.palette.primary.main, 0.015)
                         }
                       }}
                     >
                       <TableCell>
-                        <Stack spacing={0.25}>
-                          <Typography variant="body2" sx={{ fontWeight: 850 }}>
-                            {reference}
-                          </Typography>
-                          {tin && (
-                            <Typography variant="caption" color="text.secondary">
-                              TIN: {tin}
-                            </Typography>
-                          )}
-                        </Stack>
-                      </TableCell>
-
-                      {!isSmall && (
-                        <TableCell>
-                          <Typography variant="body2" sx={{ fontWeight: 650 }}>
-                            {applicant}
-                          </Typography>
-                        </TableCell>
-                      )}
-
-                      <TableCell>
                         <Typography
                           variant="body2"
                           sx={{
-                            maxWidth: { xs: 160, md: 260 },
+                            fontWeight: 850,
+                            maxWidth: { xs: 210, md: 420 },
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis'
@@ -751,17 +937,22 @@ export default function DraftApplicationsTable() {
                       </TableCell>
 
                       <TableCell>
-                        <Chip
-                          size="small"
-                          color={getStatusChipColor(status)}
-                          variant="outlined"
-                          label={formatEnumLabel(status)}
-                          sx={{ fontWeight: 850 }}
-                        />
+                        <Typography variant="body2">
+                          {formatDateTime(createdOn)}
+                        </Typography>
                       </TableCell>
 
                       <TableCell>
-                        <Typography variant="body2">{formatDateTime(updatedOn)}</Typography>
+                        <Chip
+                          size="small"
+                          color="warning"
+                          variant="outlined"
+                          label={formatEnumLabel(status)}
+                          sx={{
+                            fontWeight: 850,
+                            borderRadius: 2
+                          }}
+                        />
                       </TableCell>
 
                       <TableCell align="right">
@@ -775,14 +966,14 @@ export default function DraftApplicationsTable() {
                             size="small"
                             variant="contained"
                             startIcon={
-                              continuing ? (
+                              editing ? (
                                 <CircularProgress size={16} color="inherit" />
                               ) : (
                                 <EditIcon fontSize="small" />
                               )
                             }
-                            disabled={Boolean(continuingId || deletingId)}
-                            onClick={() => handleContinueDraft(draft)}
+                            disabled={Boolean(editingId || deletingId)}
+                            onClick={() => handleEditDraft(draft)}
                             sx={{
                               borderRadius: 2,
                               fontWeight: 850,
@@ -790,17 +981,17 @@ export default function DraftApplicationsTable() {
                               boxShadow: 'none'
                             }}
                           >
-                            {continuing ? 'Opening…' : 'Continue Draft'}
+                            {editing ? 'Opening…' : 'Edit'}
                           </Button>
 
-                          <Tooltip title="Delete draft" arrow>
+                          <Tooltip title="Delete drafted application" arrow>
                             <span>
                               <IconButton
                                 size="small"
                                 color="error"
-                                disabled={Boolean(continuingId || deleting)}
+                                disabled={Boolean(editingId || deleting)}
                                 onClick={() => openDeleteConfirm(draft)}
-                                aria-label={`Delete draft ${reference}`}
+                                aria-label={`Delete drafted application ${formatEnumLabel(purpose)}`}
                               >
                                 {deleting ? (
                                   <CircularProgress size={18} color="inherit" />
@@ -856,16 +1047,22 @@ export default function DraftApplicationsTable() {
           }}
         >
           <WarningAmberRoundedIcon color="error" />
-          Delete draft?
+          Delete drafted application?
         </DialogTitle>
 
         <DialogContent dividers>
           <DialogContentText sx={{ lineHeight: 1.7 }}>
-            You are about to permanently delete{' '}
-            <Typography component="span" sx={{ fontWeight: 850, color: 'text.primary' }}>
-              {deleteReference || 'this draft'}
-            </Typography>
-            . This action cannot be undone.
+            Are you sure you want to permanently delete this drafted application
+            {deletePurpose ? (
+              <>
+                {' '}
+                for{' '}
+                <Typography component="span" sx={{ fontWeight: 850, color: 'text.primary' }}>
+                  {deletePurpose}
+                </Typography>
+              </>
+            ) : null}
+            ? This action cannot be undone.
           </DialogContentText>
         </DialogContent>
 
@@ -873,15 +1070,22 @@ export default function DraftApplicationsTable() {
           <Button onClick={closeDeleteConfirm} color="inherit" disabled={Boolean(deletingId)}>
             Cancel
           </Button>
+
           <Button
             variant="contained"
             color="error"
-            startIcon={deletingId ? <CircularProgress size={16} color="inherit" /> : <DeleteOutlineIcon />}
+            startIcon={
+              deletingId ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <DeleteOutlineIcon />
+              )
+            }
             onClick={handleDeleteDraft}
             disabled={Boolean(deletingId)}
             sx={{ fontWeight: 850 }}
           >
-            {deletingId ? 'Deleting…' : 'Delete Draft'}
+            {deletingId ? 'Deleting…' : 'Delete'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -904,3 +1108,5 @@ export default function DraftApplicationsTable() {
     </>
   );
 }
+
+export default memo(DraftApplicationsTable);

@@ -1,6 +1,8 @@
 // src/modules/applications/pages/NewApplication.jsx
-import React, { useEffect, useState } from 'react';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+
 import {
   Alert,
   Backdrop,
@@ -14,6 +16,7 @@ import {
   Stepper,
   Typography
 } from '@mui/material';
+
 import Tooltip from '@mui/material/Tooltip';
 import Fab from '@mui/material/Fab';
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
@@ -34,8 +37,6 @@ import ApplicationsApis from '../apis/ApplicationsApis';
 import { defaultFormData } from 'api/defaultFormData';
 import pipelineMap from 'assets/images/eacop_client_background_image.png';
 
-// ✅ Draft implementation files should exist under:
-// src/modules/applications/drafts/
 import useApplicationDraftManager from '../drafts/useApplicationDraftManager';
 import ApplicationDraftActions from '../drafts/ApplicationDraftActions';
 import DraftResumeDialog from '../drafts/DraftResumeDialog';
@@ -49,6 +50,11 @@ const steps = [
   'Attachments',
   'Preview & Submit'
 ];
+
+const AMEND_MODE = 'AMEND';
+const EDIT_DRAFT_MODE = 'EDIT_DRAFT';
+const RESUME_DRAFT_MODE = 'RESUME_DRAFT';
+const AMENDMENT_PURPOSE = 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
 
 const StyledConnector = styled(StepConnector)(({ theme }) => ({
   [`&.${stepConnectorClasses.alternativeLabel}`]: {
@@ -115,52 +121,300 @@ function BackToDashboardFab({ onClick }) {
   );
 }
 
+function normalizeMode(value) {
+  return String(value || '')
+    .trim()
+    .toUpperCase()
+    .replace(/-/g, '_');
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function cloneValue(value) {
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(value);
+    } catch {
+      // fallback below
+    }
+  }
+
+  return JSON.parse(JSON.stringify(value ?? {}));
+}
+
+function deepMerge(target, source) {
+  if (Array.isArray(source)) return cloneValue(source);
+
+  if (!isPlainObject(source)) {
+    return source === undefined ? cloneValue(target) : source;
+  }
+
+  const output = isPlainObject(target) ? cloneValue(target) : {};
+
+  Object.entries(source).forEach(([key, value]) => {
+    if (Array.isArray(value)) {
+      output[key] = cloneValue(value);
+      return;
+    }
+
+    if (isPlainObject(value)) {
+      output[key] = deepMerge(output[key], value);
+      return;
+    }
+
+    if (value !== undefined) {
+      output[key] = value;
+    }
+  });
+
+  return output;
+}
+
+function normalizeDraftForStepper(routeState) {
+  return (
+    routeState?.draft ||
+    routeState?.formData ||
+    routeState?.initialValues ||
+    routeState?.draftResume?.formData ||
+    routeState?.restoredState?.formData ||
+    null
+  );
+}
+
+function getRouteDraftId(routeState, routeDraft) {
+  return (
+    routeState?.draftId ||
+    routeState?.applicationId ||
+    routeState?.restoredState?.draftId ||
+    routeState?.draftResume?.draftId ||
+    routeDraft?.draftId ||
+    routeDraft?.instanceId ||
+    routeDraft?.id ||
+    routeDraft?.applicationId ||
+    routeDraft?.referenceNo ||
+    ''
+  );
+}
+
+function getResumeStepFromRouteState(routeState) {
+  const value =
+    routeState?.activeStep ??
+    routeState?.draftResume?.activeStep ??
+    routeState?.restoredState?.activeStep ??
+    routeState?.draft?.activeStep ??
+    routeState?.draft?.currentStep ??
+    routeState?.draft?.draftStep ??
+    0;
+
+  const step = Number(value);
+  return Number.isInteger(step) && step >= 0 ? Math.min(step, steps.length - 1) : 0;
+}
+
+function removeBackendManagedFields(value) {
+  if (Array.isArray(value)) {
+    return value.map(removeBackendManagedFields);
+  }
+
+  if (value && typeof value === 'object') {
+    const {
+      createdOn,
+      createdBy,
+      lastUpdatedOn,
+      updatedOn,
+      updatedBy,
+      modifiedOn,
+      modifiedBy,
+      lastModifiedDate,
+      version,
+      ...rest
+    } = value;
+
+    return Object.fromEntries(
+      Object.entries(rest).map(([key, item]) => [key, removeBackendManagedFields(item)])
+    );
+  }
+
+  return value;
+}
+
+function isDraftRouteState(routeState) {
+  const mode = normalizeMode(routeState?.mode);
+
+  return (
+    mode === EDIT_DRAFT_MODE ||
+    mode === RESUME_DRAFT_MODE ||
+    Boolean(routeState?.draftResume) ||
+    Boolean(routeState?.restoredState) ||
+    Boolean(routeState?.draft)
+  );
+}
+
+function isAmendRouteState(routeState) {
+  return normalizeMode(routeState?.mode) === AMEND_MODE;
+}
+
+function buildAmendSeed(routeState) {
+  const amendPurpose = routeState?.purpose || AMENDMENT_PURPOSE;
+  const amendRefNo = routeState?.referenceNo || routeState?.originalCertificateNumber || '';
+
+  return {
+    applicationPurpose: amendPurpose,
+    transactionDetails: {
+      originalCertificateNumber: amendRefNo
+    }
+  };
+}
+
+function buildInitialFormData(routeState) {
+  const routeDraft = normalizeDraftForStepper(routeState);
+  const isAmendMode = isAmendRouteState(routeState);
+
+  let initial = cloneValue(defaultFormData);
+
+  if (routeDraft) {
+    initial = deepMerge(initial, removeBackendManagedFields(routeDraft));
+  }
+
+  if (isAmendMode) {
+    initial = deepMerge(initial, buildAmendSeed(routeState));
+  }
+
+  return initial;
+}
+
+function buildInitialStep(routeState) {
+  if (isDraftRouteState(routeState)) {
+    return getResumeStepFromRouteState(routeState);
+  }
+
+  if (isAmendRouteState(routeState)) {
+    return 1;
+  }
+
+  return 0;
+}
+
+function buildFinalPayload({
+  formPayload,
+  formData,
+  isAmendMode,
+  amendPurpose,
+  amendRefNo
+}) {
+  const base = removeBackendManagedFields(formPayload || formData || {});
+
+  const payload = {
+    ...base,
+    status: 'SUBMITTED'
+  };
+
+  if (isAmendMode) {
+    payload.applicationPurpose = amendPurpose || payload.applicationPurpose || AMENDMENT_PURPOSE;
+    payload.transactionDetails = {
+      ...(payload.transactionDetails || {}),
+      originalCertificateNumber:
+        amendRefNo ||
+        payload.transactionDetails?.originalCertificateNumber ||
+        ''
+    };
+  }
+
+  return payload;
+}
+
+function buildDraftPayload({
+  formData,
+  activeStep,
+  isAmendMode,
+  amendPurpose,
+  amendRefNo
+}) {
+  const payload = removeBackendManagedFields(formData || {});
+
+  const next = {
+    ...payload,
+    status: 'DRAFTED',
+    activeStep,
+    currentStep: activeStep,
+    draftStep: activeStep
+  };
+
+  if (isAmendMode) {
+    next.applicationPurpose = amendPurpose || next.applicationPurpose || AMENDMENT_PURPOSE;
+    next.transactionDetails = {
+      ...(next.transactionDetails || {}),
+      originalCertificateNumber:
+        amendRefNo ||
+        next.transactionDetails?.originalCertificateNumber ||
+        ''
+    };
+  }
+
+  return next;
+}
+
 export default function NewApplication() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const amendState = location.state;
-  const isAmendMode = amendState?.mode === 'AMEND';
-  const amendPurpose = amendState?.purpose;
-  const amendRefNo = amendState?.referenceNo;
+  const routeState = location.state || {};
+  const routeMode = normalizeMode(routeState.mode);
+  const routeDraft = useMemo(() => normalizeDraftForStepper(routeState), [routeState]);
 
-  const [consented, setConsented] = useState(false);
-  const [activeStep, setActiveStep] = useState(() => (isAmendMode ? 1 : 0));
-  const [formData, setFormData] = useState(() => {
-    if (!isAmendMode) {
-      return defaultFormData;
-    }
+  const routeDraftId = useMemo(
+    () => getRouteDraftId(routeState, routeDraft),
+    [routeState, routeDraft]
+  );
 
-    return {
-      ...defaultFormData,
-      applicationPurpose: amendPurpose || defaultFormData.applicationPurpose,
-      transactionDetails: {
-        ...defaultFormData.transactionDetails,
-        originalCertificateNumber: amendRefNo || ''
-      }
-    };
-  });
+  const isAmendMode = routeMode === AMEND_MODE;
+  const isEditingDraft = routeMode === EDIT_DRAFT_MODE || routeMode === RESUME_DRAFT_MODE || isDraftRouteState(routeState);
+
+  const amendPurpose = routeState?.purpose || AMENDMENT_PURPOSE;
+  const amendRefNo = routeState?.referenceNo || routeState?.originalCertificateNumber || '';
+
+  const [consented, setConsented] = useState(() => isEditingDraft || isAmendMode);
+  const [activeStep, setActiveStep] = useState(() => buildInitialStep(routeState));
+  const [formData, setFormData] = useState(() => buildInitialFormData(routeState));
 
   const [bulkUploadMode, setBulkUploadMode] = useState(false);
   const [draftDialogOpen, setDraftDialogOpen] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
   const [submittingFinal, setSubmittingFinal] = useState(false);
 
-  const openSnackbar = (message, severity = 'success') => {
+  useEffect(() => {
+    if (!isEditingDraft && !isAmendMode) return;
+
+    setFormData(buildInitialFormData(routeState));
+    setActiveStep(buildInitialStep(routeState));
+    setBulkUploadMode(false);
+    setConsented(true);
+  }, [location.key]); // intentionally reset only when navigation state changes
+
+  const openSnackbar = useCallback((message, severity = 'success') => {
     setSnackbar({ open: true, message, severity });
-  };
+  }, []);
 
-  const closeSnackbar = () => {
+  const closeSnackbar = useCallback(() => {
     setSnackbar((previous) => ({ ...previous, open: false }));
-  };
+  }, []);
 
-  // ✅ WIRE DRAFT MANAGER HERE: parent owns formData + activeStep, so it is the right place.
   const draft = useApplicationDraftManager({
     formData,
     setFormData,
     currentStep: activeStep,
     setCurrentStep: setActiveStep,
+
+    /**
+     * These two values are harmless if your hook ignores unknown properties,
+     * but useful if the hook supports updating an existing draft.
+     */
+    initialDraftId: routeDraftId,
+    initialDraft: routeDraft,
+
     autosaveAfterFirstManualSave: true,
+
     onSaved: () => openSnackbar('Draft saved successfully.', 'success'),
     onLoaded: () => {
       setBulkUploadMode(false);
@@ -172,20 +426,22 @@ export default function NewApplication() {
     onError: (message) => openSnackbar(message || 'Draft operation failed.', 'error')
   });
 
-  const handleNext = () => {
-    setActiveStep((step) => Math.min(step + 1, steps.length - 1));
-  };
+  const currentDraftId = draft.draftId || routeDraftId;
 
-  const handleBack = () => {
-    if (isAmendMode && activeStep === 1) {
+  const handleNext = useCallback(() => {
+    setActiveStep((step) => Math.min(step + 1, steps.length - 1));
+  }, []);
+
+  const handleBack = useCallback(() => {
+    if (isAmendMode && activeStep === 1 && !isEditingDraft) {
       navigate(-1);
       return;
     }
 
     setActiveStep((step) => Math.max(step - 1, 0));
-  };
+  }, [activeStep, isAmendMode, isEditingDraft, navigate]);
 
-  const handleBulkUploadSubmit = (bulkRecords) => {
+  const handleBulkUploadSubmit = useCallback((bulkRecords) => {
     setFormData((previous) => ({
       ...previous,
       transactionDetails: {
@@ -196,35 +452,74 @@ export default function NewApplication() {
         ]
       }
     }));
-    setBulkUploadMode(false);
-  };
 
-  const handleDownload = () => {
+    setBulkUploadMode(false);
+  }, []);
+
+  const handleDownload = useCallback(() => {
     const anchor = document.createElement('a');
     anchor.href = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(formData, null, 2))}`;
     anchor.download = 'application_submission.json';
     anchor.click();
-  };
+  }, [formData]);
 
-  const handleFinalSubmit = async () => {
+  const handleManualSaveDraft = useCallback(() => {
+    const payload = buildDraftPayload({
+      formData,
+      activeStep,
+      isAmendMode,
+      amendPurpose,
+      amendRefNo
+    });
+
+    return draft.saveDraft({
+      reason: isEditingDraft ? 'edit-draft' : 'manual',
+      draftId: currentDraftId,
+      formData: payload,
+      activeStep
+    });
+  }, [
+    activeStep,
+    amendPurpose,
+    amendRefNo,
+    currentDraftId,
+    draft,
+    formData,
+    isAmendMode,
+    isEditingDraft
+  ]);
+
+  const handleFinalSubmit = useCallback(async () => {
     setSubmittingFinal(true);
 
-    // ✅ IMPORTANT: use draft.buildSubmitPayload() so draft-only/client-only fields and DB-managed keys do not leak.
-    const payload = {
-      ...draft.buildSubmitPayload(),
-      status: 'SUBMITTED'
-    };
+    const draftPayload =
+      typeof draft.buildSubmitPayload === 'function'
+        ? draft.buildSubmitPayload()
+        : formData;
+
+    const payload = buildFinalPayload({
+      formPayload: draftPayload,
+      formData,
+      isAmendMode,
+      amendPurpose,
+      amendRefNo
+    });
 
     try {
       await ApplicationsApis.createApplication(payload);
 
-      // ✅ If the user submitted from a saved draft, remove the draft after successful final submission.
-      if (draft.draftId) {
-        await draft.deleteDraft(draft.draftId);
+      /**
+       * If submitted from a saved draft, remove it after successful final submission.
+       */
+      if (currentDraftId && typeof draft.deleteDraft === 'function') {
+        await draft.deleteDraft(currentDraftId);
       }
 
-      draft.resetDraftSession();
-      setFormData(defaultFormData);
+      if (typeof draft.resetDraftSession === 'function') {
+        draft.resetDraftSession();
+      }
+
+      setFormData(isAmendMode ? deepMerge(defaultFormData, buildAmendSeed(routeState)) : defaultFormData);
       setActiveStep(isAmendMode ? 1 : 0);
       setBulkUploadMode(false);
 
@@ -233,28 +528,26 @@ export default function NewApplication() {
     } catch (err) {
       console.error('[NewApplication] handleFinalSubmit Error:', err);
       openSnackbar(
-        err?.response?.data?.message || err?.message || 'Submission failed.',
+        err?.response?.data?.header?.message ||
+          err?.response?.data?.message ||
+          err?.message ||
+          'Submission failed.',
         'error'
       );
     } finally {
       setSubmittingFinal(false);
     }
-  };
-
-  useEffect(() => {
-    if (!isAmendMode) return;
-
-    setActiveStep(1);
-    setFormData((previous) => ({
-      ...previous,
-      applicationPurpose: amendPurpose || previous.applicationPurpose,
-      transactionDetails: {
-        ...previous.transactionDetails,
-        originalCertificateNumber:
-          amendRefNo || previous.transactionDetails?.originalCertificateNumber || ''
-      }
-    }));
-  }, [isAmendMode, amendPurpose, amendRefNo]);
+  }, [
+    amendPurpose,
+    amendRefNo,
+    currentDraftId,
+    draft,
+    formData,
+    isAmendMode,
+    navigate,
+    openSnackbar,
+    routeState
+  ]);
 
   const getStepContent = (step) => {
     switch (step) {
@@ -339,6 +632,11 @@ export default function NewApplication() {
   };
 
   const blocking = submittingFinal || draft.loadingDraft || draft.deleting;
+  const pageTitle = isAmendMode
+    ? 'EACOP Transaction-Certificate Amendment'
+    : isEditingDraft
+      ? 'Edit Draft EACOP Transaction-Certificate Application'
+      : 'EACOP Transaction-Certificate Application';
 
   return (
     <>
@@ -394,24 +692,43 @@ export default function NewApplication() {
                 fontWeight={800}
                 sx={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}
               >
-                EACOP Transaction-Certificate Application
+                {pageTitle}
               </Typography>
 
-              {/* ✅ WIRE DRAFT ACTION BAR HERE: visible on every step. */}
+              {isAmendMode && amendRefNo && (
+                <Alert severity="info" sx={{ mt: 2, mx: { xs: 0, md: 2 } }}>
+                  You are creating an amendment for certificate/reference{' '}
+                  <strong>{amendRefNo}</strong>. The original certificate number has been restored
+                  into the transaction details.
+                </Alert>
+              )}
+
+              {isEditingDraft && (
+                <Alert severity="warning" sx={{ mt: 2, mx: { xs: 0, md: 2 } }}>
+                  You are editing a saved draft. Continue from the restored step, then save again
+                  or submit when ready.
+                </Alert>
+              )}
+
               <Box sx={{ my: 2 }}>
                 <ApplicationDraftActions
-                  draftId={draft.draftId}
+                  draftId={currentDraftId}
                   saving={draft.saving}
                   dirty={draft.dirty}
                   canSave={draft.canSave}
                   lastSavedAt={draft.lastSavedAt}
                   lastError={draft.lastError}
-                  onSaveDraft={() => draft.saveDraft({ reason: 'manual' })}
+                  onSaveDraft={handleManualSaveDraft}
                   onOpenDrafts={() => setDraftDialogOpen(true)}
                 />
               </Box>
 
-              <Stepper alternativeLabel activeStep={activeStep} connector={<StyledConnector />} sx={{ mb: 3 }}>
+              <Stepper
+                alternativeLabel
+                activeStep={activeStep}
+                connector={<StyledConnector />}
+                sx={{ mb: 3 }}
+              >
                 {steps.map((label) => (
                   <Step key={label}>
                     <StepLabel StepIconComponent={ColorStepIcon}>{label}</StepLabel>
@@ -436,18 +753,18 @@ export default function NewApplication() {
         </>
       )}
 
-      {/* ✅ WIRE RESUME DIALOG HERE: mount only after consent to avoid modal/focus conflicts. */}
       {consented && (
         <DraftResumeDialog
           open={draftDialogOpen}
           onClose={() => setDraftDialogOpen(false)}
           onResume={(selectedDraft) => draft.loadDraft(selectedDraft)}
           onDeleted={(deletedPayload) => {
-            const deletedDraftId = typeof deletedPayload === 'object'
-              ? deletedPayload?.draftId
-              : deletedPayload;
+            const deletedDraftId =
+              typeof deletedPayload === 'object'
+                ? deletedPayload?.draftId
+                : deletedPayload;
 
-            if (deletedDraftId && deletedDraftId === draft.draftId) {
+            if (deletedDraftId && deletedDraftId === currentDraftId) {
               draft.resetDraftSession();
             }
           }}

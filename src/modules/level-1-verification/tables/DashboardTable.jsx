@@ -79,7 +79,6 @@ const COLORS = {
 };
 
 const STATUS_OPTIONS = [
-  'DRAFTED',
   'SUBMITTED',
   'CONTRACTOR_VERIFIED',
   'CONTRACTOR_REJECTED',
@@ -191,7 +190,44 @@ function isAbortError(error) {
 function toLower(value) {
   return String(value || '').toLowerCase();
 }
+function normalizeApplicationsList(payload) {
+  if (Array.isArray(payload)) return payload;
 
+  const candidates = [
+    payload?.records,
+    payload?.content,
+    payload?.items,
+    payload?.results,
+    payload?.data,
+    payload?.data?.records,
+    payload?.data?.content,
+    payload?.data?.items,
+    payload?.data?.results,
+    payload?.data?.data,
+    payload?.payload,
+    payload?.payload?.records,
+    payload?.payload?.content
+  ];
+
+  const list = candidates.find(Array.isArray);
+  return Array.isArray(list) ? list : [];
+}
+
+function normalizeStatus(value) {
+  if (value == null) return '';
+
+  if (typeof value === 'object') {
+    return String(value.name ?? value.code ?? value.value ?? value.status ?? '')
+      .trim()
+      .toUpperCase();
+  }
+
+  return String(value).trim().toUpperCase();
+}
+
+function isDraftedApplication(app) {
+  return normalizeStatus(app?.status) === 'DRAFTED';
+}
 function buildSearchBlob(app) {
   return [
     app?.referenceNo,
@@ -304,11 +340,14 @@ function MyApplications({ onLoadingChange }) {
       setLoading(true);
 
       try {
-        const list = await ApplicationsApis.getMyApplications(DEFAULT_QUERY, controller.signal);
+       const payload = await ApplicationsApis.getMyApplications(DEFAULT_QUERY, controller.signal);
 
-        if (!active) return;
+if (!active) return;
 
-        setApplications(Array.isArray(list) ? list : []);
+const nonDraftApplications = normalizeApplicationsList(payload)
+  .filter((app) => !isDraftedApplication(app));
+
+setApplications(nonDraftApplications);
       } catch (error) {
         if (!active || isAbortError(error)) return;
 
