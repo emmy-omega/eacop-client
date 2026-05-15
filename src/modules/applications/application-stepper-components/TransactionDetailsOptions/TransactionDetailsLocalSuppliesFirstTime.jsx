@@ -1,861 +1,1313 @@
-import React, { useEffect, useMemo, useState} from 'react';
+// src/modules/applications/pages/application-stepper-components/TransactionDetailsLocalSuppliesFirstTime.jsx
+
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+
 import {
+  Alert,
+  Autocomplete,
   Box,
-  Typography,
-  Grid,
-  TextField,
   Button,
-  MenuItem,
-  Select,
-  InputLabel,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Divider,
   FormControl,
   FormHelperText,
-  Divider,
+  Grid,
+  IconButton,
+  InputAdornment,
+  InputLabel,
+  MenuItem,
   Paper,
-  Chip,
-  OutlinedInput,
-  Tooltip,InputAdornment,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  DialogContentText,
-  CircularProgress,
+  Select,
   Snackbar,
-  Alert
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+  useMediaQuery
 } from '@mui/material';
-import Autocomplete from '@mui/material/Autocomplete';
 
-import { Slide } from '@mui/material';
+import Slide from '@mui/material/Slide';
+import { alpha, useTheme } from '@mui/material/styles';
+
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import VisibilityIcon from '@mui/icons-material/Visibility';
 import CloseIcon from '@mui/icons-material/Close';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import NumbersIcon from '@mui/icons-material/Numbers';
 import DescriptionIcon from '@mui/icons-material/Description';
-import LocalOfferIcon from '@mui/icons-material/LocalOffer';
-import  ChecklistIcon  from '@mui/icons-material/Checklist';
+import ChecklistIcon from '@mui/icons-material/Checklist';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined';
+import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
+import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 
-import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
+import ApplicationsApis, {
+  getMeasureUnits
+} from 'modules/applications/apis/ApplicationsApis';
+
 import TransactionsTableLocalSuppliesFirstTime from 'modules/applications/tables/TransactionsTableLocalSuppliesFirstTime';
 import TransactionRecordDialog from 'modules/applications/modals/TransactionRecordDialog';
-import { getMeasureUnits } from 'modules/applications/apis/ApplicationsApis';
+
+const COLORS = {
+  navy: '#061B3A',
+  blue: '#0F559F',
+  blueDark: '#083D7A',
+  gold: '#FFD400',
+  ink: '#142238',
+  muted: '#5D6B7C',
+  line: '#D8E2F0',
+  surface: '#FFFFFF',
+  softBlue: '#F4F8FD',
+  softGold: '#FFF9DA',
+  success: '#118A4B',
+  warning: '#B7791F',
+  danger: '#B42318'
+};
+
 const USAGE_OPTIONS = ['Uganda', 'Tanzania', 'Uganda and Tanzania'];
+
 const CURRENCY_OPTIONS = [
   { value: 'UGX', label: 'UGX' },
   { value: 'TZS', label: 'TZS' },
   { value: 'USD', label: 'USD' }
 ];
+
 const TAX_OPTIONS = ['VAT', 'EXCISE_DUTY'];
+
 const PRODUCT_TYPES = [
   { value: 'GOODS', label: 'Goods' },
   { value: 'SERVICES', label: 'Service' }
 ];
 
-const NUMERIC = /^\d+(\.\d+)?$/;
-const EIGHT_DIGIT = /^\d{8}$/;
-
-const BULK_CACHE_KEY = 'lsft-bulk-items';
-
 const TAX_LABELS = {
   VAT: 'VAT',
-  EXCISE_DUTY: 'Excise Duty',
-  // WHT0: 'WithHolding 0%',
-  // WHT5: 'WithHolding 5%',
-  // WHT10: 'WithHolding 10%'
+  EXCISE_DUTY: 'Excise Duty'
 };
-const DESC_LIMIT = 200;
+
 const FIELD_LABELS = {
   efrisCode: 'EFRIS Code',
-  
-  codeDescription: 'EFRIS Code Description',  // ✅ this is what we send
+  codeDescription: 'EFRIS Code Description',
   taxBenefits: 'Tax Benefits'
 };
 
-// --- date display helpers (store ISO, format in UI) ---
-const toLocalDate = (iso) => {
-  if (!iso) return null;
-  const [y, m, d] = iso.split('-').map(Number);
-  if (!y || !m || !d) return null;
-  return new Date(y, m - 1, d); // local midnight, avoids TZ shifts
-};
+const NUMERIC = /^\d+(\.\d+)?$/;
+const EIGHT_DIGIT = /^\d{8}$/;
 
-const formatDMY = (iso) => {
-  const dt = toLocalDate(iso);
-  return dt
-    ? dt.toLocaleDateString(undefined, { day: '2-digit', month: 'long', year: 'numeric' })
-    : '—';
-};
+const DESC_LIMIT = 200;
+const BULK_CACHE_KEY = 'lsft-bulk-items';
 
-const fmt = (n) => (n || n === 0 ? Number(n).toLocaleString('en-US') : '');
+const SlideDownTransition = React.forwardRef(function SlideDownTransition(props, ref) {
+  return <Slide direction="down" ref={ref} {...props} />;
+});
 
-const isValidProductItem = (rec) => {
-    if (!rec) return false;
-    const typeOk = String(rec.itemType || '').toUpperCase() === 'PRODUCT';
-    if (!typeOk) return false;
-  
-    const eightDigits = /^\d{8}$/;
-    const qty = Number(rec.quantity);
-    const unit = Number(rec.unitPrice);
-  
-    const has =
-      eightDigits.test(String(rec.efrisCode || '')) &&
-      String(rec.measureUnit || '').trim() !== '' &&
-      String(rec.currency || '').trim() !== '' &&
-      !Number.isNaN(qty) && qty > 0 &&
-      !Number.isNaN(unit) && unit >= 0 &&
-    Array.isArray(rec.benefits) && rec.benefits.length === 1;
-  
-    return has;
-  };
-  
+const SlideUpTransition = React.forwardRef(function SlideUpTransition(props, ref) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
 
-function SlideTransition(props) {
-  return <Slide {...props} direction="down" />;
-}
-
-export default function TransactionDetailsLocalSuppliesFirstTime({
-  formData,
-  setFormData,
-  onNext,
-  onBack,
-  navigateToBulkUpload
-}) {
- 
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [description, setDescription] = useState('');
-  const [countryOfUsage, setCountryOfUsage] = useState('');
-  const [countryOfPerformance, setCountryOfPerformance] = useState('');
-// Units from API: [{ typeCode, value, description }]
-const [units, setUnits] = useState([]);
-  const [attemptedNext, setAttemptedNext] = useState(false);
-// ✅ pull contract window + currency from previous step (ContractDetailsStep)
-const contractStartIso = (formData?.contractDetails?.startDate || '').trim(); // YYYY-MM-DD
-const contractEndIso   = (formData?.contractDetails?.endDate || '').trim();   // YYYY-MM-DD
-
-// default currency for line items from previous step
-const contractCurrency =
-  (formData?.contractDetails?.currency || 'UGX').trim();
-
-// helper: is contract window present?
-const contractWindowPresent = !!contractStartIso && !!contractEndIso;
-// Build lookups
-const descByValue = useMemo(() => {
-  const m = new Map();
-  for (const u of units) m.set(String(u.value), u.description);
-  return m;
-}, [units]);
-useEffect(() => {
-  // only auto-fill when user hasn't already selected currency
-  setItemForm((prev) => {
-    if ((prev.currency || '').trim()) return prev;
-    return { ...prev, currency: contractCurrency || 'UGX' };
-  });
-}, [contractCurrency]);
-const valueByDesc = useMemo(() => {
-  const m = new Map();
-  for (const u of units) m.set(u.description, String(u.value));
-  return m;
-}, [units]);
-
-// Dropdown options: value = code, label = description
-const unitOptions = useMemo(
-  () => units.map(u => ({ value: String(u.value), label: u.description })),
-  [units]
-);
-
-// Load units once
-useEffect(() => {
-  const controller = new AbortController();
-  getMeasureUnits(controller.signal)
-    .then((data) => setUnits(Array.isArray(data) ? data : []))
-    .catch((e) => console.error('[TransactionDetails] getMeasureUnits error:', e));
-  return () => controller.abort();
-}, []);
-
- 
-  const [itemRecords, setItemRecords] = useState([]);
-  const blank = {
+function makeBlankItem(currency = 'UGX') {
+  return {
     productType: 'GOODS',
     efrisCode: '',
     efrisDesc: '',
     hsCode: '',
     measureUnit: '',
     measureUnitCode: '',
-    currency: contractCurrency || 'UGX',
+    currency: currency || 'UGX',
     unitPrice: '',
     quantity: '',
     description: '',
     benefits: []
   };
-  const [itemForm, setItemForm] = useState(blank);
-  const [itemEditIdx, setItemEditIdx] = useState(-1);
-
-
-  const [efrisLoading, setEfrisLoading] = useState(false);
-  const [efrisError, setEfrisError] = useState(false);
-  const efrisCodeTrimmed = itemForm.efrisCode.trim();
-  const [efrisErrorText, setEfrisErrorText] = useState('');
-const [efrisValidated, setEfrisValidated] = useState(false);
-
-  const isEight    = EIGHT_DIGIT.test(itemForm.efrisCode);
-const isInvalid  = !!itemForm.efrisCode && (!isEight || efrisError);
-const isValid    = !!itemForm.efrisCode && isEight && efrisValidated && !efrisError && !efrisLoading;
-  const [infoOpen, setInfoOpen] = useState(false);
-  const [viewItem, setViewItem] = useState(null);
-  const [viewOpen, setViewOpen] = useState(false);
-  const [deleteIdx, setDeleteIdx] = useState(null);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [proceedOpen, setProceedOpen] = useState(false);
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'error' });
-
-
-useEffect(() => {
-    if (!formData?.transactionDetails) return;
-    const t = formData.transactionDetails;
-  
-    setStartDate(t.transactionStartDate || '');
-    setEndDate(t.transactionEndDate || '');
-    setDescription(t.description || '');
-    setCountryOfUsage(t.countryOfUsage || '');
-    setCountryOfPerformance(t.countryOfPerformance || '');
-  
-    const items = Array.isArray(t.transactionItems) ? t.transactionItems : [];
-    const validProducts = items.filter(isValidProductItem);
-  
-    setItemRecords(validProducts); 
-  }, [formData]);
-  
-
- 
-  useEffect(() => {
-    const raw = localStorage.getItem(BULK_CACHE_KEY);
-    if (raw) {
-      try {
-        const bulk = JSON.parse(raw);
-        setItemRecords(bulk);
-      } catch {}
-      localStorage.removeItem(BULK_CACHE_KEY);
-    }
-  }, []);
-
-  
- // Strict EFRIS validator: requires 8 digits + a positive match from API
-useEffect(() => {
-  const code = efrisCodeTrimmed;
-
-  // reset when code is empty or not 8 digits
-  if (!code || !EIGHT_DIGIT.test(code)) {
-    setEfrisLoading(false);
-    setEfrisError(false);
-    setEfrisErrorText('');
-    setEfrisValidated(false);
-    setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
-    return;
-  }
-
-  let cancelled = false;
-  setEfrisLoading(true);
-  setEfrisError(false);
-  setEfrisErrorText('');
-  setEfrisValidated(false);
-
-  const t = setTimeout(async () => {
-    try {
-      const data = await ApplicationsApis.getEfrisCodeDesc(code);
-
-      // Guard against late responses for older codes
-      if (cancelled || code !== (itemForm.efrisCode || '').trim()) return;
-
-      // Try common name/code properties; adjust if your API returns different keys
-      const name =
-        data?.commodityCategoryName ||
-        data?.description ||
-        data?.name ||
-        '';
-      const hs =
-        data?.hsCode ||
-        data?.commodityCategoryCode ||
-        data?.code ||
-        '';
-
-      if (!name) {
-        // Not found / invalid
-        setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
-        setEfrisError(true);
-        setEfrisErrorText('EFRIS code not found. Please check the 8-digit code.');
-        setEfrisValidated(false);
-      } else {
-        // Valid
-        setItemForm((f) => ({ ...f, efrisDesc: name, hsCode: hs }));
-        setEfrisError(false);
-        setEfrisErrorText('');
-        setEfrisValidated(true);
-      }
-    } catch (err) {
-      if (cancelled) return;
-      setItemForm((f) => ({ ...f, efrisDesc: '', hsCode: '' }));
-      setEfrisError(true);
-      setEfrisErrorText(
-        String(err?.message || '').includes('404')
-          ? 'EFRIS code not found.'
-          : 'Could not validate EFRIS code. Try again.'
-      );
-      setEfrisValidated(false);
-    } finally {
-      if (!cancelled) setEfrisLoading(false);
-    }
-  }, 350);
-
-  return () => {
-    cancelled = true;
-    clearTimeout(t);
-  };
-}, [efrisCodeTrimmed]); // eslint-disable-line react-hooks/exhaustive-deps
-
-
- 
-  const computedAmount = useMemo(() => {
-    const p = parseFloat(itemForm.unitPrice);
-    const q = parseFloat(itemForm.quantity);
-    return !Number.isNaN(p) && !Number.isNaN(q) ? p * q : 0;
-  }, [itemForm.unitPrice, itemForm.quantity]);
-    // --- description length helpers (header + item) ---
-  const descLen = description ? description.length : 0;
-  const itemDescLen = itemForm.description ? itemForm.description.length : 0;
-
-
-  const dateWindowValid = useMemo(() => {
-    if (!startDate || !endDate) return true;
-    return toLocalDate(endDate) >= toLocalDate(startDate);
-  }, [startDate, endDate]);
-  
-// ✅ Transaction dates must fall within Contract period
-const txWithinContract = useMemo(() => {
-  // if contract dates not present, don't hard-crash UI; block later in proceed
-  if (!contractWindowPresent) return true;
-
-  // only validate when tx dates exist
-  const txStart = startDate ? toLocalDate(startDate) : null;
-  const txEnd   = endDate ? toLocalDate(endDate) : null;
-
-  const cStart = toLocalDate(contractStartIso);
-  const cEnd   = toLocalDate(contractEndIso);
-
-  // start date must be within contract
-  const startOk =
-    !txStart ? true : (txStart >= cStart && txStart <= cEnd);
-
-  // strongly recommended: end date must also be within contract
-  const endOk =
-    !txEnd ? true : (txEnd >= cStart && txEnd <= cEnd);
-
-  return startOk && endOk;
-}, [startDate, endDate, contractStartIso, contractEndIso, contractWindowPresent]);
-  const windowDays = useMemo(() => {
-    if (!startDate || !endDate) return null;
-    const ms = new Date(endDate).getTime() - new Date(startDate).getTime();
-    if (Number.isNaN(ms) || ms < 0) return null;
-    return Math.round(ms / (1000 * 60 * 60 * 24)) + 1;
-  }, [startDate, endDate]);
-// ✅ ADD: local "today" in YYYY-MM-DD (avoids UTC shift issues)
-const todayIso = useMemo(() => {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}, []);
-
-// ✅ ADD: max allowed for START date = min(contractEnd, today)
-const startDateMaxIso = useMemo(() => {
-  if (!contractEndIso) return todayIso;
-
-  const cEnd = toLocalDate(contractEndIso);
-  const tdy = toLocalDate(todayIso);
-
-  // if contract ends before today -> cap at contract end
-  return cEnd && tdy && cEnd < tdy ? contractEndIso : todayIso;
-}, [contractEndIso, todayIso]);
-
-// ✅ ADD: start date must not be in future
-const startNotFuture = useMemo(() => {
-  if (!startDate) return true;
-  return toLocalDate(startDate) <= toLocalDate(todayIso);
-}, [startDate, todayIso]);
-  const currencies = useMemo(
-    () => Array.from(new Set(itemRecords.map((r) => r.currency).filter(Boolean))),
-    [itemRecords]
-  );
-  const grandTotal = useMemo(
-    () =>
-      itemRecords.reduce((acc, r) => acc + (typeof r.amount === 'number' ? r.amount : (r.unitPrice || 0) * (r.quantity || 0)), 0),
-    [itemRecords]
-  );
-
-  
-  const showSnackbar = (message, severity = 'error') => setSnackbar({ open: true, message, severity });
-  const closeSnackbar = () => setSnackbar((s) => ({ ...s, open: false }));
-
-  
-  const isItemValid = () => {
-    if (!itemForm.efrisCode) return showSnackbar('EFRIS code required');
-  if (!EIGHT_DIGIT.test(itemForm.efrisCode))
-    return showSnackbar('EFRIS code must be 8 digits');
-
-  if (efrisLoading)
-    return showSnackbar('Please wait for EFRIS validation to complete.');
-  if (!efrisValidated)
-    return showSnackbar(efrisErrorText || 'EFRIS code not found or not validated.');
-        if (!itemForm.measureUnitCode) return showSnackbar('Measure Unit required');
-          if (itemForm.description && itemForm.description.length > DESC_LIMIT) {
-      return showSnackbar(`Item description must not exceed ${DESC_LIMIT} characters.`);
-    }
-    if (!itemForm.currency) return showSnackbar('Currency required');
-    if (!itemForm.quantity || !NUMERIC.test(itemForm.quantity)) return showSnackbar('Quantity must be numeric');
-    if (itemForm.unitPrice && !NUMERIC.test(itemForm.unitPrice)) return showSnackbar('Unit Price must be numeric');
-    if (!Array.isArray(itemForm.benefits) || itemForm.benefits.length !== 1) {
-      return showSnackbar('Select exactly one Tax Type');
-    }
-    return true;
-  };
-const syncTransactionDetailsToPayload = (updatedItems) => {
-  setFormData((prev) => ({
-    ...prev,
-    transactionDetails: {
-      ...(prev.transactionDetails || {}),
-      description,
-      transactionStartDate: startDate,
-      transactionEndDate: endDate,
-      countryOfUsage,
-      countryOfPerformance,
-      isFirstTimeImport: 'Y',
-      transactionItems: updatedItems
-    }
-  }));
-};
-
-  
-  const pushRow = () => {
-  if (!isItemValid()) return;
-
-  const row = {
-    itemType: 'Product',
-    productType: itemForm.productType,
-    efrisCode: itemForm.efrisCode.trim(),
-    hsCode: itemForm.hsCode,
-    codeDescription: itemForm.efrisDesc,  // ✅ EFRIS Description → codeDescription
-   measureUnit: String(itemForm.measureUnitCode || ''), // ✅ send code/value
-    currency: itemForm.currency,
-    unitPrice: +itemForm.unitPrice || 0,
-    quantity: +itemForm.quantity || 0,
-    amount: computedAmount,
-    description: itemForm.description,    // ✅ Item Description stays here
-    benefits: [...itemForm.benefits],
-  };
-
-  // build the new records array
-  const updatedRecords = (() => {
-    const copy = [...itemRecords];
-    if (itemEditIdx === -1) copy.push(row);
-    else copy[itemEditIdx] = row;
-    return copy;
-  })();
-
-  // update local table
-setItemRecords(updatedRecords);
-
-// 🔄 sync all transaction details (header + lines) to payload
-syncTransactionDetailsToPayload(updatedRecords);
-
-
-  // reset form
- setItemForm({ ...blank, currency: contractCurrency || 'UGX' });
-  setItemEditIdx(-1);
-  showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
-};
-
-
-  const editRow = (idx) => {
-   const r = itemRecords[idx];
-const rawMu = String(r.measureUnit || '');
-
-// If rawMu is already a valid code, use it. Otherwise treat it as description and map to code.
-const code =
-  r.measureUnitCode ||
-  (descByValue.has(rawMu) ? rawMu : valueByDesc.get(rawMu)) ||
-  '';
-setItemForm({
-  productType: r.productType,
-  efrisCode: r.efrisCode,
-  efrisDesc: r.codeDescription || '',
-  hsCode: r.hsCode,
-  measureUnitCode: code,
-  measureUnit: code ? (descByValue.get(code) || '') : '', // ✅ description for UI
-  currency: r.currency,
-  unitPrice: String(r.unitPrice ?? ''),
-  quantity: String(r.quantity ?? ''),
-  description: r.description || '',
-  benefits: [...r.benefits]
-});
-
-    setItemEditIdx(idx);
-  };
-
-  const handleViewRow = (row) => {
-    setViewItem(row);
-    setViewOpen(true);
-  };
-
- 
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Enter' && (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA')) {
-        e.preventDefault();
-        pushRow();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    
-  }, [itemForm, itemEditIdx]);
-
- const periodPresent = !!startDate && !!endDate;
-const mainValid =
-  itemRecords.length > 0 &&
-  periodPresent &&
-  dateWindowValid &&
-  txWithinContract &&
-  contractWindowPresent; // contract must exist (previous step)
-
-
-const handleProceed = () => {
-  setAttemptedNext(true);
-
-  // ✅ contract window must exist (previous step)
-  if (!contractWindowPresent) {
-    showSnackbar('Contract period is missing. Please go back and enter Contract Start/End dates.');
-    return;
-  }
-
-  if (!startDate || !endDate) {
-    showSnackbar('Transaction period is required: select Start Date and End Date.');
-    return;
-  }
-// ✅ ADD: start date must be today or earlier (EFRIS processing requirement)
-if (startDate && toLocalDate(startDate) > toLocalDate(todayIso)) {
-  showSnackbar(
-    `Transaction Start Date cannot be after today (${formatDMY(todayIso)}). This is required for EFRIS processing.`
-  );
-  return;
 }
-  if (!dateWindowValid) {
-    showSnackbar('End date cannot be before start date.');
-    return;
+
+function toLocalDate(iso) {
+  if (!iso) return null;
+
+  const [year, month, day] = String(iso).split('-').map(Number);
+  if (!year || !month || !day) return null;
+
+  return new Date(year, month - 1, day);
+}
+
+function getTodayIso() {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatDMY(iso) {
+  const date = toLocalDate(iso);
+
+  return date
+    ? date.toLocaleDateString(undefined, {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+      })
+    : '—';
+}
+
+function fmt(value) {
+  return value || value === 0 ? Number(value).toLocaleString('en-US') : '';
+}
+
+function parseAmount(value) {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function normalizeProductItem(record) {
+  if (!record) return null;
+
+  const quantity = Number(record.quantity);
+  const unitPrice = Number(record.unitPrice);
+
+  return {
+    ...record,
+    itemType: record.itemType || 'Product',
+    productType: record.productType || 'GOODS',
+    efrisCode: String(record.efrisCode || '').trim(),
+    hsCode: record.hsCode || '',
+    codeDescription: record.codeDescription || record.efrisDesc || '',
+    measureUnit: String(record.measureUnitCode || record.measureUnit || ''),
+    currency: record.currency || '',
+    unitPrice: Number.isFinite(unitPrice) ? unitPrice : 0,
+    quantity: Number.isFinite(quantity) ? quantity : 0,
+    amount:
+      typeof record.amount === 'number'
+        ? record.amount
+        : (Number.isFinite(unitPrice) ? unitPrice : 0) *
+          (Number.isFinite(quantity) ? quantity : 0),
+    description: record.description || '',
+    benefits: Array.isArray(record.benefits) ? record.benefits : []
+  };
+}
+
+function isValidProductItem(record) {
+  if (!record) return false;
+
+  const typeOk = String(record.itemType || '').toUpperCase() === 'PRODUCT';
+  const quantity = Number(record.quantity);
+  const unitPrice = Number(record.unitPrice);
+
+  return (
+    typeOk &&
+    EIGHT_DIGIT.test(String(record.efrisCode || '')) &&
+    String(record.measureUnit || record.measureUnitCode || '').trim() !== '' &&
+    String(record.currency || '').trim() !== '' &&
+    Number.isFinite(quantity) &&
+    quantity > 0 &&
+    Number.isFinite(unitPrice) &&
+    unitPrice >= 0 &&
+    Array.isArray(record.benefits) &&
+    record.benefits.length === 1
+  );
+}
+
+async function copyText(value) {
+  if (!value) return false;
+
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(String(value));
+      return true;
+    }
+  } catch {
+    // fallback below
   }
 
-  if (!txWithinContract) {
-    showSnackbar(
-      `Transaction dates must fall within the Contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}).`
-    );
-    return;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = String(value);
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+
+    return copied;
+  } catch {
+    return false;
   }
+}
 
-  if (itemRecords.length < 1) {
-    showSnackbar('Add at least one item.');
-    return;
-  }
-
-  // ensure latest header + items are in parent payload
-  syncTransactionDetailsToPayload(itemRecords);
-  setProceedOpen(true);
-};
-
-const helperNode = (() => {
+function buildEfrisHelper({
+  efrisLoading,
+  isValid,
+  isInvalid,
+  efrisErrorText,
+  isEight,
+  hasCode
+}) {
   if (efrisLoading) {
     return (
-      <Box sx={{ display:'flex', alignItems:'center', gap:1, color:'info.main' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'info.main' }}>
         <CircularProgress size={14} thickness={6} />
         <span>Validating…</span>
       </Box>
     );
   }
+
   if (isValid) {
     return (
-      <Box sx={{ display:'flex', alignItems:'center', gap:0.75, color:'success.main', fontWeight:700 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'success.main', fontWeight: 800 }}>
         <CheckCircleRoundedIcon fontSize="small" />
-        <span>Code validated ✓</span>
+        <span>Code validated</span>
       </Box>
     );
   }
+
   if (isInvalid) {
     return (
-      <Box sx={{ display:'flex', alignItems:'center', gap:0.75, color:'error.main', fontWeight:600 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'error.main', fontWeight: 700 }}>
         <ErrorOutlineIcon fontSize="small" />
         <span>{efrisErrorText || (!isEight ? '8 digits required' : 'Invalid code')}</span>
       </Box>
     );
   }
-  return itemForm.efrisCode ? '8 digits required' : 'Enter 8-digit code';
-})();
+
+  return hasCode ? '8 digits required' : 'Enter 8-digit EFRIS code';
+}
+function TransactionDetailsLocalSuppliesFirstTime({
+  formData = {},
+  setFormData,
+  onNext,
+  onBack,
+  navigateToBulkUpload
+}) {
+  const theme = useTheme();
+  const fullScreenDialog = useMediaQuery(theme.breakpoints.down('sm'));
+
+  const formPanelRef = useRef(null);
+  const tableRef = useRef(null);
+  const efrisSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  const contractStartIso = String(formData?.contractDetails?.startDate || '').trim();
+  const contractEndIso = String(formData?.contractDetails?.endDate || '').trim();
+  const contractCurrency = String(formData?.contractDetails?.currency || 'UGX').trim() || 'UGX';
+  const contractWindowPresent = Boolean(contractStartIso && contractEndIso);
+
+  const todayIso = useMemo(() => getTodayIso(), []);
+
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [description, setDescription] = useState('');
+  const [countryOfUsage, setCountryOfUsage] = useState('');
+  const [countryOfPerformance, setCountryOfPerformance] = useState('');
+
+  const [units, setUnits] = useState([]);
+  const [itemRecords, setItemRecords] = useState([]);
+  const [itemForm, setItemForm] = useState(() => makeBlankItem(contractCurrency));
+  const [itemEditIdx, setItemEditIdx] = useState(-1);
+
+  const [attemptedNext, setAttemptedNext] = useState(false);
+
+  const [efrisLoading, setEfrisLoading] = useState(false);
+  const [efrisError, setEfrisError] = useState(false);
+  const [efrisErrorText, setEfrisErrorText] = useState('');
+  const [efrisValidated, setEfrisValidated] = useState(false);
+
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [viewItem, setViewItem] = useState(null);
+  const [viewOpen, setViewOpen] = useState(false);
+
+  const [deleteIdx, setDeleteIdx] = useState(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const [proceedOpen, setProceedOpen] = useState(false);
+
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'error'
+  });
+
+  const showSnackbar = useCallback((message, severity = 'error') => {
+    setSnackbar({
+      open: true,
+      message,
+      severity
+    });
+  }, []);
+
+  const closeSnackbar = useCallback((_event, reason) => {
+    if (reason === 'clickaway') return;
+
+    setSnackbar((current) => ({
+      ...current,
+      open: false
+    }));
+  }, []);
+
+  const descByValue = useMemo(() => {
+    const map = new Map();
+
+    units.forEach((unit) => {
+      map.set(String(unit.value), unit.description);
+    });
+
+    return map;
+  }, [units]);
+
+  const valueByDesc = useMemo(() => {
+    const map = new Map();
+
+    units.forEach((unit) => {
+      map.set(unit.description, String(unit.value));
+    });
+
+    return map;
+  }, [units]);
+
+  const unitOptions = useMemo(
+    () =>
+      units.map((unit) => ({
+        value: String(unit.value),
+        label: unit.description
+      })),
+    [units]
+  );
+
+  const efrisCodeTrimmed = String(itemForm.efrisCode || '').trim();
+  const isEight = EIGHT_DIGIT.test(efrisCodeTrimmed);
+  const isInvalid = Boolean(efrisCodeTrimmed) && (!isEight || efrisError);
+  const isValid =
+    Boolean(efrisCodeTrimmed) &&
+    isEight &&
+    efrisValidated &&
+    !efrisError &&
+    !efrisLoading;
+
+  const computedAmount = useMemo(() => {
+    const unitPrice = parseFloat(itemForm.unitPrice);
+    const quantity = parseFloat(itemForm.quantity);
+
+    return Number.isFinite(unitPrice) && Number.isFinite(quantity) ? unitPrice * quantity : 0;
+  }, [itemForm.unitPrice, itemForm.quantity]);
+
+  const descLen = description.length;
+  const itemDescLen = itemForm.description.length;
+
+  const dateWindowValid = useMemo(() => {
+    if (!startDate || !endDate) return true;
+
+    const start = toLocalDate(startDate);
+    const end = toLocalDate(endDate);
+
+    if (!start || !end) return false;
+
+    return end >= start;
+  }, [startDate, endDate]);
+
+  const txWithinContract = useMemo(() => {
+    if (!contractWindowPresent) return true;
+
+    const txStart = startDate ? toLocalDate(startDate) : null;
+    const txEnd = endDate ? toLocalDate(endDate) : null;
+
+    const contractStart = toLocalDate(contractStartIso);
+    const contractEnd = toLocalDate(contractEndIso);
+
+    if (!contractStart || !contractEnd) return true;
+
+    const startOk = !txStart || (txStart >= contractStart && txStart <= contractEnd);
+    const endOk = !txEnd || (txEnd >= contractStart && txEnd <= contractEnd);
+
+    return startOk && endOk;
+  }, [contractWindowPresent, contractStartIso, contractEndIso, startDate, endDate]);
+
+  const startNotFuture = useMemo(() => {
+    if (!startDate) return true;
+
+    const start = toLocalDate(startDate);
+    const today = toLocalDate(todayIso);
+
+    return !start || !today ? true : start <= today;
+  }, [startDate, todayIso]);
+
+  const startDateMaxIso = useMemo(() => {
+    if (!contractEndIso) return todayIso;
+
+    const contractEnd = toLocalDate(contractEndIso);
+    const today = toLocalDate(todayIso);
+
+    return contractEnd && today && contractEnd < today ? contractEndIso : todayIso;
+  }, [contractEndIso, todayIso]);
+
+  const windowDays = useMemo(() => {
+    if (!startDate || !endDate) return null;
+
+    const start = toLocalDate(startDate);
+    const end = toLocalDate(endDate);
+
+    if (!start || !end || end < start) return null;
+
+    const ms = end.getTime() - start.getTime();
+    return Math.round(ms / (1000 * 60 * 60 * 24)) + 1;
+  }, [startDate, endDate]);
+
+  const currencies = useMemo(
+    () => Array.from(new Set(itemRecords.map((record) => record.currency).filter(Boolean))),
+    [itemRecords]
+  );
+
+  const grandTotal = useMemo(
+    () =>
+      itemRecords.reduce((sum, record) => {
+        const amount =
+          typeof record.amount === 'number'
+            ? record.amount
+            : parseAmount(record.unitPrice) * parseAmount(record.quantity);
+
+        return sum + amount;
+      }, 0),
+    [itemRecords]
+  );
+
+  const periodPresent = Boolean(startDate && endDate);
+
+  const mainValid =
+    itemRecords.length > 0 &&
+    periodPresent &&
+    dateWindowValid &&
+    txWithinContract &&
+    startNotFuture &&
+    contractWindowPresent;
+
+  const efrisHelperNode = useMemo(
+    () =>
+      buildEfrisHelper({
+        efrisLoading,
+        isValid,
+        isInvalid,
+        efrisErrorText,
+        isEight,
+        hasCode: Boolean(efrisCodeTrimmed)
+      }),
+    [efrisLoading, isValid, isInvalid, efrisErrorText, isEight, efrisCodeTrimmed]
+  );
+
+  const syncTransactionDetailsToPayload = useCallback(
+    (updatedItems = itemRecords) => {
+      setFormData((previous) => ({
+        ...(previous || {}),
+        transactionDetails: {
+          ...(previous?.transactionDetails || {}),
+          description,
+          transactionStartDate: startDate,
+          transactionEndDate: endDate,
+          countryOfUsage,
+          countryOfPerformance,
+          isFirstTimeImport: 'Y',
+          transactionItems: updatedItems
+        }
+      }));
+    },
+    [
+      countryOfPerformance,
+      countryOfUsage,
+      description,
+      endDate,
+      itemRecords,
+      setFormData,
+      startDate
+    ]
+  );
+
+  const resetItemForm = useCallback(() => {
+    setItemForm(makeBlankItem(contractCurrency));
+    setItemEditIdx(-1);
+    setEfrisLoading(false);
+    setEfrisError(false);
+    setEfrisErrorText('');
+    setEfrisValidated(false);
+  }, [contractCurrency]);
+
+  const resetHeader = useCallback(() => {
+    setStartDate('');
+    setEndDate('');
+    setDescription('');
+    setCountryOfUsage('');
+    setCountryOfPerformance('');
+    setAttemptedNext(false);
+  }, []);
+
+  const handleCopy = useCallback(
+    async (value, label = 'Value') => {
+      const copied = await copyText(value);
+      showSnackbar(
+        copied ? `${label} copied.` : `Could not copy ${label.toLowerCase()}.`,
+        copied ? 'info' : 'error'
+      );
+    },
+    [showSnackbar]
+  );
+
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      efrisSeqRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getMeasureUnits(controller.signal)
+      .then((data) => {
+        if (!mountedRef.current) return;
+        setUnits(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        if (error?.name === 'AbortError' || error?.code === 'ERR_CANCELED') return;
+        console.error('[TransactionDetailsLocalSuppliesFirstTime] getMeasureUnits error:', error);
+        showSnackbar('Could not load measure units. Please refresh and try again.', 'error');
+      });
+
+    return () => controller.abort();
+  }, [showSnackbar]);
+
+  useEffect(() => {
+    setItemForm((current) => {
+      if (String(current.currency || '').trim()) return current;
+
+      return {
+        ...current,
+        currency: contractCurrency || 'UGX'
+      };
+    });
+  }, [contractCurrency]);
+
+  useEffect(() => {
+    const transactionDetails = formData?.transactionDetails;
+    if (!transactionDetails) return;
+
+    setStartDate(transactionDetails.transactionStartDate || '');
+    setEndDate(transactionDetails.transactionEndDate || '');
+    setDescription(transactionDetails.description || '');
+    setCountryOfUsage(transactionDetails.countryOfUsage || '');
+    setCountryOfPerformance(transactionDetails.countryOfPerformance || '');
+
+    const incomingItems = Array.isArray(transactionDetails.transactionItems)
+      ? transactionDetails.transactionItems
+      : [];
+
+    const validProducts = incomingItems
+      .map(normalizeProductItem)
+      .filter(Boolean)
+      .filter(isValidProductItem);
+
+    setItemRecords(validProducts);
+  }, [formData?.transactionDetails]);
+
+  useEffect(() => {
+    const raw = localStorage.getItem(BULK_CACHE_KEY);
+    if (!raw) return;
+
+    try {
+      const bulk = JSON.parse(raw);
+      const validBulk = Array.isArray(bulk)
+        ? bulk.map(normalizeProductItem).filter(Boolean).filter(isValidProductItem)
+        : [];
+
+      if (validBulk.length > 0) {
+        setItemRecords(validBulk);
+
+        setFormData((previous) => ({
+          ...(previous || {}),
+          transactionDetails: {
+            ...(previous?.transactionDetails || {}),
+            transactionItems: validBulk
+          }
+        }));
+
+        showSnackbar(`${validBulk.length} bulk item(s) loaded.`, 'success');
+      }
+    } catch (error) {
+      console.error('[TransactionDetailsLocalSuppliesFirstTime] Invalid bulk cache:', error);
+      showSnackbar('Bulk upload cache could not be loaded.', 'warning');
+    } finally {
+      localStorage.removeItem(BULK_CACHE_KEY);
+    }
+  }, [setFormData, showSnackbar]);
+
+  useEffect(() => {
+    const code = efrisCodeTrimmed;
+
+    if (!code || !EIGHT_DIGIT.test(code)) {
+      setEfrisLoading(false);
+      setEfrisError(false);
+      setEfrisErrorText('');
+      setEfrisValidated(false);
+
+      setItemForm((current) => {
+        if (!current.efrisDesc && !current.hsCode) return current;
+
+        return {
+          ...current,
+          efrisDesc: '',
+          hsCode: ''
+        };
+      });
+
+      return undefined;
+    }
+
+    const requestSeq = efrisSeqRef.current + 1;
+    efrisSeqRef.current = requestSeq;
+
+    let cancelled = false;
+
+    setEfrisLoading(true);
+    setEfrisError(false);
+    setEfrisErrorText('');
+    setEfrisValidated(false);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await ApplicationsApis.getEfrisCodeDesc(code);
+
+        if (cancelled || !mountedRef.current || efrisSeqRef.current !== requestSeq) return;
+
+        const name =
+          data?.commodityCategoryName ||
+          data?.description ||
+          data?.name ||
+          '';
+
+        const hs =
+          data?.hsCode ||
+          data?.commodityCategoryCode ||
+          data?.code ||
+          '';
+
+        if (!name) {
+          setItemForm((current) => ({
+            ...current,
+            efrisDesc: '',
+            hsCode: ''
+          }));
+
+          setEfrisError(true);
+          setEfrisErrorText('EFRIS code not found. Please check the 8-digit code.');
+          setEfrisValidated(false);
+          return;
+        }
+
+        setItemForm((current) => ({
+          ...current,
+          efrisDesc: name,
+          hsCode: hs
+        }));
+
+        setEfrisError(false);
+        setEfrisErrorText('');
+        setEfrisValidated(true);
+      } catch (error) {
+        if (cancelled || !mountedRef.current || efrisSeqRef.current !== requestSeq) return;
+
+        setItemForm((current) => ({
+          ...current,
+          efrisDesc: '',
+          hsCode: ''
+        }));
+
+        setEfrisError(true);
+        setEfrisErrorText(
+          String(error?.message || '').includes('404')
+            ? 'EFRIS code not found.'
+            : 'Could not validate EFRIS code. Try again.'
+        );
+        setEfrisValidated(false);
+      } finally {
+        if (!cancelled && mountedRef.current && efrisSeqRef.current === requestSeq) {
+          setEfrisLoading(false);
+        }
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [efrisCodeTrimmed]);
+
+  const validateItem = useCallback(() => {
+    if (!itemForm.efrisCode) {
+      showSnackbar('EFRIS code is required.');
+      return false;
+    }
+
+    if (!EIGHT_DIGIT.test(itemForm.efrisCode)) {
+      showSnackbar('EFRIS code must be 8 digits.');
+      return false;
+    }
+
+    if (efrisLoading) {
+      showSnackbar('Please wait for EFRIS validation to complete.');
+      return false;
+    }
+
+    if (!efrisValidated) {
+      showSnackbar(efrisErrorText || 'EFRIS code not found or not validated.');
+      return false;
+    }
+
+    if (!itemForm.measureUnitCode) {
+      showSnackbar('Measure Unit is required.');
+      return false;
+    }
+
+    if (itemForm.description && itemForm.description.length > DESC_LIMIT) {
+      showSnackbar(`Item description must not exceed ${DESC_LIMIT} characters.`);
+      return false;
+    }
+
+    if (!itemForm.currency) {
+      showSnackbar('Currency is required.');
+      return false;
+    }
+
+    if (itemForm.unitPrice === '' || !NUMERIC.test(String(itemForm.unitPrice))) {
+      showSnackbar('Unit Price must be numeric.');
+      return false;
+    }
+
+    if (!itemForm.quantity || !NUMERIC.test(String(itemForm.quantity))) {
+      showSnackbar('Quantity must be numeric.');
+      return false;
+    }
+
+    if (Number(itemForm.quantity) <= 0) {
+      showSnackbar('Quantity must be greater than zero.');
+      return false;
+    }
+
+    if (Number(itemForm.unitPrice) < 0) {
+      showSnackbar('Unit Price cannot be negative.');
+      return false;
+    }
+
+    if (!Array.isArray(itemForm.benefits) || itemForm.benefits.length !== 1) {
+      showSnackbar('Select exactly one Tax Type.');
+      return false;
+    }
+
+    return true;
+  }, [efrisErrorText, efrisLoading, efrisValidated, itemForm, showSnackbar]);
+
+  const pushRow = useCallback(() => {
+    if (!validateItem()) return;
+
+    const row = {
+      itemType: 'Product',
+      productType: itemForm.productType,
+      efrisCode: itemForm.efrisCode.trim(),
+      hsCode: itemForm.hsCode,
+      codeDescription: itemForm.efrisDesc,
+      measureUnit: String(itemForm.measureUnitCode || ''),
+      currency: itemForm.currency,
+      unitPrice: Number(itemForm.unitPrice) || 0,
+      quantity: Number(itemForm.quantity) || 0,
+      amount: computedAmount,
+      description: itemForm.description,
+      benefits: [...itemForm.benefits]
+    };
+
+    const updatedRecords = [...itemRecords];
+
+    if (itemEditIdx === -1) {
+      updatedRecords.push(row);
+    } else {
+      updatedRecords[itemEditIdx] = row;
+    }
+
+    setItemRecords(updatedRecords);
+    syncTransactionDetailsToPayload(updatedRecords);
+
+    showSnackbar(itemEditIdx === -1 ? 'Item added.' : 'Item updated.', 'success');
+    resetItemForm();
+  }, [
+    computedAmount,
+    itemEditIdx,
+    itemForm,
+    itemRecords,
+    resetItemForm,
+    showSnackbar,
+    syncTransactionDetailsToPayload,
+    validateItem
+  ]);
+
+  const editRow = useCallback(
+    (index) => {
+      const record = itemRecords[index];
+      if (!record) return;
+
+      const rawMeasureUnit = String(record.measureUnit || '');
+      const measureUnitCode =
+        record.measureUnitCode ||
+        (descByValue.has(rawMeasureUnit) ? rawMeasureUnit : valueByDesc.get(rawMeasureUnit)) ||
+        '';
+
+      setItemForm({
+        productType: record.productType || 'GOODS',
+        efrisCode: record.efrisCode || '',
+        efrisDesc: record.codeDescription || '',
+        hsCode: record.hsCode || '',
+        measureUnitCode,
+        measureUnit: measureUnitCode ? descByValue.get(measureUnitCode) || '' : '',
+        currency: record.currency || contractCurrency || 'UGX',
+        unitPrice: String(record.unitPrice ?? ''),
+        quantity: String(record.quantity ?? ''),
+        description: record.description || '',
+        benefits: Array.isArray(record.benefits) ? [...record.benefits] : []
+      });
+
+      setItemEditIdx(index);
+      setEfrisError(false);
+      setEfrisErrorText('');
+      setEfrisValidated(Boolean(record.efrisCode && record.codeDescription));
+
+      formPanelRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    },
+    [contractCurrency, descByValue, itemRecords, valueByDesc]
+  );
+
+  const deleteRow = useCallback(() => {
+    if (deleteIdx === null) return;
+
+    const updated = itemRecords.filter((_, index) => index !== deleteIdx);
+
+    setItemRecords(updated);
+    syncTransactionDetailsToPayload(updated);
+
+    setDeleteOpen(false);
+    setDeleteIdx(null);
+
+    showSnackbar('Record deleted.', 'info');
+  }, [deleteIdx, itemRecords, showSnackbar, syncTransactionDetailsToPayload]);
+
+  const handleViewRow = useCallback((row) => {
+    setViewItem(row);
+    setViewOpen(true);
+  }, []);
+
+  const handleProceed = useCallback(() => {
+    setAttemptedNext(true);
+
+    if (!contractWindowPresent) {
+      showSnackbar('Contract period is missing. Please go back and enter Contract Start/End dates.');
+      return;
+    }
+
+    if (!startDate || !endDate) {
+      showSnackbar('Transaction period is required: select Start Date and End Date.');
+      return;
+    }
+
+    if (!startNotFuture) {
+      showSnackbar(
+        `Transaction Start Date cannot be after today (${formatDMY(todayIso)}). This is required for EFRIS processing.`
+      );
+      return;
+    }
+
+    if (!dateWindowValid) {
+      showSnackbar('End date cannot be before start date.');
+      return;
+    }
+
+    if (!txWithinContract) {
+      showSnackbar(
+        `Transaction dates must fall within the Contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}).`
+      );
+      return;
+    }
+
+    if (itemRecords.length < 1) {
+      showSnackbar('Add at least one item.');
+      return;
+    }
+
+    syncTransactionDetailsToPayload(itemRecords);
+    setProceedOpen(true);
+  }, [
+    contractEndIso,
+    contractStartIso,
+    contractWindowPresent,
+    dateWindowValid,
+    endDate,
+    itemRecords,
+    showSnackbar,
+    startDate,
+    startNotFuture,
+    syncTransactionDetailsToPayload,
+    todayIso,
+    txWithinContract
+  ]);
+
+  const handleConfirmProceed = useCallback(() => {
+    setProceedOpen(false);
+    onNext?.();
+  }, [onNext]);
+
+  const handleBulkUpload = useCallback(() => {
+    syncTransactionDetailsToPayload(itemRecords);
+    navigateToBulkUpload?.();
+  }, [itemRecords, navigateToBulkUpload, syncTransactionDetailsToPayload]);
+
+  const handleItemPanelKeyDown = useCallback(
+    (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        pushRow();
+      }
+    },
+    [pushRow]
+  );
+
+  const copyLineSummary = useCallback(async () => {
+    const summary = `${itemForm.productType} • ${itemForm.efrisCode || 'No EFRIS'} • ${
+      itemForm.measureUnit || 'No unit'
+    } • ${itemForm.currency || 'No currency'} ${itemForm.unitPrice || 0} × ${
+      itemForm.quantity || 0
+    }`;
+
+    await handleCopy(summary, 'Line summary');
+  }, [handleCopy, itemForm]);
+
+  const statusMessage = useMemo(() => {
+    if (!contractWindowPresent) return 'Contract period missing';
+    if (!periodPresent) return 'Transaction period pending';
+    if (!dateWindowValid) return 'Fix date window';
+    if (!startNotFuture) return 'Start date cannot be future';
+    if (!txWithinContract) return 'Dates outside contract';
+    if (itemRecords.length < 1) return 'Add at least one item';
+    return 'Ready to continue';
+  }, [
+    contractWindowPresent,
+    dateWindowValid,
+    itemRecords.length,
+    periodPresent,
+    startNotFuture,
+    txWithinContract
+  ]);
+
   return (
     <>
-      <Box sx={{ p: 2 }}>
-    
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, gap: 1 }}>
-          <LocalShippingIcon sx={{ color: 'primary.main' }} />
-          <Typography variant="h6" sx={{ fontWeight: 800, flexGrow: 1 }}>
-            Transaction Details – Local Supplies (First-Time)
-          </Typography>
+      <Box
+        sx={{
+          p: {
+            xs: 2,
+            sm: 3
+          }
+        }}
+      >
+        <Stack
+          direction={{ xs: 'column', lg: 'row' }}
+          spacing={1.5}
+          alignItems={{ xs: 'stretch', lg: 'center' }}
+          sx={{ mb: 2 }}
+        >
+          <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
+            <Box
+              sx={{
+                width: 44,
+                height: 44,
+                flex: '0 0 auto',
+                display: 'grid',
+                placeItems: 'center',
+                borderRadius: 2.5,
+                color: COLORS.blue,
+                backgroundColor: alpha(COLORS.blue, 0.08),
+                border: `1px solid ${alpha(COLORS.blue, 0.18)}`
+              }}
+            >
+              <LocalShippingIcon />
+            </Box>
 
-          <Tooltip title="Reset all filters & dates">
-            <span>
-              <Button
-                size="small"
-                variant="outlined"
-                startIcon={<RestartAltIcon />}
-                onClick={() => {
-                  setStartDate('');
-                  setEndDate('');
-                  setDescription('');
-                  setCountryOfUsage('');
-                  setCountryOfPerformance('');
-                   setAttemptedNext(false); 
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                variant="h6"
+                sx={{
+                  color: COLORS.navy,
+                  fontWeight: 900,
+                  letterSpacing: -0.15,
+                  lineHeight: 1.2
                 }}
               >
-                Reset
-              </Button>
-            </span>
-          </Tooltip>
+                Transaction Details · Local Supplies First-Time
+              </Typography>
 
-          <Tooltip title="Help / Guidance">
+              <Typography
+                sx={{
+                  mt: 0.35,
+                  color: COLORS.muted,
+                  fontSize: 13.5,
+                  lineHeight: 1.55
+                }}
+              >
+                Capture the transaction period, usage classification, EFRIS item details, and exemption tax type.
+              </Typography>
+            </Box>
+          </Stack>
+
+          <Box sx={{ flex: 1 }} />
+
+          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<RestartAltIcon />}
+              onClick={resetHeader}
+              sx={utilityButtonSx}
+            >
+              Reset Header
+            </Button>
+
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<UploadFileOutlinedIcon />}
+              onClick={handleBulkUpload}
+              sx={utilityButtonSx}
+            >
+              Bulk Upload
+            </Button>
+
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<ChecklistIcon />}
+              onClick={() =>
+                tableRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start'
+                })
+              }
+              disabled={itemRecords.length === 0}
+              sx={utilityButtonSx}
+            >
+              Review Items
+            </Button>
+
             <Button
               size="small"
               variant="outlined"
               startIcon={<InfoOutlinedIcon />}
               onClick={() => setInfoOpen(true)}
+              sx={utilityButtonSx}
             >
               Info
             </Button>
-          </Tooltip>
-        </Box>
+          </Stack>
+        </Stack>
 
-      
         <Box
           sx={{
-            height: 3,
+            width: 84,
+            height: 4,
+            borderRadius: 999,
             mb: 2,
-            borderRadius: 2,
-            background: 'linear-gradient(135deg,#1976d2 0%,#60a5fa 50%,#FFF9C4 100%)'
+            backgroundColor: COLORS.gold
           }}
         />
 
-       
-        <Box sx={{ mb: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          {(startDate || endDate) && (
-            <Chip
-            size="small"
-            variant="outlined"
-            icon={<NumbersIcon />}
-            label={`Window: ${formatDMY(startDate)} → ${formatDMY(endDate)}`}
-          />
-          
-          )}
-          {typeof windowDays === 'number' && <Chip size="small" variant="outlined" label={`${windowDays} day${windowDays === 1 ? '' : 's'}`} />}
-          <Chip size="small" color={itemRecords.length ? 'success' : 'default'} variant="outlined" label={`Items: ${itemRecords.length}`} />
-         
-        </Box>
+        <TransactionSummary
+          contractStartIso={contractStartIso}
+          contractEndIso={contractEndIso}
+          startDate={startDate}
+          endDate={endDate}
+          windowDays={windowDays}
+          itemCount={itemRecords.length}
+          grandTotal={grandTotal}
+          currency={contractCurrency}
+          statusMessage={statusMessage}
+          mainValid={mainValid}
+        />
 
         {!dateWindowValid && (
-          <Alert severity="warning" sx={{ mb: 1, borderLeft: '4px solid', borderColor: 'warning.main' }}>
+          <Alert
+            severity="warning"
+            icon={<WarningAmberRoundedIcon />}
+            sx={{
+              mb: 2,
+              borderRadius: 2.5,
+              backgroundColor: alpha(COLORS.warning, 0.08),
+              border: `1px solid ${alpha(COLORS.warning, 0.25)}`
+            }}
+          >
             End date cannot be before start date.
           </Alert>
         )}
 
-     
-        <Grid container spacing={1.5}>
-        <Grid item xs={12} sm={4}>
-<TextField
-  size="small"
-  label="Start Date *"
-  type="date"
-  fullWidth
-  required
-  InputLabelProps={{ shrink: true }}
-  value={startDate}
-  onChange={(e) => setStartDate(e.target.value)}
-  inputProps={{
-    min: contractStartIso || undefined,
-    max: startDateMaxIso || undefined // ✅ CHANGE: cap to today/contractEnd
-  }}
-  error={
-    (attemptedNext && !startDate) ||
-    (contractWindowPresent && !!startDate && !txWithinContract) ||
-    (!!startDate && !startNotFuture) // ✅ ADD: no future
-  }
-  helperText={
-    attemptedNext && !startDate
-      ? 'Start date is required (EFRIS validation requirement).'
-      : !!startDate && !startNotFuture
-      ? `Start date cannot be in the future. Required for EFRIS processing (max ${formatDMY(todayIso)}).`
-      : contractWindowPresent &&
-        !!startDate &&
-        !(toLocalDate(startDate) >= toLocalDate(contractStartIso) &&
-          toLocalDate(startDate) <= toLocalDate(contractEndIso))
-      ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}).`
-      : startDate
-      ? `${formatDMY(startDate)} — EFRIS requires start date to be today or earlier.`
-      : ' '
-  }
-/>
-</Grid>
+        {contractWindowPresent && !txWithinContract && (
+          <Alert
+            severity="warning"
+            sx={{
+              mb: 2,
+              borderRadius: 2.5,
+              backgroundColor: alpha(COLORS.warning, 0.08),
+              border: `1px solid ${alpha(COLORS.warning, 0.25)}`
+            }}
+          >
+            Transaction dates must fall within the contract period: {formatDMY(contractStartIso)} →{' '}
+            {formatDMY(contractEndIso)}.
+          </Alert>
+        )}
 
-<Grid item xs={12} sm={4}>
-<TextField
-  size="small"
-  label="End Date *"
-  type="date"
-  fullWidth
-  required
-  InputLabelProps={{ shrink: true }}
-  value={endDate}
-  onChange={(e) => setEndDate(e.target.value)}
-  inputProps={{
-    min: startDate || contractStartIso || undefined,
-    max: contractEndIso || undefined
-  }}
-  error={
-    (attemptedNext && !endDate) ||
-    (!dateWindowValid && !!startDate && !!endDate) ||
-    (contractWindowPresent && !!endDate && !txWithinContract)
-  }
-  helperText={
-    attemptedNext && !endDate
-      ? 'End date is required'
-      : !dateWindowValid && !!startDate && !!endDate
-      ? 'End date cannot be before start date'
-      : contractWindowPresent && !!endDate && !(toLocalDate(endDate) >= toLocalDate(contractStartIso) && toLocalDate(endDate) <= toLocalDate(contractEndIso))
-      ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)})`
-      : endDate
-      ? formatDMY(endDate)
-      : ' '
-  }
-/>
-</Grid>
+        {!contractWindowPresent && (
+          <Alert
+            severity="warning"
+            sx={{
+              mb: 2,
+              borderRadius: 2.5,
+              backgroundColor: alpha(COLORS.warning, 0.08),
+              border: `1px solid ${alpha(COLORS.warning, 0.25)}`
+            }}
+          >
+            Contract period is missing. Go back and enter contract start and end dates before continuing.
+          </Alert>
+        )}
 
-          <Grid item xs={12} sm={4}>
-           <TextField
-  size="small"
-  label="Description (optional)"
-  multiline
-  rows={2}
-  fullWidth
-  value={description}
-  inputProps={{ maxLength: DESC_LIMIT }}
-  onChange={(e) => {
-    const value = (e.target.value || '').slice(0, DESC_LIMIT);
-    setDescription(value);
-  }}
-  helperText={`${descLen}/${DESC_LIMIT}`}
-/>
+        <HeaderPanel
+          startDate={startDate}
+          setStartDate={setStartDate}
+          endDate={endDate}
+          setEndDate={setEndDate}
+          description={description}
+          setDescription={setDescription}
+          countryOfUsage={countryOfUsage}
+          setCountryOfUsage={setCountryOfUsage}
+          countryOfPerformance={countryOfPerformance}
+          setCountryOfPerformance={setCountryOfPerformance}
+          contractStartIso={contractStartIso}
+          contractEndIso={contractEndIso}
+          contractWindowPresent={contractWindowPresent}
+          attemptedNext={attemptedNext}
+          dateWindowValid={dateWindowValid}
+          txWithinContract={txWithinContract}
+          startNotFuture={startNotFuture}
+          todayIso={todayIso}
+          startDateMaxIso={startDateMaxIso}
+          descLen={descLen}
+        />
 
-          </Grid>
+        <Divider sx={{ my: 2.5, borderColor: COLORS.line }} />
 
-          <Grid item xs={12} sm={4}>
-            <FormControl fullWidth size="small">
-              <InputLabel id="usage">Country of Usage</InputLabel>
-              <Select
-                labelId="usage"
-                label="Country of Usage"
-                value={countryOfUsage}
-                onChange={(e) => setCountryOfUsage(e.target.value)}
-              >
-                {USAGE_OPTIONS.map((o) => (
-                  <MenuItem key={o} value={o}>
-                    {o}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <FormControl fullWidth size="small">
-              <InputLabel id="perf">Country of Performance</InputLabel>
-              <Select
-                labelId="perf"
-                label="Country of Performance"
-                value={countryOfPerformance}
-                onChange={(e) => setCountryOfPerformance(e.target.value)}
-              >
-                {USAGE_OPTIONS.map((o) => (
-                  <MenuItem key={o} value={o}>
-                    {o}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Grid>
-
-          <Grid item xs={12} sm={4} sx={{ display: 'flex', alignItems: 'flex-end' }}>
-            <Button variant="outlined" onClick={navigateToBulkUpload}>
-              Bulk Upload Items
-            </Button>
-          </Grid>
-        </Grid>
-
-        <Divider sx={{ my: 2 }} />
-
-      
         <Paper
+          ref={formPanelRef}
           elevation={0}
+          onKeyDown={handleItemPanelKeyDown}
           sx={{
-            p: 2,
+            p: {
+              xs: 1.5,
+              sm: 2
+            },
             mb: 3,
-            borderRadius: 2,
-            border: '1px dashed',
-            borderColor: 'rgba(25,118,210,0.35)',
-            background: 'rgba(25,118,210,0.02)'
+            borderRadius: 3,
+            border: `1px solid ${COLORS.line}`,
+            backgroundColor: COLORS.surface
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.25, gap: 1 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, flexGrow: 1 }}>
-              {itemEditIdx === -1 ? 'Add Good / Service Record' : 'Editing Record'}
-            </Typography>
-            {itemEditIdx !== -1 && <Chip label="Editing" color="warning" size="small" />}
-            <Tooltip title="Clear form">
-              <span>
-                <Button
-                  size="small"
-                  variant="text"
-                  startIcon={<RestartAltIcon />}
-                  onClick={() => {
-                    setItemForm({ ...blank, currency: contractCurrency || 'UGX' });
-                    setItemEditIdx(-1);
-                  }}
-                >
-                  Clear
-                </Button>
-              </span>
-            </Tooltip>
-          </Box>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            alignItems={{ xs: 'flex-start', sm: 'center' }}
+            sx={{ mb: 1.75 }}
+          >
+            <Box sx={{ flex: 1 }}>
+              <Typography
+                sx={{
+                  color: COLORS.navy,
+                  fontWeight: 900,
+                  fontSize: 16
+                }}
+              >
+                {itemEditIdx === -1 ? 'Add Good / Service Record' : 'Editing Record'}
+              </Typography>
+
+              <Typography
+                sx={{
+                  mt: 0.35,
+                  color: COLORS.muted,
+                  fontSize: 13.2,
+                  lineHeight: 1.55
+                }}
+              >
+                Validate the EFRIS code first, then classify the measure unit, currency, quantity, and tax exemption type.
+              </Typography>
+            </Box>
+
+            {itemEditIdx !== -1 && (
+              <Chip
+                label="Editing"
+                color="warning"
+                size="small"
+                sx={chipSx}
+              />
+            )}
+
+            <Button
+              size="small"
+              variant="text"
+              startIcon={<RestartAltIcon />}
+              onClick={resetItemForm}
+              sx={utilityButtonSx}
+            >
+              Clear
+            </Button>
+          </Stack>
 
           <Grid container spacing={1.5}>
             <Grid item xs={12} md={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel id="ptype">Product Type</InputLabel>
+              <FormControl fullWidth size="small" sx={fieldSx}>
+                <InputLabel id="product-type-label">Product Type</InputLabel>
                 <Select
-                  labelId="ptype"
+                  labelId="product-type-label"
                   label="Product Type"
                   value={itemForm.productType}
-                  onChange={(e) => setItemForm({ ...itemForm, productType: e.target.value })}
+                  onChange={(event) =>
+                    setItemForm((current) => ({
+                      ...current,
+                      productType: event.target.value
+                    }))
+                  }
                 >
                   {PRODUCT_TYPES.map(({ value, label }) => (
                     <MenuItem key={value} value={value}>
@@ -867,149 +1319,180 @@ const helperNode = (() => {
             </Grid>
 
             <Grid item xs={12} md={3}>
-   <TextField
-  id="efris-code"
-  size="small"
-  label="EFRIS Code *"
-  fullWidth
-  value={itemForm.efrisCode}
-  onChange={(e) =>
-    setItemForm({
-      ...itemForm,
-      efrisCode: e.target.value.replace(/\D/g, '').slice(0, 8)
-    })
-  }
-  inputProps={{
-    inputMode: 'numeric',
-    pattern: '\\d*',
-    maxLength: 8,
-    'aria-live': 'polite'
-  }}
-  error={isInvalid}
-  helperText={helperNode}
-  FormHelperTextProps={{ component: 'div', sx: { m: 0, mt: 0.5 } }}
-  InputProps={{
-    endAdornment: (
-      <InputAdornment position="end">
-        {efrisLoading ? (
-          <CircularProgress size={16} thickness={6} />
-        ) : isValid ? (
-          <CheckCircleRoundedIcon color="success" fontSize="small" />
-        ) : isInvalid ? (
-          <ErrorOutlineIcon color="error" fontSize="small" />
-        ) : null}
-      </InputAdornment>
-    ),
-  }}
-  sx={{
-    // outline color (default/hover/focus) → success/error/primary
-    '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
-      borderColor: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
-    },
-    '&:hover .MuiOutlinedInput-notchedOutline': {
-      borderColor: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
-    },
-    '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
-      borderColor: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
-      borderWidth: 2,
-    },
-    // label color follows state too
-    '& .MuiInputLabel-root': {
-      color: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
-    },
-    '& .MuiInputLabel-root.Mui-focused': {
-      color: isValid ? 'success.main' : isInvalid ? 'error.main' : 'primary.main',
-      fontWeight: 700,
-    },
-  }}
-/>
-
+              <TextField
+                id="efris-code"
+                size="small"
+                label="EFRIS Code"
+                required
+                fullWidth
+                value={itemForm.efrisCode}
+                onChange={(event) =>
+                  setItemForm((current) => ({
+                    ...current,
+                    efrisCode: event.target.value.replace(/\D/g, '').slice(0, 8)
+                  }))
+                }
+                inputProps={{
+                  inputMode: 'numeric',
+                  pattern: '\\d*',
+                  maxLength: 8,
+                  'aria-live': 'polite'
+                }}
+                error={isInvalid}
+                helperText={efrisHelperNode}
+                FormHelperTextProps={{
+                  component: 'div',
+                  sx: {
+                    m: 0,
+                    mt: 0.5
+                  }
+                }}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      {efrisLoading ? (
+                        <CircularProgress size={16} thickness={6} />
+                      ) : isValid ? (
+                        <CheckCircleRoundedIcon color="success" fontSize="small" />
+                      ) : isInvalid ? (
+                        <ErrorOutlineIcon color="error" fontSize="small" />
+                      ) : null}
+                    </InputAdornment>
+                  )
+                }}
+                sx={{
+                  ...fieldSx,
+                  '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
+                    borderColor: isValid
+                      ? 'success.main'
+                      : isInvalid
+                        ? 'error.main'
+                        : COLORS.line
+                  },
+                  '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: isValid
+                      ? 'success.main'
+                      : isInvalid
+                        ? 'error.main'
+                        : COLORS.blue
+                  },
+                  '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: isValid
+                      ? 'success.main'
+                      : isInvalid
+                        ? 'error.main'
+                        : COLORS.blue,
+                    borderWidth: 1.5
+                  }
+                }}
+              />
             </Grid>
 
             <Grid item xs={12} md={6}>
-              <TextField size="small" label="EFRIS Description" fullWidth InputProps={{ readOnly: true }} value={itemForm.efrisDesc} />
+              <TextField
+                size="small"
+                label="EFRIS Description"
+                fullWidth
+                value={itemForm.efrisDesc}
+                InputProps={{
+                  readOnly: true,
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <DescriptionIcon fontSize="small" />
+                    </InputAdornment>
+                  )
+                }}
+                sx={fieldSx}
+              />
             </Grid>
 
             <Grid item xs={12}>
-             <TextField
-  size="small"
-  label="Item Description (optional)"
-  multiline
-  rows={2}
-  fullWidth
-  value={itemForm.description}
-  inputProps={{ maxLength: DESC_LIMIT }}
-  onChange={(e) => {
-    const value = (e.target.value || '').slice(0, DESC_LIMIT);
-    setItemForm((prev) => ({
-      ...prev,
-      description: value
-    }));
-  }}
-  helperText={`${itemDescLen}/${DESC_LIMIT}`}
-/>
+              <TextField
+                size="small"
+                label="Item Description"
+                multiline
+                rows={2}
+                fullWidth
+                value={itemForm.description}
+                inputProps={{ maxLength: DESC_LIMIT }}
+                onChange={(event) => {
+                  const value = String(event.target.value || '').slice(0, DESC_LIMIT);
 
+                  setItemForm((current) => ({
+                    ...current,
+                    description: value
+                  }));
+                }}
+                helperText={`${itemDescLen}/${DESC_LIMIT}`}
+                sx={fieldSx}
+              />
             </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
-  <Autocomplete
-    size="small"
-    fullWidth
-    options={unitOptions} // [{ value, label }]
-    getOptionLabel={(option) => option?.label || ''}
-    // current value: find by code
-    value={
-      unitOptions.find((o) => o.value === String(itemForm.measureUnitCode || '')) || null
-    }
-    onChange={(_, newValue) => {
-      const code = newValue?.value || '';
-      const desc = newValue?.label || '';
-      setItemForm((prev) => ({
-        ...prev,
-        measureUnitCode: code,
-        measureUnit: desc
-      }));
-    }}
-    isOptionEqualToValue={(option, value) =>
-      option.value === (value?.value || value)
-    }
-    // nicer dropdown: show description + code
-    renderOption={(props, option) => (
-      <li {...props}>
-        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-          <Typography variant="body2">{option.label}</Typography>
-          <Typography variant="caption" color="text.secondary">
-            Code: {option.value}
-          </Typography>
-        </Box>
-      </li>
-    )}
-    renderInput={(params) => (
-      <TextField
-        {...params}
-        label="Measure Unit *"
-        required
-        error={!itemForm.measureUnitCode}
-        helperText={!itemForm.measureUnitCode ? 'This field is required' : ' '}
-      />
-    )}
-  />
-</Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Autocomplete
+                size="small"
+                fullWidth
+                options={unitOptions}
+                getOptionLabel={(option) => option?.label || ''}
+                value={
+                  unitOptions.find((option) => option.value === String(itemForm.measureUnitCode || '')) ||
+                  null
+                }
+                onChange={(_event, newValue) => {
+                  const code = newValue?.value || '';
+                  const label = newValue?.label || '';
 
+                  setItemForm((current) => ({
+                    ...current,
+                    measureUnitCode: code,
+                    measureUnit: label
+                  }));
+                }}
+                isOptionEqualToValue={(option, value) => option.value === (value?.value || value)}
+                renderOption={(props, option) => {
+                  const { key, ...rest } = props;
 
+                  return (
+                    <li key={key} {...rest}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                        <Typography variant="body2">{option.label}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Code: {option.value}
+                        </Typography>
+                      </Box>
+                    </li>
+                  );
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Measure Unit"
+                    required
+                    error={!itemForm.measureUnitCode}
+                    helperText={!itemForm.measureUnitCode ? 'This field is required' : ' '}
+                    sx={fieldSx}
+                  />
+                )}
+              />
+            </Grid>
 
             <Grid item xs={6} sm={3} md={2}>
-              <FormControl fullWidth size="small" error={!itemForm.currency}>
-                <InputLabel id="cur">Currency *</InputLabel>
+              <FormControl fullWidth size="small" error={!itemForm.currency} sx={fieldSx}>
+                <InputLabel id="currency-label">Currency</InputLabel>
                 <Select
-                  labelId="cur"
-                  label="Currency *"
+                  labelId="currency-label"
+                  label="Currency"
                   value={itemForm.currency}
-                  onChange={(e) => setItemForm({ ...itemForm, currency: e.target.value })}
+                  onChange={(event) =>
+                    setItemForm((current) => ({
+                      ...current,
+                      currency: event.target.value
+                    }))
+                  }
                 >
-                  {CURRENCY_OPTIONS.map((o) => (
-                    <MenuItem key={o.value} value={o.value}>
-                      {o.label}
+                  {CURRENCY_OPTIONS.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>
+                      {option.label}
                     </MenuItem>
                   ))}
                 </Select>
@@ -1023,158 +1506,234 @@ const helperNode = (() => {
                 label="Unit Price"
                 type="number"
                 fullWidth
+                required
                 value={itemForm.unitPrice}
-                error={!itemForm.unitPrice}
-                helperText={!itemForm.unitPrice ? 'Unit Price is required' : ' '}
-                onChange={(e) => setItemForm({ ...itemForm, unitPrice: e.target.value })}
+                error={itemForm.unitPrice === ''}
+                helperText={itemForm.unitPrice === '' ? 'Unit price is required' : ' '}
+                onChange={(event) =>
+                  setItemForm((current) => ({
+                    ...current,
+                    unitPrice: event.target.value
+                  }))
+                }
+                inputProps={{
+                  min: 0,
+                  step: 'any'
+                }}
+                sx={fieldSx}
               />
             </Grid>
 
             <Grid item xs={6} sm={3} md={2}>
               <TextField
                 size="small"
-                label="Quantity *"
+                label="Quantity"
                 type="number"
                 fullWidth
+                required
                 value={itemForm.quantity}
                 error={!itemForm.quantity}
                 helperText={!itemForm.quantity ? 'Provide quantity' : ' '}
-                onChange={(e) => setItemForm({ ...itemForm, quantity: e.target.value })}
+                onChange={(event) =>
+                  setItemForm((current) => ({
+                    ...current,
+                    quantity: event.target.value
+                  }))
+                }
+                inputProps={{
+                  min: 0,
+                  step: 'any'
+                }}
+                sx={fieldSx}
               />
             </Grid>
 
             <Grid item xs={6} sm={3} md={3}>
-              <TextField size="small" label="Amount" fullWidth value={fmt(computedAmount)} InputProps={{ readOnly: true }} />
+              <TextField
+                size="small"
+                label="Amount"
+                fullWidth
+                value={fmt(computedAmount)}
+                InputProps={{
+                  readOnly: true,
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <PaidOutlinedIcon fontSize="small" />
+                    </InputAdornment>
+                  )
+                }}
+                sx={fieldSx}
+              />
             </Grid>
 
             <Grid item xs={12}>
-  <FormControl
-    fullWidth
-    size="small"
-    error={!itemForm.benefits || itemForm.benefits.length !== 1}
-  >
-    <InputLabel id="tax-type">Tax Type for Exemption *</InputLabel>
-    <Select
-      labelId="tax-type"
-      label="Tax Type *"
-      // single value in UI, still keep array in state
-      value={itemForm.benefits?.[0] ?? ''}
-      onChange={(e) =>
-        setItemForm({
-          ...itemForm,
-          benefits: e.target.value ? [e.target.value] : []
-        })
-      }
-    >
-      {TAX_OPTIONS.map((t) => (
-        <MenuItem key={t} value={t}>
-          {TAX_LABELS[t] || t}
-        </MenuItem>
-      ))}
-    </Select>
-    {(!itemForm.benefits || itemForm.benefits.length !== 1) && (
-      <FormHelperText>Select exactly one tax type</FormHelperText>
-    )}
-  </FormControl>
-</Grid>
-
+              <FormControl
+                fullWidth
+                size="small"
+                error={!itemForm.benefits || itemForm.benefits.length !== 1}
+                sx={fieldSx}
+              >
+                <InputLabel id="tax-type-label">Tax Type for Exemption</InputLabel>
+                <Select
+                  labelId="tax-type-label"
+                  label="Tax Type for Exemption"
+                  value={itemForm.benefits?.[0] ?? ''}
+                  onChange={(event) =>
+                    setItemForm((current) => ({
+                      ...current,
+                      benefits: event.target.value ? [event.target.value] : []
+                    }))
+                  }
+                >
+                  {TAX_OPTIONS.map((tax) => (
+                    <MenuItem key={tax} value={tax}>
+                      {TAX_LABELS[tax] || tax}
+                    </MenuItem>
+                  ))}
+                </Select>
+                {(!itemForm.benefits || itemForm.benefits.length !== 1) && (
+                  <FormHelperText>Select exactly one tax type</FormHelperText>
+                )}
+              </FormControl>
+            </Grid>
           </Grid>
 
-          <Divider sx={{ my: 2 }} />
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+          <Divider sx={{ my: 2, borderColor: COLORS.line }} />
+
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 1,
+              flexWrap: 'wrap'
+            }}
+          >
             <Tooltip title="Copy line summary">
               <span>
                 <Button
                   variant="text"
                   startIcon={<ContentCopyIcon />}
-                  onClick={async () => {
-                    try {
-                      const summary = `${itemForm.productType} • ${itemForm.efrisCode} • ${itemForm.measureUnit} • ${itemForm.currency} ${itemForm.unitPrice} × ${itemForm.quantity}`;
-                      await navigator.clipboard.writeText(summary);
-                      showSnackbar('Copied summary.', 'info');
-                    } catch {
-                      showSnackbar('Copy failed.', 'error');
-                    }
-                  }}
+                  onClick={copyLineSummary}
                   disabled={!itemForm.efrisCode}
+                  sx={utilityButtonSx}
                 >
                   Copy
                 </Button>
               </span>
             </Tooltip>
+
             <Button
               variant="contained"
               onClick={pushRow}
-              startIcon={itemEditIdx !== -1 ? <EditIcon /> : undefined}
+              startIcon={itemEditIdx !== -1 ? <EditIcon /> : <CheckCircleRoundedIcon />}
               disabled={efrisLoading || !efrisValidated}
-              sx={{ minWidth: 140, fontWeight: 700, borderRadius: 2 }}
+              sx={{
+                minWidth: 150,
+                minHeight: 42,
+                borderRadius: 2,
+                textTransform: 'none',
+                fontWeight: 900,
+                backgroundColor: COLORS.blue,
+                boxShadow: `0 10px 22px ${alpha(COLORS.blue, 0.18)}`,
+                '&:hover': {
+                  backgroundColor: COLORS.navy
+                },
+                '&.Mui-disabled': {
+                  backgroundColor: alpha(COLORS.blue, 0.28),
+                  color: alpha('#FFFFFF', 0.82)
+                }
+              }}
             >
               {itemEditIdx === -1 ? 'Add Record' : 'Save Changes'}
             </Button>
           </Box>
-        </Paper>
 
-       
-        {itemRecords.length ? (
-          <TransactionsTableLocalSuppliesFirstTime
-            itemRecords={itemRecords}
-            onEditRow={(i) => editRow(i)}
-            onViewRow={handleViewRow}
-            onDeleteRow={(i) => {
-              setDeleteIdx(i);
-              setDeleteOpen(true);
-            }}
-          />
-        ) : (
-          <Paper
-            elevation={0}
+          <Typography
             sx={{
-              py: 4,
-              mb: 2,
-              border: '1px dashed',
-              borderColor: 'primary.light',
-              textAlign: 'center',
-              color: 'text.secondary',
-              fontStyle: 'italic'
+              mt: 1,
+              color: COLORS.muted,
+              fontSize: 12.2,
+              textAlign: 'right'
             }}
           >
-            (No transaction items – please add one above.)
-          </Paper>
-        )}
+            Tip: press Ctrl + Enter to save the current line.
+          </Typography>
+        </Paper>
 
-      
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
-          <Button variant="outlined" onClick={onBack}>
+        <Box ref={tableRef}>
+          {itemRecords.length ? (
+            <TransactionsTableLocalSuppliesFirstTime
+              itemRecords={itemRecords}
+              onEditRow={editRow}
+              onViewRow={handleViewRow}
+              onDeleteRow={(index) => {
+                setDeleteIdx(index);
+                setDeleteOpen(true);
+              }}
+            />
+          ) : (
+            <EmptyItemsState
+              onAdd={() =>
+                formPanelRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start'
+                })
+              }
+            />
+          )}
+        </Box>
+
+        <Box
+          sx={{
+            mt: 3,
+            pt: 2,
+            borderTop: `1px solid ${COLORS.line}`,
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 1.5,
+            flexWrap: 'wrap'
+          }}
+        >
+          <Button
+            variant="outlined"
+            onClick={onBack}
+            startIcon={<ArrowBackRoundedIcon />}
+            sx={footerButtonSx}
+          >
             Back
           </Button>
-         <Tooltip
-  title={
-    !mainValid
-      ? (!startDate || !endDate
-          ? 'Select Start Date and End Date'
-          : !dateWindowValid
-          ? 'Fix date window'
-          : 'Add at least one item')
-      : ''
-  }
->
+
+          <Tooltip title={!mainValid ? statusMessage : ''}>
             <span>
-              <Button variant="contained" disabled={!mainValid} onClick={handleProceed}>
+              <Button
+                variant="contained"
+                disabled={!mainValid}
+                onClick={handleProceed}
+                endIcon={<ArrowForwardRoundedIcon />}
+                sx={{
+                  ...footerButtonSx,
+                  minWidth: 118,
+                  backgroundColor: COLORS.blue,
+                  color: '#FFFFFF',
+                  boxShadow: `0 10px 22px ${alpha(COLORS.blue, 0.18)}`,
+                  '&:hover': {
+                    backgroundColor: COLORS.navy,
+                    boxShadow: `0 12px 26px ${alpha(COLORS.navy, 0.22)}`
+                  },
+                  '&.Mui-disabled': {
+                    backgroundColor: alpha(COLORS.blue, 0.28),
+                    color: alpha('#FFFFFF', 0.82)
+                  }
+                }}
+              >
                 Next
               </Button>
             </span>
           </Tooltip>
         </Box>
 
-        <Divider
-          sx={{
-            my: 2,
-            height: 3,
-            background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)'
-          }}
-        />
+        <Divider sx={{ my: 2.5, borderColor: COLORS.line }} />
 
-      
         <TransactionRecordDialog
           open={viewOpen}
           onClose={() => setViewOpen(false)}
@@ -1182,196 +1741,55 @@ const helperNode = (() => {
           title="Transaction Record Details"
           FIELD_LABELS={FIELD_LABELS}
           TAX_LABELS={TAX_LABELS}
-          applicationPurpose={formData?.applicationPurpose} 
+          applicationPurpose={formData?.applicationPurpose}
         />
 
-      
-        <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)} maxWidth="xs" fullWidth aria-labelledby="delete-confirm-title">
-          <Box sx={{ display: 'flex', alignItems: 'center', mt: 2, px: 3 }}>
-            <InfoOutlinedIcon sx={{ color: 'error.main', mr: 1 }} />
-            <DialogTitle id="delete-confirm-title" sx={{ p: 0, fontWeight: 800, fontSize: { xs: 18, sm: 20 } }}>
-              Confirm Deletion
-            </DialogTitle>
-          </Box>
-          <Box
-            sx={{
-              height: 2,
-              width: '100%',
-              background: 'linear-gradient(135deg, #f44336 0%, #FFCDD2 100%)',
-              mb: 2
-            }}
-          />
-          <DialogContent dividers>
-            <DialogContentText sx={{ fontSize: 15, lineHeight: 1.6 }}>
-              Are you sure you want to delete this record? This action cannot be undone.
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions sx={{ bgcolor: 'grey.50' }}>
-            <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
-            <Button
-  variant="contained"
-  color="error"
- onClick={() => {
-  const updated = itemRecords.filter((_, i) => i !== deleteIdx);
+        <DeleteConfirmDialog
+          open={deleteOpen}
+          onClose={() => {
+            setDeleteOpen(false);
+            setDeleteIdx(null);
+          }}
+          onConfirm={deleteRow}
+        />
 
-  // update local table
-  setItemRecords(updated);
-
-  // 🔄 sync all transaction details (header + lines) to payload
-  syncTransactionDetailsToPayload(updated);
-
-  setDeleteOpen(false);
-  showSnackbar('Record deleted.', 'info');
-}}
-
->
-  Delete
-</Button>
-
-          </DialogActions>
-        </Dialog>
-
-       
-        <Dialog
+        <ProceedConfirmDialog
           open={proceedOpen}
           onClose={() => setProceedOpen(false)}
-          maxWidth="sm"
-          fullWidth
-          TransitionComponent={Slide}
-          aria-labelledby="proceed-confirm-title"
-          PaperProps={{
-            sx: {
-              borderRadius: 4,
-              boxShadow: '0 24px 72px rgba(25,118,210,0.22)',
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(250,250,255,0.98) 100%)'
-            }
-          }}
-        >
-          <DialogTitle id="proceed-confirm-title" sx={{ pb: 1.5, pt: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-              <InfoOutlinedIcon sx={{ color: 'primary.main' }} />
-              <Typography variant="h6" component="span" sx={{ fontWeight: 800, letterSpacing: 0.2 }}>
-                Confirm Submission
-              </Typography>
-              <Box sx={{ flex: 1 }} />
-              <Tooltip title="Close (Esc)">
-                <Button onClick={() => setProceedOpen(false)} size="small" startIcon={<CloseIcon fontSize="small" />}>
-                  Close
-                </Button>
-              </Tooltip>
-            </Box>
-            <Box
-              sx={{
-                mt: 1.25,
-                height: 3,
-                width: '100%',
-                background: 'linear-gradient(93deg,#1976d2 0%,#60a5fa 50%,#FFF9C4 100%)',
-                borderRadius: 2,
-                boxShadow: '0 1px 7px #2196f33c'
-              }}
-            />
-          </DialogTitle>
+          onConfirm={handleConfirmProceed}
+          itemCount={itemRecords.length}
+          startDate={startDate}
+          endDate={endDate}
+          currencies={currencies}
+          grandTotal={grandTotal}
+        />
 
-          <DialogContent dividers sx={{ pt: 2 }}>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 1.4,
-                p: 2,
-                mb: 2,
-                borderRadius: 3,
-                bgcolor: 'rgba(33,150,243,0.06)',
-                border: '1px dashed rgba(33,150,243,0.35)'
-              }}
-            >
-              <CheckCircleIcon color="primary" sx={{ fontSize: 28, mt: '2px' }} />
-              <DialogContentText sx={{ fontSize: 15.5, lineHeight: 1.7 }}>
-                You’re about to submit the transaction details for processing. Please review and confirm.
-              </DialogContentText>
-            </Box>
-
-         
-            <Grid container spacing={1.5}>
-              <Grid item xs={12} sm={6} md={3}>
-                <Chip icon={<ChecklistIcon />} label={`Items: ${itemRecords.length}`} />
-              </Grid>
-             
-              
-            </Grid>
-
-            {currencies.length > 1 && (
-              <Alert severity="warning" sx={{ mt: 2 }}>
-                You have multiple currencies in your items. Ensure this is intentional and supported by your contract.
-              </Alert>
-            )}
-          </DialogContent>
-
-          <DialogActions
-            sx={{
-              py: 2,
-              px: 2.5,
-              bgcolor: 'rgba(245,245,245,0.6)',
-              borderTop: '1px solid rgba(0,0,0,0.08)',
-              borderBottomLeftRadius: 16,
-              borderBottomRightRadius: 16
-            }}
-          >
-            <Button
-              onClick={() => setProceedOpen(false)}
-              startIcon={<CloseIcon />}
-              variant="outlined"
-              color="inherit"
-              sx={{ borderRadius: 2, fontWeight: 600, minWidth: 108, bgcolor: 'white', borderColor: '#eee', '&:hover': { bgcolor: '#f7f7f7' } }}
-            >
-              Cancel
-            </Button>
-            <Box sx={{ flex: 1 }} />
-            <Button
-              onClick={() => {
-                setProceedOpen(false);
-                onNext();
-              }}
-              startIcon={<CheckCircleIcon />}
-              variant="contained"
-              color="primary"
-              autoFocus
-              sx={{
-                borderRadius: 2,
-                fontWeight: 700,
-                minWidth: 140,
-                fontSize: 16,
-                boxShadow: '0 2px 10px rgba(25,118,210,0.18)',
-                background: 'linear-gradient(93deg,#2463eb 40%,#1976d2 100%)',
-                '&:hover': { background: 'linear-gradient(93deg,#1976d2 10%,#2463eb 100%)' }
-              }}
-            >
-              Proceed
-            </Button>
-          </DialogActions>
-        </Dialog>
+        <InfoDialog
+          open={infoOpen}
+          fullScreen={fullScreenDialog}
+          onClose={() => setInfoOpen(false)}
+        />
       </Box>
 
-     
       <Snackbar
         open={snackbar.open}
         autoHideDuration={3500}
         onClose={closeSnackbar}
-        TransitionComponent={SlideTransition}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        TransitionComponent={SlideDownTransition}
+        anchorOrigin={{
+          vertical: 'top',
+          horizontal: 'center'
+        }}
       >
         <Alert
           onClose={closeSnackbar}
           severity={snackbar.severity}
+          variant="filled"
           sx={{
             width: '100%',
-            fontWeight: 600,
-            fontSize: 15,
-            boxShadow: 2,
-            borderRadius: 2,
-            background: snackbar.severity === 'error' ? 'linear-gradient(90deg,rgb(236,21,53) 0%,rgb(228,28,58) 100%)' : undefined
+            fontWeight: 700,
+            borderRadius: 2
           }}
-          variant="filled"
         >
           {snackbar.message}
         </Alert>
@@ -1379,3 +1797,995 @@ const helperNode = (() => {
     </>
   );
 }
+
+function HeaderPanel({
+  startDate,
+  setStartDate,
+  endDate,
+  setEndDate,
+  description,
+  setDescription,
+  countryOfUsage,
+  setCountryOfUsage,
+  countryOfPerformance,
+  setCountryOfPerformance,
+  contractStartIso,
+  contractEndIso,
+  contractWindowPresent,
+  attemptedNext,
+  dateWindowValid,
+  txWithinContract,
+  startNotFuture,
+  todayIso,
+  startDateMaxIso,
+  descLen
+}) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        p: {
+          xs: 1.5,
+          sm: 2
+        },
+        borderRadius: 3,
+        border: `1px solid ${COLORS.line}`,
+        backgroundColor: COLORS.surface
+      }}
+    >
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <CalendarMonthOutlinedIcon sx={{ color: COLORS.blue }} />
+
+        <Box>
+          <Typography
+            sx={{
+              color: COLORS.navy,
+              fontWeight: 900,
+              fontSize: 15.5
+            }}
+          >
+            Transaction Header
+          </Typography>
+          <Typography
+            sx={{
+              color: COLORS.muted,
+              fontSize: 13.2,
+              lineHeight: 1.5
+            }}
+          >
+            Define the period and country classification before adding line items.
+          </Typography>
+        </Box>
+      </Stack>
+
+      <Grid container spacing={1.5}>
+        <Grid item xs={12} sm={4}>
+          <TextField
+            size="small"
+            label="Start Date"
+            type="date"
+            fullWidth
+            required
+            InputLabelProps={{ shrink: true }}
+            value={startDate}
+            onChange={(event) => setStartDate(event.target.value)}
+            inputProps={{
+              min: contractStartIso || undefined,
+              max: startDateMaxIso || undefined
+            }}
+            error={
+              (attemptedNext && !startDate) ||
+              (contractWindowPresent && Boolean(startDate) && !txWithinContract) ||
+              (Boolean(startDate) && !startNotFuture)
+            }
+            helperText={
+              attemptedNext && !startDate
+                ? 'Start date is required.'
+                : Boolean(startDate) && !startNotFuture
+                  ? `Start date cannot be in the future. Max ${formatDMY(todayIso)}.`
+                  : contractWindowPresent &&
+                      Boolean(startDate) &&
+                      !(
+                        toLocalDate(startDate) >= toLocalDate(contractStartIso) &&
+                        toLocalDate(startDate) <= toLocalDate(contractEndIso)
+                      )
+                    ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}).`
+                    : startDate
+                      ? `${formatDMY(startDate)} — EFRIS requires today or earlier.`
+                      : ' '
+            }
+            sx={fieldSx}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={4}>
+          <TextField
+            size="small"
+            label="End Date"
+            type="date"
+            fullWidth
+            required
+            InputLabelProps={{ shrink: true }}
+            value={endDate}
+            onChange={(event) => setEndDate(event.target.value)}
+            inputProps={{
+              min: startDate || contractStartIso || undefined,
+              max: contractEndIso || undefined
+            }}
+            error={
+              (attemptedNext && !endDate) ||
+              (!dateWindowValid && Boolean(startDate && endDate)) ||
+              (contractWindowPresent && Boolean(endDate) && !txWithinContract)
+            }
+            helperText={
+              attemptedNext && !endDate
+                ? 'End date is required.'
+                : !dateWindowValid && Boolean(startDate && endDate)
+                  ? 'End date cannot be before start date.'
+                  : contractWindowPresent &&
+                      Boolean(endDate) &&
+                      !(
+                        toLocalDate(endDate) >= toLocalDate(contractStartIso) &&
+                        toLocalDate(endDate) <= toLocalDate(contractEndIso)
+                      )
+                    ? `Must be within contract period (${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}).`
+                    : endDate
+                      ? formatDMY(endDate)
+                      : ' '
+            }
+            sx={fieldSx}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={4}>
+          <TextField
+            size="small"
+            label="Description"
+            multiline
+            rows={2}
+            fullWidth
+            value={description}
+            inputProps={{ maxLength: DESC_LIMIT }}
+            onChange={(event) => {
+              const value = String(event.target.value || '').slice(0, DESC_LIMIT);
+              setDescription(value);
+            }}
+            helperText={`${descLen}/${DESC_LIMIT}`}
+            sx={fieldSx}
+          />
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth size="small" sx={fieldSx}>
+            <InputLabel id="usage-label">Country of Usage</InputLabel>
+            <Select
+              labelId="usage-label"
+              label="Country of Usage"
+              value={countryOfUsage}
+              onChange={(event) => setCountryOfUsage(event.target.value)}
+            >
+              {USAGE_OPTIONS.map((option) => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth size="small" sx={fieldSx}>
+            <InputLabel id="performance-label">Country of Performance</InputLabel>
+            <Select
+              labelId="performance-label"
+              label="Country of Performance"
+              value={countryOfPerformance}
+              onChange={(event) => setCountryOfPerformance(event.target.value)}
+            >
+              {USAGE_OPTIONS.map((option) => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+      </Grid>
+    </Paper>
+  );
+}
+
+function TransactionSummary({
+  contractStartIso,
+  contractEndIso,
+  startDate,
+  endDate,
+  windowDays,
+  itemCount,
+  grandTotal,
+  currency,
+  statusMessage,
+  mainValid
+}) {
+  const cards = [
+    {
+      label: 'Contract Period',
+      value:
+        contractStartIso && contractEndIso
+          ? `${formatDMY(contractStartIso)} → ${formatDMY(contractEndIso)}`
+          : 'Missing',
+      icon: <RuleOutlinedIcon />
+    },
+    {
+      label: 'Transaction Window',
+      value:
+        startDate || endDate
+          ? `${formatDMY(startDate)} → ${formatDMY(endDate)}`
+          : 'Not selected',
+      icon: <NumbersIcon />,
+      chip: typeof windowDays === 'number' ? `${windowDays} day${windowDays === 1 ? '' : 's'}` : null
+    },
+    {
+      label: 'Line Items',
+      value: `${itemCount} item${itemCount === 1 ? '' : 's'}`,
+      icon: <Inventory2OutlinedIcon />
+    },
+    {
+      label: 'Total Value',
+      value: `${currency || ''} ${fmt(grandTotal)}`,
+      icon: <PaidOutlinedIcon />
+    },
+    {
+      label: 'Status',
+      value: statusMessage,
+      icon: mainValid ? <CheckCircleRoundedIcon /> : <WarningAmberRoundedIcon />,
+      status: mainValid ? 'success' : 'warning'
+    }
+  ];
+
+  return (
+    <Box
+      sx={{
+        mb: 2,
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          sm: 'repeat(2, 1fr)',
+          lg: 'repeat(5, 1fr)'
+        },
+        gap: 1.25
+      }}
+    >
+      {cards.map((card) => (
+        <Box
+          key={card.label}
+          sx={{
+            p: 1.5,
+            borderRadius: 2.5,
+            backgroundColor: COLORS.surface,
+            border: `1px solid ${COLORS.line}`,
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 1.25
+          }}
+        >
+          <Box
+            sx={{
+              width: 34,
+              height: 34,
+              flex: '0 0 auto',
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: 2,
+              color:
+                card.status === 'success'
+                  ? COLORS.success
+                  : card.status === 'warning'
+                    ? COLORS.warning
+                    : COLORS.blue,
+              backgroundColor:
+                card.status === 'success'
+                  ? alpha(COLORS.success, 0.08)
+                  : card.status === 'warning'
+                    ? alpha(COLORS.warning, 0.1)
+                    : alpha(COLORS.blue, 0.08)
+            }}
+          >
+            {card.icon}
+          </Box>
+
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              sx={{
+                color: COLORS.muted,
+                fontSize: 11.3,
+                fontWeight: 900,
+                textTransform: 'uppercase',
+                letterSpacing: 0.45
+              }}
+            >
+              {card.label}
+            </Typography>
+
+            <Typography
+              sx={{
+                mt: 0.25,
+                color: COLORS.ink,
+                fontSize: 13.4,
+                lineHeight: 1.4,
+                fontWeight: 850
+              }}
+            >
+              {card.value}
+            </Typography>
+
+            {card.chip && (
+              <Chip
+                size="small"
+                variant="outlined"
+                label={card.chip}
+                sx={{
+                  ...chipSx,
+                  mt: 0.75
+                }}
+              />
+            )}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function EmptyItemsState({ onAdd }) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        py: 5,
+        px: 2,
+        mb: 2,
+        borderRadius: 3,
+        border: `1px dashed ${alpha(COLORS.blue, 0.4)}`,
+        textAlign: 'center',
+        color: COLORS.muted,
+        backgroundColor: COLORS.surface
+      }}
+    >
+      <Box
+        sx={{
+          width: 72,
+          height: 72,
+          mx: 'auto',
+          mb: 1.5,
+          display: 'grid',
+          placeItems: 'center',
+          borderRadius: '50%',
+          color: COLORS.blue,
+          backgroundColor: alpha(COLORS.blue, 0.08)
+        }}
+      >
+        <Inventory2OutlinedIcon sx={{ fontSize: 38 }} />
+      </Box>
+
+      <Typography
+        sx={{
+          color: COLORS.navy,
+          fontWeight: 900,
+          fontSize: 16
+        }}
+      >
+        No transaction items yet
+      </Typography>
+
+      <Typography
+        sx={{
+          mt: 0.5,
+          mb: 2,
+          color: COLORS.muted,
+          fontSize: 13.5
+        }}
+      >
+        Add at least one good or service record before continuing.
+      </Typography>
+
+      <Button
+        variant="contained"
+        onClick={onAdd}
+        startIcon={<Inventory2OutlinedIcon />}
+        sx={{
+          borderRadius: 2,
+          textTransform: 'none',
+          fontWeight: 850,
+          backgroundColor: COLORS.blue,
+          '&:hover': {
+            backgroundColor: COLORS.navy
+          }
+        }}
+      >
+        Add Record
+      </Button>
+    </Paper>
+  );
+}
+
+function DeleteConfirmDialog({ open, onClose, onConfirm }) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="xs"
+      fullWidth
+      aria-labelledby="delete-confirm-title"
+      TransitionComponent={SlideUpTransition}
+      PaperProps={{
+        sx: {
+          borderRadius: 3,
+          border: `1px solid ${alpha(COLORS.danger, 0.18)}`,
+          overflow: 'hidden'
+        }
+      }}
+    >
+      <Box
+        sx={{
+          px: 2.5,
+          py: 2,
+          backgroundColor: alpha(COLORS.danger, 0.075),
+          borderBottom: `1px solid ${alpha(COLORS.danger, 0.18)}`
+        }}
+      >
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: 2,
+              color: COLORS.danger,
+              backgroundColor: COLORS.surface
+            }}
+          >
+            <DeleteOutlineRoundedIcon />
+          </Box>
+
+          <DialogTitle
+            id="delete-confirm-title"
+            sx={{
+              p: 0,
+              color: COLORS.navy,
+              fontWeight: 900,
+              fontSize: 18
+            }}
+          >
+            Confirm Deletion
+          </DialogTitle>
+        </Stack>
+      </Box>
+
+      <DialogContent dividers>
+        <DialogContentText
+          sx={{
+            color: COLORS.ink,
+            fontSize: 14,
+            lineHeight: 1.65
+          }}
+        >
+          Are you sure you want to delete this record? This action cannot be undone.
+        </DialogContentText>
+      </DialogContent>
+
+      <DialogActions
+        sx={{
+          px: 2,
+          py: 1.5,
+          backgroundColor: COLORS.softBlue
+        }}
+      >
+        <Button onClick={onClose} sx={utilityButtonSx}>
+          Cancel
+        </Button>
+
+        <Button
+          variant="contained"
+          color="error"
+          onClick={onConfirm}
+          sx={{
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: 900
+          }}
+        >
+          Delete
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function ProceedConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  itemCount,
+  startDate,
+  endDate,
+  currencies,
+  grandTotal
+}) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      TransitionComponent={SlideUpTransition}
+      aria-labelledby="proceed-confirm-title"
+      PaperProps={{
+        sx: {
+          borderRadius: 3,
+          overflow: 'hidden',
+          border: `1px solid ${COLORS.line}`
+        }
+      }}
+    >
+      <Box
+        sx={{
+          px: {
+            xs: 2.25,
+            sm: 3
+          },
+          py: 2.25,
+          backgroundColor: COLORS.navy,
+          color: '#FFFFFF'
+        }}
+      >
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <Box
+            sx={{
+              width: 38,
+              height: 38,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: 2,
+              color: COLORS.navy,
+              backgroundColor: COLORS.gold
+            }}
+          >
+            <CheckCircleIcon />
+          </Box>
+
+          <DialogTitle
+            id="proceed-confirm-title"
+            sx={{
+              p: 0,
+              color: '#FFFFFF',
+              fontWeight: 900,
+              fontSize: {
+                xs: 18,
+                sm: 20
+              }
+            }}
+          >
+            Confirm Transaction Details
+          </DialogTitle>
+
+          <Box sx={{ flex: 1 }} />
+
+          <IconButton onClick={onClose} sx={{ color: '#FFFFFF' }} aria-label="Close confirmation">
+            <CloseIcon />
+          </IconButton>
+        </Stack>
+
+        <Box
+          sx={{
+            mt: 1.5,
+            width: 88,
+            height: 4,
+            borderRadius: 999,
+            backgroundColor: COLORS.gold
+          }}
+        />
+      </Box>
+
+      <DialogContent dividers>
+        <Alert
+          severity="info"
+          icon={<InfoOutlinedIcon />}
+          sx={{
+            mb: 2,
+            borderRadius: 2.5,
+            backgroundColor: alpha(COLORS.blue, 0.06),
+            border: `1px solid ${alpha(COLORS.blue, 0.16)}`
+          }}
+        >
+          Review the summary below before proceeding to the next step.
+        </Alert>
+
+        <Grid container spacing={1.25}>
+          <Grid item xs={12} sm={6}>
+            <SummaryTile icon={<ChecklistIcon />} label="Items" value={`${itemCount}`} />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <SummaryTile icon={<CalendarMonthOutlinedIcon />} label="Period" value={`${formatDMY(startDate)} → ${formatDMY(endDate)}`} />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <SummaryTile icon={<PaidOutlinedIcon />} label="Total" value={fmt(grandTotal)} />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <SummaryTile icon={<PublicOutlinedIcon />} label="Currencies" value={currencies.join(', ') || '—'} />
+          </Grid>
+        </Grid>
+
+        {currencies.length > 1 && (
+          <Alert
+            severity="warning"
+            sx={{
+              mt: 2,
+              borderRadius: 2
+            }}
+          >
+            Multiple currencies are present. Ensure this is intentional and supported by the contract.
+          </Alert>
+        )}
+      </DialogContent>
+
+      <DialogActions
+        sx={{
+          px: {
+            xs: 2,
+            sm: 2.5
+          },
+          py: 1.5,
+          backgroundColor: COLORS.softBlue,
+          borderTop: `1px solid ${COLORS.line}`
+        }}
+      >
+        <Button
+          onClick={onClose}
+          startIcon={<CloseIcon />}
+          variant="outlined"
+          sx={utilityButtonSx}
+        >
+          Cancel
+        </Button>
+
+        <Box sx={{ flex: 1 }} />
+
+        <Button
+          onClick={onConfirm}
+          startIcon={<CheckCircleIcon />}
+          variant="contained"
+          autoFocus
+          sx={{
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: 900,
+            minWidth: 140,
+            backgroundColor: COLORS.blue,
+            boxShadow: 'none',
+            '&:hover': {
+              backgroundColor: COLORS.navy,
+              boxShadow: 'none'
+            }
+          }}
+        >
+          Proceed
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function SummaryTile({ icon, label, value }) {
+  return (
+    <Box
+      sx={{
+        p: 1.5,
+        borderRadius: 2.5,
+        border: `1px solid ${COLORS.line}`,
+        backgroundColor: COLORS.surface,
+        display: 'flex',
+        gap: 1.25,
+        alignItems: 'flex-start',
+        height: '100%'
+      }}
+    >
+      <Box
+        sx={{
+          width: 34,
+          height: 34,
+          display: 'grid',
+          placeItems: 'center',
+          borderRadius: 2,
+          color: COLORS.blue,
+          backgroundColor: alpha(COLORS.blue, 0.08)
+        }}
+      >
+        {icon}
+      </Box>
+
+      <Box sx={{ minWidth: 0 }}>
+        <Typography
+          sx={{
+            color: COLORS.muted,
+            fontSize: 11.5,
+            fontWeight: 900,
+            textTransform: 'uppercase',
+            letterSpacing: 0.45
+          }}
+        >
+          {label}
+        </Typography>
+
+        <Typography
+          sx={{
+            mt: 0.25,
+            color: COLORS.ink,
+            fontSize: 13.6,
+            fontWeight: 850,
+            lineHeight: 1.4,
+            wordBreak: 'break-word'
+          }}
+        >
+          {value || '—'}
+        </Typography>
+      </Box>
+    </Box>
+  );
+}
+
+function InfoDialog({ open, fullScreen, onClose }) {
+  const sections = [
+    {
+      title: 'What this page captures',
+      icon: <DescriptionIcon />,
+      items: [
+        'Transaction period and country usage/performance classification.',
+        'EFRIS product or service code details.',
+        'Measure unit, currency, unit price, quantity, and computed amount.',
+        'Exactly one tax type for exemption.'
+      ]
+    },
+    {
+      title: 'Examples',
+      icon: <Inventory2OutlinedIcon />,
+      items: [
+        'Goods example: EFRIS code, measure unit, quantity, unit price, VAT.',
+        'Service example: EFRIS code, measure unit, contract currency, service quantity, Excise Duty where applicable.'
+      ]
+    },
+    {
+      title: 'Validation rules',
+      icon: <RuleOutlinedIcon />,
+      items: [
+        'EFRIS code must be 8 digits and successfully validated.',
+        'Transaction dates must be within the contract period.',
+        'Start date cannot be in the future.',
+        'At least one transaction item is required before proceeding.'
+      ]
+    }
+  ];
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullScreen={fullScreen}
+      maxWidth="md"
+      fullWidth
+      TransitionComponent={SlideUpTransition}
+      PaperProps={{
+        sx: {
+          borderRadius: {
+            xs: 0,
+            sm: 3
+          },
+          overflow: 'hidden',
+          border: {
+            xs: 'none',
+            sm: `1px solid ${COLORS.line}`
+          }
+        }
+      }}
+    >
+      <Box
+        sx={{
+          px: {
+            xs: 2.25,
+            sm: 3
+          },
+          py: 2.25,
+          backgroundColor: COLORS.navy,
+          color: '#FFFFFF'
+        }}
+      >
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <Box
+            sx={{
+              width: 38,
+              height: 38,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: 2,
+              color: COLORS.navy,
+              backgroundColor: COLORS.gold
+            }}
+          >
+            <InfoOutlinedIcon />
+          </Box>
+
+          <DialogTitle
+            sx={{
+              p: 0,
+              color: '#FFFFFF',
+              fontWeight: 900,
+              fontSize: {
+                xs: 18,
+                sm: 20
+              }
+            }}
+          >
+            Transaction Details Guidance
+          </DialogTitle>
+
+          <Box sx={{ flex: 1 }} />
+
+          <IconButton onClick={onClose} sx={{ color: '#FFFFFF' }} aria-label="Close guidance">
+            <CloseIcon />
+          </IconButton>
+        </Stack>
+
+        <Box
+          sx={{
+            mt: 1.5,
+            width: 88,
+            height: 4,
+            borderRadius: 999,
+            backgroundColor: COLORS.gold
+          }}
+        />
+      </Box>
+
+      <DialogContent
+        dividers
+        sx={{
+          p: {
+            xs: 2,
+            sm: 2.5
+          }
+        }}
+      >
+        <Alert
+          severity="info"
+          sx={{
+            mb: 2,
+            borderRadius: 2.5,
+            backgroundColor: alpha(COLORS.blue, 0.06),
+            border: `1px solid ${alpha(COLORS.blue, 0.16)}`
+          }}
+        >
+          This step uses focused navigation: complete the header, add items, review the table, then proceed.
+        </Alert>
+
+        <Grid container spacing={1.5}>
+          {sections.map((section) => (
+            <Grid key={section.title} item xs={12} md={4}>
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 1.75,
+                  borderRadius: 2.5,
+                  border: `1px solid ${COLORS.line}`,
+                  height: '100%'
+                }}
+              >
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                  <Box
+                    sx={{
+                      width: 34,
+                      height: 34,
+                      display: 'grid',
+                      placeItems: 'center',
+                      borderRadius: 2,
+                      color: COLORS.blue,
+                      backgroundColor: alpha(COLORS.blue, 0.08)
+                    }}
+                  >
+                    {section.icon}
+                  </Box>
+
+                  <Typography
+                    sx={{
+                      color: COLORS.navy,
+                      fontWeight: 900
+                    }}
+                  >
+                    {section.title}
+                  </Typography>
+                </Stack>
+
+                <Stack spacing={0.75}>
+                  {section.items.map((item) => (
+                    <Stack key={item} direction="row" spacing={0.75} alignItems="flex-start">
+                      <CheckCircleRoundedIcon sx={{ mt: 0.1, fontSize: 17, color: COLORS.success }} />
+                      <Typography
+                        sx={{
+                          color: COLORS.ink,
+                          fontSize: 13.3,
+                          lineHeight: 1.5,
+                          fontWeight: 600
+                        }}
+                      >
+                        {item}
+                      </Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+      </DialogContent>
+
+      <DialogActions
+        sx={{
+          px: {
+            xs: 2,
+            sm: 2.5
+          },
+          py: 1.5,
+          backgroundColor: COLORS.softBlue,
+          borderTop: `1px solid ${COLORS.line}`
+        }}
+      >
+        <Button
+          variant="contained"
+          onClick={onClose}
+          sx={{
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: 900,
+            backgroundColor: COLORS.blue,
+            boxShadow: 'none',
+            '&:hover': {
+              backgroundColor: COLORS.navy,
+              boxShadow: 'none'
+            }
+          }}
+        >
+          Close
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+const chipSx = {
+  borderRadius: 2,
+  fontWeight: 850
+};
+
+const utilityButtonSx = {
+  borderRadius: 2,
+  textTransform: 'none',
+  fontWeight: 850
+};
+
+const footerButtonSx = {
+  borderRadius: 2,
+  textTransform: 'none',
+  fontWeight: 850
+};
+
+const fieldSx = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+    backgroundColor: '#FFFFFF'
+  }
+};
+
+export default memo(TransactionDetailsLocalSuppliesFirstTime);

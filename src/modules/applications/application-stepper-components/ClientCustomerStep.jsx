@@ -1,29 +1,42 @@
 // src/modules/applications/pages/application-stepper-components/ClientCustomerStep.jsx
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+
 import {
-  Box,
-  Typography,
-  Grid,
-  TextField,
-  Button,
-  Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Snackbar,
   Alert,
+  Box,
+  Button,
+  Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
+  Grid,
+  IconButton,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
-  Chip,
-  IconButton,
-  Stack
+  Snackbar,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+  useMediaQuery
 } from '@mui/material';
+
 import { alpha, useTheme } from '@mui/material/styles';
+import Slide from '@mui/material/Slide';
 
 import GroupIcon from '@mui/icons-material/Group';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -38,9 +51,32 @@ import VerifiedIcon from '@mui/icons-material/Verified';
 import PendingOutlinedIcon from '@mui/icons-material/PendingOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import EditNoteIcon from '@mui/icons-material/EditNote';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
+import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined';
+import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined';
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 
-import { Slide } from '@mui/material';
 import TinValidateApi from '../apis/TinValidationApi';
+
+const COLORS = {
+  navy: '#061B3A',
+  blue: '#0F559F',
+  blueDark: '#083D7A',
+  gold: '#FFD400',
+  ink: '#142238',
+  muted: '#5D6B7C',
+  line: '#D8E2F0',
+  surface: '#FFFFFF',
+  softBlue: '#F4F8FD',
+  softGold: '#FFF9DA',
+  success: '#118A4B',
+  warning: '#B7791F',
+  danger: '#B42318'
+};
 
 const L1_PRESET = {
   clientApplicantLevel: 'EACOP',
@@ -48,18 +84,16 @@ const L1_PRESET = {
   clientLegalName: 'East African Crude Oil Pipeline (EACOP) Ltd',
   clientEmailAddress: 'finance.tax.ura@eacop.com',
   phoneNumber: '0776888677',
-  brn: '80020002741989'   
+  brn: '80020002741989'
 };
 
-const tinRegex = /^\d{10}$/;
-const numericRegex = /^\d*$/;
-
-const labelMap = {
-  clientTIN: 'Client TIN',
-  clientLegalName: 'Client Legal Name',
-  clientEmailAddress: 'Client Email',
-  phoneNumber: 'Phone Number',
-  brn: 'BRN'            // ✅ added
+const EMPTY_L2_CLIENT = {
+  clientApplicantLevel: 'L1',
+  clientTIN: '',
+  clientLegalName: '',
+  clientEmailAddress: '',
+  phoneNumber: '',
+  brn: ''
 };
 
 const PURPOSES_REQUIRE_REFERENCE = new Set([
@@ -67,115 +101,349 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
   'LOCAL_SUPPLY_PAYMENT_AMENDMENT'
 ]);
 
-const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
-  const theme = useTheme();
-  const supplierLevel = formData.supplierDetails?.applicantLevel || '';
-  const client = formData.clientDetails ?? {};
+const TIN_REGEX = /^\d{10}$/;
+const DIGITS_ONLY_REGEX = /^\d*$/;
 
-  // ---- Amendment mode detection ----
+const FIELD_ORDER = [
+  'clientApplicantLevel',
+  'clientTIN',
+  'clientLegalName',
+  'clientEmailAddress',
+  'phoneNumber',
+  'brn'
+];
+
+const FIELD_META = {
+  clientApplicantLevel: {
+    label: 'Applicant Level',
+    group: 'Classification',
+    icon: <AssignmentIndIcon />
+  },
+  clientTIN: {
+    label: 'Client TIN',
+    group: 'Tax Identity',
+    icon: <BadgeOutlinedIcon />,
+    copyable: true
+  },
+  clientLegalName: {
+    label: 'Client Legal Name',
+    group: 'Legal Identity',
+    icon: <BusinessOutlinedIcon />
+  },
+  clientEmailAddress: {
+    label: 'Client Email',
+    group: 'Email',
+    icon: <EmailOutlinedIcon />,
+    copyable: true
+  },
+  phoneNumber: {
+    label: 'Phone Number',
+    group: 'Contact',
+    icon: <PhoneAndroidIcon />,
+    copyable: true
+  },
+  brn: {
+    label: 'BRN',
+    group: 'Business Registration Number',
+    icon: <AssignmentIndIcon />,
+    copyable: true
+  }
+};
+
+const GUIDANCE_SECTIONS = [
+  {
+    title: 'L1 Applicants',
+    icon: <LockOutlinedIcon color="info" />,
+    items: [
+      'Client details are auto-filled as EACOP.',
+      'The details are treated as verified and locked for this step.',
+      'Proceed to the next step after confirming the displayed client details.'
+    ]
+  },
+  {
+    title: 'L2 Applicants',
+    icon: <ManageSearchOutlinedIcon color="primary" />,
+    items: [
+      'Enter the client’s 10-digit TIN.',
+      'Click Validate or wait for auto-validation after the 10th digit.',
+      'Client details are populated from URA records after successful validation.'
+    ]
+  },
+  {
+    title: 'Amendment Applications',
+    icon: <EditNoteIcon color="warning" />,
+    items: [
+      'Client details are loaded from the validated reference.',
+      'They are locked by default to protect the original reference context.',
+      'Use Edit only when the business process allows correction of client details.'
+    ]
+  }
+];
+
+const SlideUpTransition = React.forwardRef(function SlideUpTransition(props, ref) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
+
+function normalizeClientDetails(details = {}) {
+  return FIELD_ORDER.reduce((acc, field) => {
+    acc[field] = details?.[field] ?? '';
+    return acc;
+  }, {});
+}
+
+function extractDigits(value, maxLength) {
+  return String(value || '')
+    .replace(/\D/g, '')
+    .slice(0, maxLength);
+}
+
+function isTinValid(value) {
+  return TIN_REGEX.test(String(value || '').trim());
+}
+
+function isCancelLike(error) {
+  return (
+    error?.name === 'AbortError' ||
+    error?.name === 'CanceledError' ||
+    error?.code === 'ERR_CANCELED' ||
+    /aborted|cancelled|canceled/i.test(error?.message || '')
+  );
+}
+
+async function copyText(value) {
+  if (!value) return false;
+
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(String(value));
+      return true;
+    }
+  } catch {
+    // Fallback below.
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = String(value);
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textarea);
+
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
+  const theme = useTheme();
+  const fullScreenDialog = useMediaQuery(theme.breakpoints.down('sm'));
+
+  const infoTitleId = useId();
+
+  const mountedRef = useRef(true);
+  const validationSeqRef = useRef(0);
+  const initializedModeRef = useRef('');
+  const referenceSnapshotRef = useRef(null);
+
+  const supplierLevel = formData?.supplierDetails?.applicantLevel || '';
+  const client = formData?.clientDetails || {};
+
   const isAmendment = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
-  const hasValidatedRef = !!formData?.transactionDetails?.originalCertificateNumber; // set in SupplierImporterStep when ref validated
+  const hasValidatedRef = Boolean(formData?.transactionDetails?.originalCertificateNumber);
   const amendmentActive = isAmendment && hasValidatedRef;
 
   const [tinValidated, setTinValidated] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [alert, setAlert] = useState({ open: false, msg: '', sev: 'error' });
   const [openInfo, setOpenInfo] = useState(false);
-  const [lockedFromRef, setLockedFromRef] = useState(amendmentActive); // lock by default in amendment
+  const [lockedFromRef, setLockedFromRef] = useState(amendmentActive);
+  const [alert, setAlert] = useState({
+    open: false,
+    msg: '',
+    sev: 'info'
+  });
 
-  // ===== initialize per supplier level =====
+  const isL1 = supplierLevel === 'L1';
+  const isL2 = supplierLevel === 'L2';
+
+  const modeKey = amendmentActive ? 'AMENDMENT_REFERENCE' : supplierLevel || 'UNKNOWN';
+
+  const setClient = useCallback(
+    (patch) => {
+      setFormData((previous) => ({
+        ...(previous || {}),
+        clientDetails: {
+          ...(previous?.clientDetails || {}),
+          ...patch
+        }
+      }));
+    },
+    [setFormData]
+  );
+
+  const replaceClient = useCallback(
+    (nextClient) => {
+      setFormData((previous) => ({
+        ...(previous || {}),
+        clientDetails: {
+          ...(nextClient || {})
+        }
+      }));
+    },
+    [setFormData]
+  );
+
+  const openAlert = useCallback((msg, sev = 'info') => {
+    setAlert({
+      open: true,
+      msg,
+      sev
+    });
+  }, []);
+
+  const closeAlert = useCallback((_event, reason) => {
+    if (reason === 'clickaway') return;
+
+    setAlert((current) => ({
+      ...current,
+      open: false
+    }));
+  }, []);
+
   useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      validationSeqRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initializedModeRef.current === modeKey) return;
+
+    initializedModeRef.current = modeKey;
+
     if (amendmentActive) {
-      // In amendment mode do NOT override clientDetails with L1/L2 presets.
-      // Values are already injected by SupplierImporterStep.prefillFromReferenceData(...)
-      // Mark validated to let user proceed without extra steps.
+      referenceSnapshotRef.current = normalizeClientDetails(client);
       setTinValidated(true);
       setLockedFromRef(true);
       return;
     }
 
-    // Normal behavior (non-amendment)
-    if (supplierLevel === 'L1') {
-      setFormData((prev) => ({ ...prev, clientDetails: { ...L1_PRESET } }));
+    referenceSnapshotRef.current = null;
+    setLockedFromRef(false);
+
+    if (isL1) {
+      replaceClient(L1_PRESET);
       setTinValidated(true);
-    } else if (supplierLevel === 'L2') {
-      setFormData((prev) => ({
-        ...prev,
-        clientDetails: {
-          clientApplicantLevel: 'L1',
-          clientTIN: '',
-          clientLegalName: '',
-          clientEmailAddress: '',
-          phoneNumber: '',
-          brn: ''  
-        }
-      }));
-      setTinValidated(false);
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supplierLevel, amendmentActive]);
 
-  // ===== handlers =====
-  const handleDigitsKeyDown = (e) => {
-    const allowed =
-      ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key) ||
-      (e.ctrlKey && ['a', 'A', 'c', 'C', 'v', 'V', 'x', 'X'].includes(e.key));
-    if (!allowed && !/^\d$/.test(e.key)) e.preventDefault();
-  };
-
-  const setClient = useCallback(
-    (patch) => setFormData((prev) => ({ ...prev, clientDetails: { ...(prev.clientDetails || {}), ...patch } })),
-    [setFormData]
-  );
-
-  const handleValidateTin = useCallback(async () => {
-    if (lockedFromRef) return; // ignore validate when locked from reference
-    const tin = client.clientTIN?.trim();
-    if (!tinRegex.test(tin)) {
-      setAlert({ open: true, sev: 'warning', msg: 'Enter a valid 10-digit TIN.' });
+    if (isL2) {
+      replaceClient(EMPTY_L2_CLIENT);
       setTinValidated(false);
       return;
     }
-    setLoading(true);
-    try {
-      const res = await TinValidateApi.getTinDetails(tin);
-      if (res?.registrationStatus === 'ACTIVE') {
-        setClient({
-          clientTIN: res.tin,
-          clientLegalName: res.taxpayerName,
-          clientEmailAddress: res.taxpayerEmail,
-          phoneNumber: res.mobileNumber ?? '',
-          brn: res.brn ?? '' 
-        });
-        setTinValidated(true);
-        setAlert({ open: true, sev: 'success', msg: 'TIN validated successfully.' });
-      } else {
-        setAlert({ open: true, sev: 'error', msg: res?.message || 'TIN not valid or inactive.' });
-        setTinValidated(false);
-      }
-    } catch (err) {
-      console.error(err);
-      setAlert({ open: true, sev: 'error', msg: 'TIN lookup failed.' });
-      setTinValidated(false);
-    }
-    setLoading(false);
-  }, [client.clientTIN, setClient, lockedFromRef]);
 
-  // auto-validate when we reach 10 digits and details are not yet populated (only non-amendment L2)
+    setTinValidated(false);
+  }, [modeKey, amendmentActive, isL1, isL2, replaceClient]); // intentionally avoids client dependency to prevent resetting user edits
+
+  const currentTin = client?.clientTIN?.trim() || '';
+
+  const handleDigitsKeyDown = useCallback((event) => {
+    const allowedKeys = [
+      'Backspace',
+      'Delete',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Home',
+      'End',
+      'Tab'
+    ];
+
+    const allowedShortcut =
+      event.ctrlKey &&
+      ['a', 'A', 'c', 'C', 'v', 'V', 'x', 'X'].includes(event.key);
+
+    if (!allowedKeys.includes(event.key) && !allowedShortcut && !/^\d$/.test(event.key)) {
+      event.preventDefault();
+    }
+  }, []);
+
+  const handleValidateTin = useCallback(async () => {
+    if (lockedFromRef) return;
+
+    const tin = currentTin.trim();
+
+    if (!TIN_REGEX.test(tin)) {
+      setTinValidated(false);
+      openAlert('Enter a valid 10-digit TIN.', 'warning');
+      return;
+    }
+
+    const requestSeq = validationSeqRef.current + 1;
+    validationSeqRef.current = requestSeq;
+
+    setLoading(true);
+
+    try {
+      const response = await TinValidateApi.getTinDetails(tin);
+
+      if (!mountedRef.current || validationSeqRef.current !== requestSeq) return;
+
+      if (response?.registrationStatus === 'ACTIVE') {
+        setClient({
+          clientTIN: response.tin || tin,
+          clientLegalName: response.taxpayerName || '',
+          clientEmailAddress: response.taxpayerEmail || '',
+          phoneNumber: DIGITS_ONLY_REGEX.test(response.mobileNumber || '')
+            ? response.mobileNumber || ''
+            : '',
+          brn: response.brn || ''
+        });
+
+        setTinValidated(true);
+        openAlert('TIN validated successfully.', 'success');
+        return;
+      }
+
+      setTinValidated(false);
+      openAlert(response?.message || 'TIN not valid or inactive.', 'error');
+    } catch (error) {
+      if (!mountedRef.current || validationSeqRef.current !== requestSeq || isCancelLike(error)) return;
+
+      console.error('[ClientCustomerStep] TIN lookup failed:', error);
+      setTinValidated(false);
+      openAlert('TIN lookup failed. Please try again.', 'error');
+    } finally {
+      if (mountedRef.current && validationSeqRef.current === requestSeq) {
+        setLoading(false);
+      }
+    }
+  }, [currentTin, lockedFromRef, openAlert, setClient]);
+
   useEffect(() => {
     if (amendmentActive) return;
-    if (supplierLevel !== 'L2') return;
-    const tin = client.clientTIN?.trim() || '';
-    if (tinRegex.test(tin) && !tinValidated) {
-      const t = setTimeout(() => handleValidateTin(), 350); // small debounce
-      return () => clearTimeout(t);
-    }
-  }, [client.clientTIN, tinValidated, handleValidateTin, supplierLevel, amendmentActive]);
+    if (!isL2) return;
+    if (tinValidated) return;
+    if (loading) return;
+    if (!isTinValid(currentTin)) return;
 
-  const phoneOk = client.phoneNumber === '' || numericRegex.test(client.phoneNumber);
-  const canProceed = amendmentActive ? true : (supplierLevel === 'L1' ? true : tinValidated);
+    const timer = window.setTimeout(() => {
+      handleValidateTin();
+    }, 450);
 
-  // ===== UI bits =====
+    return () => window.clearTimeout(timer);
+  }, [amendmentActive, isL2, tinValidated, loading, currentTin, handleValidateTin]);
+
+  const canProceed = amendmentActive ? true : isL1 ? true : tinValidated;
+
   const statusChip = useMemo(() => {
     if (amendmentActive && lockedFromRef) {
       return (
@@ -185,22 +453,24 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
           color="info"
           size="small"
           variant="outlined"
-          sx={{ fontWeight: 700 }}
+          sx={statusChipSx}
         />
       );
     }
-    if (supplierLevel === 'L1') {
+
+    if (isL1) {
       return (
         <Chip
           icon={<LockOutlinedIcon />}
-          label="Auto-filled (L1)"
+          label="Auto-filled L1"
           color="info"
           size="small"
           variant="outlined"
-          sx={{ fontWeight: 700 }}
+          sx={statusChipSx}
         />
       );
     }
+
     if (tinValidated) {
       return (
         <Chip
@@ -209,10 +479,11 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
           color="success"
           size="small"
           variant="outlined"
-          sx={{ fontWeight: 700 }}
+          sx={statusChipSx}
         />
       );
     }
+
     return (
       <Chip
         icon={<PendingOutlinedIcon />}
@@ -220,159 +491,302 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
         color="warning"
         size="small"
         variant="outlined"
-        sx={{ fontWeight: 700 }}
+        sx={statusChipSx}
       />
     );
-  }, [supplierLevel, tinValidated, amendmentActive, lockedFromRef]);
+  }, [amendmentActive, lockedFromRef, isL1, tinValidated]);
+
+  const classificationSummary = useMemo(() => {
+    if (amendmentActive) {
+      return {
+        mode: 'Amendment',
+        source: lockedFromRef ? 'Reference record' : 'Editable reference details',
+        task: lockedFromRef ? 'Review locked client details' : 'Edit and validate where required'
+      };
+    }
+
+    if (isL1) {
+      return {
+        mode: 'L1 Applicant',
+        source: 'EACOP preset',
+        task: 'Review auto-filled client details'
+      };
+    }
+
+    if (isL2) {
+      return {
+        mode: 'L2 Applicant',
+        source: 'URA TIN lookup',
+        task: 'Enter and validate client TIN'
+      };
+    }
+
+    return {
+      mode: 'Applicant level missing',
+      source: 'Previous step',
+      task: 'Return and select applicant level'
+    };
+  }, [amendmentActive, lockedFromRef, isL1, isL2]);
+
+  const handleTinChange = useCallback(
+    (event) => {
+      const value = extractDigits(event.target.value, 10);
+
+      setClient({
+        clientTIN: value,
+        clientLegalName: '',
+        clientEmailAddress: '',
+        phoneNumber: '',
+        brn: ''
+      });
+
+      setTinValidated(false);
+    },
+    [setClient]
+  );
+
+  const handleClearTin = useCallback(() => {
+    setClient({
+      clientTIN: '',
+      clientLegalName: '',
+      clientEmailAddress: '',
+      phoneNumber: '',
+      brn: ''
+    });
+
+    setTinValidated(false);
+  }, [setClient]);
+
+  const handleToggleReferenceLock = useCallback(() => {
+    if (lockedFromRef) {
+      setLockedFromRef(false);
+      return;
+    }
+
+    if (referenceSnapshotRef.current) {
+      replaceClient(referenceSnapshotRef.current);
+    }
+
+    setTinValidated(true);
+    setLockedFromRef(true);
+  }, [lockedFromRef, replaceClient]);
+
+  const handleCopy = useCallback(
+    async (value, label = 'Value') => {
+      const copied = await copyText(value);
+      openAlert(copied ? `${label} copied.` : `Could not copy ${label.toLowerCase()}.`, copied ? 'info' : 'error');
+    },
+    [openAlert]
+  );
+
+  const handleBack = useCallback(() => {
+    onBack?.();
+  }, [onBack]);
+
+  const handleNext = useCallback(() => {
+    if (!canProceed) {
+      openAlert('Validate TIN and resolve pending client details before continuing.', 'warning');
+      return;
+    }
+
+    onNext?.();
+  }, [canProceed, onNext, openAlert]);
+
+  const showReadOnlyPreview = (amendmentActive && lockedFromRef) || (!amendmentActive && isL1);
+  const showTinLookup = (!amendmentActive && isL2) || (amendmentActive && !lockedFromRef);
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 } }}>
-      {/* Header */}
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
-        <GroupIcon sx={{ color: 'primary.main' }} />
-        <Typography variant="h6" sx={{ fontWeight: 800, color: 'primary.main', letterSpacing: 0.2 }}>
-          Step 3 · Client / Applicant Details
-        </Typography>
-        <Box flexGrow={1} />
-        {statusChip}
-        <Tooltip title="Page Instructions">
-          <Button variant="outlined" size="small" startIcon={<InfoOutlinedIcon />} onClick={() => setOpenInfo(true)}>
-            Info
-          </Button>
-        </Tooltip>
-        {amendmentActive && (
-          <Tooltip title={lockedFromRef ? 'Allow editing of client fields' : 'Restore values from reference and lock'}>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<EditNoteIcon />}
-              onClick={() => {
-                if (lockedFromRef) {
-                  setLockedFromRef(false);
-                } else {
-                  // restore to reference snapshot sitting in formData (already there)
-                  // nothing to do if user hasn’t changed—keep as-is; just re-lock
-                  setLockedFromRef(true);
-                }
+    <Box
+      sx={{
+        p: {
+          xs: 2,
+          sm: 3
+        }
+      }}
+    >
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        spacing={1.5}
+        alignItems={{ xs: 'stretch', md: 'center' }}
+        sx={{ mb: 2 }}
+      >
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ minWidth: 0 }}>
+          <Box
+            sx={{
+              width: 44,
+              height: 44,
+              flex: '0 0 auto',
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: 2.5,
+              color: COLORS.blue,
+              backgroundColor: alpha(COLORS.blue, 0.08),
+              border: `1px solid ${alpha(COLORS.blue, 0.18)}`
+            }}
+          >
+            <GroupIcon />
+          </Box>
+
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              variant="h6"
+              sx={{
+                color: COLORS.navy,
+                fontWeight: 900,
+                letterSpacing: -0.15,
+                lineHeight: 1.2
               }}
-              sx={{ ml: 1 }}
             >
-              {lockedFromRef ? 'Edit' : 'Re-lock'}
+              Step 3 · Client / Applicant Details
+            </Typography>
+
+          
+          </Box>
+        </Stack>
+
+        <Box sx={{ flex: 1 }} />
+
+        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">
+          {statusChip}
+
+          <Tooltip title="Page instructions">
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<InfoOutlinedIcon />}
+              onClick={() => setOpenInfo(true)}
+              sx={utilityButtonSx}
+            >
+              Info
             </Button>
           </Tooltip>
-        )}
+
+          {amendmentActive && (
+            <Tooltip
+              title={
+                lockedFromRef
+                  ? 'Allow editing of client fields'
+                  : 'Restore the reference values and lock this section'
+              }
+            >
+              <Button
+                size="small"
+                variant="outlined"
+                color={lockedFromRef ? 'warning' : 'info'}
+                startIcon={lockedFromRef ? <EditNoteIcon /> : <RestartAltRoundedIcon />}
+                onClick={handleToggleReferenceLock}
+                sx={utilityButtonSx}
+              >
+                {lockedFromRef ? 'Edit' : 'Re-lock'}
+              </Button>
+            </Tooltip>
+          )}
+        </Stack>
       </Stack>
+
       <Box
         sx={{
-          height: 3,
+          width: 80,
+          height: 4,
+          borderRadius: 999,
           mb: 2,
-          borderRadius: 2,
-          background: `linear-gradient(90deg, ${alpha(theme.palette.primary.main, 0.3)}, ${alpha(
-            theme.palette.info.main,
-            0.3
-          )})`
+          backgroundColor: COLORS.gold
         }}
       />
 
-      {/* Amendment: read-only preview of client from reference */}
-      {amendmentActive && lockedFromRef && (
-        <PreviewBlock heading="Client Details (From Reference)" details={client} />
+      {/* <ClassificationBanner summary={classificationSummary} /> */}
+
+      {!supplierLevel && (
+        <Alert
+          severity="warning"
+          sx={{
+            mb: 2,
+            borderRadius: 2,
+            border: `1px solid ${alpha(COLORS.warning, 0.25)}`
+          }}
+        >
+          Applicant level is missing. Go back and select the applicant level before completing
+          client details.
+        </Alert>
       )}
 
-      {/* L1: read-only preview (non-amendment) */}
-      {!amendmentActive && supplierLevel === 'L1' && (
-        <PreviewBlock heading="Client Details (Auto-Filled for L1)" details={client} />
+      {showReadOnlyPreview && (
+        <PreviewBlock
+          heading={amendmentActive ? 'Client Details from Validated Reference' : 'Client Details Auto-filled for L1'}
+          caption={
+            amendmentActive
+              ? 'These details were loaded from the original reference. They are locked to preserve audit context.'
+              : 'L1 applications use EACOP as the fixed client/applicant context.'
+          }
+          details={client}
+          source={amendmentActive ? 'Reference' : 'Preset'}
+          locked
+          onCopy={handleCopy}
+        />
       )}
 
-      {/* L2 or Amendment (unlocked): entry + validate */}
-      {((!amendmentActive && supplierLevel === 'L2') || (amendmentActive && !lockedFromRef)) && (
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={7} md={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <TextField
-                size="small"
-                label="Client TIN *"
-                fullWidth
-                value={client.clientTIN || ''}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/\D/g, '').slice(0, 10);
-                  setClient({ clientTIN: value });
-                  setTinValidated(false);
-                }}
-                onKeyDown={handleDigitsKeyDown}
-                inputProps={{ inputMode: 'numeric', maxLength: 10 }}
-                helperText="10-digit TIN"
-              />
-              <Tooltip title="Validate TIN against URA">
-                <span>
-                  <Button
-                    variant="outlined"
-                    onClick={handleValidateTin}
-                    disabled={loading || !tinRegex.test(client.clientTIN || '')}
-                    sx={{ minWidth: 120 }}
-                  >
-                    {loading ? <CircularProgress size={20} sx={{ color: 'primary.main' }} /> : 'Validate'}
-                  </Button>
-                </span>
-              </Tooltip>
-              {!!client.clientTIN && (
-                <Tooltip title="Clear TIN">
-                  <IconButton
-                    onClick={() => {
-                      setClient({
-                        clientTIN: '',
-                        clientLegalName: '',
-                        clientEmailAddress: '',
-                        phoneNumber: '',
-                        brn: ''  
-                      });
-                      setTinValidated(false);
-                    }}
-                  >
-                    <RestartAltIcon />
-                  </IconButton>
-                </Tooltip>
-              )}
-            </Box>
-          </Grid>
-
-          {tinValidated && (
-            <Grid item xs={12}>
-              <PreviewBlock
-                heading="Validated Client Details"
-                details={{
-                  clientTIN: client.clientTIN,
-                  clientLegalName: client.clientLegalName,
-                  clientEmailAddress: client.clientEmailAddress,
-                  phoneNumber: client.phoneNumber || '—',
-                  brn: client.brn || '—'  
-                }}
-              />
-            </Grid>
-          )}
-        </Grid>
+      {showTinLookup && (
+        <TinLookupPanel
+          client={client}
+          currentTin={currentTin}
+          tinValidated={tinValidated}
+          loading={loading}
+          onTinChange={handleTinChange}
+          onDigitsKeyDown={handleDigitsKeyDown}
+          onValidate={handleValidateTin}
+          onClear={handleClearTin}
+          onCopy={handleCopy}
+        />
       )}
 
-      {/* Actions */}
       <Box
         sx={{
+          mt: 3,
+          pt: 2,
+          borderTop: `1px solid ${COLORS.line}`,
           display: 'flex',
           justifyContent: 'space-between',
-          mt: 3,
-          pt: 1,
-          borderTop: `1px dashed ${alpha(theme.palette.primary.main, 0.2)}`
+          gap: 1.5,
+          flexWrap: 'wrap'
         }}
       >
-        <Button variant="outlined" onClick={onBack}>
+        <Button
+          variant="outlined"
+          onClick={handleBack}
+          startIcon={<ArrowBackRoundedIcon />}
+          sx={{
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: 800
+          }}
+        >
           Back
         </Button>
-        <Tooltip title={!canProceed ? 'Validate TIN and/or fix field errors' : ''}>
+
+        <Tooltip title={!canProceed ? 'Validate TIN and/or fix pending client details' : ''}>
           <span>
             <Button
               variant="contained"
               disabled={!canProceed}
-              onClick={onNext}
+              onClick={handleNext}
               startIcon={canProceed ? <CheckCircleRoundedIcon /> : <ErrorOutlineRoundedIcon />}
+              endIcon={<ArrowForwardRoundedIcon />}
+              sx={{
+                minWidth: 118,
+                borderRadius: 2,
+                textTransform: 'none',
+                fontWeight: 900,
+                backgroundColor: COLORS.blue,
+                boxShadow: `0 10px 22px ${alpha(COLORS.blue, 0.18)}`,
+                '&:hover': {
+                  backgroundColor: COLORS.navy,
+                  boxShadow: `0 12px 26px ${alpha(COLORS.navy, 0.22)}`
+                },
+                '&.Mui-disabled': {
+                  backgroundColor: alpha(COLORS.blue, 0.28),
+                  color: alpha('#FFFFFF', 0.82)
+                }
+              }}
             >
               Next
             </Button>
@@ -380,171 +794,694 @@ const ClientCustomerStep = ({ formData, setFormData, onNext, onBack }) => {
         </Tooltip>
       </Box>
 
-      <Divider sx={{ my: 2, height: 3, background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)' }} />
+      <Divider sx={{ my: 2.5, borderColor: COLORS.line }} />
 
-      {/* Info dialog */}
-      <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
+      <InfoDialog
+        open={openInfo}
+        onClose={() => setOpenInfo(false)}
+        titleId={infoTitleId}
+        fullScreen={fullScreenDialog}
+      />
 
-      {/* Snackbar */}
       <Snackbar
         open={alert.open}
-        autoHideDuration={3000}
-        onClose={() => setAlert((a) => ({ ...a, open: false }))}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        autoHideDuration={3500}
+        onClose={closeAlert}
+        anchorOrigin={{
+          vertical: 'top',
+          horizontal: 'center'
+        }}
       >
-        <Alert severity={alert.sev} onClose={() => setAlert((a) => ({ ...a, open: false }))} variant="filled">
+        <Alert
+          severity={alert.sev}
+          onClose={closeAlert}
+          variant="filled"
+          sx={{
+            width: '100%',
+            borderRadius: 2,
+            fontWeight: 700
+          }}
+        >
           {alert.msg}
         </Alert>
       </Snackbar>
     </Box>
   );
-};
+}
 
-const PreviewBlock = ({ heading, details }) => {
-  const theme = useTheme();
-  const rows = Object.entries(details || {});
-
-  
-
-  const labelMap = {
-    clientTIN: 'Client TIN',
-    clientLegalName: 'Client Legal Name',
-    clientEmailAddress: 'Client Email',
-    phoneNumber: 'Phone Number',
-    brn: 'BRN'   
-  };
+function ClassificationBanner({ summary }) {
+  const items = [
+    {
+      label: 'Mode',
+      value: summary.mode,
+      icon: <AssignmentIndIcon />
+    },
+    {
+      label: 'Source',
+      value: summary.source,
+      icon: <RuleOutlinedIcon />
+    },
+    {
+      label: 'Current Task',
+      value: summary.task,
+      icon: <ManageSearchOutlinedIcon />
+    }
+  ];
 
   return (
     <Box
       sx={{
-        borderRadius: 2,
-        p: 2,
         mb: 2,
-        border: `1px solid ${alpha(theme.palette.info.main, 0.35)}`,
-        background: alpha(theme.palette.info.light, 0.12),
-        boxShadow: `0 4px 16px ${alpha('#000', 0.06)}`
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr',
+          md: 'repeat(3, 1fr)'
+        },
+        gap: 1.25
       }}
     >
-      {heading && (
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1, color: 'primary.main', letterSpacing: 0.2 }}>
-          {heading}
-        </Typography>
-      )}
-      <Grid container spacing={1.25}>
-        {rows.map(([k, v]) => (
-          <Grid key={k} item xs={12} sm={6} md={4}>
-            <Box
+      {items.map((item) => (
+        <Box
+          key={item.label}
+          sx={{
+            p: 1.5,
+            borderRadius: 2.5,
+            backgroundColor: COLORS.surface,
+            border: `1px solid ${COLORS.line}`,
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 1.25
+          }}
+        >
+          <Box
+            sx={{
+              width: 34,
+              height: 34,
+              display: 'grid',
+              placeItems: 'center',
+              flex: '0 0 auto',
+              borderRadius: 2,
+              color: COLORS.blue,
+              backgroundColor: alpha(COLORS.blue, 0.08)
+            }}
+          >
+            {item.icon}
+          </Box>
+
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
               sx={{
-                p: 1,
-                borderRadius: 1.5,
-                border: `1px dashed ${alpha(theme.palette.primary.main, 0.25)}`,
-                bgcolor: alpha(theme.palette.primary.main, 0.03)
+                color: COLORS.muted,
+                fontSize: 11.5,
+                fontWeight: 900,
+                textTransform: 'uppercase',
+                letterSpacing: 0.45
               }}
             >
-              <Stack direction="row" alignItems="center" spacing={0.5} justifyContent="space-between">
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-                  {labelMap[k] || k}
-                </Typography>
-               
+              {item.label}
+            </Typography>
+            <Typography
+              sx={{
+                mt: 0.25,
+                color: COLORS.ink,
+                fontSize: 13.5,
+                fontWeight: 800,
+                lineHeight: 1.4
+              }}
+            >
+              {item.value || '—'}
+            </Typography>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function TinLookupPanel({
+  client,
+  currentTin,
+  tinValidated,
+  loading,
+  onTinChange,
+  onDigitsKeyDown,
+  onValidate,
+  onClear,
+  onCopy
+}) {
+  const canValidate = isTinValid(currentTin) && !loading;
+
+  return (
+    <Box
+      sx={{
+        p: {
+          xs: 1.5,
+          sm: 2
+        },
+        borderRadius: 3,
+        border: `1px solid ${COLORS.line}`,
+        backgroundColor: COLORS.surface
+      }}
+    >
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        sx={{ mb: 2 }}
+      >
+        <Box sx={{ flex: 1 }}>
+          <Typography
+            sx={{
+              color: COLORS.navy,
+              fontWeight: 900,
+              fontSize: 15.5
+            }}
+          >
+            Validate Client TIN
+          </Typography>
+
+          <Typography
+            sx={{
+              mt: 0.35,
+              color: COLORS.muted,
+              fontSize: 13.2,
+              lineHeight: 1.55
+            }}
+          >
+            Enter a 10-digit TIN. The system will classify and populate the client details
+            from URA records.
+          </Typography>
+        </Box>
+
+        <Chip
+          size="small"
+          color={tinValidated ? 'success' : 'warning'}
+          variant="outlined"
+          icon={tinValidated ? <VerifiedIcon /> : <PendingOutlinedIcon />}
+          label={tinValidated ? 'TIN Validated' : 'Validation Required'}
+          sx={{
+            borderRadius: 2,
+            fontWeight: 850
+          }}
+        />
+      </Stack>
+
+      <Grid container spacing={2}>
+        <Grid item xs={12} md={7}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="flex-start">
+            <TextField
+              size="small"
+              label="Client TIN"
+              fullWidth
+              required
+              value={currentTin}
+              onChange={onTinChange}
+              onKeyDown={onDigitsKeyDown}
+              error={Boolean(currentTin) && !isTinValid(currentTin)}
+              helperText={
+                currentTin && !isTinValid(currentTin)
+                  ? 'TIN must be exactly 10 digits.'
+                  : '10-digit taxpayer identification number.'
+              }
+              inputProps={{
+                inputMode: 'numeric',
+                maxLength: 10,
+                'aria-label': 'Client TIN'
+              }}
+              InputProps={{
+                startAdornment: (
+                  <Box sx={{ mr: 1, color: COLORS.blue, display: 'flex' }}>
+                    <BadgeOutlinedIcon fontSize="small" />
+                  </Box>
+                )
+              }}
+              sx={fieldSx}
+            />
+
+            <Tooltip title="Validate TIN against URA records">
+              <span>
+                <Button
+                  variant="outlined"
+                  onClick={onValidate}
+                  disabled={!canValidate}
+                  sx={{
+                    minWidth: 126,
+                    minHeight: 40,
+                    borderRadius: 2,
+                    textTransform: 'none',
+                    fontWeight: 850
+                  }}
+                >
+                  {loading ? <CircularProgress size={20} /> : 'Validate'}
+                </Button>
+              </span>
+            </Tooltip>
+
+            {Boolean(currentTin) && (
+              <Tooltip title="Clear TIN and validated details">
+                <IconButton
+                  onClick={onClear}
+                  disabled={loading}
+                  sx={{
+                    border: `1px solid ${COLORS.line}`,
+                    borderRadius: 2
+                  }}
+                >
+                  <RestartAltIcon />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Stack>
+        </Grid>
+
+        <Grid item xs={12} md={5}>
+          <Alert
+            severity="info"
+            icon={<InfoOutlinedIcon />}
+            sx={{
+              borderRadius: 2,
+              backgroundColor: alpha(COLORS.blue, 0.06),
+              border: `1px solid ${alpha(COLORS.blue, 0.16)}`,
+              '& .MuiAlert-message': {
+                fontSize: 13,
+                lineHeight: 1.55,
+                fontWeight: 600
+              }
+            }}
+          >
+            Enter a valid client TIN, then validate to reveal legal name, email,
+            phone number, and BRN.
+          </Alert>
+        </Grid>
+
+        {tinValidated && (
+          <Grid item xs={12}>
+            <PreviewBlock
+              heading="Validated Client Details"
+              caption="These details were returned from URA records after TIN validation."
+              details={{
+                clientTIN: client.clientTIN,
+                clientLegalName: client.clientLegalName,
+                clientEmailAddress: client.clientEmailAddress,
+                phoneNumber: client.phoneNumber || '—',
+                brn: client.brn || '—'
+              }}
+              source="TIN Lookup"
+              locked={false}
+              onCopy={onCopy}
+            />
+          </Grid>
+        )}
+      </Grid>
+    </Box>
+  );
+}
+
+function PreviewBlock({ heading, caption, details, source, locked = false, onCopy }) {
+  const rows = useMemo(() => {
+    const normalized = normalizeClientDetails(details || {});
+
+    return FIELD_ORDER.filter((field) => normalized[field] !== undefined).map((field) => ({
+      key: field,
+      value: normalized[field] || '—',
+      ...FIELD_META[field]
+    }));
+  }, [details]);
+
+  return (
+    <Box
+      sx={{
+        borderRadius: 3,
+        p: {
+          xs: 1.5,
+          sm: 2
+        },
+        mb: 2,
+        border: `1px solid ${COLORS.line}`,
+        backgroundColor: COLORS.surface
+      }}
+    >
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
+        alignItems={{ xs: 'flex-start', sm: 'center' }}
+        justifyContent="space-between"
+        sx={{ mb: 1.5 }}
+      >
+        <Box>
+          <Typography
+            variant="subtitle2"
+            sx={{
+              color: COLORS.navy,
+              fontWeight: 900,
+              fontSize: 15,
+              letterSpacing: 0.1
+            }}
+          >
+            {heading}
+          </Typography>
+
+          {caption && (
+            <Typography
+              sx={{
+                mt: 0.35,
+                color: COLORS.muted,
+                fontSize: 13.2,
+                lineHeight: 1.55
+              }}
+            >
+              {caption}
+            </Typography>
+          )}
+        </Box>
+
+        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+          {source && (
+            <Chip
+              size="small"
+              label={source}
+              variant="outlined"
+              sx={{
+                borderRadius: 2,
+                fontWeight: 800
+              }}
+            />
+          )}
+
+          {locked && (
+            <Chip
+              size="small"
+              icon={<LockOutlinedIcon />}
+              label="Locked"
+              color="info"
+              variant="outlined"
+              sx={{
+                borderRadius: 2,
+                fontWeight: 800
+              }}
+            />
+          )}
+        </Stack>
+      </Stack>
+
+      <Grid container spacing={1.25}>
+        {rows.map((row) => (
+          <Grid key={row.key} item xs={12} sm={6} md={4}>
+            <Box
+              sx={{
+                height: '100%',
+                p: 1.25,
+                borderRadius: 2,
+                border: `1px solid ${COLORS.line}`,
+                backgroundColor: alpha(COLORS.blue, 0.025)
+              }}
+            >
+              <Stack direction="row" alignItems="flex-start" spacing={1}>
+                <Box
+                  sx={{
+                    width: 30,
+                    height: 30,
+                    flex: '0 0 auto',
+                    display: 'grid',
+                    placeItems: 'center',
+                    borderRadius: 1.5,
+                    color: COLORS.blue,
+                    backgroundColor: alpha(COLORS.blue, 0.08)
+                  }}
+                >
+                  {row.icon}
+                </Box>
+
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                    <Typography
+                      sx={{
+                        color: COLORS.muted,
+                        fontSize: 11.3,
+                        fontWeight: 900,
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.35
+                      }}
+                    >
+                      {row.label}
+                    </Typography>
+
+                    {row.copyable && row.value !== '—' && (
+                      <Tooltip title={`Copy ${row.label}`}>
+                        <IconButton
+                          size="small"
+                          onClick={() => onCopy?.(row.value, row.label)}
+                          aria-label={`Copy ${row.label}`}
+                          sx={{ p: 0.25 }}
+                        >
+                          <ContentCopyIcon sx={{ fontSize: 15 }} />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </Stack>
+
+                  <Typography
+                    sx={{
+                      mt: 0.35,
+                      color: COLORS.ink,
+                      fontSize: 13.6,
+                      lineHeight: 1.5,
+                      fontWeight: 800,
+                      wordBreak: 'break-word'
+                    }}
+                  >
+                    {row.value}
+                  </Typography>
+
+                  <Typography
+                    sx={{
+                      mt: 0.25,
+                      color: COLORS.muted,
+                      fontSize: 11.5,
+                      lineHeight: 1.35
+                    }}
+                  >
+                    {row.group}
+                  </Typography>
+                </Box>
               </Stack>
-              <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.25, wordBreak: 'break-word' }}>
-                {v || '—'}
-              </Typography>
             </Box>
           </Grid>
         ))}
       </Grid>
     </Box>
   );
+}
+
+function InfoDialog({ open, onClose, titleId, fullScreen }) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullScreen={fullScreen}
+      fullWidth
+      maxWidth="sm"
+      TransitionComponent={SlideUpTransition}
+      aria-labelledby={titleId}
+      PaperProps={{
+        sx: {
+          borderRadius: {
+            xs: 0,
+            sm: 3
+          },
+          overflow: 'hidden',
+          border: {
+            xs: 'none',
+            sm: `1px solid ${COLORS.line}`
+          }
+        }
+      }}
+    >
+      <Box
+        sx={{
+          px: {
+            xs: 2.25,
+            sm: 3
+          },
+          py: 2.25,
+          backgroundColor: COLORS.navy,
+          color: '#FFFFFF'
+        }}
+      >
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <Box
+            sx={{
+              width: 38,
+              height: 38,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: 2,
+              color: COLORS.navy,
+              backgroundColor: COLORS.gold
+            }}
+          >
+            <InfoOutlinedIcon />
+          </Box>
+
+          <DialogTitle
+            id={titleId}
+            sx={{
+              p: 0,
+              color: '#FFFFFF',
+              fontWeight: 900,
+              fontSize: {
+                xs: 18,
+                sm: 20
+              }
+            }}
+          >
+            Client / Applicant Instructions
+          </DialogTitle>
+        </Stack>
+
+        <Box
+          sx={{
+            mt: 1.5,
+            width: 88,
+            height: 4,
+            borderRadius: 999,
+            backgroundColor: COLORS.gold
+          }}
+        />
+      </Box>
+
+      <DialogContent
+        dividers
+        sx={{
+          p: {
+            xs: 2,
+            sm: 2.5
+          },
+          backgroundColor: COLORS.surface
+        }}
+      >
+        <Alert
+          severity="info"
+          icon={<RuleOutlinedIcon />}
+          sx={{
+            mb: 2,
+            borderRadius: 2,
+            backgroundColor: alpha(COLORS.blue, 0.06),
+            border: `1px solid ${alpha(COLORS.blue, 0.16)}`
+          }}
+        >
+          This page is organized by applicant level and validation source so users can quickly
+          identify where they are, what applies, and what to do next.
+        </Alert>
+
+        <Stack spacing={1.5}>
+          {GUIDANCE_SECTIONS.map((section) => (
+            <Box
+              key={section.title}
+              sx={{
+                p: 1.5,
+                borderRadius: 2.5,
+                border: `1px solid ${COLORS.line}`,
+                backgroundColor: COLORS.surface
+              }}
+            >
+              <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 0.75 }}>
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    display: 'grid',
+                    placeItems: 'center',
+                    borderRadius: 2,
+                    backgroundColor: alpha(COLORS.blue, 0.07)
+                  }}
+                >
+                  {section.icon}
+                </Box>
+
+                <Typography
+                  sx={{
+                    color: COLORS.navy,
+                    fontWeight: 900,
+                    fontSize: 14.5
+                  }}
+                >
+                  {section.title}
+                </Typography>
+              </Stack>
+
+              <List dense disablePadding>
+                {section.items.map((item) => (
+                  <ListItem key={item} disableGutters sx={{ py: 0.35 }}>
+                    <ListItemIcon sx={{ minWidth: 30 }}>
+                      <CheckCircleRoundedIcon sx={{ color: COLORS.success, fontSize: 18 }} />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={item}
+                      primaryTypographyProps={{
+                        color: COLORS.ink,
+                        fontSize: 13.5,
+                        lineHeight: 1.5,
+                        fontWeight: 600
+                      }}
+                    />
+                  </ListItem>
+                ))}
+              </List>
+            </Box>
+          ))}
+        </Stack>
+      </DialogContent>
+
+      <DialogActions
+        sx={{
+          px: {
+            xs: 2,
+            sm: 2.5
+          },
+          py: 1.5,
+          backgroundColor: COLORS.softBlue,
+          borderTop: `1px solid ${COLORS.line}`
+        }}
+      >
+        <Button
+          variant="contained"
+          onClick={onClose}
+          sx={{
+            borderRadius: 2,
+            textTransform: 'none',
+            fontWeight: 900,
+            backgroundColor: COLORS.blue,
+            boxShadow: 'none',
+            '&:hover': {
+              backgroundColor: COLORS.navy,
+              boxShadow: 'none'
+            }
+          }}
+        >
+          Close
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+const fieldSx = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+    backgroundColor: '#FFFFFF'
+  }
 };
 
-const InfoDialog = ({ open, onClose }) => (
-  <Dialog
-    open={open}
-    onClose={onClose}
-    TransitionComponent={Slide}
-    TransitionProps={{ direction: 'up' }}
-    PaperProps={{
-      sx: {
-        borderRadius: 4,
-        boxShadow: '0 8px 32px 0 #1976d228',
-        minWidth: { xs: '90vw', sm: 460 },
-        background: 'rgba(255,255,255,0.98)'
-      }
-    }}
-  >
-    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5, mt: 2, px: 3 }}>
-      <InfoOutlinedIcon sx={{ mr: 1, color: 'primary.main', fontSize: 28 }} />
-      <DialogTitle
-        id="client-info-title"
-        sx={{ p: 0, fontWeight: 800, fontSize: { xs: 18, sm: 21 }, color: 'primary.main', letterSpacing: 0.2 }}
-      >
-        Client / Applicant Instructions
-      </DialogTitle>
-    </Box>
-    <Box
-      sx={{
-        height: 3,
-        width: '100%',
-        background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
-        mb: 2,
-        borderRadius: 2,
-        boxShadow: '0 1px 7px #2196f33c'
-      }}
-    />
+const statusChipSx = {
+  borderRadius: 2,
+  fontWeight: 850
+};
 
-    <DialogContent dividers sx={{ pb: 2.5 }}>
-      <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700, color: 'primary.dark' }}>
-        L1 Applicants
-      </Typography>
-      <List dense>
-        <ListItem>
-          <ListItemIcon>
-            <LockOutlinedIcon color="info" />
-          </ListItemIcon>
-          <ListItemText
-            primary="Client details are pre-filled from your original reference. They are locked by default to EACOP as the Client."
-            primaryTypographyProps={{ fontSize: 15 }}
-          />
-        </ListItem>
-      </List>
+const utilityButtonSx = {
+  borderRadius: 2,
+  textTransform: 'none',
+  fontWeight: 850
+};
 
-      <Typography variant="subtitle1" sx={{ mt: 3, mb: 1, fontWeight: 700, color: 'primary.dark' }}>
-        For Applicant Level “L2”
-      </Typography>
-      <List dense>
-       
-        <ListItem>
-          <ListItemIcon>
-            <CheckCircleRoundedIcon color="success" />
-          </ListItemIcon>
-          <ListItemText
-            primary="Enter client’s TIN and click Validate (or wait for auto-validation) to auto-fill client information when editing is enabled."
-            primaryTypographyProps={{ fontSize: 15 }}
-          />
-        </ListItem>
-        <ListItem>
-          <ListItemIcon>
-            <PhoneAndroidIcon color="success" />
-          </ListItemIcon>
-          <ListItemText
-            primary="Phone number is returned from URA records after validation."
-            primaryTypographyProps={{ fontSize: 15 }}
-          />
-        </ListItem>
-      </List>
-    </DialogContent>
-
-    <DialogActions sx={{ py: 1, px: 1, bgcolor: 'grey.50', borderBottomLeftRadius: 4, borderBottomRightRadius: 4 }}>
-      <Button
-        variant="contained"
-        onClick={onClose}
-        sx={{ borderRadius: 1, fontWeight: 700, fontSize: 16, boxShadow: '0 2px 8px #1976d218' }}
-      >
-        Close
-      </Button>
-    </DialogActions>
-  </Dialog>
-);
-
-export default ClientCustomerStep;
+export default memo(ClientCustomerStep);

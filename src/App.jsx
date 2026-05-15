@@ -1,4 +1,3 @@
-// App.jsx
 import React, { useEffect, useState } from 'react';
 import { RouterProvider } from 'react-router-dom';
 
@@ -18,22 +17,20 @@ import { UserProvider } from 'contexts/UserContext';
 import useAuth from 'hooks/useAuth';
 import router from 'routes';
 
-import { ensureFreshToken } from './keycloak'; 
+import { ensureFreshToken } from './keycloak';
 
 function App() {
-  const { logout } = useAuth();
+  const { logout, isLoggedIn } = useAuth();
 
- 
   const [showWarning, setShowWarning] = useState(false);
   const [countdown, setCountdown] = useState(20);
-
-  
   const [sessionExpired, setSessionExpired] = useState(false);
 
   const WARNING_SECONDS = 20;
-  const IDLE_TIMEOUT_MS = 40 * 60 * 1000; 
+  const IDLE_TIMEOUT_MS = 40 * 60 * 1000;
 
   const { resetIdle } = useIdleLogout({
+    enabled: isLoggedIn,
     timeout: IDLE_TIMEOUT_MS,
     warningDuration: WARNING_SECONDS * 1000,
     onWarning: () => {
@@ -41,24 +38,36 @@ function App() {
       setShowWarning(true);
     },
     onTimeout: () => {
-      
       setShowWarning(false);
       setSessionExpired(true);
-      logout();
+      logout({ redirect: false });
     }
   });
 
-  // Countdown effect for the warning modal
   useEffect(() => {
-    if (!showWarning) return;
+    const handleSessionExpired = () => {
+      setShowWarning(false);
+      setSessionExpired(true);
+      logout({ redirect: false });
+    };
+
+    window.addEventListener('auth:session-expired', handleSessionExpired);
+
+    return () => {
+      window.removeEventListener('auth:session-expired', handleSessionExpired);
+    };
+  }, [logout]);
+
+  useEffect(() => {
+    if (!showWarning) return undefined;
 
     const id = window.setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           window.clearInterval(id);
-          // Let the useIdleLogout onTimeout handle the actual logout when timeout hits.
           return 0;
         }
+
         return prev - 1;
       });
     }, 1000);
@@ -67,33 +76,35 @@ function App() {
   }, [showWarning]);
 
   const handleStayLoggedIn = async () => {
-  try {
-    const ok = await ensureFreshToken();
+    try {
+      const ok = await ensureFreshToken();
 
-    if (!ok) {
-      throw new Error('No valid token after refresh');
+      if (!ok) {
+        throw new Error('No valid token after refresh');
+      }
+
+      resetIdle();
+      setShowWarning(false);
+      setSessionExpired(false);
+      setCountdown(WARNING_SECONDS);
+    } catch (err) {
+      console.error('Failed to refresh token on StayLoggedIn', err);
+
+      setShowWarning(false);
+      setSessionExpired(true);
+      logout({ redirect: false });
     }
-
-    resetIdle();
-    setShowWarning(false);
-  } catch (err) {
-    console.error('Failed to refresh token on StayLoggedIn', err);
-    setShowWarning(false);
-    setSessionExpired(true);
-    logout();
-  }
-};
+  };
 
   const handleLogoutNow = () => {
     setShowWarning(false);
     setSessionExpired(false);
-    logout();
+    logout({ redirect: true });
   };
 
   const handleReLogin = () => {
-    // Your existing behaviour for the “Session Expired” modal
     setSessionExpired(false);
-    logout();
+    logout({ redirect: true });
   };
 
   return (
@@ -113,7 +124,6 @@ function App() {
         </RTLLayout>
       </ThemeCustomization>
 
-      {/* Warning before logout – with countdown + refresh */}
       <SessionTimeoutModal
         open={showWarning}
         secondsLeft={countdown}
@@ -121,9 +131,11 @@ function App() {
         onLogout={handleLogoutNow}
       />
 
-      {/* Final “you’re logged out” modal – reuse your existing one */}
       {sessionExpired && (
-        <SessionExpiredModal open={sessionExpired} onReLogin={handleReLogin} />
+        <SessionExpiredModal
+          open={sessionExpired}
+          onReLogin={handleReLogin}
+        />
       )}
     </>
   );

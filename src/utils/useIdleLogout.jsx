@@ -1,64 +1,93 @@
-// utils/useIdleLogout.js
-import { useEffect, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
-const DEFAULT_EVENTS = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'];
+const ACTIVITY_EVENTS = [
+  'mousemove',
+  'mousedown',
+  'keydown',
+  'scroll',
+  'touchstart',
+  'click'
+];
 
-/**
- * Idle timer with pre-warning.
- *
- * @param {object} options
- * @param {number} options.timeout        // total idle time in ms (e.g. 40 * 60 * 1000)
- * @param {number} options.warningDuration // how long before timeout to show warning (e.g. 20 * 1000)
- * @param {function} options.onWarning    // called once when we enter warning window
- * @param {function} options.onTimeout    // called when we actually time out
- */
 export default function useIdleLogout({
   timeout,
-  warningDuration = 20 * 1000,
+  warningDuration,
   onWarning,
-  onTimeout
+  onTimeout,
+  enabled = true
 }) {
-  const lastActiveRef = useRef(Date.now());
-  const warningShownRef = useRef(false);
-  const intervalIdRef = useRef(null);
+  const warningTimerRef = useRef(null);
+  const timeoutTimerRef = useRef(null);
+  const lastActivityRef = useRef(Date.now());
+  const lastResetRef = useRef(0);
 
-  const resetIdle = useCallback(() => {
-    lastActiveRef.current = Date.now();
-    warningShownRef.current = false;
+  const clearTimers = useCallback(() => {
+    if (warningTimerRef.current) {
+      window.clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+
+    if (timeoutTimerRef.current) {
+      window.clearTimeout(timeoutTimerRef.current);
+      timeoutTimerRef.current = null;
+    }
   }, []);
 
+  const resetIdle = useCallback(() => {
+    clearTimers();
+
+    if (!enabled) return;
+
+    lastActivityRef.current = Date.now();
+
+    const warningAfter = Math.max(0, timeout - warningDuration);
+
+    warningTimerRef.current = window.setTimeout(() => {
+      onWarning?.();
+    }, warningAfter);
+
+    timeoutTimerRef.current = window.setTimeout(() => {
+      onTimeout?.();
+    }, timeout);
+  }, [clearTimers, enabled, onTimeout, onWarning, timeout, warningDuration]);
+
   useEffect(() => {
+    if (!enabled) {
+      clearTimers();
+      return undefined;
+    }
+
+    resetIdle();
+
     const handleActivity = () => {
+      /**
+       * Throttle reset to avoid resetting hundreds of times during mouse movement.
+       */
+      const now = Date.now();
+
+      if (now - lastResetRef.current < 1000) return;
+
+      lastResetRef.current = now;
       resetIdle();
     };
 
-    DEFAULT_EVENTS.forEach((ev) =>
-      window.addEventListener(ev, handleActivity, { passive: true })
-    );
-
-    intervalIdRef.current = window.setInterval(() => {
-      const now = Date.now();
-      const idleFor = now - lastActiveRef.current;
-
-      // Enter warning window
-      if (!warningShownRef.current && idleFor >= timeout - warningDuration) {
-        warningShownRef.current = true;
-        onWarning?.();
-      }
-
-      // Hard timeout
-      if (idleFor >= timeout) {
-        onTimeout?.();
-      }
-    }, 1000);
+    ACTIVITY_EVENTS.forEach((eventName) => {
+      window.addEventListener(eventName, handleActivity, {
+        passive: true
+      });
+    });
 
     return () => {
-      DEFAULT_EVENTS.forEach((ev) =>
-        window.removeEventListener(ev, handleActivity)
-      );
-      window.clearInterval(intervalIdRef.current);
-    };
-  }, [timeout, warningDuration, onWarning, onTimeout, resetIdle]);
+      ACTIVITY_EVENTS.forEach((eventName) => {
+        window.removeEventListener(eventName, handleActivity);
+      });
 
-  return { resetIdle };
+      clearTimers();
+    };
+  }, [clearTimers, enabled, resetIdle]);
+
+  return {
+    resetIdle,
+    lastActivityRef
+  };
 }

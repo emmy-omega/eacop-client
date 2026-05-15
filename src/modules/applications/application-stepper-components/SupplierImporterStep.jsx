@@ -1,19 +1,29 @@
-
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import {
   Alert,
   AlertTitle,
-  alpha,
+  Autocomplete,
   Box,
   Button,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
+  FormControl,
   Grid,
   IconButton,
+  InputAdornment,
   InputLabel,
   Link,
   List,
@@ -21,41 +31,63 @@ import {
   ListItemIcon,
   ListItemText,
   MenuItem,
+  Paper,
   Select,
   Slide,
+  Stack,
   TextField,
   Tooltip,
   Typography,
   useMediaQuery,
-  useTheme,
-  FormControl, Autocomplete
+  useTheme
 } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import {
   AssignmentTurnedIn as AssignmentTurnedInIcon,
   Autorenew as AutorenewIcon,
   Business as BusinessIcon,
   CheckCircleOutline as CheckCircleOutlineIcon,
   Close as CloseIcon,
+  ContentPasteRounded as ContentPasteRoundedIcon,
   Dialpad as DialpadIcon,
   EditNote as EditNoteIcon,
+  ErrorOutlineRounded as ErrorOutlineRoundedIcon,
   InfoOutlined as InfoOutlinedIcon,
   PhoneAndroid as PhoneAndroidIcon,
-  ReportGmailerrorred as ReportGmailerrorredIcon,
-  Star as StarIcon,
-  Search as SearchIcon,
-  ContentPasteRounded as ContentPasteRoundedIcon,
   Public as PublicIcon,
+  Search as SearchIcon,
   ShieldOutlined as ShieldOutlinedIcon,
-  CloseRounded as CloseRoundedIcon
+  WorkOutlineRounded as WorkOutlineRoundedIcon
 } from "@mui/icons-material";
+
 import { ALL_COUNTRIES } from "../application-stepper-components/countries";
-import useAuth from "hooks/useAuth";
-import TinValidateApi from "../apis/TinValidationApi";
 import ApplicationsApis from "../apis/ApplicationsApis";
+import TinValidateApi from "../apis/TinValidationApi";
+import useAuth from "hooks/useAuth";
 
-const tinRegex = /^\d{10}$/;
-const ugPhoneRegex = /^07\d{8}$/;
+const TIN_REGEX = /^\d{10}$/;
+const UG_PHONE_REGEX = /^07\d{8}$/;
+const TOP_COUNTRIES = Object.freeze(["Uganda", "Tanzania", "Kenya"]);
+const NON_RESIDENT_PROXY_TIN = "1019027017";
 
+const PURPOSES_REQUIRE_REFERENCE = new Set([
+  "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL",
+  "LOCAL_SUPPLY_PAYMENT_AMENDMENT"
+]);
+
+const ALLOWED_REFERENCE_STATUSES = new Set([
+  "NOT_RECOMMENDED",
+  "CONTRACTOR_REJECTED",
+  "REJECTED"
+]);
+
+const SlideUpTransition = forwardRef(function SlideUpTransition(props, ref) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
+
+const SlideDownTransition = forwardRef(function SlideDownTransition(props, ref) {
+  return <Slide direction="down" ref={ref} {...props} />;
+});
 
 const normalizeUgPhone = (value) => {
   const raw = String(value || "").replace(/\D/g, "");
@@ -64,111 +96,276 @@ const normalizeUgPhone = (value) => {
   if (/^07\d{8}$/.test(raw)) return raw;
   if (/^2567\d{8}$/.test(raw)) return `0${raw.slice(3)}`;
 
-  return raw;
+  return raw.slice(0, 10);
 };
 
+const titleCaseStatus = (value) =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 
-const PURPOSES_REQUIRE_REFERENCE = new Set([
-  "TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL",
-  "LOCAL_SUPPLY_PAYMENT_AMENDMENT"
-]);
+const resolveLoginTin = (user) => {
+  if (!user) return "";
 
-const NON_RESIDENT_PROXY_TIN = "1019027017"; 
-const ALLOWED_REFERENCE_STATUSES = new Set([
-  "NOT_RECOMMENDED",
-  "CONTRACTOR_REJECTED",
-  "REJECTED"
-]);
-
-
-const resolveLoginTin = (u) => {
-  if (!u) return "";
   const candidates = [
-    u.tin,
-    u.TIN,
-    u.taxpayerTin,
-    u.taxpayerTIN,
-    u.username,
-    u.userName,
-    u.preferred_username,
-    u.unique_name,
-    Array.isArray(u?.attributes?.tin) ? u.attributes.tin[0] : u?.attributes?.tin
+    user.tin,
+    user.TIN,
+    user.taxpayerTin,
+    user.taxpayerTIN,
+    user.username,
+    user.userName,
+    user.preferred_username,
+    user.unique_name,
+    Array.isArray(user?.attributes?.tin) ? user.attributes.tin[0] : user?.attributes?.tin
   ]
     .filter(Boolean)
     .map(String)
-    .map((s) => s.trim());
+    .map((item) => item.trim());
 
-  for (const c of candidates) {
-    if (tinRegex.test(c)) return c;
-  }
-  return "";
+  return candidates.find((candidate) => TIN_REGEX.test(candidate)) || "";
 };
 
-export default function SupplierImporterStep({ formData, setFormData, onNext, onBack }) {
+const extractErrorMessage = (error, fallback = "Something went wrong. Please try again.") => {
+  const status = error?.response?.status;
+  const apiMessage =
+    error?.response?.data?.message ||
+    error?.response?.data?.error ||
+    error?.response?.data?.detail ||
+    error?.message;
+
+  if (status === 401) return "You must be signed in to continue.";
+  if (status === 403) return "You are not authorized to perform this action.";
+  if (status === 404) return "No matching record was found.";
+  if (status >= 500) return "The service is temporarily unavailable. Please try again.";
+
+  return apiMessage || fallback;
+};
+
+const getSupplierNameFromUser = (user) =>
+  `${user?.firstName || ""} ${user?.lastName || ""}`.trim();
+
+const getReferenceStatus = (record) => {
+  const raw = record?.status ?? record?.applicationStatus ?? record?.currentStatus;
+  return raw ? String(raw).trim().toUpperCase() : "";
+};
+
+const getReferenceSupplierName = (record) =>
+  record?.supplierDetails?.legalName ||
+  record?.supplierDetails?.tradingName ||
+  record?.supplierName ||
+  "Reference valid";
+
+const mapTinPayloadToSupplier = ({ response, previousSupplier, forcedTin }) => {
+  const taxpayerType = response?.taxpayerType ?? previousSupplier?.taxpayerType;
+  const taxpayerName = response?.taxpayerName ?? previousSupplier?.legalName;
+  const normalizedMobile = normalizeUgPhone(
+    response?.mobileNumber ?? previousSupplier?.mobileNumber ?? previousSupplier?.contactPersonNumber
+  );
+
+  const nextSupplier = {
+    ...previousSupplier,
+    taxpayerType,
+    tin: response?.tin ?? forcedTin ?? previousSupplier?.tin,
+    legalName: taxpayerName ?? previousSupplier?.legalName,
+    tradingName: taxpayerName ?? previousSupplier?.tradingName,
+    emailAddress: response?.taxpayerEmail ?? previousSupplier?.emailAddress,
+    mobileNumber: normalizedMobile,
+    contactPersonNumber: normalizedMobile,
+    registrationStatus: response?.registrationStatus ?? previousSupplier?.registrationStatus,
+    applicantLevel:
+      forcedTin === NON_RESIDENT_PROXY_TIN ? "L1" : previousSupplier?.applicantLevel
+  };
+
+  if (taxpayerType === "NOIN") {
+    nextSupplier.brn = response?.brn ?? previousSupplier?.brn ?? "";
+    nextSupplier.brnLocked = true;
+  }
+
+  if (taxpayerType === "INDI") {
+    const nin = response?.nin ?? previousSupplier?.nin ?? previousSupplier?.individualIdNumber ?? "";
+    nextSupplier.nin = nin;
+    nextSupplier.brn = nin;
+    nextSupplier.individualIdNumber = nin;
+    nextSupplier.brnLocked = false;
+  }
+
+  return nextSupplier;
+};
+
+function useMountedRef() {
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  return mountedRef;
+}
+
+const SectionCard = memo(function SectionCard({ icon, title, subtitle, action, children, sx }) {
+  const theme = useTheme();
+
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        p: { xs: 1.75, sm: 2 },
+        borderRadius: 3,
+        borderColor: alpha(theme.palette.divider, 0.9),
+        bgcolor: theme.palette.background.paper,
+        ...sx
+      }}
+    >
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1.5}
+        alignItems={{ xs: "flex-start", sm: "center" }}
+        justifyContent="space-between"
+        sx={{ mb: subtitle ? 1.5 : 1 }}
+      >
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              borderRadius: 2,
+              display: "grid",
+              placeItems: "center",
+              bgcolor: alpha(theme.palette.primary.main, 0.08),
+              color: theme.palette.primary.main,
+              flexShrink: 0
+            }}
+          >
+            {icon}
+          </Box>
+          <Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 900, color: "text.primary" }}>
+              {title}
+            </Typography>
+            {subtitle && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.2 }}>
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+        </Stack>
+        {action}
+      </Stack>
+      {children}
+    </Paper>
+  );
+});
+
+const InfoField = memo(function InfoField({ label, value }) {
+  const theme = useTheme();
+
+  return (
+    <Box
+      sx={{
+        border: `1px solid ${alpha(theme.palette.divider, 0.9)}`,
+        borderRadius: 2,
+        bgcolor: alpha(theme.palette.background.paper, 0.94),
+        p: 1.35,
+        height: "100%",
+        minHeight: 76,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center"
+      }}
+    >
+      <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 700 }}>
+        {label}
+      </Typography>
+      <Typography variant="body2" sx={{ fontWeight: 800, mt: 0.45, color: "text.primary" }}>
+        {value || "—"}
+      </Typography>
+    </Box>
+  );
+});
+
+const ValidationMessage = memo(function ValidationMessage({ valid, message }) {
+  if (!message) return null;
+
+  return (
+    <Typography
+      role="status"
+      aria-live="polite"
+      variant="caption"
+      sx={{
+        display: "block",
+        mt: 0.75,
+        color: valid ? "success.main" : "error.main",
+        fontWeight: 700,
+        lineHeight: 1.5
+      }}
+    >
+      {message}
+    </Typography>
+  );
+});
+
+function SupplierImporterStep({ formData = {}, setFormData, onNext, onBack }) {
   const { user } = useAuth();
   const theme = useTheme();
   const downSm = useMediaQuery(theme.breakpoints.down("sm"));
-  const TOP_COUNTRIES = ["Uganda", "Tanzania", "Kenya"];
+  const mountedRef = useMountedRef();
+  const referenceAbortRef = useRef(null);
+  const tinRunIdRef = useRef(0);
 
-  // Build pinned+sorted country list once per mount
-  const COUNTRY_OPTIONS = useMemo(() => {
-    const s = new Set(ALL_COUNTRIES);
-    TOP_COUNTRIES.forEach((c) => s.delete(c));
-    const others = Array.from(s).sort((a, b) => a.localeCompare(b));
-    return [...TOP_COUNTRIES, ...others];
+  const supplierDetails = formData?.supplierDetails || {};
+  const requiresRef = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
+  const loginTin = useMemo(() => resolveLoginTin(user), [user]);
+
+  const countryOptions = useMemo(() => {
+    const uniqueCountries = new Set(ALL_COUNTRIES || []);
+    TOP_COUNTRIES.forEach((country) => uniqueCountries.delete(country));
+
+    const sortedCountries = Array.from(uniqueCountries).sort((first, second) =>
+      first.localeCompare(second)
+    );
+
+    return [...TOP_COUNTRIES, ...sortedCountries];
   }, []);
 
-  const roles = (user?.roles || []).map((r) => (typeof r === "string" ? r : r?.name || r?.label || ""));
+  const roles = useMemo(
+    () =>
+      (user?.roles || []).map((role) =>
+        typeof role === "string" ? role : role?.name || role?.label || ""
+      ),
+    [user?.roles]
+  );
+
   const hasApproverRole = useMemo(() => {
-    const lower = roles.map((r) => String(r).toLowerCase());
+    const normalizedRoles = roles.map((role) => String(role).toLowerCase());
     return (
-      lower.includes("eacop_approver") ||
-      lower.includes("admin") ||
+      normalizedRoles.includes("eacop_approver") ||
+      normalizedRoles.includes("admin") ||
       roles.includes("EACOP ADMINISTRATOR")
     );
   }, [roles]);
 
-  const loginTin = useMemo(() => resolveLoginTin(user), [user]);
-
-  const { supplierDetails } = formData;
-  const requiresRef = PURPOSES_REQUIRE_REFERENCE.has(formData.applicationPurpose);
-
-  // Pre-fill basic user info once
-  useEffect(() => {
-    if (!user) return;
-    const name = `${user.firstName || ""} ${user.lastName || ""}`.trim();
-    setFormData((prev) => ({
-      ...prev,
-      supplierDetails: {
-        ...prev.supplierDetails,
-        legalName: prev.supplierDetails.legalName || name,
-        tradingName: prev.supplierDetails.tradingName || name,
-        emailAddress: prev.supplierDetails.emailAddress || user.email
-      }
-    }));
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ---------- Reference lookup states ----------
   const [refNo, setRefNo] = useState(
     formData?.transactionDetails?.originalCertificateNumber || ""
   );
   const [refLoading, setRefLoading] = useState(false);
   const [refValidated, setRefValidated] = useState(false);
-const [autoRefAttempted, setAutoRefAttempted] = useState(false);
   const [refMsg, setRefMsg] = useState("");
+  const [autoRefAttempted, setAutoRefAttempted] = useState(false);
 
-  // ---------- TIN validation states ----------
   const [tinLoading, setTinLoading] = useState(false);
   const [tinValidated, setTinValidated] = useState(false);
   const [tinMsg, setTinMsg] = useState("");
   const [autoTinAttempted, setAutoTinAttempted] = useState(false);
 
-  // ---------- Approver Proxy Mode ----------
   const [proxyActive, setProxyActive] = useState(false);
   const [proxyConfirmOpen, setProxyConfirmOpen] = useState(false);
   const [proxyLoading, setProxyLoading] = useState(false);
 
-  // Other dialogs/banners
   const [openInfo, setOpenInfo] = useState(false);
   const [openInvalid, setOpenInvalid] = useState(false);
   const [invalidList, setInvalidList] = useState([]);
@@ -176,995 +373,837 @@ const [autoRefAttempted, setAutoRefAttempted] = useState(false);
 
   const isCompany = supplierDetails.taxpayerType === "NOIN";
   const isIndividual = supplierDetails.taxpayerType === "INDI";
+  const contactValue = normalizeUgPhone(supplierDetails.mobileNumber ?? supplierDetails.contactPersonNumber);
+  const workLocationValue = String(supplierDetails.workLocation ?? "").trim();
+  const usingLoginTin = Boolean(loginTin) && !proxyActive;
 
-  const isLevel = !!supplierDetails.applicantLevel;
-  const isTin = tinRegex.test(supplierDetails.tin || "");
-  const isBrn = isCompany ? !!supplierDetails.brn : true;
-const contactVal = normalizeUgPhone(supplierDetails.mobileNumber ?? "");
-const isContact = ugPhoneRegex.test(contactVal);
+  const isLevelValid = Boolean(supplierDetails.applicantLevel);
+  const isTinValid = TIN_REGEX.test(supplierDetails.tin || "");
+  const isBrnValid = isCompany ? Boolean(supplierDetails.brn) : true;
+  const isContactValid = UG_PHONE_REGEX.test(contactValue);
+  const isWorkLocationValid = workLocationValue.length > 0;
 
-const workLocationVal = String(supplierDetails.workLocation ?? "").trim();
-const isWorkLocation = workLocationVal.length > 0;
- 
   const isFormValid =
-    isLevel &&
-    isTin &&
+    isLevelValid &&
+    isTinValid &&
     tinValidated &&
-    isBrn &&
-    isContact &&
-    isWorkLocation &&
+    isBrnValid &&
+    isContactValid &&
+    isWorkLocationValid &&
     (!requiresRef || refValidated);
 
- 
-  const prefillFromReferenceData = (data, referenceTyped) => {
-    const safeAttachments =
-      Array.isArray(data.attachments) && data.attachments.length ? data.attachments : [];
-
-    setFormData((prev) => ({
-      ...prev,
-      applicationPurpose: prev.applicationPurpose, // keep current purpose
-      supplierDetails: {
-        ...prev.supplierDetails,
-        ...(data.supplierDetails || {}),
-        brnLocked:
-          (data?.supplierDetails?.taxpayerType === "NOIN" && true) ||
-          prev?.supplierDetails?.brnLocked ||
-          false
-      },
-      clientDetails: {
-        ...prev.clientDetails,
-        ...(data.clientDetails || {})
-      },
-      contractDetails: {
-        ...prev.contractDetails,
-        ...(data.contractDetails || {})
-      },
-      transactionDetails: {
-        ...prev.transactionDetails,
-        ...(data.transactionDetails || {}),
-        originalCertificateNumber:
-          referenceTyped || data?.transactionDetails?.originalCertificateNumber || ""
-      },
-      attachments: safeAttachments // if empty becomes []
-    }));
-  };
-
-  // ---------- Reference validation (using real API) ----------
-  // ---------- Reference validation (using real API) ----------
-const handleValidateReference = async () => {
-  const val = refNo?.trim();
-  if (!val) {
-    setRefMsg("Enter an EACOP Reference Number first");
-    setRefValidated(false);
-    return;
-  }
-
-  setRefLoading(true);
-  setRefMsg("");
-
-  try {
-    const result = await ApplicationsApis.fetchApplicationByReference(val);
-
-    if (!result) {
-      // 404 case handled inside API as null
-      setRefValidated(false);
-      setRefMsg(
-        "We couldn’t find any EACOP application with this reference under your account. " +
-          "Make sure you’re signed in with the same account that created it."
-      );
-      return;
-    }
-
-    // ---- NEW: status-based validation ----
-    const rawStatus = result.status ?? result.applicationStatus ?? result.currentStatus;
-    const refStatus = rawStatus ? String(rawStatus).trim().toUpperCase() : "";
-
-    const humanReadableStatus = refStatus
-      ? refStatus
-          .toLowerCase()
-          .replace(/_/g, " ")
-          .replace(/^\w/, (c) => c.toUpperCase())
-      : "";
-
-    const isAllowedStatus =
-      !refStatus || ALLOWED_REFERENCE_STATUSES.has(refStatus);
-
-    if (refStatus && !isAllowedStatus) {
-      // Do NOT allow prefill/amend for statuses outside allowed list
-      setRefValidated(false);
-
-      setRefMsg(
-        `This application is currently in status "${humanReadableStatus}" and cannot be amended. ` +
-          `Only applications with status "Not recommended", "Contractor rejected" or "Rejected" can be used for amendment or renewal.`
-      );
-      return;
-    }
-
-    // If we reach here, either status is allowed or backend didn’t send a status.
-    prefillFromReferenceData(result, val);
-    setRefValidated(true);
-
-    const supplierName =
-      result?.supplierDetails?.legalName ||
-      result?.supplierDetails?.tradingName ||
-      "Reference valid";
-
-    setRefMsg(
-      refStatus && isAllowedStatus
-        ? `Reference valid – ${supplierName} (status: ${humanReadableStatus})`
-        : `Reference valid – ${supplierName}`
-    );
-  } catch (e) {
-    // Handle common auth/permission/network scenarios cleanly
-    const status = e?.response?.status;
-    if (status === 401) {
-      setRefValidated(false);
-      setRefMsg("You must be signed in to search references.");
-    } else if (status === 403) {
-      setRefValidated(false);
-      setRefMsg(
-        "You are not authorized to view this reference. You can only search applications created by your account."
-      );
-    } else if (status === 404) {
-      setRefValidated(false);
-      setRefMsg(
-        "Reference not found for your account. Verify the number or use the account that created it."
-      );
-    } else {
-      setRefValidated(false);
-      setRefMsg("Lookup failed. Please check the reference and try again.");
-    }
-  } finally {
-    setRefLoading(false);
-  }
-};
-useEffect(() => {
-  if (!requiresRef) return;
-  const val = (refNo || "").trim();
-  if (!val) return;
-  if (autoRefAttempted) return;
-
-  setAutoRefAttempted(true);
-  handleValidateReference();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [requiresRef, refNo, autoRefAttempted]);
-
-  // ---------- TIN validation ----------
-  const handleValidateTin = async (forcedTin) => {
-    const tinToUse = forcedTin ?? supplierDetails.tin;
-    if (!tinToUse) {
-      setTinMsg("Enter TIN first");
-      return;
-    }
-    if (!tinRegex.test(tinToUse)) {
-      setTinMsg("TIN must be exactly 10 digits");
-      return;
-    }
-
-    setTinLoading(true);
-    try {
-      const r = await TinValidateApi.getTinDetails(tinToUse);
-
-      setFormData((prev) => {
-        
-        const upd = {
-  ...prev.supplierDetails,
-  taxpayerType: r.taxpayerType,
-  tin: r.tin,
-  legalName: r.taxpayerName ?? prev.supplierDetails.legalName,
-  tradingName: r.taxpayerName ?? prev.supplierDetails.tradingName,
-  emailAddress: r.taxpayerEmail ?? prev.supplierDetails.emailAddress,
-  
- mobileNumber: normalizeUgPhone(r.mobileNumber ?? prev.supplierDetails.mobileNumber),
-
-contactPersonNumber: normalizeUgPhone(
-  r.mobileNumber ?? prev.supplierDetails.contactPersonNumber
-),
-  registrationStatus: r.registrationStatus
-};
-
-
-        if (r.taxpayerType === "NOIN") {
-          upd.brn = r.brn ?? "";
-          upd.brnLocked = true;
-        } else if (r.taxpayerType === "INDI") {
-          upd.brn = r.nin ?? "";
-          upd.individualIdNumber = r.nin ?? "";
-          upd.brnLocked = false;
-        }
-
-        // If we’re in proxy path, force L1 as requested
-        const nextApplicantLevel =
-          forcedTin === NON_RESIDENT_PROXY_TIN ? "L1" : prev.supplierDetails.applicantLevel;
+  const updateSupplierDetails = useCallback(
+    (patchOrFactory) => {
+      setFormData((previous) => {
+        const previousSupplier = previous?.supplierDetails || {};
+        const patch =
+          typeof patchOrFactory === "function" ? patchOrFactory(previousSupplier, previous) : patchOrFactory;
 
         return {
-          ...prev,
-          supplierDetails: { ...upd, applicantLevel: nextApplicantLevel }
+          ...previous,
+          supplierDetails: {
+            ...previousSupplier,
+            ...patch
+          }
         };
       });
+    },
+    [setFormData]
+  );
 
-      setTinValidated(true);
-      setTinMsg(`TIN valid – ${r.taxpayerName}`);
-    } catch (err) {
-      setTinValidated(false);
-      setTinMsg(err.message || "Validation failed");
-    }
-    setTinLoading(false);
-  };
-
-  // Auto-use LOGIN TIN: set it and validate immediately (unless proxy is active)
   useEffect(() => {
-    if (proxyActive) return; // proxy overrides
-    if (!loginTin) return;   // no TIN in session, fall back to manual
-    if (autoTinAttempted) return; // only once per mount/session change
+    if (!user) return;
 
-    // inject login tin into form (read-only view) and validate it
-    setFormData((prev) => ({
-      ...prev,
-      supplierDetails: {
-        ...prev.supplierDetails,
-        tin: loginTin
+    const name = getSupplierNameFromUser(user);
+
+    setFormData((previous) => {
+      const previousSupplier = previous?.supplierDetails || {};
+      const nextLegalName = previousSupplier.legalName || name;
+      const nextTradingName = previousSupplier.tradingName || name;
+      const nextEmail = previousSupplier.emailAddress || user.email || "";
+
+      if (
+        previousSupplier.legalName === nextLegalName &&
+        previousSupplier.tradingName === nextTradingName &&
+        previousSupplier.emailAddress === nextEmail
+      ) {
+        return previous;
       }
-    }));
-    setAutoTinAttempted(true);
-    // fire-and-forget; user sees spinner/message
-    handleValidateTin(loginTin);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loginTin, proxyActive]);
 
-  // ---------- Approver Proxy flow ----------
-  const activateProxy = async () => {
-    try {
-      setProxyLoading(true);
-      // set TIN field locally before calling validator (so onChange logic stays consistent)
-      setFormData((prev) => ({
-        ...prev,
-        supplierDetails: { ...prev.supplierDetails, tin: NON_RESIDENT_PROXY_TIN }
-      }));
-      await handleValidateTin(NON_RESIDENT_PROXY_TIN);
+      return {
+        ...previous,
+        supplierDetails: {
+          ...previousSupplier,
+          legalName: nextLegalName,
+          tradingName: nextTradingName,
+          emailAddress: nextEmail
+        }
+      };
+    });
+  }, [setFormData, user]);
+
+  useEffect(() => {
+    return () => {
+      referenceAbortRef.current?.abort?.();
+    };
+  }, []);
+
+  const prefillFromReferenceData = useCallback(
+    (record, referenceTyped) => {
+      const safeAttachments = Array.isArray(record?.attachments) ? record.attachments : [];
+
+      setFormData((previous) => {
+        const previousSupplier = previous?.supplierDetails || {};
+        const nextSupplier = {
+          ...previousSupplier,
+          ...(record?.supplierDetails || {}),
+          brnLocked:
+            record?.supplierDetails?.taxpayerType === "NOIN" || previousSupplier.brnLocked || false
+        };
+
+        return {
+          ...previous,
+          applicationPurpose: previous?.applicationPurpose,
+          supplierDetails: nextSupplier,
+          clientDetails: {
+            ...(previous?.clientDetails || {}),
+            ...(record?.clientDetails || {})
+          },
+          contractDetails: {
+            ...(previous?.contractDetails || {}),
+            ...(record?.contractDetails || {})
+          },
+          transactionDetails: {
+            ...(previous?.transactionDetails || {}),
+            ...(record?.transactionDetails || {}),
+            originalCertificateNumber:
+              referenceTyped || record?.transactionDetails?.originalCertificateNumber || ""
+          },
+          attachments: safeAttachments
+        };
+      });
+    },
+    [setFormData]
+  );
+
+  const handleValidateReference = useCallback(
+    async (explicitReference) => {
+      const value = String(explicitReference ?? refNo ?? "").trim();
+
+      if (!value) {
+        setRefValidated(false);
+        setRefMsg("Enter an EACOP reference number first.");
+        return false;
+      }
+
+      referenceAbortRef.current?.abort?.();
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      referenceAbortRef.current = controller;
+
+      setRefLoading(true);
+      setRefMsg("");
+      setRefValidated(false);
+
+      try {
+        const result = await ApplicationsApis.fetchApplicationByReference(value, controller?.signal);
+
+        if (!mountedRef.current) return false;
+
+        if (!result) {
+          setRefMsg(
+            "We could not find an EACOP application with this reference under your account. Confirm the number or use the account that created it."
+          );
+          return false;
+        }
+
+        const refStatus = getReferenceStatus(result);
+        const statusIsAllowed = !refStatus || ALLOWED_REFERENCE_STATUSES.has(refStatus);
+        const readableStatus = titleCaseStatus(refStatus);
+
+        if (refStatus && !statusIsAllowed) {
+          setRefMsg(
+            `This application is currently in status “${readableStatus}” and cannot be amended. Only Not Recommended, Contractor Rejected, or Rejected applications can be used.`
+          );
+          return false;
+        }
+
+        prefillFromReferenceData(result, value);
+        setRefValidated(true);
+        setRefMsg(
+          refStatus
+            ? `Reference valid — ${getReferenceSupplierName(result)} (${readableStatus}).`
+            : `Reference valid — ${getReferenceSupplierName(result)}.`
+        );
+        return true;
+      } catch (error) {
+        if (mountedRef.current && error?.code !== "ERR_CANCELED") {
+          setRefMsg(
+            extractErrorMessage(
+              error,
+              "Lookup failed. Check the reference number and try again."
+            )
+          );
+        }
+        return false;
+      } finally {
+        if (mountedRef.current) {
+          setRefLoading(false);
+        }
+      }
+    },
+    [mountedRef, prefillFromReferenceData, refNo]
+  );
+
+  useEffect(() => {
+    if (!requiresRef) return;
+    if (!refNo?.trim()) return;
+    if (autoRefAttempted) return;
+
+    setAutoRefAttempted(true);
+    handleValidateReference(refNo);
+  }, [autoRefAttempted, handleValidateReference, refNo, requiresRef]);
+
+  const handleValidateTin = useCallback(
+    async (forcedTin) => {
+      const tinToUse = String(forcedTin ?? supplierDetails.tin ?? "").trim();
+      const runId = tinRunIdRef.current + 1;
+      tinRunIdRef.current = runId;
+
+      if (!tinToUse) {
+        setTinValidated(false);
+        setTinMsg("Enter TIN first.");
+        return false;
+      }
+
+      if (!TIN_REGEX.test(tinToUse)) {
+        setTinValidated(false);
+        setTinMsg("TIN must be exactly 10 digits.");
+        return false;
+      }
+
+      setTinLoading(true);
+      setTinMsg("");
+
+      try {
+        const response = await TinValidateApi.getTinDetails(tinToUse);
+
+        if (!mountedRef.current || tinRunIdRef.current !== runId) return false;
+
+        setFormData((previous) => {
+          const previousSupplier = previous?.supplierDetails || {};
+
+          return {
+            ...previous,
+            supplierDetails: mapTinPayloadToSupplier({
+              response,
+              previousSupplier,
+              forcedTin: tinToUse
+            })
+          };
+        });
+
+        setTinValidated(true);
+        setTinMsg(`TIN valid — ${response?.taxpayerName || tinToUse}.`);
+        return true;
+      } catch (error) {
+        if (mountedRef.current && tinRunIdRef.current === runId) {
+          setTinValidated(false);
+          setTinMsg(extractErrorMessage(error, "TIN validation failed. Please try again."));
+        }
+        return false;
+      } finally {
+        if (mountedRef.current && tinRunIdRef.current === runId) {
+          setTinLoading(false);
+        }
+      }
+    },
+    [mountedRef, setFormData, supplierDetails.tin]
+  );
+
+  useEffect(() => {
+    if (proxyActive) return;
+    if (!loginTin) return;
+    if (autoTinAttempted) return;
+
+    updateSupplierDetails({ tin: loginTin });
+    setAutoTinAttempted(true);
+    handleValidateTin(loginTin);
+  }, [autoTinAttempted, handleValidateTin, loginTin, proxyActive, updateSupplierDetails]);
+
+  const activateProxy = useCallback(async () => {
+    setProxyLoading(true);
+    updateSupplierDetails({ tin: NON_RESIDENT_PROXY_TIN });
+
+    const ok = await handleValidateTin(NON_RESIDENT_PROXY_TIN);
+
+    if (ok && mountedRef.current) {
       setProxyActive(true);
-    } catch {
-      /* handled in validator */
-    } finally {
+    }
+
+    if (mountedRef.current) {
       setProxyLoading(false);
       setProxyConfirmOpen(false);
     }
-  };
+  }, [handleValidateTin, mountedRef, updateSupplierDetails]);
 
-  const exitProxy = () => {
+  const exitProxy = useCallback(() => {
     setProxyActive(false);
-    // revert to login TIN if available, and re-validate
+
     if (loginTin) {
-      setFormData((prev) => ({
-        ...prev,
-        supplierDetails: { ...prev.supplierDetails, tin: loginTin }
-      }));
+      updateSupplierDetails({ tin: loginTin });
       handleValidateTin(loginTin);
-    } else {
-      // No login TIN; clear out to allow manual entry
-      setFormData((prev) => ({
-        ...prev,
-        supplierDetails: { ...prev.supplierDetails, tin: "", taxpayerType: undefined }
-      }));
+      return;
+    }
+
+    updateSupplierDetails({
+      tin: "",
+      taxpayerType: undefined,
+      brn: "",
+      brnLocked: false
+    });
+    setTinValidated(false);
+    setTinMsg("");
+  }, [handleValidateTin, loginTin, updateSupplierDetails]);
+
+  const handleReferenceInputChange = useCallback((event) => {
+    setRefNo(event.target.value.trim());
+    setRefValidated(false);
+    setRefMsg("");
+    setAutoRefAttempted(false);
+  }, []);
+
+  const handlePasteReference = useCallback(async () => {
+    try {
+      if (!navigator?.clipboard?.readText) {
+        setRefMsg("Clipboard access is not available in this browser.");
+        setRefValidated(false);
+        return;
+      }
+
+      const text = await navigator.clipboard.readText();
+      const nextReference = String(text || "").trim();
+
+      if (nextReference) {
+        setRefNo(nextReference);
+        setRefValidated(false);
+        setRefMsg("Reference pasted. Validate it to continue.");
+        setAutoRefAttempted(false);
+      }
+    } catch {
+      setRefValidated(false);
+      setRefMsg("Could not read from clipboard. Paste the reference manually.");
+    }
+  }, []);
+
+  const handleTinInputChange = useCallback(
+    (event) => {
+      const tin = event.target.value.replace(/\D/g, "").slice(0, 10);
+      updateSupplierDetails({ tin, taxpayerType: undefined });
       setTinValidated(false);
       setTinMsg("");
+    },
+    [updateSupplierDetails]
+  );
+
+  const handleCountryChange = useCallback(
+    (_, value) => {
+      updateSupplierDetails({ countryOfIncorporation: value || "" });
+    },
+    [updateSupplierDetails]
+  );
+
+  const handleCountryInputChange = useCallback(
+    (_, inputValue, reason) => {
+      if (reason === "reset") return;
+
+      const typed = String(inputValue || "").trim();
+      if (!typed) {
+        updateSupplierDetails({ countryOfIncorporation: "" });
+        return;
+      }
+
+      const match = ALL_COUNTRIES.find(
+        (country) => country.toLowerCase() === typed.toLowerCase()
+      );
+
+      if (match) {
+        updateSupplierDetails({ countryOfIncorporation: match });
+      }
+    },
+    [updateSupplierDetails]
+  );
+
+  const filterCountryOptions = useCallback((options, state) => {
+    const query = String(state.inputValue || "").trim().toLowerCase();
+    const top = options.filter((country) => TOP_COUNTRIES.includes(country));
+
+    if (query.length < 2) {
+      return top;
     }
-  };
 
-  const handleNextClick = () => {
-    if (isFormValid) return onNext();
+    const rest = options.filter((country) => !TOP_COUNTRIES.includes(country));
+    return [...top, ...rest.filter((country) => country.toLowerCase().includes(query))];
+  }, []);
 
-    const errs = [];
-    if (!isLevel) errs.push("Contractor Level is required");
-    if (!isTin) errs.push("TIN must be exactly 10 digits");
-    if (!tinValidated) errs.push("TIN must be validated");
-    if (!isBrn && isCompany) errs.push("Business Reg. No. is required");
-   if (!contactVal) errs.push("Contact Person Number is required");
-else if (!isContact) errs.push("Contact Person Number must be a valid Ugandan mobile number (e.g. 0779080555)");
-if (!workLocationVal) errs.push("Work Location is required");
-    if (requiresRef && !refValidated) errs.push("Valid EACOP Reference is required for this purpose");
+  const handleContactChange = useCallback(
+    (event) => {
+      const mobileNumber = event.target.value.replace(/\D/g, "").slice(0, 10);
+      updateSupplierDetails({ mobileNumber, contactPersonNumber: mobileNumber });
+    },
+    [updateSupplierDetails]
+  );
 
-    setInvalidList(errs);
+  const handleWorkLocationChange = useCallback(
+    (event) => {
+      updateSupplierDetails({ workLocation: event.target.value });
+    },
+    [updateSupplierDetails]
+  );
+
+  const validationErrors = useMemo(() => {
+    const errors = [];
+
+    if (!isLevelValid) errors.push("Contractor Level is required.");
+    if (!isTinValid) errors.push("TIN must be exactly 10 digits.");
+    if (!tinValidated) errors.push("TIN must be validated.");
+    if (!isBrnValid && isCompany) errors.push("Business Registration Number is required.");
+
+    if (!contactValue) {
+      errors.push("Contact Person Number is required.");
+    } else if (!isContactValid) {
+      errors.push("Contact Person Number must be a valid Ugandan mobile number, e.g. 0779080555.");
+    }
+
+    if (!workLocationValue) errors.push("Work Location is required.");
+    if (requiresRef && !refValidated) {
+      errors.push("A valid EACOP reference is required for this application purpose.");
+    }
+
+    return errors;
+  }, [
+    contactValue,
+    isBrnValid,
+    isCompany,
+    isContactValid,
+    isLevelValid,
+    isTinValid,
+    refValidated,
+    requiresRef,
+    tinValidated,
+    workLocationValue
+  ]);
+
+  const handleNextClick = useCallback(() => {
+    if (isFormValid) {
+      onNext?.();
+      return;
+    }
+
+    setInvalidList(validationErrors);
     setOpenInvalid(true);
-  };
+  }, [isFormValid, onNext, validationErrors]);
 
-  const usingLoginTin = !!loginTin && !proxyActive;
+  const tinSummaryItems = useMemo(
+    () => [
+      { label: "Legal Name", value: supplierDetails.legalName },
+      { label: "Trading Name", value: supplierDetails.tradingName },
+      { label: "Email Address", value: supplierDetails.emailAddress },
+      { label: "Contact Number", value: supplierDetails.mobileNumber || supplierDetails.contactPersonNumber },
+      {
+        label: isIndividual ? "NIN" : "BRN",
+        value: isIndividual ? supplierDetails.nin || supplierDetails.individualIdNumber : supplierDetails.brn
+      }
+    ],
+    [
+      isIndividual,
+      supplierDetails.brn,
+      supplierDetails.contactPersonNumber,
+      supplierDetails.emailAddress,
+      supplierDetails.individualIdNumber,
+      supplierDetails.legalName,
+      supplierDetails.mobileNumber,
+      supplierDetails.nin,
+      supplierDetails.tradingName
+    ]
+  );
 
   return (
-    <Box sx={{ p: 3 }}>
-      {/* Header */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
-        <BusinessIcon sx={{ color: "primary.main", mr: 0.5 }} />
-        <Typography variant="h6" sx={{ fontWeight: "bold", color: "primary.main" }}>
-          Step&nbsp;2 :&nbsp;Supplier&nbsp;Details
-        </Typography>
-        <Typography
-          component="span"
-          variant="subtitle1"
-          sx={{
-            ml: 0.5,
-            fontWeight: 600,
-            px: 1.5,
-            py: 0.7,
-            bgcolor: "grey.50",
-            color: "text.primary",
-            borderRadius: 1,
-            boxShadow: "0 2px 6px 0 #1976d218",
-            letterSpacing: 0.3,
-            fontSize: 15
-          }}
-        >
-          {supplierDetails.legalName || "—"}
-        </Typography>
-        <Box sx={{ flexGrow: 1 }} />
-        {hasApproverRole && (
-          <Tooltip title="Apply on behalf of a Non-Resident supplier (approver-only)">
-            <span>
-              <Button
-                size="small"
-                variant="contained"
-                color="secondary"
-                startIcon={<PublicIcon />}
-                onClick={() => setProxyConfirmOpen(true)}
-                disabled={proxyLoading}
-                sx={{
-                  fontWeight: 700,
-                  borderRadius: 2,
-                  boxShadow: "0 4px 14px rgba(156,39,176,0.18)"
-                }}
-              >
-                Non-Resident Proxy
-              </Button>
-            </span>
-          </Tooltip>
-        )}
-        <Tooltip title="Step Instructions">
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<InfoOutlinedIcon />}
-            onClick={() => setOpenInfo(true)}
-            sx={{ fontWeight: 500, letterSpacing: 0.2 }}
+    <Box sx={{ p: { xs: 2, md: 3 } }}>
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        spacing={1.5}
+        alignItems={{ xs: "stretch", md: "center" }}
+        justifyContent="space-between"
+        sx={{ mb: 2 }}
+      >
+        <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
+          <Box
+            sx={{
+              width: 42,
+              height: 42,
+              borderRadius: 2.5,
+              display: "grid",
+              placeItems: "center",
+              bgcolor: alpha(theme.palette.primary.main, 0.08),
+              color: theme.palette.primary.main,
+              flexShrink: 0
+            }}
           >
-            Info
-          </Button>
-        </Tooltip>
-      </Box>
+            <BusinessIcon />
+          </Box>
 
-      {/* Proxy active banner */}
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="overline" sx={{ fontWeight: 900, color: "text.secondary", lineHeight: 1 }}>
+              Step 2
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 900, color: "text.primary", lineHeight: 1.25 }}>
+              Supplier Details
+            </Typography>
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {supplierDetails.legalName || "Validate TIN to load registered supplier details"}
+            </Typography>
+          </Box>
+        </Stack>
+
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }}>
+          {hasApproverRole && (
+            <Tooltip title="Apply on behalf of a Non-Resident supplier" arrow>
+              <span>
+                <Button
+                  type="button"
+                  size="small"
+                  variant="contained"
+                  color="secondary"
+                  startIcon={<PublicIcon />}
+                  onClick={() => setProxyConfirmOpen(true)}
+                  disabled={proxyLoading || proxyActive}
+                  sx={{ borderRadius: 2, fontWeight: 900 }}
+                >
+                  Non-Resident Proxy
+                </Button>
+              </span>
+            </Tooltip>
+          )}
+
+          <Tooltip title="View guidance for this step" arrow>
+            <Button
+              type="button"
+              size="small"
+              variant="outlined"
+              startIcon={<InfoOutlinedIcon />}
+              onClick={() => setOpenInfo(true)}
+              sx={{ borderRadius: 2, fontWeight: 800 }}
+            >
+              Info
+            </Button>
+          </Tooltip>
+        </Stack>
+      </Stack>
+
+     
+
       {proxyActive && (
         <Alert
           severity="info"
+          icon={<ShieldOutlinedIcon />}
           sx={{
             mb: 2,
-            borderRadius: 2,
-            border: `1px dashed ${alpha(theme.palette.info.main, 0.35)}`,
-            background: alpha(theme.palette.info.main, 0.06)
+            borderRadius: 3,
+            border: `1px solid ${alpha(theme.palette.info.main, 0.28)}`,
+            bgcolor: alpha(theme.palette.info.main, 0.06)
           }}
-          icon={<ShieldOutlinedIcon />}
           action={
-            <Tooltip title="Exit proxy mode">
-              <IconButton size="small" onClick={exitProxy} aria-label="exit-proxy">
-                <CloseRoundedIcon fontSize="small" />
+            <Tooltip title="Exit proxy mode" arrow>
+              <IconButton size="small" onClick={exitProxy} aria-label="Exit non-resident proxy mode">
+                <CloseIcon fontSize="small" />
               </IconButton>
             </Tooltip>
           }
         >
-          <AlertTitle sx={{ fontWeight: 800, mb: 0.5 }}>Non-Resident Proxy Active</AlertTitle>
-          Using centralized TIN <b>{NON_RESIDENT_PROXY_TIN}</b>; Contractor Level has been set to <b>L1</b>. You can
-          edit the fields as needed before proceeding.
+          <AlertTitle sx={{ fontWeight: 900, mb: 0.25 }}>Non-Resident Proxy Active</AlertTitle>
+          Using centralized TIN <strong>{NON_RESIDENT_PROXY_TIN}</strong>. Contractor Level has been set to <strong>L1</strong>.
         </Alert>
       )}
 
-      {/* Reference input (for Amendment/Renewal) */}
       {requiresRef && (
-        <Box
-          sx={{
-            mb: 2,
-            p: 2,
-            borderRadius: 2,
-            border: `1px dashed ${alpha(theme.palette.primary.main, 0.35)}`,
-            bgcolor: alpha(theme.palette.primary.main, 0.05)
-          }}
+        <SectionCard
+          icon={<SearchIcon fontSize="small" />}
+          title="Existing EACOP Reference"
+          subtitle="Required for amendments and renewals. Only eligible rejected or not-recommended records can be reused."
+          sx={{ mb: 2 }}
         >
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "primary.main", mb: 1 }}>
-            Provide your existing EACOP Reference Number
-          </Typography>
-          <Grid container spacing={1}>
-            <Grid item xs={12} sm={8} md={6}>
+          <Grid container spacing={1.25} alignItems="flex-start">
+            <Grid item xs={12} md={7}>
               <TextField
                 size="small"
                 fullWidth
                 label="EACOP Reference Number"
-                placeholder="e.g., EACOPDT250812123"
+                placeholder="e.g. EACOPDT250812123"
                 value={refNo}
-               onChange={(e) => {
-  setRefNo(e.target.value.trim());
-  setRefValidated(false);
-  setRefMsg("");
-  setAutoRefAttempted(false);
-}}
+                onChange={handleReferenceInputChange}
+                error={Boolean(refMsg) && !refValidated}
                 InputProps={{
-                  startAdornment: <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon fontSize="small" color="action" />
+                    </InputAdornment>
+                  )
                 }}
               />
+              <ValidationMessage valid={refValidated} message={refMsg} />
             </Grid>
-            <Grid item xs="auto">
+
+            <Grid item xs={12} sm="auto">
               <Button
+                type="button"
                 variant="outlined"
-                sx={{ height: "40px", ml: 0.5 }}
-                onClick={async () => {
-                  try {
-                    const text = await navigator.clipboard.readText();
-                    if (text) setRefNo(text.trim());
-                  } catch {
-                    /* ignore */
-                  }
-                }}
+                fullWidth={downSm}
+                onClick={handlePasteReference}
                 startIcon={<ContentPasteRoundedIcon />}
+                sx={{ height: 40, borderRadius: 2, fontWeight: 800 }}
               >
                 Paste
               </Button>
             </Grid>
-            <Grid item xs="auto">
+
+            <Grid item xs={12} sm="auto">
               <Button
+                type="button"
                 variant="contained"
-                sx={{ height: "40px" }}
-                onClick={handleValidateReference}
+                fullWidth={downSm}
+                onClick={() => handleValidateReference()}
                 disabled={refLoading || !refNo}
-                startIcon={
-                  refLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />
-                }
+                startIcon={refLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />}
+                sx={{ height: 40, borderRadius: 2, fontWeight: 900 }}
               >
                 {refLoading ? "Validating…" : "Validate"}
               </Button>
             </Grid>
           </Grid>
-          {refMsg && (
-            <Typography
-              variant="caption"
-              sx={{ display: "block", mt: 0.75, color: refValidated ? "success.main" : "error.main" }}
-            >
-              {refMsg}
-            </Typography>
-          )}
-        </Box>
+        </SectionCard>
       )}
 
       {showBrnAlert && (
         <Alert
-          severity="error"
+          severity="warning"
           variant="outlined"
           icon={<InfoOutlinedIcon />}
-          sx={{ mb: 2 }}
+          sx={{ mb: 2, borderRadius: 3, bgcolor: alpha(theme.palette.warning.main, 0.035) }}
           action={
-            <IconButton size="small" onClick={() => setShowBrnAlert(false)} aria-label="close">
-              <CloseIcon fontSize="inherit" />
+            <IconButton size="small" onClick={() => setShowBrnAlert(false)} aria-label="Close BRN notice">
+              <CloseIcon fontSize="small" />
             </IconButton>
           }
         >
-          <AlertTitle sx={{ fontWeight: 700 }}>Business Registration Number required</AlertTitle>
-          Under the <i>Tax Procedures Code (Amendment) Act&nbsp;2025</i>, every supplier must provide a valid{" "}
-          <b>BRN</b>. If you don’t have one,&nbsp;
-          <Link href="https://obrs.ursb.go.ug/login" target="_blank" rel="noopener" underline="hover">
-            click&nbsp;here&nbsp;to register
+          <AlertTitle sx={{ fontWeight: 900 }}>Business Registration Number required</AlertTitle>
+          Under the <em>Tax Procedures Code (Amendment) Act&nbsp;2025</em>, every supplier must provide a valid <strong>BRN</strong>. If you do not have one,{' '}
+          <Link href="https://obrs.ursb.go.ug/login" target="_blank" rel="noopener noreferrer" underline="hover">
+            register through OBRS
           </Link>
           .
         </Alert>
       )}
 
-      <Box
-        sx={{
-          height: 2,
-          width: "100%",
-          background: "linear-gradient(135deg,#2196F3 0%,#FFF9C4 100%)",
-          mb: 2
-        }}
-      />
-
-      {/* ===== Form fields ===== */}
-      <Grid container spacing={1.5}>
-        {/* Level */}
-        <Grid item xs={12} sm={6}>
-          <FormControl fullWidth size="small" required error={!isLevel}>
-            <InputLabel id="lvl">Contractor Level *</InputLabel>
-            <Select
-              labelId="lvl"
-              label="Contractor Level *"
-              value={supplierDetails.applicantLevel || ""}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  supplierDetails: {
-                    ...supplierDetails,
-                    applicantLevel: e.target.value
-                  }
-                })
-              }
-            >
-              <MenuItem value="L1">Level&nbsp;1 Contractor</MenuItem>
-              <MenuItem value="L2">Level&nbsp;2 Contractor</MenuItem>
-            </Select>
-          </FormControl>
+      <Grid container spacing={2}>
+        <Grid item xs={12} md={6}>
+          <SectionCard
+            icon={<AssignmentTurnedInIcon fontSize="small" />}
+            title="Contractor Classification"
+            subtitle="Classify the applicant before moving to transaction details."
+          >
+            <FormControl fullWidth size="small" required error={!isLevelValid && openInvalid}>
+              <InputLabel id="supplier-contractor-level-label">Contractor Level</InputLabel>
+              <Select
+                labelId="supplier-contractor-level-label"
+                label="Contractor Level"
+                value={supplierDetails.applicantLevel || ""}
+                onChange={(event) => updateSupplierDetails({ applicantLevel: event.target.value })}
+              >
+                <MenuItem value="L1">Level 1 Contractor</MenuItem>
+                <MenuItem value="L2">Level 2 Contractor</MenuItem>
+              </Select>
+            </FormControl>
+          </SectionCard>
         </Grid>
 
-        {/* TIN (auto from login if available) */}
-        <Grid item xs={12} sm={6}>
-          {usingLoginTin ? (
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <Grid item xs={12} md={6}>
+          <SectionCard
+            icon={<DialpadIcon fontSize="small" />}
+            title="TIN Identity"
+            subtitle={usingLoginTin ? "Auto-sourced from the signed-in account." : "Enter and validate the supplier TIN."}
+          >
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "flex-start" }}>
               <TextField
-                id="tin-login"
+                id={usingLoginTin ? "tin-login" : "tin"}
                 size="small"
                 fullWidth
-                label="TIN (from login)"
-                value={loginTin}
-                disabled
-              />
-              <Button
-                variant="outlined"
-                onClick={() => handleValidateTin(loginTin)}
-                disabled={tinLoading}
-                startIcon={
-                  tinLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />
+                label={usingLoginTin ? "TIN from login" : "TIN"}
+                value={usingLoginTin ? loginTin : supplierDetails.tin || ""}
+                onChange={usingLoginTin ? undefined : handleTinInputChange}
+                disabled={usingLoginTin}
+                required={!usingLoginTin}
+                error={Boolean(supplierDetails.tin) && !isTinValid}
+                helperText={
+                  Boolean(supplierDetails.tin) && !isTinValid
+                    ? "TIN must be exactly 10 digits."
+                    : usingLoginTin
+                      ? "Validated against your authenticated profile."
+                      : "Enter 10 digits and validate."
                 }
-                sx={{ fontWeight: 600, minWidth: 120, ml: 1, boxShadow: "0 2px 8px 0 #1976d22a" }}
+                inputProps={{ maxLength: 10, inputMode: "numeric", pattern: "[0-9]{10}" }}
+              />
+
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={() => handleValidateTin(usingLoginTin ? loginTin : undefined)}
+                disabled={tinLoading || (!usingLoginTin && !supplierDetails.tin)}
+                startIcon={tinLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />}
+                sx={{ height: 40, minWidth: 120, borderRadius: 2, fontWeight: 900 }}
               >
                 {tinLoading ? "Validating…" : tinValidated ? "Retry" : "Validate"}
               </Button>
-            </Box>
-          ) : (
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <TextField
-                id="tin"
-                size="small"
-                fullWidth
-                label="TIN *"
-                value={supplierDetails.tin || ""}
-                onChange={(e) => {
-                  setFormData({
-                    ...formData,
-                    supplierDetails: {
-                      ...supplierDetails,
-                      tin: e.target.value,
-                      taxpayerType: undefined
-                    }
-                  });
-                  setTinValidated(false);
-                  setTinMsg("");
-                }}
-                inputProps={{ maxLength: 10 }}
-                error={supplierDetails.tin && !tinRegex.test(supplierDetails.tin)}
-                helperText={supplierDetails.tin && !tinRegex.test(supplierDetails.tin) ? "10 digits" : " "}
-              />
-              <Button
-                variant="outlined"
-                onClick={() => handleValidateTin()}
-                disabled={tinLoading}
-                startIcon={
-                  tinLoading ? <CircularProgress size={18} color="inherit" /> : <AutorenewIcon />
-                }
-                sx={{ fontWeight: 600, minWidth: 120, ml: 1, boxShadow: "0 2px 8px 0 #1976d22a" }}
-              >
-                {tinLoading ? "Validating…" : "Validate"}
-              </Button>
-            </Box>
-          )}
-          {tinMsg && (
-            <Typography
-              variant="caption"
-              sx={{ color: tinValidated ? "success.main" : "error.main", fontWeight: 500 }}
-            >
-              {tinMsg}
-            </Typography>
-          )}
-          {!loginTin && !proxyActive && (
-            <Typography variant="caption" sx={{ display: "block", mt: 0.5, color: "text.secondary" }}>
-              No TIN found in session; please enter and validate manually.
-            </Typography>
-          )}
+            </Stack>
+
+            <ValidationMessage valid={tinValidated} message={tinMsg} />
+
+            {!loginTin && !proxyActive && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75 }}>
+                No TIN was found in the session. Enter and validate manually.
+              </Typography>
+            )}
+          </SectionCard>
         </Grid>
 
-        {/* TIN result summary */}
         {tinValidated && (
           <Grid item xs={12}>
-            <Box
-              sx={{
-                border: "1px solid",
-                borderColor: "grey.300",
-                borderRadius: 2,
-                p: 2,
-                bgcolor: (t) => alpha(t.palette.info.light, 0.1),
-                boxShadow: 1,
-                mb: 2
-              }}
+            <SectionCard
+              icon={<CheckCircleOutlineIcon fontSize="small" />}
+              title="Supplier TIN Details"
+              subtitle="Registered details returned by TIN validation. Review before continuing."
+              sx={{ bgcolor: alpha(theme.palette.success.main, 0.025), borderColor: alpha(theme.palette.success.main, 0.22) }}
             >
-              <Typography variant="subtitle2" sx={{ fontWeight: "bold", mb: 1, color: "primary.main" }}>
-                Supplier TIN Details
-              </Typography>
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={6} md={3}>
-                  <InfoField label="Legal Name" value={supplierDetails.legalName} />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
-                  <InfoField label="Trading Name" value={supplierDetails.tradingName} />
-                </Grid>
-                <Grid item xs={12} sm={6} md={2}>
-                  <InfoField label="Email Address" value={supplierDetails.emailAddress} />
-                </Grid>
-                <Grid item xs={12} sm={6} md={2}>
-  <InfoField
-    label="Contact Number"
-    value={supplierDetails.mobileNumber || supplierDetails.contactPersonNumber}
-  />
-</Grid>
-
-               <Grid item xs={12} sm={6} md={2}>
-  <InfoField
-    label={supplierDetails.taxpayerType === "INDI" ? "NIN" : "BRN"}
-    value={
-      supplierDetails.taxpayerType === "INDI"
-        ? supplierDetails.nin
-        : supplierDetails.brn
-    }
-  />
-</Grid>
+              <Grid container spacing={1.25}>
+                {tinSummaryItems.map((item) => (
+                  <Grid item xs={12} sm={6} md={item.label === "Email Address" ? 3 : 2.25} key={item.label}>
+                    <InfoField label={item.label} value={item.value} />
+                  </Grid>
+                ))}
               </Grid>
-            </Box>
+            </SectionCard>
           </Grid>
         )}
 
-       
+        <Grid item xs={12} md={4}>
+          <TextFieldWrapper label="Country of Incorporation">
+            <Autocomplete
+              size="small"
+              fullWidth
+              options={countryOptions}
+              value={supplierDetails.countryOfIncorporation || null}
+              onChange={handleCountryChange}
+              onInputChange={handleCountryInputChange}
+              getOptionLabel={(option) => option || ""}
+              isOptionEqualToValue={(option, value) => option === value}
+              groupBy={(option) => (TOP_COUNTRIES.includes(option) ? "Top Countries" : "All Countries")}
+              filterOptions={filterCountryOptions}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Country of Incorporation"
+                  placeholder="Type at least 2 letters to search…"
+                />
+              )}
+            />
+          </TextFieldWrapper>
+        </Grid>
 
-                <Grid item xs={12} sm={6}>
-          <Autocomplete
+        <Grid item xs={12} md={4}>
+          <TextField
             size="small"
+            label="Contact Person Number"
+            required
             fullWidth
-            options={COUNTRY_OPTIONS}
-            value={supplierDetails.countryOfIncorporation || null}
-            // When user clicks an option from the dropdown
-            onChange={(_, val) =>
-              setFormData((prev) => ({
-                ...prev,
-                supplierDetails: {
-                  ...prev.supplierDetails,
-                  countryOfIncorporation: val || ""
-                }
-              }))
+            value={supplierDetails.mobileNumber || ""}
+            onChange={handleContactChange}
+            error={(!contactValue && openInvalid) || (Boolean(contactValue) && !isContactValid)}
+            helperText={
+              !contactValue && openInvalid
+                ? "Required."
+                : Boolean(contactValue) && !isContactValid
+                  ? "Enter a valid Ugandan mobile number, e.g. 077XXXXXXXX."
+                  : "Format: 07XXXXXXXX."
             }
-            // ✅ NEW: when user types/searches a value that exists in ALL_COUNTRIES,
-            // push it to the payload as well (not only on dropdown select)
-            onInputChange={(_, newInputValue) => {
-              const typed = (newInputValue || "").trim();
-              if (!typed) {
-                // Clear when user deletes everything
-                setFormData((prev) => ({
-                  ...prev,
-                  supplierDetails: {
-                    ...prev.supplierDetails,
-                    countryOfIncorporation: ""
-                  }
-                }));
-                return;
-              }
-
-              // Only commit if the typed value matches a known country
-              const match = ALL_COUNTRIES.find(
-                (c) => c.toLowerCase() === typed.toLowerCase()
-              );
-              if (match) {
-                setFormData((prev) => ({
-                  ...prev,
-                  supplierDetails: {
-                    ...prev.supplierDetails,
-                    countryOfIncorporation: match
-                  }
-                }));
-              }
-            }}
-            getOptionLabel={(opt) => opt || ""}
-            isOptionEqualToValue={(opt, val) => opt === val}
-            groupBy={(opt) => (TOP_COUNTRIES.includes(opt) ? "Top Countries" : "All Countries")}
-            // Only show matches for non-top countries when user typed >=2 chars
-            filterOptions={(options, state) => {
-              const q = (state.inputValue || "").trim().toLowerCase();
-              const top = options.filter((o) => TOP_COUNTRIES.includes(o));
-              if (q.length < 2) return top; // pin-only until user types 2+ chars
-              const rest = options.filter((o) => !TOP_COUNTRIES.includes(o));
-              return [
-                ...top,
-                ...rest.filter((o) => o.toLowerCase().includes(q))
-              ];
-            }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label="Country of Incorporation"
-                placeholder="Type to search other country options…"
-              />
-            )}
+            inputProps={{ inputMode: "numeric", maxLength: 10, pattern: "07[0-9]{8}" }}
           />
         </Grid>
 
-
-       <Grid item xs={12} sm={6}>
- <Grid item xs={12} sm={6}>
-  <TextField
-    size="small"
-    label="Contact Person Number"
-    required
-    fullWidth
-    value={supplierDetails.mobileNumber || ""}
-    onChange={(e) => {
-      const raw = e.target.value.replace(/\D/g, "").slice(0, 10);
-
-      setFormData({
-        ...formData,
-        supplierDetails: {
-          ...supplierDetails,
-          mobileNumber: raw,
-          contactPersonNumber: raw
-        }
-      });
-    }}
-    error={(!contactVal && openInvalid) || (!!contactVal && !isContact)}
-    helperText={
-      (!contactVal && openInvalid)
-        ? "Required"
-        : (!!contactVal && !isContact)
-          ? "Enter a valid Ugandan mobile number, e.g. 077XXXXXXXX"
-          : "Format: 07XXXXXXXX"
-    }
-    inputProps={{
-      inputMode: "numeric",
-      maxLength: 10,
-      pattern: "07[0-9]{8}"
-    }}
-    InputLabelProps={{
-      sx: {
-        fontWeight: 700,
-        "& .MuiFormLabel-asterisk": {
-          color: "error.main",
-          fontWeight: 900,
-          fontSize: !contactVal ? "1.8em" : "1.35em",
-          lineHeight: 1,
-          marginLeft: "6px",
-          transform: !contactVal ? "translateY(-1px) scale(1.05)" : "translateY(-1px)",
-          textShadow: !contactVal
-            ? "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)"
-            : "0 0 4px rgba(211,47,47,0.35)",
-          filter: !contactVal ? "drop-shadow(0 0 6px rgba(211,47,47,0.35))" : "none",
-          animation: !contactVal ? "reqPulse 1.15s ease-in-out infinite" : "none"
-        },
-        "@keyframes reqPulse": {
-          "0%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 },
-          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
-          "100%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 }
-        }
-      }
-    }}
-  />
-</Grid>
-</Grid>
-
-
-<Grid item xs={12} sm={6}>
-  <TextField
-    size="small"
-    label="Work Location"
-    required
-    fullWidth
-    value={supplierDetails.workLocation || ""}
-    onChange={(e) =>
-      setFormData({
-        ...formData,
-        supplierDetails: {
-          ...supplierDetails,
-          workLocation: e.target.value
-        }
-      })
-    }
-    error={!workLocationVal && openInvalid}
-    helperText={!workLocationVal && openInvalid ? "Required" : " "}
-    InputLabelProps={{
-      sx: {
-        // Keep the label itself slightly stronger
-        fontWeight: 700,
-
-        // Style the required asterisk
-        "& .MuiFormLabel-asterisk": {
-          color: "error.main",
-          fontWeight: 900,
-          fontSize: !workLocationVal ? "1.8em" : "1.35em",
-          lineHeight: 1,
-          marginLeft: "6px",
-          transform: !workLocationVal ? "translateY(-1px) scale(1.05)" : "translateY(-1px)",
-          textShadow: !workLocationVal
-            ? "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)"
-            : "0 0 4px rgba(211,47,47,0.35)",
-          filter: !workLocationVal ? "drop-shadow(0 0 6px rgba(211,47,47,0.35))" : "none",
-          animation: !workLocationVal ? "reqPulse 1.15s ease-in-out infinite" : "none"
-        },
-
-        // Keyframes inside sx
-        "@keyframes reqPulse": {
-          "0%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 },
-          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
-          "100%": { transform: "translateY(-1px) scale(1.00)", opacity: 0.85 }
-        }
-      }
-    }}
-  />
-</Grid>
+        <Grid item xs={12} md={4}>
+          <TextField
+            size="small"
+            label="Work Location"
+            required
+            fullWidth
+            value={supplierDetails.workLocation || ""}
+            onChange={handleWorkLocationChange}
+            error={!workLocationValue && openInvalid}
+            helperText={!workLocationValue && openInvalid ? "Required." : "Town, district, site, or operational location."}
+          />
+        </Grid>
       </Grid>
 
-      {/* Actions */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", mt: 3 }}>
-        <Button variant="outlined" onClick={onBack}>
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1}
+        alignItems={{ xs: "stretch", sm: "center" }}
+        justifyContent="space-between"
+        sx={{ mt: 3, pt: 2, borderTop: `1px solid ${alpha(theme.palette.divider, 0.9)}` }}
+      >
+        <Button type="button" variant="outlined" onClick={onBack} sx={{ borderRadius: 2, fontWeight: 800 }}>
           Back
         </Button>
-        <Button variant="contained" disabled={!isFormValid} onClick={handleNextClick}>
-          Next
-        </Button>
-      </Box>
 
-      <Divider
-        sx={{
-          my: 2,
-          height: 3,
-          background: "linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)"
-        }}
-      />
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }}>
+          {!isFormValid && (
+            <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 360 }}>
+              Complete and validate the required details to continue.
+            </Typography>
+          )}
+          <Button
+            type="button"
+            variant="contained"
+            onClick={handleNextClick}
+            disabled={tinLoading || refLoading || proxyLoading}
+            sx={{ borderRadius: 2, fontWeight: 900, minWidth: 120 }}
+          >
+            Next
+          </Button>
+        </Stack>
+      </Stack>
 
       <InfoDialog open={openInfo} onClose={() => setOpenInfo(false)} />
 
-      {/* Invalid dialog */}
-      <Dialog
+      <InvalidDialog
         open={openInvalid}
+        errors={invalidList}
         onClose={() => setOpenInvalid(false)}
-        TransitionComponent={Slide}
-        TransitionProps={{ direction: "up" }}
-        PaperProps={{
-          sx: {
-            borderRadius: 4,
-            boxShadow: "0 8px 32px 0 #d32f2f33",
-            minWidth: 340,
-            background: "rgba(255,250,250,0.99)"
-          }
-        }}
-      >
-        <Box
-          sx={{
-            pt: 3,
-            pb: 1.5,
-            px: 4,
-            bgcolor: "error.main",
-            display: "flex",
-            alignItems: "center",
-            borderTopLeftRadius: 4,
-            borderTopRightRadius: 4,
-            color: "#fff"
-          }}
-        >
-          <ReportGmailerrorredIcon sx={{ mr: 1, fontSize: 32 }} />
-          <DialogTitle
-            sx={{
-              p: 0,
-              color: "inherit",
-              fontWeight: 800,
-              fontSize: 20,
-              letterSpacing: 0.4,
-              bgcolor: "transparent"
-            }}
-          >
-            Cannot Continue
-          </DialogTitle>
-        </Box>
+      />
 
-        <DialogContent dividers sx={{ px: 3, py: 2.5, background: "rgba(253,232,232,0.13)" }}>
-          <List dense>
-            {invalidList.map((t, i) => (
-              <ListItem key={i}>
-                <ListItemIcon sx={{ minWidth: 28 }}>
-                  <EditNoteIcon color="error" />
-                </ListItemIcon>
-                <ListItemText primary={t} />
-              </ListItem>
-            ))}
-          </List>
-        </DialogContent>
-        <DialogActions sx={{ py: 2, px: 3 }}>
-          <Button
-            variant="contained"
-            onClick={() => setOpenInvalid(false)}
-            sx={{ borderRadius: 2, fontWeight: 600, minWidth: 110, boxShadow: "0 2px 8px #d32f2f18" }}
-            color="error"
-          >
-            OK
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Proxy confirm dialog */}
-      <Dialog
+      <ProxyConfirmDialog
         open={proxyConfirmOpen}
-        onClose={() => setProxyConfirmOpen(false)}
-        TransitionComponent={Slide}
-        TransitionProps={{ direction: "down" }}
-        PaperProps={{
-          sx: {
-            borderRadius: 4,
-            overflow: "hidden",
-            boxShadow: "0 10px 36px 0 rgba(33, 44, 135, 0.16)"
-          }
-        }}
-      >
-        <Box
-          sx={{
-            background: "linear-gradient(92deg, #7b1fa2 0%, #ab47bc 100%)",
-            px: 2,
-            py: 1.25,
-            color: "#fff",
-            display: "flex",
-            alignItems: "center",
-            gap: 1
-          }}
-        >
-          <PublicIcon />
-          <DialogTitle sx={{ p: 0, color: "inherit", fontWeight: 800, fontSize: 18 }}>
-            Apply on behalf of Non-Resident Supplier
-          </DialogTitle>
-        </Box>
-        <DialogContent dividers sx={{ pt: 2 }}>
-          <Typography variant="body2" sx={{ mb: 1.5 }}>
-            This will auto-validate TIN <b>{NON_RESIDENT_PROXY_TIN}</b> and set the Contractor Level to{" "}
-            <b>L1</b>. You can still edit all fields afterwards.
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button variant="text" onClick={() => setProxyConfirmOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={activateProxy}
-            disabled={proxyLoading}
-            startIcon={proxyLoading ? <CircularProgress size={18} color="inherit" /> : <PublicIcon />}
-          >
-            {proxyLoading ? "Applying…" : "Apply"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        loading={proxyLoading}
+        onCancel={() => setProxyConfirmOpen(false)}
+        onConfirm={activateProxy}
+      />
     </Box>
   );
 }
 
-function InfoField({ label, value }) {
-  return (
-    <Box
-      sx={{
-        border: "1px solid",
-        borderColor: "grey.300",
-        borderRadius: 1,
-        backgroundColor: "white",
-        p: 1.5,
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        boxShadow: "0px 1px 3px rgba(0,0,0,0.05)"
-      }}
-    >
-      <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 500 }}>
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600, mt: 0.5 }}>
-        {value || "—"}
-      </Typography>
-    </Box>
-  );
-}
+const TextFieldWrapper = memo(function TextFieldWrapper({ children }) {
+  return <Box sx={{ width: "100%" }}>{children}</Box>;
+});
 
-function InfoDialog({ open, onClose }) {
+function InvalidDialog({ open, errors, onClose }) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
@@ -1173,93 +1212,198 @@ function InfoDialog({ open, onClose }) {
       open={open}
       onClose={onClose}
       fullScreen={fullScreen}
-      TransitionComponent={Slide}
-      TransitionProps={{ direction: "up" }}
+      maxWidth="sm"
+      fullWidth
+      TransitionComponent={SlideUpTransition}
+      aria-labelledby="supplier-validation-dialog-title"
       PaperProps={{
         sx: {
-          width: { xs: "94vw", sm: 520 },
-          borderRadius: 4,
-          borderTop: "8px solid",
-          borderColor: "primary.main",
-          boxShadow: "0 8px 32px 0 #1976d220",
-          px: { xs: 2, sm: 4 },
-          py: 2.5,
-          background: "rgba(255,255,255,0.97)"
+          borderRadius: { xs: 0, sm: 3 },
+          border: { xs: "none", sm: `1px solid ${alpha(theme.palette.error.main, 0.18)}` }
         }
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
-        <InfoOutlinedIcon color="primary" sx={{ mr: 1, fontSize: 30 }} />
-        <DialogTitle
-          sx={{
-            p: 0,
-            fontWeight: 800,
-            fontSize: { xs: 18, sm: 22 },
-            letterSpacing: 0.2,
-            flexGrow: 1,
-            color: "primary.main"
-          }}
-        >
-          Supplier Details Guide
-        </DialogTitle>
-      </Box>
+      <DialogTitle
+        id="supplier-validation-dialog-title"
+        sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 900 }}
+      >
+        <ErrorOutlineRoundedIcon color="error" />
+        Cannot continue yet
+      </DialogTitle>
 
-      <Box
-        sx={{
-          height: 3,
-          width: "100%",
-          background: "linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)",
-          mb: 2,
-          borderRadius: 3,
-          boxShadow: "0 1px 7px #2196f33c"
-        }}
-      />
-
-      <DialogContent dividers sx={{ pb: 2.5, background: "rgba(250,251,252,0.07)" }}>
-        <Box component="ul" sx={{ pl: 0, m: 0, listStyle: "none" }}>
-          <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>
-            <AssignmentTurnedInIcon color="primary" sx={{ mt: "3px", mr: 1 }} />
-            <Typography variant="body2">
-              <b>Contractor Level:</b> Select <em>L1</em> or <em>L2</em> before filling anything else.
-            </Typography>
-          </Box>
-          <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>
-            <CheckCircleOutlineIcon color="success" sx={{ mt: "3px", mr: 1 }} />
-            <Typography variant="body2">
-              <b>TIN validation:</b> We auto-use your login TIN. You can re-validate anytime, and EACOP approvers on behalf of Non-Resident Suppliers  can switch
-              to Non-Resident Proxy when needed.
-            </Typography>
-          </Box>
-          <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1.5 }}>
-            <DialpadIcon color="action" sx={{ mt: "3px", mr: 1 }} />
-            <Typography variant="body2">
-              <b>Business Registration No. (mandatory):</b> BRN is a Must have as required by the 2025 URA Tax update.
-            </Typography>
-          </Box>
-          <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1 }}>
-            <PhoneAndroidIcon color="info" sx={{ mt: "3px", mr: 1 }} />
-            <Typography variant="body2">
-              Contact numbers should be digits only and <b>mandatory</b>; include country code if applicable.
-            </Typography>
-          </Box>
-          <Box component="li" sx={{ display: "flex", alignItems: "flex-start", mb: 1 }}>
-            <StarIcon sx={{ color: "#ff0000 ", mt: "3px", mr: 1 }} />
-            <Typography variant="body2">
-              All mandatory fields (<b>marked *</b>) must be correct to enable the <em>Next</em> button.
-            </Typography>
-          </Box>
-        </Box>
+      <DialogContent dividers>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          Resolve the following items before moving to the next step.
+        </Typography>
+        <List dense disablePadding>
+          {(errors || []).map((error) => (
+            <ListItem key={error} disableGutters sx={{ alignItems: "flex-start", py: 0.75 }}>
+              <ListItemIcon sx={{ minWidth: 32, mt: 0.2 }}>
+                <EditNoteIcon color="error" fontSize="small" />
+              </ListItemIcon>
+              <ListItemText
+                primary={error}
+                primaryTypographyProps={{ variant: "body2", fontWeight: 700 }}
+              />
+            </ListItem>
+          ))}
+        </List>
       </DialogContent>
-      <DialogActions sx={{ py: 1 }}>
+
+      <DialogActions sx={{ px: 2.5, py: 2 }}>
+        <Button type="button" variant="contained" color="error" onClick={onClose} fullWidth={fullScreen}>
+          OK
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function ProxyConfirmDialog({ open, loading, onCancel, onConfirm }) {
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      fullScreen={fullScreen}
+      maxWidth="xs"
+      fullWidth
+      TransitionComponent={SlideDownTransition}
+      aria-labelledby="proxy-confirm-dialog-title"
+      PaperProps={{
+        sx: {
+          borderRadius: { xs: 0, sm: 3 },
+          border: { xs: "none", sm: `1px solid ${alpha(theme.palette.secondary.main, 0.2)}` }
+        }
+      }}
+    >
+      <DialogTitle
+        id="proxy-confirm-dialog-title"
+        sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 900 }}
+      >
+        <PublicIcon color="secondary" />
+        Apply for Non-Resident Supplier
+      </DialogTitle>
+
+      <DialogContent dividers>
+        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+          This will validate centralized TIN <strong>{NON_RESIDENT_PROXY_TIN}</strong> and set Contractor Level to <strong>L1</strong>. You can still review and edit allowed fields before proceeding.
+        </Typography>
+      </DialogContent>
+
+      <DialogActions sx={{ px: 2.5, py: 2 }}>
+        <Button type="button" color="inherit" onClick={onCancel} disabled={loading}>
+          Cancel
+        </Button>
         <Button
+          type="button"
           variant="contained"
-          onClick={onClose}
-          fullWidth={fullScreen}
-          sx={{ borderRadius: 1, fontWeight: 700, fontSize: 16, boxShadow: "0 2px 8px #1976d218" }}
+          color="secondary"
+          onClick={onConfirm}
+          disabled={loading}
+          startIcon={loading ? <CircularProgress size={18} color="inherit" /> : <PublicIcon />}
         >
+          {loading ? "Applying…" : "Apply"}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function InfoDialog({ open, onClose }) {
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const guideItems = [
+    {
+      icon: <AssignmentTurnedInIcon color="primary" />,
+      title: "Contractor Level",
+      description: "Classify the supplier as Level 1 or Level 2 before transaction details are captured."
+    },
+    {
+      icon: <CheckCircleOutlineIcon color="success" />,
+      title: "TIN Validation",
+      description: "The system can use the login TIN, manual TIN entry, or approver-only non-resident proxy mode."
+    },
+    {
+      icon: <SearchIcon color="primary" />,
+      title: "Reference Lookup",
+      description: "For amendments or renewals, validate the existing reference before pre-filling supplier, client, contract, transaction, and attachment details."
+    },
+    {
+      icon: <DialpadIcon color="action" />,
+      title: "BRN / NIN",
+      description: "Companies require BRN; individuals use NIN details returned by TIN validation."
+    },
+    {
+      icon: <PhoneAndroidIcon color="info" />,
+      title: "Contact & Work Location",
+      description: "Provide a valid Ugandan contact number and the supplier’s operational work location."
+    }
+  ];
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullScreen={fullScreen}
+      maxWidth="sm"
+      fullWidth
+      TransitionComponent={SlideUpTransition}
+      aria-labelledby="supplier-info-dialog-title"
+      PaperProps={{
+        sx: {
+          borderRadius: { xs: 0, sm: 3 },
+          border: { xs: "none", sm: `1px solid ${alpha(theme.palette.primary.main, 0.16)}` }
+        }
+      }}
+    >
+      <DialogTitle
+        id="supplier-info-dialog-title"
+        sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: 900 }}
+      >
+        <InfoOutlinedIcon color="primary" />
+        Supplier Details Guide
+      </DialogTitle>
+
+      <DialogContent dividers>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, lineHeight: 1.7 }}>
+          This step is organized around focused navigation: validate identity first, classify the supplier, then provide contact and location details. Each entry point gives enough context for users who land directly on this page.
+        </Typography>
+
+        <List dense disablePadding>
+          {guideItems.map((item) => (
+            <ListItem
+              key={item.title}
+              disableGutters
+              sx={{
+                alignItems: "flex-start",
+                py: 1.1,
+                borderBottom: `1px solid ${alpha(theme.palette.divider, 0.75)}`,
+                "&:last-of-type": { borderBottom: 0 }
+              }}
+            >
+              <ListItemIcon sx={{ minWidth: 38, mt: 0.2 }}>{item.icon}</ListItemIcon>
+              <ListItemText
+                primary={item.title}
+                secondary={item.description}
+                primaryTypographyProps={{ variant: "subtitle2", fontWeight: 900 }}
+                secondaryTypographyProps={{ variant: "body2", color: "text.secondary", lineHeight: 1.6, mt: 0.25 }}
+              />
+            </ListItem>
+          ))}
+        </List>
+      </DialogContent>
+
+      <DialogActions sx={{ px: 2.5, py: 2 }}>
+        <Button type="button" variant="contained" onClick={onClose} fullWidth={fullScreen}>
           Close
         </Button>
       </DialogActions>
     </Dialog>
   );
 }
+
+export default SupplierImporterStep;

@@ -1,51 +1,91 @@
-
 import axios from 'axios';
-import keycloak, { getToken } from 'keycloak';
+
+import {
+  ensureFreshToken,
+  getToken,
+  keycloakReady
+} from 'keycloak';
 
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_APP_API_URL || '/api',
   timeout: 30000,
-  headers: { 'Content-Type': 'application/json' },
+  headers: {
+    'Content-Type': 'application/json'
+  }
 });
 
-let refreshingPromise = null;
-const maskToken = (t) => (t ? `${t.slice(0, 10)}…${t.slice(-6)}` : '');
+const SAFETY_SECONDS = 180;
 
-const SAFETY_SECONDS = 180; 
+let refreshingPromise = null;
+
+const isDev =
+  typeof import.meta !== 'undefined'
+    ? Boolean(import.meta.env?.DEV)
+    : false;
+
+const maskToken = (token) => {
+  if (!token) return '';
+  return `${token.slice(0, 10)}…${token.slice(-6)}`;
+};
+
+function notifySessionExpired() {
+  window.dispatchEvent(
+    new CustomEvent('auth:session-expired', {
+      detail: {
+        reason: 'TOKEN_REFRESH_FAILED'
+      }
+    })
+  );
+}
+
+async function refreshTokenOnce(minValidity = SAFETY_SECONDS) {
+  if (!refreshingPromise) {
+    refreshingPromise = ensureFreshToken(minValidity)
+      .then((ok) => {
+        if (!ok) {
+          throw new Error('Token refresh failed');
+        }
+
+        return true;
+      })
+      .finally(() => {
+        refreshingPromise = null;
+      });
+  }
+
+  return refreshingPromise;
+}
 
 axiosInstance.interceptors.request.use(
   async (config) => {
     config.headers = config.headers ?? {};
 
-    try {
-      if (typeof keycloak?.isTokenExpired === 'function' && keycloak.isTokenExpired(SAFETY_SECONDS)) {
-        console.log('[Keycloak] token expiring → refreshing…');
+    await keycloakReady;
 
-        if (!refreshingPromise) {
-          refreshingPromise = keycloak
-            .updateToken(SAFETY_SECONDS) 
-            .catch((err) => {
-              console.error('[Keycloak] updateToken failed', err);
-              if (typeof keycloak?.login === 'function') keycloak.login();
-              throw err;
-            })
-            .finally(() => {
-              refreshingPromise = null;
-            });
-        }
-        await refreshingPromise;
-        console.log('[Keycloak] token refreshed');
+    try {
+      const token = getToken();
+
+      if (token) {
+        await refreshTokenOnce(SAFETY_SECONDS);
       }
-    } catch (err) {
-      console.error('[Keycloak] failed to refresh token', err);
+    } catch (error) {
+      /**
+       * Do not login here.
+       * Let the request continue with the currently valid token if available.
+       */
+      console.warn('[Axios] token refresh before request failed', error);
     }
 
-    const token = (typeof getToken === 'function' ? getToken() : keycloak?.token) || null;
+    const token = getToken();
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      const method = (config.method || 'GET').toUpperCase();
-      const path = `${config.baseURL || ''}${config.url || ''}`;
-      console.debug(`[axios] → ${method} ${path} auth=${maskToken(token)}`);
+
+      if (isDev) {
+        const method = String(config.method || 'GET').toUpperCase();
+        const path = `${config.baseURL || ''}${config.url || ''}`;
+        console.debug(`[axios] → ${method} ${path} auth=${maskToken(token)}`);
+      }
     }
 
     return config;
@@ -57,25 +97,32 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const { response, config } = error;
+
     if (response?.status === 401 && config && !config.__isRetryRequest) {
       try {
-        if (!refreshingPromise) {
-          refreshingPromise = keycloak
-            .updateToken(SAFETY_SECONDS)
-            .finally(() => { refreshingPromise = null; });
-        }
-        await refreshingPromise;
+        await refreshTokenOnce(30);
 
-        const retryCfg = { ...config, __isRetryRequest: true };
-        const token = (typeof getToken === 'function' ? getToken() : keycloak?.token) || null;
-        if (token) {
-          retryCfg.headers = { ...(retryCfg.headers || {}), Authorization: `Bearer ${token}` };
-        }
-        return axiosInstance(retryCfg);
-      } catch {
-        if (typeof keycloak?.login === 'function') keycloak.login();
+        const token = getToken();
+
+        const retryConfig = {
+          ...config,
+          __isRetryRequest: true,
+          headers: {
+            ...(config.headers || {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          }
+        };
+
+        return axiosInstance(retryConfig);
+      } catch (refreshError) {
+        console.error('[Axios] token refresh after 401 failed', refreshError);
+
+        notifySessionExpired();
+
+        return Promise.reject(refreshError);
       }
     }
+
     return Promise.reject(error);
   }
 );

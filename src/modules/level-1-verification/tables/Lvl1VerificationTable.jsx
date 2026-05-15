@@ -1,95 +1,299 @@
-
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Box,
-  CircularProgress,
-  Snackbar,
   Alert,
-  IconButton,
+  Box,
   Button,
-  Typography,
-  Table,
-  TableBody,useMediaQuery,
-  TableCell,
-  TablePagination,
-  TableContainer,
-  LinearProgress,
-  TableHead,
-  TableRow,
-  Paper,
   Chip,
+  CircularProgress,
   Divider,
   FormControl,
+  Grow,
+  IconButton,
+  InputAdornment,
   InputLabel,
-  Select,
+  LinearProgress,
   MenuItem,
+  Paper,
+  Select,
+  Snackbar,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
   TextField,
   Tooltip,
-  useTheme,
-  Grow,
-  InputAdornment,
+  Typography,
+  useMediaQuery
 } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import DescriptionIcon from '@mui/icons-material/Description';
 import SearchIcon from '@mui/icons-material/Search';
-import {
-  Visibility as VisibilityIcon,
-} from '@mui/icons-material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
+import FilterAltOffRoundedIcon from '@mui/icons-material/FilterAltOffRounded';
+import SearchOffRoundedIcon from '@mui/icons-material/SearchOffRounded';
+import AssignmentTurnedInRoundedIcon from '@mui/icons-material/AssignmentTurnedInRounded';
+import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
+import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import * as XLSX from 'xlsx';
 import useAuth from 'hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import ApplicationsApis from 'modules/applications/apis/ApplicationsApis';
 
-const ROWS_PER_PAGE = 20;
+const DEFAULT_ROWS_PER_PAGE = 20;
+const ROWS_PER_PAGE_OPTIONS = [10, 20, 50, 100];
+
+const STATUS_OPTIONS = [
+  'DRAFTED',
+  'SUBMITTED',
+  'CONTRACTOR_VERIFIED',
+  'CONTRACTOR_REJECTED',
+  'CONFIRMED',
+  'RECOMMENDED',
+  'NOT_RECOMMENDED',
+  'VERIFIED',
+  'CLARIFICATION_REQUESTED',
+  'RE_VERIFIED',
+  'REJECTED',
+  'APPROVED'
+];
+
+const STATUS_CHIP_PROPS = {
+  DRAFTED: { color: 'default' },
+  SUBMITTED: { color: 'info' },
+  CONTRACTOR_VERIFIED: { color: 'success' },
+  CONTRACTOR_REJECTED: { color: 'error' },
+  CONFIRMED: { color: 'success' },
+  RECOMMENDED: { color: 'success' },
+  NOT_RECOMMENDED: { color: 'warning' },
+  VERIFIED: { color: 'success' },
+  CLARIFICATION_REQUESTED: { color: 'warning' },
+  RE_VERIFIED: { color: 'info' },
+  REJECTED: { color: 'error' },
+  APPROVED: { color: 'success' }
+};
+
+function normalizeText(value) {
+  return String(value ?? '').trim();
+}
+
+function normalizeStatus(value) {
+  return normalizeText(value).toUpperCase();
+}
 
 function formatEnumLabel(enumValue) {
-  if (!enumValue) return '—';
-  return enumValue
+  const value = normalizeText(enumValue);
+  if (!value) return '—';
+
+  return value
     .toLowerCase()
     .split('_')
+    .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 }
 
 function getStatusChipProps(status) {
-  const label = formatEnumLabel(status);
-  switch (status) {
-    case 'DRAFTED':
-      return { color: 'default', label };
-    case 'SUBMITTED':
-      return { color: 'info', label };
-    case 'CONTRACTOR_VERIFIED':
-      return { color: 'success', label };
-    case 'CONTRACTOR_REJECTED':
-      return { color: 'error', label };
-    case 'CONFIRMED':
-      return { color: 'success', label };
-    case 'RECOMMENDED':
-      return { color: 'success', label };
-    case 'NOT_RECOMMENDED':
-      return { color: 'warning', label };
-    case 'VERIFIED':
-      return { color: 'success', label };
-    case 'CLARIFICATION_REQUESTED':
-      return { color: 'warning', label };
-    case 'RE_VERIFIED':
-      return { color: 'info', label };
-    case 'REJECTED':
-      return { color: 'error', label };
-    case 'APPROVED':
-      return { color: 'success', label };
-    default:
-      return { color: 'default', label };
-  }
+  const normalized = normalizeStatus(status);
+  return {
+    ...(STATUS_CHIP_PROPS[normalized] || { color: 'default' }),
+    label: formatEnumLabel(normalized).toUpperCase()
+  };
 }
 
-function useDebouncedValue(value, delay = 350) {
-  const [v, setV] = useState(value);
+function getApplicationId(app, index) {
+  return (
+    app?.instanceId ||
+    app?.id ||
+    app?.applicationId ||
+    app?.referenceNo ||
+    `application-${index}`
+  );
+}
+
+function getSupplierTin(app) {
+  return normalizeText(
+    app?.supplierDetails?.tin ||
+      app?.supplierTin ||
+      app?.taxpayerTin ||
+      app?.tin
+  );
+}
+
+function getSupplierName(app) {
+  return normalizeText(
+    app?.supplierDetails?.legalName ||
+      app?.supplierDetails?.tradingName ||
+      app?.supplierName ||
+      app?.taxpayerName
+  );
+}
+
+function parseLocalDate(value, endOfDay = false) {
+  if (!value) return null;
+
+  const [year, month, day] = String(value).split('-').map(Number);
+  if (!year || !month || !day) return null;
+
+  return endOfDay
+    ? new Date(year, month - 1, day, 23, 59, 59, 999)
+    : new Date(year, month - 1, day, 0, 0, 0, 0);
+}
+
+function toDateTime(value) {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatDateTime(value) {
+  const parsed = toDateTime(value);
+  if (!parsed) return '—';
+
+  return parsed.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function useDebouncedValue(value, delay = 300) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
   useEffect(() => {
-    const t = setTimeout(() => setV(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return v;
+    const timer = window.setTimeout(() => setDebouncedValue(value), delay);
+    return () => window.clearTimeout(timer);
+  }, [delay, value]);
+
+  return debouncedValue;
+}
+
+function buildSearchIndex(app) {
+  return [
+    app?.referenceNo,
+    app?.applicationPurpose,
+    app?.status,
+    getSupplierName(app),
+    getSupplierTin(app),
+    app?.instanceId,
+    app?.id
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+}
+
+function exportApplicationsToExcel(applications) {
+  const data = applications.map((app) => ({
+    'Reference No': app?.referenceNo || '',
+    'Created On': formatDateTime(app?.createdOn),
+    Status: formatEnumLabel(app?.status),
+    Purpose: formatEnumLabel(app?.applicationPurpose),
+    'Supplier Legal Name': getSupplierName(app),
+    'Supplier TIN': getSupplierTin(app),
+    'Instance ID': app?.instanceId || app?.id || ''
+  }));
+
+  const workbook = XLSX.utils.book_new();
+  const worksheet = XLSX.utils.json_to_sheet(data);
+  worksheet['!cols'] = [
+    { wch: 24 },
+    { wch: 24 },
+    { wch: 24 },
+    { wch: 38 },
+    { wch: 34 },
+    { wch: 18 },
+    { wch: 28 }
+  ];
+
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'My Applications');
+  XLSX.writeFile(workbook, 'my-eacop-applications.xlsx');
+}
+
+function LoadingState() {
+  return (
+    <Box
+      sx={{
+        py: 7,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        color: 'text.secondary'
+      }}
+      role="status"
+      aria-label="Loading applications"
+    >
+      <CircularProgress size={42} thickness={4} sx={{ mb: 2 }} />
+      <Typography variant="subtitle1" fontWeight={700} color="text.primary">
+        Fetching applications…
+      </Typography>
+      <Typography variant="body2" sx={{ mt: 0.5 }}>
+        Loading your Level 1 verification application list.
+      </Typography>
+      <LinearProgress
+        sx={{
+          mt: 3,
+          width: '60%',
+          maxWidth: 320,
+          height: 4,
+          borderRadius: 999
+        }}
+      />
+    </Box>
+  );
+}
+
+function ErrorState({ message, onRetry }) {
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        p: 4,
+        textAlign: 'center',
+        borderRadius: 3,
+        borderColor: 'error.light',
+        bgcolor: (theme) => alpha(theme.palette.error.main, 0.035)
+      }}
+    >
+      <Typography variant="subtitle1" fontWeight={800} color="error.main">
+        Could not load applications
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+        {message || 'Please retry. If the issue persists, contact support.'}
+      </Typography>
+      <Button sx={{ mt: 2 }} variant="contained" startIcon={<RefreshRoundedIcon />} onClick={onRetry}>
+        Retry
+      </Button>
+    </Paper>
+  );
+}
+
+function EmptyState({ hasFilters, onClearFilters }) {
+  return (
+    <Box sx={{ py: 6, textAlign: 'center' }}>
+      <SearchOffRoundedIcon sx={{ fontSize: 46, color: 'text.disabled', mb: 1 }} />
+      <Typography variant="subtitle1" fontWeight={800}>
+        {hasFilters ? 'No matching applications' : 'No applications found'}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        {hasFilters
+          ? 'Clear filters or adjust your search terms to broaden the result set.'
+          : 'Applications assigned to your TIN will appear here once available.'}
+      </Typography>
+      {hasFilters && (
+        <Button sx={{ mt: 2 }} startIcon={<FilterAltOffRoundedIcon />} onClick={onClearFilters}>
+          Clear filters
+        </Button>
+      )}
+    </Box>
+  );
 }
 
 export default function Lvl1VerificationTable({ onView, onCount }) {
@@ -99,9 +303,9 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
   const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
   const isMdDown = useMediaQuery(theme.breakpoints.down('md'));
 
-  // Responsive visibility flags
-  const showNameCol = !isSmDown;   // Hide "Name" on very small screens
-  const showCreatedCol = !isMdDown; // Hide "Created On" on md-down
+  const showSupplierColumn = !isSmDown;
+  const showCreatedColumn = !isMdDown;
+
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -110,460 +314,561 @@ export default function Lvl1VerificationTable({ onView, onCount }) {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(0);
-
-  const [selectedApp, setSelectedApp] = useState(null);
-  const [modalOpen, setModalOpen] = useState(false);
-
+  const [rowsPerPage, setRowsPerPage] = useState(DEFAULT_ROWS_PER_PAGE);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
-    severity: 'info',
+    severity: 'info'
   });
 
-  const previousRowsRef = useRef([]);
-  const [newRecords, setNewRecords] = useState([]);
+  const previousIdsRef = useRef(new Set());
+  const hasLoadedOnceRef = useRef(false);
+  const [newRecordIds, setNewRecordIds] = useState(() => new Set());
 
   const debouncedSearch = useDebouncedValue(search, 300);
+  const userName = normalizeText(user?.username);
+
+  const closeSnackbar = useCallback(() => {
+    setSnackbar((previous) => ({ ...previous, open: false }));
+  }, []);
+
+  const showSnackbar = useCallback((message, severity = 'info') => {
+    setSnackbar({ open: true, message, severity });
+  }, []);
+
+  const clearFilters = useCallback(() => {
+    setStatusFilter('');
+    setDateFrom('');
+    setDateTo('');
+    setSearch('');
+    setPage(0);
+  }, []);
+
+  const reload = useCallback(() => {
+    setRefreshKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
-    if (!user?.username) {
+    if (!userName) {
+      setApplications([]);
       setLoading(false);
-      return;
+      setError('Unable to identify your user account. Please sign in again.');
+      onCount?.(0);
+      return undefined;
     }
-    const ctrl = new AbortController();
 
-    (async () => {
+    const controller = new AbortController();
+    let mounted = true;
+
+    async function loadApplications() {
+      setLoading(true);
+      setError('');
+
       try {
-        setLoading(true);
-        const list = await ApplicationsApis.getMyApplicationsLevelOne(ctrl.signal);
+        const list = await ApplicationsApis.getMyApplicationsLevelOne(controller.signal);
+        if (!mounted) return;
 
-        const mine = Array.isArray(list)
-          ? list.filter(
-              (app) => app.supplierDetails?.tin?.toString() === user.username.toString()
-            )
-          : [];
+        const safeList = Array.isArray(list) ? list : [];
+        const mine = safeList
+          .filter((app) => getSupplierTin(app) === userName)
+          .sort((a, b) => {
+            const left = toDateTime(a?.createdOn)?.getTime() || 0;
+            const right = toDateTime(b?.createdOn)?.getTime() || 0;
+            return right - left;
+          });
 
-        
-        mine.sort((a, b) => new Date(b.createdOn) - new Date(a.createdOn));
+        const currentIds = new Set(mine.map((app, index) => getApplicationId(app, index)));
+
+        if (hasLoadedOnceRef.current) {
+          const added = [...currentIds].filter((id) => !previousIdsRef.current.has(id));
+          if (added.length) {
+            setNewRecordIds((previous) => {
+              const next = new Set(previous);
+              added.forEach((id) => next.add(id));
+              return next;
+            });
+            showSnackbar(`${added.length} new application${added.length === 1 ? '' : 's'} loaded.`, 'info');
+          }
+        }
+
+        previousIdsRef.current = currentIds;
+        hasLoadedOnceRef.current = true;
         setApplications(mine);
-        setError('');
-      } catch (e) {
-        if (e.name !== 'CanceledError') {
-          console.error(e);
-          setError('Could not load applications – please retry.');
+      } catch (err) {
+        if (!mounted) return;
+
+        const aborted =
+          err?.name === 'CanceledError' ||
+          err?.name === 'AbortError' ||
+          err?.code === 'ERR_CANCELED' ||
+          err?.appContext?.isAbort;
+
+        if (!aborted) {
+          setApplications([]);
+          setError('Could not load applications. Check your connection and retry.');
         }
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
-    })();
+    }
+
+    loadApplications();
 
     return () => {
-      ctrl.abort();
+      mounted = false;
+      controller.abort();
     };
-  }, [user?.username]);
+  }, [onCount, refreshKey, showSnackbar, userName]);
 
-  useEffect(() => {
-    const prevIds = previousRowsRef.current.map((r) => r.instanceId);
-    const currIds = applications.map((r) => r.instanceId);
-    const added = currIds.filter((id) => !prevIds.includes(id));
-    if (added.length) {
-      setNewRecords((prev) => [...prev, ...added]);
-    }
-    previousRowsRef.current = applications;
+  const statusCounts = useMemo(() => {
+    const map = new Map();
+    applications.forEach((app) => {
+      const status = normalizeStatus(app?.status) || 'UNKNOWN';
+      map.set(status, (map.get(status) || 0) + 1);
+    });
+    return map;
   }, [applications]);
 
   const filteredApplications = useMemo(() => {
+    const query = normalizeText(debouncedSearch).toLowerCase();
+    const from = parseLocalDate(dateFrom);
+    const to = parseLocalDate(dateTo, true);
+
     return applications.filter((app) => {
-      if (statusFilter && app.status !== statusFilter) return false;
+      if (statusFilter && normalizeStatus(app?.status) !== statusFilter) return false;
 
-      const query = (debouncedSearch || '').trim().toLowerCase();
-      if (query) {
-        const s = [
-          app.referenceNo,
-          app.supplierDetails?.legalName,
-          app.applicationPurpose,
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!s.includes(query)) return false;
-      }
+      if (query && !buildSearchIndex(app).includes(query)) return false;
 
-      if (dateFrom) {
-        const from = new Date(dateFrom);
-        const created = new Date(app.createdOn);
-        if (created < from) return false;
-      }
+      const created = toDateTime(app?.createdOn);
+      if (from && (!created || created < from)) return false;
+      if (to && (!created || created > to)) return false;
 
-      if (dateTo) {
-        const to = new Date(dateTo);
-        const created = new Date(app.createdOn);
-        if (created > to) return false;
-      }
       return true;
     });
-  }, [applications, statusFilter, debouncedSearch, dateFrom, dateTo]);
+  }, [applications, dateFrom, dateTo, debouncedSearch, statusFilter]);
 
   useEffect(() => {
     onCount?.(filteredApplications.length);
-  }, [filteredApplications, onCount]);
+  }, [filteredApplications.length, onCount]);
 
   useEffect(() => {
     setPage(0);
-  }, [statusFilter, debouncedSearch, dateFrom, dateTo]);
+  }, [statusFilter, debouncedSearch, dateFrom, dateTo, rowsPerPage]);
 
-  const openSnackbar = (message, severity = 'success') => {
-    setSnackbar({ open: true, message, severity });
-  };
-  const closeSnackbar = () => {
-    setSnackbar((prev) => ({ ...prev, open: false }));
-  };
+  useEffect(() => {
+    const maxPage = Math.max(0, Math.ceil(filteredApplications.length / rowsPerPage) - 1);
+    if (page > maxPage) setPage(maxPage);
+  }, [filteredApplications.length, page, rowsPerPage]);
 
-  const formatDate = (isoString) => {
-    if (!isoString) return '—';
-    const d = new Date(isoString);
-    return d.toLocaleString();
-  };
+  const pagedApplications = useMemo(() => {
+    const start = page * rowsPerPage;
+    return filteredApplications.slice(start, start + rowsPerPage);
+  }, [filteredApplications, page, rowsPerPage]);
 
-  const handleOpenModal = (app) => {
-    setSelectedApp(app);
-    setModalOpen(true);
-  };
-  const handleCloseModal = () => {
-    setModalOpen(false);
-    setSelectedApp(null);
-  };
+  const hasFilters = Boolean(statusFilter || dateFrom || dateTo || search);
 
-  const handleExportExcel = () => {
-    if (!filteredApplications || filteredApplications.length === 0) return;
+  const columnCount = 4 + (showSupplierColumn ? 1 : 0) + (showCreatedColumn ? 1 : 0);
 
-    const data = filteredApplications.map((app) => ({
-      'Reference No': app.referenceNo || '',
-      'Created On': formatDate(app.createdOn),
-      Status: formatEnumLabel(app.status),
-      Purpose: formatEnumLabel(app.applicationPurpose),
-      'Supplier Legal Name': app.supplierDetails?.legalName || '',
-      'Supplier TIN': app.supplierDetails?.tin || '',
-    }));
-
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(data);
-    XLSX.utils.book_append_sheet(wb, ws, 'My Applications');
-    XLSX.writeFile(wb, 'my-eacop-applications.xlsx');
-  };
-
-  const handleView = (app) => {
-    setNewRecords((prev) => prev.filter((id) => id !== app.instanceId));
-    if (onView) {
-      onView(app);
-    } else {
-      navigate(`/everification/${app.referenceNo}`);
+  const handleExportExcel = useCallback(() => {
+    if (!filteredApplications.length) {
+      showSnackbar('There are no applications to export.', 'warning');
+      return;
     }
-  };
+
+    exportApplicationsToExcel(filteredApplications);
+    showSnackbar('Excel export generated.', 'success');
+  }, [filteredApplications, showSnackbar]);
+
+  const handleView = useCallback(
+    (app, index) => {
+      const rowId = getApplicationId(app, index);
+      setNewRecordIds((previous) => {
+        if (!previous.has(rowId)) return previous;
+        const next = new Set(previous);
+        next.delete(rowId);
+        return next;
+      });
+
+      if (typeof onView === 'function') {
+        onView(app);
+        return;
+      }
+
+      navigate(`/everification/${app?.referenceNo || ''}`, { state: app });
+    },
+    [navigate, onView]
+  );
 
   if (loading) {
-    return (
-      <Box
-        sx={{
-          mt: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          color: 'text.secondary',
-        }}
-        role="status"
-        aria-label="Loading"
-      >
-        <CircularProgress size={48} thickness={4} sx={{ mb: 2, color: 'primary.main' }} />
-        <Typography variant="subtitle1" fontWeight={500}>
-          Fetching data… please hold on
-        </Typography>
-        <Typography variant="caption">
-          This may take a few seconds depending on network speed.
-        </Typography>
-        <LinearProgress
-          sx={{
-            mt: 3,
-            width: '60%',
-            maxWidth: 280,
-            height: 4,
-            borderRadius: 2,
-            backgroundColor: 'grey.200',
-            '& .MuiLinearProgress-bar': { backgroundColor: 'primary.light' },
-          }}
-        />
-      </Box>
-    );
+    return <LoadingState />;
   }
 
   if (error) {
-    return (
-      <Box sx={{ textAlign: 'center', mt: 5 }}>
-        <Typography color="error">{error}</Typography>
-        <Button sx={{ mt: 2 }} onClick={() => window.location.reload()}>
-          Retry
-        </Button>
-      </Box>
-    );
+    return <ErrorState message={error} onRetry={reload} />;
   }
 
   return (
-    <Box sx={{ p: 1 }}>
-   
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 2,
-          mb: 2,
-        }}
-      >
-        <FormControl sx={{ minWidth: 280 }} size="small">
-          <InputLabel id="status-filter-label">Filter by Status</InputLabel>
-          <Select
-            labelId="status-filter-label"
-            value={statusFilter}
-            label="Filter by Status"
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <MenuItem value="">All Statuses</MenuItem>
-            {[
-              'DRAFTED','SUBMITTED','CONTRACTOR_VERIFIED','CONTRACTOR_REJECTED','CONFIRMED',
-              'RECOMMENDED','NOT_RECOMMENDED','VERIFIED','CLARIFICATION_REQUESTED','RE_VERIFIED','REJECTED','APPROVED'
-            ].map((s) => (
-              <MenuItem key={s} value={s}>{formatEnumLabel(s)}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <Typography variant="h6" fontWeight={800} color="primary">
-          MY APPLICATIONS TABLE
-        </Typography>
-
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-          <TextField
-            label="Search (Ref, purpose, supplier)…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            size="small"
-            sx={{ width: 300 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }}
-          />
-
-          <TextField
-            label="From Date"
-            type="date"
-            size="small"
-            InputLabelProps={{ shrink: true }}
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-          />
-
-          <TextField
-            label="To Date"
-            type="date"
-            size="small"
-            InputLabelProps={{ shrink: true }}
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-          />
-
-          <Button
-            variant="outlined"
-            onClick={() => {
-              setStatusFilter('');
-              setDateFrom('');
-              setDateTo('');
-              setSearch('');
-            }}
-          >
-            Clear
-          </Button>
-
-          <Tooltip title="Export to Excel">
-            <IconButton color="success" onClick={handleExportExcel} sx={{ p: 0.5 }}>
-              <DescriptionIcon />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </Box>
-
-     
-      <TableContainer
-  component={Paper}
-  variant="outlined"
-  sx={{
-    borderRadius: 1,
-    boxShadow: 2,
-    overflowX: 'auto',    // allow horizontal scroll
-    overflowY: 'hidden',
-  }}
->
-  <Table
-    stickyHeader
-    sx={{
-      tableLayout: 'fixed',
-      minWidth: 900,      // enough room but scrollable
-      width: '100%',
-    }}
-  >
-    <TableHead>
-      <TableRow
-        sx={{
-          '& th': {
-            background: '#e3f2fd',
-            fontWeight: 700,
-            letterSpacing: 0.3,
-            borderBottom: '2px solid #90caf9',
-            color: '#184488',
-            py: 1.25,
-            whiteSpace: 'nowrap',
-          },
-        }}
-      >
-        <TableCell>Reference No</TableCell>
-        <TableCell>Application Purpose</TableCell>
-        {showNameCol && <TableCell>Name</TableCell>}
-        {showCreatedCol && <TableCell>Created On</TableCell>}
-        <TableCell>Status</TableCell>
-        <TableCell align="right">Action</TableCell>
-      </TableRow>
-    </TableHead>
-
-    <TableBody>
-      {!filteredApplications.length && (
-        <TableRow>
-          <TableCell colSpan={6} align="center">
-            No applications found.
-          </TableCell>
-        </TableRow>
-      )}
-
-      {filteredApplications
-        .slice(page * ROWS_PER_PAGE, page * ROWS_PER_PAGE + ROWS_PER_PAGE)
-        .map((app) => (
-          <TableRow
-            key={app.instanceId}
-            hover
-            sx={{
-              '&:nth-of-type(odd)': { bgcolor: (th) => th.palette.action.hover },
-              '&:hover': { bgcolor: (th) => th.palette.action.selected },
-            }}
-          >
-            {/* Reference No */}
-            <TableCell sx={{ py: 0.75, fontWeight: 600, minWidth: 140 }}>
-              {app.referenceNo || '—'}
-              {newRecords.includes(app.instanceId) && (
-                <Grow in timeout={500}>
-                  <Chip
-                    label="NEW"
-                    size="small"
-                    color="info"
-                    sx={{ ml: 1, height: 22 }}
-                  />
-                </Grow>
-              )}
-            </TableCell>
-
-            {/* Application Purpose */}
-            <TableCell sx={{ py: 0.75, minWidth: 180 }}>
-              {(formatEnumLabel(app.applicationPurpose) || '').toUpperCase()}
-            </TableCell>
-
-            {/* Supplier Name (hidden on xs) */}
-            {showNameCol && (
-              <TableCell sx={{ py: 0.75, minWidth: 200 }}>
-                {app.supplierDetails?.legalName || '—'}
-              </TableCell>
-            )}
-
-            {/* Created On (hidden on md-down) */}
-            {showCreatedCol && (
-              <TableCell sx={{ py: 0.75, minWidth: 180 }}>
-                {formatDate(app.createdOn)}
-              </TableCell>
-            )}
-
-            {/* Status */}
-            <TableCell sx={{ py: 0.75, minWidth: 130 }}>
-              <Chip
-                variant="outlined"
-                size="small"
-                {...{
-                  ...getStatusChipProps(app.status),
-                  label: getStatusChipProps(app.status).label?.toUpperCase(),
-                }}
-                sx={{ borderRadius: '16px' }}
-              />
-            </TableCell>
-
-            {/* Action – keep visible & right-aligned */}
-            <TableCell
-              align="right"
+    <Paper
+      elevation={0}
+      sx={{
+        borderRadius: 3,
+        overflow: 'hidden',
+        border: `1px solid ${alpha(theme.palette.divider, 0.75)}`,
+        bgcolor: 'background.paper'
+      }}
+    >
+      <Box sx={{ p: { xs: 1.5, md: 2 } }}>
+        <Stack
+          direction={{ xs: 'column', lg: 'row' }}
+          spacing={1.5}
+          alignItems={{ xs: 'stretch', lg: 'center' }}
+          justifyContent="space-between"
+          sx={{ mb: 1.5 }}
+        >
+          <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
+            <Box
               sx={{
-                py: 0.75,
-                minWidth: 120,
-                whiteSpace: 'nowrap',
+                width: 40,
+                height: 40,
+                borderRadius: 2,
+                display: 'grid',
+                placeItems: 'center',
+                color: 'primary.main',
+                bgcolor: alpha(theme.palette.primary.main, 0.08),
+                flexShrink: 0
               }}
             >
-              <Box
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  color: 'primary.main',
-                  cursor: 'pointer',
-                  '&:hover': { textDecoration: 'underline' },
-                }}
-                onClick={() => handleView(app)}
+              <AssignmentTurnedInRoundedIcon />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" fontWeight={900} color="text.primary" noWrap>
+                My Applications
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Search, classify, export, and open Level 1 verification records.
+              </Typography>
+            </Box>
+            <Chip
+              size="small"
+              color="primary"
+              variant="outlined"
+              label={`${filteredApplications.length} shown`}
+              sx={{ fontWeight: 800 }}
+            />
+          </Stack>
+
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={1}
+            alignItems={{ xs: 'stretch', md: 'center' }}
+            justifyContent="flex-end"
+            sx={{ flexWrap: 'wrap' }}
+          >
+            <TextField
+              label="Search reference, purpose, supplier, TIN"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              size="small"
+              sx={{ width: { xs: '100%', md: 340 } }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: search ? (
+                  <InputAdornment position="end">
+                    <Tooltip title="Clear search">
+                      <IconButton size="small" onClick={() => setSearch('')} edge="end">
+                        <CloseIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </InputAdornment>
+                ) : null
+              }}
+            />
+
+            <FormControl sx={{ minWidth: { xs: '100%', md: 210 } }} size="small">
+              <InputLabel id="status-filter-label">Status</InputLabel>
+              <Select
+                labelId="status-filter-label"
+                value={statusFilter}
+                label="Status"
+                onChange={(event) => setStatusFilter(event.target.value)}
               >
-                <VisibilityIcon fontSize="small" sx={{ mr: 0.5 }} />
-                View
-              </Box>
-            </TableCell>
-          </TableRow>
-        ))}
-    </TableBody>
-  </Table>
-</TableContainer>
+                <MenuItem value="">All Statuses</MenuItem>
+                {STATUS_OPTIONS.map((status) => (
+                  <MenuItem key={status} value={status}>
+                    {formatEnumLabel(status)} {statusCounts.has(status) ? `(${statusCounts.get(status)})` : ''}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
 
+            <TextField
+              label="From"
+              type="date"
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              value={dateFrom}
+              onChange={(event) => setDateFrom(event.target.value)}
+              sx={{ width: { xs: '100%', md: 150 } }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <CalendarMonthRoundedIcon fontSize="small" />
+                  </InputAdornment>
+                )
+              }}
+            />
 
-      <TablePagination
-        component="div"
-        count={filteredApplications.length}
-        page={page}
-        onPageChange={(_, p) => setPage(p)}
-        rowsPerPage={ROWS_PER_PAGE}
-        rowsPerPageOptions={[ROWS_PER_PAGE]}
-        sx={{ '.MuiTablePagination-toolbar': { pl: 0, pr: 1 } }}
-      />
+            <TextField
+              label="To"
+              type="date"
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              value={dateTo}
+              onChange={(event) => setDateTo(event.target.value)}
+              inputProps={{ min: dateFrom || undefined }}
+              sx={{ width: { xs: '100%', md: 150 } }}
+            />
 
-      <Divider
+            <Tooltip title="Clear filters">
+              <span>
+                <Button
+                  variant="outlined"
+                  startIcon={<FilterAltOffRoundedIcon />}
+                  onClick={clearFilters}
+                  disabled={!hasFilters}
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  Clear
+                </Button>
+              </span>
+            </Tooltip>
+
+            <Tooltip title="Refresh applications">
+              <IconButton color="primary" onClick={reload} aria-label="refresh applications">
+                <RefreshRoundedIcon />
+              </IconButton>
+            </Tooltip>
+
+            <Tooltip title="Export filtered records to Excel">
+              <span>
+                <IconButton
+                  color="success"
+                  onClick={handleExportExcel}
+                  disabled={!filteredApplications.length}
+                  aria-label="export applications to Excel"
+                >
+                  <DescriptionIcon />
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Stack>
+        </Stack>
+
+        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mb: 1.5 }}>
+          <Chip
+            size="small"
+            label={`All ${applications.length}`}
+            color={!statusFilter ? 'primary' : 'default'}
+            variant={!statusFilter ? 'filled' : 'outlined'}
+            onClick={() => setStatusFilter('')}
+            sx={{ fontWeight: 800 }}
+          />
+          {STATUS_OPTIONS.filter((status) => statusCounts.has(status)).map((status) => (
+            <Chip
+              key={status}
+              size="small"
+              label={`${formatEnumLabel(status)} ${statusCounts.get(status)}`}
+              color={getStatusChipProps(status).color}
+              variant={statusFilter === status ? 'filled' : 'outlined'}
+              onClick={() => setStatusFilter(status)}
+              sx={{ fontWeight: 700 }}
+            />
+          ))}
+        </Stack>
+      </Box>
+
+      <Divider />
+
+      <TableContainer
         sx={{
-          my: 3,
-          height: '3px',
-          background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)',
-          borderRadius: 2,
+          overflowX: 'auto',
+          maxHeight: 620
         }}
-      />
+      >
+        <Table
+          stickyHeader
+          size="small"
+          aria-label="Level 1 verification applications table"
+          sx={{
+            minWidth: showSupplierColumn && showCreatedColumn ? 980 : 760,
+            '& th': {
+              bgcolor: alpha(theme.palette.primary.main, 0.08),
+              color: 'primary.dark',
+              fontWeight: 900,
+              borderBottom: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
+              whiteSpace: 'nowrap'
+            },
+            '& td': {
+              borderBottom: `1px solid ${alpha(theme.palette.divider, 0.65)}`
+            }
+          }}
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell>Reference No</TableCell>
+              <TableCell>Application Purpose</TableCell>
+              {showSupplierColumn && <TableCell>Supplier</TableCell>}
+              {showCreatedColumn && <TableCell>Created On</TableCell>}
+              <TableCell>Status</TableCell>
+              <TableCell align="right">Action</TableCell>
+            </TableRow>
+          </TableHead>
 
-   
+          <TableBody>
+            {!pagedApplications.length && (
+              <TableRow>
+                <TableCell colSpan={columnCount}>
+                  <EmptyState hasFilters={hasFilters} onClearFilters={clearFilters} />
+                </TableCell>
+              </TableRow>
+            )}
+
+            {pagedApplications.map((app, index) => {
+              const absoluteIndex = page * rowsPerPage + index;
+              const rowId = getApplicationId(app, absoluteIndex);
+              const isNew = newRecordIds.has(rowId);
+              const supplierName = getSupplierName(app);
+              const supplierTin = getSupplierTin(app);
+
+              return (
+                <TableRow
+                  key={rowId}
+                  hover
+                  sx={{
+                    bgcolor: isNew
+                      ? alpha(theme.palette.info.main, 0.055)
+                      : absoluteIndex % 2 === 0
+                        ? 'background.paper'
+                        : alpha(theme.palette.action.hover, 0.42),
+                    '&:hover': {
+                      bgcolor: alpha(theme.palette.primary.main, 0.055)
+                    }
+                  }}
+                >
+                  <TableCell sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Typography variant="body2" fontWeight={800}>
+                        {app?.referenceNo || '—'}
+                      </Typography>
+                      {isNew && (
+                        <Grow in timeout={400}>
+                          <Chip label="NEW" size="small" color="info" sx={{ height: 20, fontWeight: 900 }} />
+                        </Grow>
+                      )}
+                    </Stack>
+                  </TableCell>
+
+                  <TableCell sx={{ minWidth: 220 }}>
+                    <Typography variant="body2" fontWeight={700} noWrap title={formatEnumLabel(app?.applicationPurpose)}>
+                      {formatEnumLabel(app?.applicationPurpose)}
+                    </Typography>
+                  </TableCell>
+
+                  {showSupplierColumn && (
+                    <TableCell sx={{ minWidth: 230 }}>
+                      <Stack spacing={0.25}>
+                        <Typography variant="body2" fontWeight={700} noWrap title={supplierName || '—'}>
+                          {supplierName || '—'}
+                        </Typography>
+                        {supplierTin && (
+                          <Stack direction="row" spacing={0.5} alignItems="center">
+                            <BadgeRoundedIcon fontSize="inherit" color="action" />
+                            <Typography variant="caption" color="text.secondary">
+                              {supplierTin}
+                            </Typography>
+                          </Stack>
+                        )}
+                      </Stack>
+                    </TableCell>
+                  )}
+
+                  {showCreatedColumn && (
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <Typography variant="body2">{formatDateTime(app?.createdOn)}</Typography>
+                    </TableCell>
+                  )}
+
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    <Chip
+                      variant="outlined"
+                      size="small"
+                      {...getStatusChipProps(app?.status)}
+                      sx={{ borderRadius: 999, fontWeight: 800 }}
+                    />
+                  </TableCell>
+
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    <Tooltip title="Open application">
+                      <Button
+                        size="small"
+                        variant="text"
+                        startIcon={<VisibilityIcon fontSize="small" />}
+                        onClick={() => handleView(app, absoluteIndex)}
+                        sx={{ fontWeight: 800 }}
+                      >
+                        View
+                      </Button>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <Box
+        sx={{
+          px: { xs: 1, md: 2 },
+          py: 0.5,
+          borderTop: `1px solid ${alpha(theme.palette.divider, 0.75)}`,
+          display: 'flex',
+          justifyContent: 'flex-end'
+        }}
+      >
+        <TablePagination
+          component="div"
+          count={filteredApplications.length}
+          page={page}
+          onPageChange={(_, nextPage) => setPage(nextPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(event) => {
+            setRowsPerPage(Number(event.target.value));
+            setPage(0);
+          }}
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          showFirstButton
+          showLastButton
+          labelRowsPerPage="Rows"
+          sx={{ '.MuiTablePagination-toolbar': { px: 0 } }}
+        />
+      </Box>
+
       <Snackbar
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
         open={snackbar.open}
         autoHideDuration={4000}
         onClose={closeSnackbar}
       >
-        <Alert onClose={closeSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
+        <Alert onClose={closeSnackbar} severity={snackbar.severity} variant="filled" sx={{ width: '100%' }}>
           {snackbar.message}
         </Alert>
       </Snackbar>
-    </Box>
+    </Paper>
   );
 }

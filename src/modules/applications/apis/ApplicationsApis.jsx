@@ -1,357 +1,579 @@
-
-
+// src/modules/applications/apis/ApplicationsApis.js
 import axiosInstance from 'utils/axios';
+
 const DEFAULT_PAGE = 0;
-const DEFAULT_SIZE = 30;     // what you suggested
-const MAX_PAGE_SIZE = 100;  
-const normalizeListEnvelope = (payload) => {
-  if (!payload) return [];
+const DEFAULT_SIZE = 30;
+const DEFAULT_DRAFT_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
+const DEFAULT_ALL_APPLICATIONS_SIZE = 20;
+const DEFAULT_REFERENCE_LOOKUP_SIZE = 50;
 
-  // payload could be either:
-  // 1) axios full response body -> payload
-  // 2) axios interceptor already unwrapped -> payload
-  // We'll just look for arrays in common places.
+const IS_DEV =
+  typeof import.meta !== 'undefined' && Boolean(import.meta?.env?.DEV);
 
-  // direct array
-  if (Array.isArray(payload)) return payload;
+const now = () =>
+  typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
 
-  // unwrap one level if needed
-  const root = payload?.data ?? payload;
+const elapsedMs = (startTime) => `${(now() - startTime).toFixed(1)}ms`;
 
-  // ✅ YOUR CASE: { data: { records: [...] } }
-  if (Array.isArray(root?.records)) return root.records;
+const isNil = (value) => value === null || value === undefined;
 
-  // other common patterns
-  if (Array.isArray(root)) return root;
-  if (Array.isArray(root?.data)) return root.data;
-  if (Array.isArray(root?.content)) return root.content;
+const hasValue = (value) => !isNil(value) && String(value).trim() !== '';
 
-  // deeper fallbacks (in case of nested envelopes)
-  if (Array.isArray(root?.data?.records)) return root.data.records;
-  if (Array.isArray(root?.data?.content)) return root.data.content;
-
-  return [];
+const toSafePage = (value, fallback = DEFAULT_PAGE) => {
+  const page = Number(value);
+  return Number.isInteger(page) && page >= 0 ? page : fallback;
 };
 
+const toSafeSize = (value, fallback = DEFAULT_SIZE) => {
+  const size = Number(value);
 
-export const createApplication = async (formData, signal) => {
-    console.log('[createApplication] payload →', formData);
-    try {
-        const response = await axiosInstance.post(
-            '/applications',
-            formData,
-            { signal }
-        );
-        console.log('[createApplication] response →', response.data);
-        return response.data;
-    } catch (error) {
-        console.error('[createApplication] Error submitting the form:', error);
-        throw error;
+  if (!Number.isInteger(size) || size <= 0) {
+    return fallback;
+  }
+
+  return Math.min(size, MAX_PAGE_SIZE);
+};
+
+const normalizeSort = (sort) => {
+  if (!sort) return undefined;
+
+  if (Array.isArray(sort)) {
+    const values = sort.filter(hasValue).map((item) => String(item).trim());
+    if (values.length === 0) return undefined;
+    return values.length === 1 ? values[0] : values;
+  }
+
+  if (typeof sort === 'string' && sort.trim()) {
+    return sort.trim();
+  }
+
+  return undefined;
+};
+
+const compactObject = (source = {}) =>
+  Object.entries(source).reduce((acc, [key, value]) => {
+    if (isNil(value)) return acc;
+    if (typeof value === 'string' && value.trim() === '') return acc;
+    if (Array.isArray(value) && value.length === 0) return acc;
+
+    acc[key] = value;
+    return acc;
+  }, {});
+
+const BACKEND_MANAGED_PAYLOAD_KEYS = new Set([
+  'createdOn',
+  'createdAt',
+  'createdBy',
+  'lastUpdatedOn',
+  'lastUpdatedAt',
+  'lastModifiedOn',
+  'lastModifiedAt',
+  'updatedOn',
+  'updatedAt',
+  'updatedBy'
+]);
+
+const isPlainObject = (value) => {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    !(typeof File !== 'undefined' && value instanceof File) &&
+    !(typeof Blob !== 'undefined' && value instanceof Blob)
+  );
+};
+
+export const stripBackendManagedFields = (value) => {
+  if (Array.isArray(value)) {
+    return value.map(stripBackendManagedFields);
+  }
+
+  if (!isPlainObject(value)) {
+    return value;
+  }
+
+  return Object.entries(value).reduce((acc, [key, currentValue]) => {
+    if (BACKEND_MANAGED_PAYLOAD_KEYS.has(key)) {
+      return acc;
     }
+
+    acc[key] = stripBackendManagedFields(currentValue);
+    return acc;
+  }, {});
 };
 
+const serializeParams = (params = {}) => {
+  const pairs = [];
 
-export const getAllApplications = async (params = {}, signal) => {
+  Object.entries(params).forEach(([key, value]) => {
+    if (isNil(value)) return;
 
-    const p = { ...params };
-    if (p.page == null) p.page = 0;
-    if (p.size == null) p.size = 20;
+    const append = (item) => {
+      if (isNil(item)) return;
+      if (typeof item === 'string' && item.trim() === '') return;
+      pairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(item)}`);
+    };
 
-    console.log('[getAllApplications] params →', p);
-    try {
-        const response = await axiosInstance.get(
-            '/applications/all',
-            { params: p, signal }
-        );
-        console.log('[getAllApplications] response →', response.data);
-        return response.data;
-    } catch (error) {
-        console.error('[getAllApplications] Error fetching all applications:', error);
-        throw error;
+    if (Array.isArray(value)) {
+      value.forEach(append);
+      return;
     }
+
+    append(value);
+  });
+
+  return pairs.join('&');
 };
-export const getMyApplications = async (params = {}, signal) => {
-  const p = {
-    page: DEFAULT_PAGE,
-    size: DEFAULT_SIZE,
+
+const buildPagedParams = (
+  params = {},
+  {
+    defaultPage = DEFAULT_PAGE,
+    defaultSize = DEFAULT_SIZE,
+    includeSort = true
+  } = {}
+) => {
+  const normalized = {
     ...params,
+    page: toSafePage(params.page, defaultPage),
+    size: toSafeSize(params.size, defaultSize)
   };
 
-  p.page = Number.isFinite(+p.page) && +p.page >= 0 ? +p.page : DEFAULT_PAGE;
-  p.size = Number.isFinite(+p.size) && +p.size > 0 ? +p.size : DEFAULT_SIZE;
-  if (p.size > MAX_PAGE_SIZE) p.size = MAX_PAGE_SIZE;
+  if (includeSort) {
+    const sort = normalizeSort(params.sort);
+    if (sort?.length) {
+      normalized.sort = sort;
+    } else {
+      delete normalized.sort;
+    }
+  }
 
-  const config = { params: p };
-  if (signal) config.signal = signal;
-
-  const res = await axiosInstance.get('/applications', config);
-
-  // ✅ support both axios modes
-  const raw = res?.data ?? res;
-
-  console.log('[getMyApplications] raw →', raw);
-
-  const list = normalizeListEnvelope(raw);
-
-  console.log('[getMyApplications] extracted list length →', list.length);
-
-  return list;
+  return compactObject(normalized);
 };
 
+const getResponseBody = (response) => response?.data ?? response;
 
+export const normalizeListEnvelope = (payload) => {
+  if (!payload) return [];
+
+  if (Array.isArray(payload)) return payload;
+
+  const candidates = [
+    payload?.records,
+    payload?.content,
+    payload?.items,
+    payload?.results,
+    payload?.data,
+    payload?.data?.records,
+    payload?.data?.content,
+    payload?.data?.items,
+    payload?.data?.results,
+    payload?.data?.data,
+    payload?.data?.data?.records,
+    payload?.data?.data?.content,
+    payload?.data?.data?.items,
+    payload?.data?.data?.results,
+    payload?.payload,
+    payload?.payload?.records,
+    payload?.payload?.content,
+    payload?.payload?.items,
+    payload?.payload?.results
+  ];
+
+  const list = candidates.find(Array.isArray);
+  return Array.isArray(list) ? list : [];
+};
+
+const normalizeDataEnvelope = (payload) => {
+  if (!payload) return payload;
+
+  if (Object.prototype.hasOwnProperty.call(payload, 'data')) {
+    return payload.data;
+  }
+
+  return payload;
+};
+
+const isAbortError = (error) =>
+  error?.name === 'CanceledError' ||
+  error?.name === 'AbortError' ||
+  error?.code === 'ERR_CANCELED' ||
+  error?.message === 'canceled';
+
+const decorateError = (error, context) => {
+  if (!error || typeof error !== 'object') {
+    return error;
+  }
+
+  error.appContext = {
+    ...context,
+    status: error?.response?.status,
+    url: error?.config?.url,
+    method: error?.config?.method,
+    isAbort: isAbortError(error)
+  };
+
+  return error;
+};
+
+const devLogSuccess = ({ label, method, url, params, data, response, body, startedAt }) => {
+  if (!IS_DEV || typeof console === 'undefined') return;
+
+  const status = response?.status ?? 'OK';
+  const title = `[ApplicationsApis] ${label || method.toUpperCase()} ${url} • ${status} • ${elapsedMs(startedAt)}`;
+
+  if (typeof console.groupCollapsed === 'function') {
+    console.groupCollapsed(title);
+    if (params) console.log('params:', params);
+    if (!isNil(data)) console.log('payload:', data);
+    console.log('response:', response);
+    console.log('body:', body);
+    console.groupEnd();
+    return;
+  }
+
+  console.log(title, { params, payload: data, response, body });
+};
+
+const devLogError = ({ label, method, url, params, data, error, startedAt }) => {
+  if (!IS_DEV || typeof console === 'undefined') return;
+
+  const status = error?.response?.status ?? (isAbortError(error) ? 'ABORTED' : 'ERROR');
+  const title = `[ApplicationsApis] ${label || method.toUpperCase()} ${url} • ${status} • ${elapsedMs(startedAt)}`;
+
+  if (typeof console.groupCollapsed === 'function') {
+    console.groupCollapsed(title);
+    if (params) console.log('params:', params);
+    if (!isNil(data)) console.log('payload:', data);
+    console.log('error:', error);
+    console.log('error.response:', error?.response);
+    console.groupEnd();
+    return;
+  }
+
+  console.error(title, { params, payload: data, error });
+};
+
+const request = async ({
+  method = 'get',
+  url,
+  params,
+  data,
+  signal,
+  label,
+  responseType
+}) => {
+  const startedAt = now();
+  const normalizedMethod = method.toLowerCase();
+  const config = {
+    method: normalizedMethod,
+    url
+  };
+
+  const cleanParams = params ? compactObject(params) : undefined;
+
+  if (cleanParams && Object.keys(cleanParams).length) {
+    config.params = cleanParams;
+    config.paramsSerializer = { serialize: serializeParams };
+  }
+
+  if (!isNil(data)) {
+    config.data = ['post', 'put', 'patch'].includes(normalizedMethod)
+      ? stripBackendManagedFields(data)
+      : data;
+  }
+
+  if (signal) {
+    config.signal = signal;
+  }
+
+  if (responseType) {
+    config.responseType = responseType;
+  }
+
+  try {
+    const response = await axiosInstance.request(config);
+    const body = getResponseBody(response);
+
+    devLogSuccess({
+      label,
+      method: normalizedMethod,
+      url,
+      params: cleanParams,
+      data,
+      response,
+      body,
+      startedAt
+    });
+
+    return body;
+  } catch (error) {
+    devLogError({
+      label,
+      method: normalizedMethod,
+      url,
+      params: cleanParams,
+      data,
+      error,
+      startedAt
+    });
+
+    throw decorateError(error, {
+      label,
+      method: normalizedMethod,
+      url,
+      params: cleanParams
+    });
+  }
+};
+
+const ensureRequired = (value, fieldName) => {
+  if (!hasValue(value)) {
+    throw new Error(`${fieldName} is required`);
+  }
+
+  return String(value).trim();
+};
+
+export const createApplication = async (formData, signal) => {
+  return request({
+    method: 'post',
+    url: '/applications',
+    data: formData,
+    signal,
+    label: 'createApplication'
+  });
+};
+
+export const getAllApplications = async (params = {}, signal) => {
+  const requestParams = buildPagedParams(params, {
+    defaultPage: DEFAULT_PAGE,
+    defaultSize: DEFAULT_ALL_APPLICATIONS_SIZE
+  });
+
+  return request({
+    method: 'get',
+    url: '/applications/all',
+    params: requestParams,
+    signal,
+    label: 'getAllApplications'
+  });
+};
+
+export const getMyApplications = async (params = {}, signal) => {
+  const requestParams = buildPagedParams(params, {
+    defaultPage: DEFAULT_PAGE,
+    defaultSize: DEFAULT_SIZE
+  });
+
+  const body = await request({
+    method: 'get',
+    url: '/applications',
+    params: requestParams,
+    signal,
+    label: 'getMyApplications'
+  });
+
+  return normalizeListEnvelope(body);
+};
 
 export const getMyApplicationsLevelOne = async (signal) => {
-    console.log('[ApplicationsApis.getMyApplications] fetching my applications...');
-    try {
-        const response = await axiosInstance.get('/applications', { signal });
-        console.log('[ApplicationsApis.getMyApplications] response →', response.data);
-        // API returns { status, message, data: [ ... ] }. We want the array under "data".
-        return response.data.data;
-    } catch (error) {
-        console.error('[ApplicationsApis.getMyApplications] Error:', error);
-        throw error;
-    }
+  const body = await request({
+    method: 'get',
+    url: '/applications',
+    signal,
+    label: 'getMyApplicationsLevelOne'
+  });
+
+  return normalizeListEnvelope(body);
 };
 
 export const getAllApplicationsbyRefNo = async (referenceNo, signal) => {
-    console.log('[getAllApplicationsbyRefNo] referenceNo →', referenceNo);
-    try {
-        const response = await axiosInstance.get(
-            '/applications/all',
-            {
-                params: { page: 0, size: 50 },
-                signal
-            }
-        );
-        console.log('[getAllApplicationsbyRefNo] full response →', response.data);
+  const targetReference = ensureRequired(referenceNo, 'referenceNo');
 
-        const allApplications = Array.isArray(response.data?.data)
-            ? response.data.data
-            : [];
+  const body = await request({
+    method: 'get',
+    url: '/applications/all',
+    params: {
+      page: DEFAULT_PAGE,
+      size: DEFAULT_REFERENCE_LOOKUP_SIZE
+    },
+    signal,
+    label: 'getAllApplicationsbyRefNo'
+  });
 
-        const filtered = allApplications.filter(
-            (app) => app.referenceNo?.toString() === referenceNo?.toString()
-        );
-        console.log(
-            `[getAllApplicationsbyRefNo] filtered count → ${filtered.length}`
-        );
+  const applications = normalizeListEnvelope(body);
 
-        return filtered;
-    } catch (error) {
-        console.error(
-            '[getAllApplicationsbyRefNo] Error fetching applications by reference number:',
-            error
-        );
-        throw error;
-    }
+  return applications.filter((application) => {
+    const candidate =
+      application?.referenceNo ??
+      application?.referenceNumber ??
+      application?.applicationReferenceNo ??
+      application?.applicationReferenceNumber;
+
+    return String(candidate ?? '').trim() === targetReference;
+  });
 };
 
 export const getEfrisCodeDesc = async (code, signal) => {
-    console.log('[getEfrisCodeDesc] fetching category for code →', code);
-    try {
-        const url = `/utility/category/${encodeURIComponent(code)}`;
-        console.log('[getEfrisCodeDesc] GET', url);
+  const categoryCode = ensureRequired(code, 'code');
 
-        const response = await axiosInstance.get(url, { signal });
-        console.log('[getEfrisCodeDesc] response.data →', response.data);
-        return response.data.data;
-    } catch (error) {
-        console.error('[getEfrisCodeDesc] Error fetching category details:', error);
-        throw error;
-    }
+  const body = await request({
+    method: 'get',
+    url: `/utility/category/${encodeURIComponent(categoryCode)}`,
+    signal,
+    label: 'getEfrisCodeDesc'
+  });
+
+  return normalizeDataEnvelope(body);
 };
+
 export const getHSCodeDesc = async (code, signal) => {
   const searchCode = String(code ?? '').trim();
-  if (!searchCode) return null;
 
-  const url = '/utility/searchHsCode';
-  const DEBUG = typeof import.meta !== 'undefined' && import.meta.env?.DEV;
-  const start = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-
-  try {
-    const res = await axiosInstance.get(url, {
-      params: { searchCode },   // -> ?searchCode=080270
-      signal
-    });
-
-    const ms = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - start).toFixed(1);
-
-    // normalize to expected shape
-    const payload = res?.data?.data ?? res?.data ?? null;
-
-    if (DEBUG && typeof window !== 'undefined') {
-      console.groupCollapsed(
-        `[HSCode] GET ${url}?searchCode=${encodeURIComponent(searchCode)} • ${res.status} • ${ms}ms`
-      );
-      console.log('request.params:', { searchCode });
-      console.log('response.status:', res.status);
-      console.log('response.headers:', res.headers);
-      console.log('response.data (raw):', res.data);
-      console.log('payload (normalized):', payload);
-      if (Array.isArray(payload)) {
-        console.table(
-          payload.map(x => ({
-            code: x?.commodityCode ?? x?.efrisCode ?? x?.code ?? '',
-            category: x?.commodityCategoryName ?? '',
-            description: x?.commodityDescription ?? x?.description ?? ''
-          }))
-        );
-      }
-      console.groupEnd();
-    }
-
-    return payload;
-  } catch (error) {
-    const ms = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - start).toFixed(1);
-
-    if (DEBUG) {
-      if (error?.response) {
-        console.groupCollapsed(
-          `[HSCode] GET ${url}?searchCode=${encodeURIComponent(searchCode)} • ERROR ${error.response.status} • ${ms}ms`
-        );
-        console.log('request.params:', { searchCode });
-        console.log('error.status:', error.response.status);
-        console.log('error.headers:', error.response.headers);
-        console.log('error.data:', error.response.data);
-        console.groupEnd();
-      } else {
-        console.groupCollapsed(
-          `[HSCode] GET ${url}?searchCode=${encodeURIComponent(searchCode)} • NETWORK/ABORT • ${ms}ms`
-        );
-        console.log(error);
-        console.groupEnd();
-      }
-    }
-
-    throw error;
+  if (!searchCode) {
+    return null;
   }
+
+  const body = await request({
+    method: 'get',
+    url: '/utility/searchHsCode',
+    params: { searchCode },
+    signal,
+    label: 'getHSCodeDesc'
+  });
+
+  return normalizeDataEnvelope(body);
 };
 
-
-
 export const getMeasureUnits = async (signal) => {
-  console.log('[getMeasureUnits] fetching measure units...');
-  try {
-    const url = `/utility/measure_units`;
-    console.log('[getMeasureUnits] GET', url);
+  const body = await request({
+    method: 'get',
+    url: '/utility/measure_units',
+    signal,
+    label: 'getMeasureUnits'
+  });
 
-    const response = await axiosInstance.get(url, { signal });
-    console.log('[getMeasureUnits] response.data →', response.data);
-    return response.data.data; // [{ typeCode, value, description }, ...]
-  } catch (error) {
-    console.error('[getMeasureUnits] Error fetching measure units:', error);
-    throw error;
-  }
+  return normalizeListEnvelope(body);
 };
 
 export const createDraftApplication = async (formData, signal) => {
-    console.log('[createDraftApplication] payload →', formData);
-    try {
-      const { data } = await axiosInstance.post('/applications/draft', formData, { signal });
-      console.log('[createDraftApplication] response →', data);
-      return data;
-    } catch (error) {
-      console.error('[createDraftApplication] Error saving draft:', error);
-      throw error;
-    }
-  };
-  export const getApplicationDrafts = async (optsOrId = {}, signal) => {
-    if (typeof optsOrId === 'number' || typeof optsOrId === 'string') {
-      const id = optsOrId;
-      console.log('[getApplicationDrafts] fetch single →', id);
-      try {
-        const { data } = await axiosInstance.get(`/applications/draft/${id}`, { signal });
-        console.log('[getApplicationDrafts] single response →', data);
-        return data;
-      } catch (error) {
-        console.error('[getApplicationDrafts] Error fetching draft:', error);
-        throw error;
-      }
-    }
-  
-    const { page = 0, size = 20, sort = [] } = optsOrId ?? {};
-    const params = { page, size };
-    if (Array.isArray(sort) && sort.length) params.sort = sort;
-  
-    console.log('[getApplicationDrafts] params →', params);
-    try {
-      const { data } = await axiosInstance.get('/applications/drafts', { params, signal });
-      console.log('[getApplicationDrafts] list response →', data);
-      return data;
-    } catch (error) {
-      console.error('[getApplicationDrafts] Error fetching drafts:', error);
-      throw error;
-    }
-  };
+  return request({
+    method: 'post',
+    url: '/applications/draft',
+    data: formData,
+    signal,
+    label: 'createDraftApplication'
+  });
+};
+
+export const getApplicationDrafts = async (optsOrId = {}, signal) => {
+  if (typeof optsOrId === 'number' || typeof optsOrId === 'string') {
+    const id = ensureRequired(optsOrId, 'draft id');
+
+    return request({
+      method: 'get',
+      url: `/applications/draft/${encodeURIComponent(id)}`,
+      signal,
+      label: 'getApplicationDrafts.single'
+    });
+  }
+
+  const requestParams = buildPagedParams(optsOrId ?? {}, {
+    defaultPage: DEFAULT_PAGE,
+    defaultSize: DEFAULT_DRAFT_SIZE
+  });
+
+  return request({
+    method: 'get',
+    url: '/applications/drafts',
+    params: requestParams,
+    signal,
+    label: 'getApplicationDrafts.list'
+  });
+};
+
 export const updateDraftApplication = async (instanceId, formData, signal) => {
-    console.log('[updateDraftApplication] id →', instanceId, 'payload →', formData);
-    try {
-      const { data } = await axiosInstance.put(`/applications/draft/${instanceId}`, formData, { signal });
-      console.log('[updateDraftApplication] response →', data);
-      return data;
-    } catch (error) {
-      console.error('[updateDraftApplication] Error updating draft:', error);
-      throw error;
-    }
-  };
-  export const deleteDraftApplication = async (instanceId, signal) => {
-    console.log('[deleteDraftApplication] id →', instanceId);
-    try {
-      const { data } = await axiosInstance.delete(`/applications/draft/${instanceId}`, { signal });
-      console.log('[deleteDraftApplication] response →', data);
-      return data;
-    } catch (error) {
-      console.error('[deleteDraftApplication] Error deleting draft:', error);
-      throw error;
-    }
-  };
+  const id = ensureRequired(instanceId, 'draft instanceId');
+
+  return request({
+    method: 'put',
+    url: `/applications/draft/${encodeURIComponent(id)}`,
+    data: formData,
+    signal,
+    label: 'updateDraftApplication'
+  });
+};
+
+export const deleteDraftApplication = async (instanceId, signal) => {
+  const id = ensureRequired(instanceId, 'draft instanceId');
+
+  return request({
+    method: 'delete',
+    url: `/applications/draft/${encodeURIComponent(id)}`,
+    signal,
+    label: 'deleteDraftApplication'
+  });
+};
 
 export const getMyApplications2 = async (params = {}, signal) => {
   return getMyApplications(params, signal);
 };
- // src/modules/applications/apis/ApplicationsApis.js
+
 export const getApplicationByReference = async (referenceNo, signal) => {
+  const ref = ensureRequired(referenceNo, 'referenceNo');
+
+  return request({
+    method: 'get',
+    url: '/applications/reference',
+    params: { referenceNo: ref },
+    signal,
+    label: 'getApplicationByReference'
+  });
+};
+
+export const fetchApplicationByReference = async (referenceNo, signal) => {
+  const ref = ensureRequired(referenceNo, 'referenceNo');
+
   try {
-    const { data } = await axiosInstance.get('/applications/reference', {
-      params: { referenceNo },
-      signal
+    const body = await request({
+      method: 'get',
+      url: `/applications/ref/${encodeURIComponent(ref)}`,
+      signal,
+      label: 'fetchApplicationByReference'
     });
-    return data; // should match the sample shape you shared
-  } catch (e) {
-    console.error('[getApplicationByReference] error', e);
-    throw e;
-  }
-};
-export const fetchApplicationByReference = async (referenceNo) => {
-  if (!referenceNo) throw new Error('referenceNo is required');
-  try {
-    const { data: envelope } = await axiosInstance.get(
-      `/applications/ref/${encodeURIComponent(referenceNo)}`
-    );
 
-    // API returns envelope?.data containing the application object
-    return envelope?.data ?? null;
-  } catch (err) {
-    if (err?.response?.status === 404) return null; // no application found
-    throw err; // bubble up other errors
+    return normalizeDataEnvelope(body) ?? null;
+  } catch (error) {
+    if (error?.response?.status === 404) {
+      return null;
+    }
+
+    throw error;
   }
 };
 
-   
 const ApplicationsApis = {
-    createApplication,
-    getAllApplications,
-    getAllApplicationsbyRefNo,
-    getEfrisCodeDesc,getHSCodeDesc ,
-    createDraftApplication,
-    getApplicationDrafts,
-    updateDraftApplication,
-    deleteDraftApplication,
-    getMyApplications,
-    getMyApplicationsLevelOne,
-    getMyApplications2,
-    getApplicationByReference,
-    fetchApplicationByReference,
+  createApplication,
+  getAllApplications,
+  getAllApplicationsbyRefNo,
+  getEfrisCodeDesc,
+  getHSCodeDesc,
+  getMeasureUnits,
+  createDraftApplication,
+  getApplicationDrafts,
+  updateDraftApplication,
+  deleteDraftApplication,
+  getMyApplications,
+  getMyApplicationsLevelOne,
+  getMyApplications2,
+  getApplicationByReference,
+  fetchApplicationByReference,
+  normalizeListEnvelope,
+  stripBackendManagedFields
 };
 
 export default ApplicationsApis;

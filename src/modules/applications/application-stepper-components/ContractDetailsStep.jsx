@@ -1,31 +1,32 @@
 // src/modules/applications/pages/application-stepper-components/ContractDetailsStep.jsx
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Box,
-  Typography,
-  Grid,
-  TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Button,
-  Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  RadioGroup,
-  Radio,
-  FormControlLabel,
-  Divider,
-  Chip,
   alpha,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  FormControl,
+  FormControlLabel,
+  Grid,
   InputAdornment,
-  Paper
+  InputLabel,
+  MenuItem,
+  Paper,
+  Radio,
+  RadioGroup,
+  Select,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme
 } from '@mui/material';
-
-import { Slide } from '@mui/material';
 
 import DescriptionIcon from '@mui/icons-material/Description';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -38,229 +39,561 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import StarIcon from '@mui/icons-material/Star';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import EditNoteIcon from '@mui/icons-material/EditNote';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 
-const CURRENCY_OPTS = [
+const CURRENCY_OPTIONS = Object.freeze([
   { value: 'UGX', label: 'UGX' },
   { value: 'USD', label: 'USD' },
   { value: 'TZS', label: 'TZS' }
-];
+]);
 
-const NUMERIC = /^(\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?)$/;
+const CONTRACT_CATEGORIES = Object.freeze([
+  {
+    value: 'CONTRACT',
+    label: 'Contract',
+    example: 'Example: EACOP/L1/SUPPLY/2026/014'
+  },
+  {
+    value: 'PURCHASE_ORDER',
+    label: 'Purchase Order',
+    example: 'Example: PO-UG-2026-00481'
+  },
+  {
+    value: 'OTHERS',
+    label: 'Others',
+    example: 'Example: call-off note, framework reference, or approved memo'
+  }
+]);
 
-const DESC_LIMIT = 200;
-const PO_DESC_LIMIT = 200;
-const CO_DESC_LIMIT = 200;
+const DESCRIPTION_LIMIT = 200;
+const PURCHASE_ORDER_DESCRIPTION_LIMIT = 200;
+const CALL_OFF_DESCRIPTION_LIMIT = 200;
+const MONEY_INPUT_PATTERN = /^(\d+(\.\d*)?|\.\d*)?$/;
+const MONEY_VALID_PATTERN = /^\d+(\.\d+)?$/;
 
 const PURPOSES_REQUIRE_REFERENCE = new Set([
   'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
   'LOCAL_SUPPLY_PAYMENT_AMENDMENT'
 ]);
-/* ---------- Date display helpers (store ISO, format for UI) ---------- */
 
-/* ---------- Date display helpers (store ISO, format for UI) ---------- */
+const safeString = (value) => String(value ?? '').trim();
 
-// safer parse to avoid timezone shifts on some browsers
 function dateFromISO(iso) {
-  if (!iso) return null;
-  // force local midnight to avoid off-by-one when rendering
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
+  const value = safeString(iso);
+  if (!value) return null;
+
+  const [year, month, day] = value.split('-').map(Number);
+
+  if (!year || !month || !day) return null;
+
+  return new Date(year, month - 1, day);
 }
+
 function todayISO() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`; // YYYY-MM-DD
-}
-function fmtDateDMY(iso) {
-  const d = dateFromISO(iso);
-  if (!d) return '—';
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
 }
 
+function formatDateDMY(iso) {
+  const date = dateFromISO(iso);
+  if (!date) return '—';
 
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  });
+}
 
-export default function ContractDetailsStep({ formData, setFormData, onNext, onBack }) {
-  const { contractDetails = {} } = formData;
+function sanitizeAmount(value) {
+  return String(value ?? '')
+    .replace(/,/g, '')
+    .replace(/\s/g, '')
+    .trim();
+}
+
+function isValidMoney(value) {
+  const raw = sanitizeAmount(value);
+  return raw !== '' && MONEY_VALID_PATTERN.test(raw) && Number.isFinite(Number(raw));
+}
+
+function formatAmount(value) {
+  const raw = sanitizeAmount(value);
+
+  if (!isValidMoney(raw)) return '';
+
+  return Number(raw).toLocaleString('en-US', {
+    maximumFractionDigits: 2
+  });
+}
+
+function formatCategory(category) {
+  switch (category) {
+    case 'CONTRACT':
+      return 'Contract';
+    case 'PURCHASE_ORDER':
+      return 'Purchase Order';
+    case 'OTHERS':
+      return 'Others';
+    default:
+      return category || '—';
+  }
+}
+
+function getCategoryExample(category) {
+  return CONTRACT_CATEGORIES.find((item) => item.value === category)?.example || '';
+}
+
+const InfoRow = memo(function InfoRow({ icon, title, body }) {
+  return (
+    <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ py: 1.25 }}>
+      <Box sx={{ mt: 0.25, display: 'grid', placeItems: 'center' }} aria-hidden="true">
+        {icon}
+      </Box>
+      <Box>
+        <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'text.primary' }}>
+          {title}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, lineHeight: 1.65 }}>
+          {body}
+        </Typography>
+      </Box>
+    </Stack>
+  );
+});
+
+function SectionHeader({ number, title, description }) {
+  const theme = useTheme();
+
+  return (
+    <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ mb: 1.5 }}>
+      <Box
+        sx={{
+          width: 28,
+          height: 28,
+          borderRadius: 1.5,
+          display: 'grid',
+          placeItems: 'center',
+          bgcolor: alpha(theme.palette.primary.main, 0.09),
+          color: 'primary.main',
+          fontWeight: 900,
+          fontSize: 13,
+          flexShrink: 0
+        }}
+      >
+        {number}
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'text.primary' }}>
+          {title}
+        </Typography>
+        {description && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, lineHeight: 1.55 }}>
+            {description}
+          </Typography>
+        )}
+      </Box>
+    </Stack>
+  );
+}
+
+function ReadOnlyBanner({ lockedFromRef, onToggleLock }) {
+  const theme = useTheme();
+
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        p: 1.5,
+        mb: 2,
+        borderRadius: 2,
+        borderColor: alpha(theme.palette.info.main, 0.28),
+        bgcolor: alpha(theme.palette.info.main, 0.055)
+      }}
+    >
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1.25}
+        alignItems={{ xs: 'flex-start', sm: 'center' }}
+        justifyContent="space-between"
+      >
+        <Stack direction="row" spacing={1} alignItems="flex-start">
+          <LockOutlinedIcon color="info" fontSize="small" sx={{ mt: 0.15 }} />
+          <Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
+              Amendment reference mode
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.55 }}>
+              Contract details were pre-filled from the validated EACOP reference. They are locked by default to protect audit traceability.
+            </Typography>
+          </Box>
+        </Stack>
+
+        <Button
+          type="button"
+          size="small"
+          variant="outlined"
+          startIcon={lockedFromRef ? <EditNoteIcon /> : <LockOutlinedIcon />}
+          onClick={onToggleLock}
+          sx={{ borderRadius: 2, fontWeight: 800, flexShrink: 0 }}
+        >
+          {lockedFromRef ? 'Edit fields' : 'Lock fields'}
+        </Button>
+      </Stack>
+    </Paper>
+  );
+}
+
+function InfoDialog({ open, onClose }) {
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullScreen={fullScreen}
+      maxWidth="sm"
+      fullWidth
+      aria-labelledby="contract-details-guide-title"
+      PaperProps={{
+        sx: {
+          borderRadius: { xs: 0, sm: 3 },
+          overflow: 'hidden',
+          border: { xs: 'none', sm: `1px solid ${alpha(theme.palette.primary.main, 0.16)}` }
+        }
+      }}
+    >
+      <DialogTitle
+        id="contract-details-guide-title"
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          fontWeight: 900,
+          color: 'text.primary',
+          pb: 1.25
+        }}
+      >
+        <InfoOutlinedIcon color="primary" />
+        Contract Details Guide
+      </DialogTitle>
+
+      <Box sx={{ height: 3, bgcolor: 'primary.main' }} />
+
+      <DialogContent dividers sx={{ px: { xs: 2, sm: 3 } }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, lineHeight: 1.7 }}>
+          Start by classifying the agreement. The form then reveals only the fields needed for that category, while keeping value, dates, and Level 2 reference rules visible.
+        </Typography>
+
+        <Divider sx={{ my: 1 }} />
+
+        <InfoRow
+          icon={<AssignmentIcon color="primary" fontSize="small" />}
+          title="1. Classify the contract object"
+          body="Choose Contract, Purchase Order, or Others. Each category has its own number and description requirements."
+        />
+        <InfoRow
+          icon={<PaidIcon color="success" fontSize="small" />}
+          title="2. Capture value and currency"
+          body="Amount is required once a category is selected. For Purchase Orders, currency is mandatory. Amount should be tax-inclusive where applicable."
+        />
+        <InfoRow
+          icon={<EventIcon color="action" fontSize="small" />}
+          title="3. Confirm contract dates"
+          body="Start date cannot be in the future. End date cannot be before the start date."
+        />
+        <InfoRow
+          icon={<StarIcon sx={{ color: theme.palette.warning.main }} fontSize="small" />}
+          title="4. Level 2 contractors"
+          body="Level 2 contractors must provide an EACOP Transaction Certificate reference starting with EACOP."
+        />
+        <InfoRow
+          icon={<LockOutlinedIcon color="info" fontSize="small" />}
+          title="5. Amendment mode"
+          body="When a validated reference pre-fills this step, fields are locked by default. Use Edit fields only where a correction is required."
+        />
+      </DialogContent>
+
+      <DialogActions sx={{ px: 2.5, py: 2 }}>
+        <Button type="button" variant="contained" onClick={onClose} fullWidth={fullScreen} sx={{ borderRadius: 2, fontWeight: 900 }}>
+          Close
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function ValidationSummary({ errors }) {
+  const theme = useTheme();
+
+  if (!errors.length) return null;
+
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        mt: 2,
+        p: 1.5,
+        borderRadius: 2,
+        borderColor: alpha(theme.palette.warning.main, 0.35),
+        bgcolor: alpha(theme.palette.warning.main, 0.06)
+      }}
+    >
+      <Stack direction="row" spacing={1} alignItems="flex-start">
+        <WarningAmberRoundedIcon color="warning" fontSize="small" sx={{ mt: 0.1 }} />
+        <Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 900 }}>
+            Complete the required contract details to continue
+          </Typography>
+          <Box component="ul" sx={{ mt: 0.75, mb: 0, pl: 2.2 }}>
+            {errors.slice(0, 4).map((error) => (
+              <Typography component="li" key={error} variant="body2" color="text.secondary" sx={{ lineHeight: 1.55 }}>
+                {error}
+              </Typography>
+            ))}
+          </Box>
+        </Box>
+      </Stack>
+    </Paper>
+  );
+}
+
+export default function ContractDetailsStep({ formData = {}, setFormData, onNext, onBack }) {
+  const theme = useTheme();
   const [infoOpen, setInfoOpen] = useState(false);
-// Level 2 supplier?
-const isLevel2 =
-  (formData?.supplierDetails?.applicantLevel || '').toUpperCase() === 'L2';
+  const [attemptedNext, setAttemptedNext] = useState(false);
 
-// EACOP Transaction Certificate Ref validation (required & must start with EACOP for L2)
-const txRef = (contractDetails.transactionCertificateRef || '').trim();
-const txRefValid = !isLevel2 || (txRef && txRef.toUpperCase().startsWith('EACOP'));
-const isLocalSupplyAmendment =
-  formData?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
-  // ----- Amendment mode -----
+  const contractDetails = formData?.contractDetails || {};
+  const supplierLevel = safeString(formData?.supplierDetails?.applicantLevel).toUpperCase();
+  const isLevel2 = supplierLevel === 'L2';
+  const isLocalSupplyAmendment = formData?.applicationPurpose === 'LOCAL_SUPPLY_PAYMENT_AMENDMENT';
   const isAmendment = PURPOSES_REQUIRE_REFERENCE.has(formData?.applicationPurpose);
-  const hasValidatedRef = !!formData?.transactionDetails?.originalCertificateNumber;
+  const hasValidatedRef = Boolean(safeString(formData?.transactionDetails?.originalCertificateNumber));
   const amendmentActive = isAmendment && hasValidatedRef;
 
-  // Lock reference-sourced values by default in amendment mode
   const [lockedFromRef, setLockedFromRef] = useState(amendmentActive);
 
-  const isContract = contractDetails.contractCategory === 'CONTRACT';
-  const isPO = contractDetails.contractCategory === 'PURCHASE_ORDER';
-  const isOthers = contractDetails.contractCategory === 'OTHERS';
-
-  // Amount is mandatory for ALL categories once a category is selected
-const amountRequired = !!contractDetails.contractCategory;
-
-// Use displayValue for "filled" checks because it's what user types
-const amountText = (contractDetails.displayValue || '').trim();
-const amountFilled = amountText.length > 0;
-
-// ✅ required + numeric when category is selected; otherwise don't block (category itself is required anyway)
-const amountValid = !amountRequired ? true : (amountFilled && NUMERIC.test(amountText));
-
-const currencyValid = isPO ? (contractDetails.currency ?? '') !== '' : true;
- // --- Dates are mandatory and validated with local-safe parsing ---
-const todayIso = todayISO();
-
-const startDateIso = (contractDetails.startDate || '').trim();
-const endDateIso = (contractDetails.endDate || '').trim();
-
-const startMissing = !startDateIso;
-const endMissing = !endDateIso;
-
-// Start date cannot be in the future (<= sysdate)
-const startInFuture =
-  !startMissing && dateFromISO(startDateIso) > dateFromISO(todayIso);
-
-// End date cannot be before start date
-const endBeforeStart =
-  !startMissing && !endMissing && dateFromISO(endDateIso) < dateFromISO(startDateIso);
-
-// Final date validity (MANDATORY + RULES)
-const dateValid =
-  !startMissing &&
-  !endMissing &&
-  !startInFuture &&
-  !endBeforeStart;
-
-
-  const descLen = (contractDetails.description || '').length;
-  const poDescLen = (contractDetails.purchaseOrderDescription || '').length;
-  const coDescLen = (contractDetails.callOffOrderDescription || '').length;
-
-  let isValid =
-  !!contractDetails.contractCategory &&
-  currencyValid &&
-  amountValid &&
-  dateValid &&
-  txRefValid; // ⬅️ include Level 2 EACOP ref rule
-
-
-  if (isContract || isOthers) {
-    isValid &&=
-      (contractDetails.number || '').trim() &&
-      (contractDetails.description || '').trim() &&
-      descLen <= DESC_LIMIT;
-  }
-
-  if (isPO) {
-    const poNum = (contractDetails.purchaseOrderNumber || '').trim();
-    const poDescOK = poDescLen > 0 && poDescLen <= PO_DESC_LIMIT;
-    const radio = !!contractDetails.hasPOContractNumber;
-    const contractNumOk =
-      contractDetails.hasPOContractNumber === 'yes' ? (contractDetails.number || '').trim() : true;
-
-    isValid &&= poNum && poDescOK && radio && contractNumOk && currencyValid && amountValid;
-  }
-
-  const update = (obj) =>
-    setFormData({
-      ...formData,
-      contractDetails: { ...contractDetails, ...obj }
-    });
-useEffect(() => {
-  if (lockedFromRef) return;
-  const cur = (contractDetails.currency || '').trim();
-  if (!cur) update({ currency: 'UGX' });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [lockedFromRef, contractDetails.currency]);
-  const pretty = (v) =>
-    v === '' || v === undefined || v === null ? '' : Number(v).toLocaleString('en-US');
-
-  const sanitizeAmount = (input) => input.replace(/,/g, '');
-
-  const handleAmtChange = (e) => {
-    if (lockedFromRef) return; // prevent editing when locked
-    const raw = sanitizeAmount(e.target.value);
-    if (raw === '' || NUMERIC.test(raw)) {
-      update({
-        value: raw === '' ? '' : Number(raw),
-        displayValue: e.target.value
-      });
-    }
-  };
-
-  const handleAmtBlur = () => {
-    if (lockedFromRef) return;
-    if (amountFilled) {
-      update({ displayValue: pretty(contractDetails.value) });
-    }
-  };
-
-  // initialize displayValue from value (if parent injected value only)
   useEffect(() => {
-    if (amountFilled && contractDetails.displayValue === undefined) {
-      update({ displayValue: pretty(contractDetails.value) });
+    setLockedFromRef(Boolean(amendmentActive));
+  }, [amendmentActive]);
+
+  const updateContract = useCallback(
+    (patchOrProducer) => {
+      setFormData((previous) => {
+        const safePrevious = previous || {};
+        const previousContractDetails = safePrevious.contractDetails || {};
+        const patch =
+          typeof patchOrProducer === 'function'
+            ? patchOrProducer(previousContractDetails, safePrevious)
+            : patchOrProducer;
+
+        return {
+          ...safePrevious,
+          contractDetails: {
+            ...previousContractDetails,
+            ...patch
+          }
+        };
+      });
+    },
+    [setFormData]
+  );
+
+  const category = safeString(contractDetails.contractCategory);
+  const isContract = category === 'CONTRACT';
+  const isPurchaseOrder = category === 'PURCHASE_ORDER';
+  const isOthers = category === 'OTHERS';
+
+  const descriptionLength = String(contractDetails.description || '').length;
+  const purchaseOrderDescriptionLength = String(contractDetails.purchaseOrderDescription || '').length;
+  const callOffDescriptionLength = String(contractDetails.callOffOrderDescription || '').length;
+
+  const todayIso = useMemo(() => todayISO(), []);
+  const startDateIso = safeString(contractDetails.startDate);
+  const endDateIso = safeString(contractDetails.endDate);
+  const startDate = dateFromISO(startDateIso);
+  const endDate = dateFromISO(endDateIso);
+  const todayDate = dateFromISO(todayIso);
+
+  const startMissing = !startDateIso;
+  const endMissing = !endDateIso;
+  const startInFuture = Boolean(startDate && todayDate && startDate > todayDate);
+  const endBeforeStart = Boolean(startDate && endDate && endDate < startDate);
+
+  const amountRequired = Boolean(category);
+  const amountText = safeString(contractDetails.displayValue ?? contractDetails.value);
+  const amountRaw = sanitizeAmount(amountText);
+  const amountFilled = amountRaw.length > 0;
+  const amountValid = !amountRequired || (amountFilled && isValidMoney(amountRaw));
+
+  const currencyValid = !isPurchaseOrder || Boolean(safeString(contractDetails.currency));
+  const transactionCertificateRef = safeString(contractDetails.transactionCertificateRef);
+  const txRefValid = !isLevel2 || (transactionCertificateRef && transactionCertificateRef.toUpperCase().startsWith('EACOP'));
+
+  const validationErrors = useMemo(() => {
+    const errors = [];
+
+    if (!category) {
+      errors.push('Contract Category is required.');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-// Auto-fill EACOP Transaction Certificate Ref for Local Supply Amendment
-useEffect(() => {
-  const ref =
-    (formData?.transactionDetails?.originalCertificateNumber || '').trim();
 
-  // Only for Local Supply Payment Amendment and only when we actually have a validated ref
-  if (!isLocalSupplyAmendment || !ref) return;
+    if (isContract) {
+      if (!safeString(contractDetails.number)) errors.push('Contract Number is required.');
+      if (!safeString(contractDetails.description)) errors.push('Contract Description is required.');
+      if (descriptionLength > DESCRIPTION_LIMIT) errors.push(`Contract Description must not exceed ${DESCRIPTION_LIMIT} characters.`);
+    }
 
-  setFormData((prev) => {
-    const current =
-      (prev.contractDetails?.transactionCertificateRef || '').trim();
-
-    // Don't override if user already typed/changed something
-    if (current) return prev;
-
-    return {
-      ...prev,
-      contractDetails: {
-        ...prev.contractDetails,
-        transactionCertificateRef: ref
+    if (isPurchaseOrder) {
+      if (!safeString(contractDetails.purchaseOrderNumber)) errors.push('Purchase Order Number is required.');
+      if (!safeString(contractDetails.purchaseOrderDescription)) errors.push('Purchase Order Description is required.');
+      if (purchaseOrderDescriptionLength > PURCHASE_ORDER_DESCRIPTION_LIMIT) {
+        errors.push(`Purchase Order Description must not exceed ${PURCHASE_ORDER_DESCRIPTION_LIMIT} characters.`);
       }
-    };
-  });
-}, [
-  isLocalSupplyAmendment,
-  formData?.transactionDetails?.originalCertificateNumber,
-  setFormData
-]);
+      if (!safeString(contractDetails.hasPOContractNumber)) errors.push('Confirm whether the Purchase Order is linked to a Contract.');
+      if (contractDetails.hasPOContractNumber === 'yes' && !safeString(contractDetails.number)) {
+        errors.push('Linked Contract Number is required.');
+      }
+      if (!currencyValid) errors.push('Currency is required for Purchase Orders.');
+    }
 
-  const handleCategoryChange = (e) => {
+    if (isOthers) {
+      if (!safeString(contractDetails.number)) errors.push('Reference Number is required.');
+      if (!safeString(contractDetails.description)) errors.push('Description is required.');
+      if (descriptionLength > DESCRIPTION_LIMIT) errors.push(`Description must not exceed ${DESCRIPTION_LIMIT} characters.`);
+    }
+
+    if (callOffDescriptionLength > CALL_OFF_DESCRIPTION_LIMIT) {
+      errors.push(`Call-off Order Description must not exceed ${CALL_OFF_DESCRIPTION_LIMIT} characters.`);
+    }
+
+    if (amountRequired && !amountFilled) {
+      errors.push('Amount is required once a contract category is selected.');
+    } else if (!amountValid) {
+      errors.push('Amount must be a valid numeric value.');
+    }
+
+    if (startMissing) errors.push('Start Date is required.');
+    if (!startMissing && startInFuture) errors.push('Start Date cannot be in the future.');
+    if (endMissing) errors.push('End Date is required.');
+    if (!endMissing && endBeforeStart) errors.push('End Date cannot be before Start Date.');
+
+    if (isLevel2 && !transactionCertificateRef) {
+      errors.push('EACOP Transaction Certificate Ref is required for Level 2 contractors.');
+    } else if (isLevel2 && !txRefValid) {
+      errors.push('EACOP Transaction Certificate Ref must start with “EACOP”.');
+    }
+
+    return errors;
+  }, [
+    amountFilled,
+    amountRequired,
+    amountValid,
+    callOffDescriptionLength,
+    category,
+    contractDetails.description,
+    contractDetails.hasPOContractNumber,
+    contractDetails.number,
+    contractDetails.purchaseOrderDescription,
+    contractDetails.purchaseOrderNumber,
+    currencyValid,
+    descriptionLength,
+    endBeforeStart,
+    endMissing,
+    isContract,
+    isLevel2,
+    isOthers,
+    isPurchaseOrder,
+    purchaseOrderDescriptionLength,
+    startInFuture,
+    startMissing,
+    transactionCertificateRef,
+    txRefValid
+  ]);
+
+  const isValid = validationErrors.length === 0;
+
+  useEffect(() => {
     if (lockedFromRef) return;
-    const category = e.target.value;
+    if (safeString(contractDetails.currency)) return;
 
-    // reset category-specific fields for a clean UX
-    update({
-      contractCategory: category,
-      number: '',
-      description: '',
-      purchaseOrderNumber: '',
-      purchaseOrderDescription: '',
-      hasPOContractNumber: '',
-      value: '',
-      displayValue: '',
-       currency: 'UGX'
+    updateContract({ currency: 'UGX' });
+  }, [contractDetails.currency, lockedFromRef, updateContract]);
+
+  useEffect(() => {
+    if (contractDetails.displayValue !== undefined) return;
+    if (contractDetails.value === undefined || contractDetails.value === null || contractDetails.value === '') return;
+
+    updateContract({ displayValue: formatAmount(contractDetails.value) });
+  }, [contractDetails.displayValue, contractDetails.value, updateContract]);
+
+  useEffect(() => {
+    const referenceNumber = safeString(formData?.transactionDetails?.originalCertificateNumber);
+
+    if (!isLocalSupplyAmendment || !referenceNumber) return;
+
+    updateContract((current) => {
+      if (safeString(current.transactionCertificateRef)) return {};
+      return { transactionCertificateRef: referenceNumber };
     });
-  };
+  }, [formData?.transactionDetails?.originalCertificateNumber, isLocalSupplyAmendment, updateContract]);
 
-  const resetAll = () => {
+  const handleCategoryChange = useCallback(
+    (event) => {
+      if (lockedFromRef) return;
+
+      const nextCategory = event.target.value;
+
+      updateContract({
+        contractCategory: nextCategory,
+        number: '',
+        description: '',
+        purchaseOrderNumber: '',
+        purchaseOrderDescription: '',
+        hasPOContractNumber: '',
+        value: '',
+        displayValue: '',
+        currency: 'UGX'
+      });
+    },
+    [lockedFromRef, updateContract]
+  );
+
+  const handleAmountChange = useCallback(
+    (event) => {
+      if (lockedFromRef) return;
+
+      const inputValue = event.target.value;
+      const raw = sanitizeAmount(inputValue);
+
+      if (!MONEY_INPUT_PATTERN.test(raw)) return;
+
+      updateContract({
+        displayValue: inputValue,
+        value: raw === '' ? '' : Number(raw)
+      });
+    },
+    [lockedFromRef, updateContract]
+  );
+
+  const handleAmountBlur = useCallback(() => {
     if (lockedFromRef) return;
-    update({
+    if (!amountFilled || !isValidMoney(amountRaw)) return;
+
+    updateContract({
+      value: Number(amountRaw),
+      displayValue: formatAmount(amountRaw)
+    });
+  }, [amountFilled, amountRaw, lockedFromRef, updateContract]);
+
+  const handleReset = useCallback(() => {
+    if (lockedFromRef) return;
+
+    updateContract({
       contractCategory: '',
       number: '',
       description: '',
@@ -273,88 +606,103 @@ useEffect(() => {
       value: '',
       displayValue: '',
       startDate: '',
-      endDate: ''
+      endDate: '',
+      transactionCertificateRef: ''
     });
-  };
+    setAttemptedNext(false);
+  }, [lockedFromRef, updateContract]);
 
-  
+  const handleNext = useCallback(() => {
+    setAttemptedNext(true);
+
+    if (!isValid) return;
+    if (typeof onNext === 'function') onNext();
+  }, [isValid, onNext]);
+
+  const showValidationSummary = attemptedNext && !isValid;
 
   return (
-    <Box>
-      {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, flexWrap: 'wrap' }}>
-        <DescriptionIcon sx={{ color: 'primary.main' }} />
-        <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-          Step&nbsp;4:&nbsp;Contract&nbsp;Details
-        </Typography>
-        <Box sx={{ flexGrow: 1 }} />
-        {amendmentActive && (
-          <Chip
-            size="small"
-            color="info"
-            variant="outlined"
-            icon={<LockOutlinedIcon />}
-            label={lockedFromRef ? 'From Reference' : 'Editing'}
-          />
-        )}
-        {amendmentActive && (
-          <Tooltip title={lockedFromRef ? 'Allow editing of contract fields' : 'Restore values from reference and lock'}>
+    <Box sx={{ p: { xs: 2, md: 3 } }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1.25}
+        alignItems={{ xs: 'flex-start', sm: 'center' }}
+        justifyContent="space-between"
+        sx={{ mb: 1.5 }}
+      >
+        <Stack direction="row" spacing={1.25} alignItems="center">
+          <Box
+            sx={{
+              width: 38,
+              height: 38,
+              borderRadius: 2,
+              display: 'grid',
+              placeItems: 'center',
+              bgcolor: alpha(theme.palette.primary.main, 0.09),
+              color: 'primary.main'
+            }}
+          >
+            <DescriptionIcon fontSize="small" />
+          </Box>
+
+          <Box>
+            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 900, lineHeight: 1 }}>
+              Step 4
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 900, color: 'text.primary', lineHeight: 1.2 }}>
+              Contract Details
+            </Typography>
+          </Box>
+        </Stack>
+
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          {amendmentActive && (
+            <Chip
+              size="small"
+              color="info"
+              variant="outlined"
+              icon={<LockOutlinedIcon />}
+              label={lockedFromRef ? 'From reference' : 'Editing reference values'}
+              sx={{ borderRadius: 1.5, fontWeight: 800 }}
+            />
+          )}
+
+          <Tooltip title="Reset contract details" arrow>
+            <span>
+              <Button
+                type="button"
+                size="small"
+                variant="outlined"
+                startIcon={<RestartAltIcon />}
+                onClick={handleReset}
+                disabled={lockedFromRef}
+                sx={{ borderRadius: 2, fontWeight: 800 }}
+              >
+                Reset
+              </Button>
+            </span>
+          </Tooltip>
+
+          <Tooltip title="Open contract details guide" arrow>
             <Button
+              type="button"
               size="small"
               variant="outlined"
-              startIcon={<EditNoteIcon />}
-              onClick={() => setLockedFromRef((s) => !s)}
-              sx={{ ml: 1 }}
+              startIcon={<InfoOutlinedIcon />}
+              onClick={() => setInfoOpen(true)}
+              sx={{ borderRadius: 2, fontWeight: 800 }}
             >
-              {lockedFromRef ? 'Edit' : 'Re-lock'}
+              Info
             </Button>
           </Tooltip>
-        )}
-        <Tooltip title="Reset all fields">
-          <span>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<RestartAltIcon />}
-              onClick={resetAll}
-              disabled={lockedFromRef}
-            >
-              Reset
-            </Button>
-          </span>
-        </Tooltip>
-        <Tooltip title="Instructions">
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<InfoOutlinedIcon />}
-            onClick={() => setInfoOpen(true)}
-          >
-            Info
-          </Button>
-        </Tooltip>
-      </Box>
+        </Stack>
+      </Stack>
 
-      {/* Accent bar */}
-      <Box
-        sx={{
-          height: 3,
-          width: '100%',
-          background: 'linear-gradient(135deg,#1976d2 0%,#60a5fa 50%,#FFF9C4 100%)',
-          mb: 2,
-          borderRadius: 2
-        }}
-      />
+      <Divider sx={{ mb: 2, borderColor: alpha(theme.palette.primary.main, 0.16) }} />
 
-      {/* Summary chips */}
-      <Box sx={{ mb: 1, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        {contractDetails.contractCategory && (
-          <Chip
-            size="small"
-            color="primary"
-            variant="outlined"
-            label={`Category: ${formatCategory(contractDetails.contractCategory)}`}
-          />
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+        {category && (
+          <Chip size="small" color="primary" variant="outlined" label={`Category: ${formatCategory(category)}`} sx={{ borderRadius: 1.5 }} />
         )}
         {contractDetails.currency && (
           <Chip
@@ -362,90 +710,93 @@ useEffect(() => {
             variant="outlined"
             icon={<PaidIcon fontSize="small" />}
             label={`Currency: ${contractDetails.currency}`}
+            sx={{ borderRadius: 1.5 }}
           />
         )}
-        {amountFilled && (
+        {amountFilled && amountValid && (
           <Chip
             size="small"
             variant="outlined"
             icon={<ReceiptLongIcon fontSize="small" />}
-            label={`Amount: ${pretty(contractDetails.value)}`}
+            label={`Amount: ${formatAmount(amountRaw)}`}
+            sx={{ borderRadius: 1.5 }}
           />
         )}
-       {(contractDetails.startDate || contractDetails.endDate) && (
-  <Chip
-    size="small"
-    variant="outlined"
-    icon={<EventIcon fontSize="small" />}
-    label={`${fmtDateDMY(contractDetails.startDate)} → ${fmtDateDMY(contractDetails.endDate)}`}
-  />
-)}
+        {(startDateIso || endDateIso) && (
+          <Chip
+            size="small"
+            variant="outlined"
+            icon={<EventIcon fontSize="small" />}
+            label={`${formatDateDMY(startDateIso)} → ${formatDateDMY(endDateIso)}`}
+            sx={{ borderRadius: 1.5 }}
+          />
+        )}
+        {isLevel2 && (
+          <Chip
+            size="small"
+            variant="outlined"
+            icon={<TaskAltIcon fontSize="small" />}
+            label="Level 2 reference required"
+            sx={{ borderRadius: 1.5 }}
+          />
+        )}
+      </Stack>
 
-      </Box>
+      {amendmentActive && (
+        <ReadOnlyBanner lockedFromRef={lockedFromRef} onToggleLock={() => setLockedFromRef((current) => !current)} />
+      )}
 
-      {/* Body */}
       <Paper
         variant="outlined"
         sx={{
-          p: 2,
-          borderRadius: 2,
-          borderColor: (t) => alpha(t.palette.primary.main, 0.2),
-          background: (t) => alpha(t.palette.primary.main, 0.03)
+          p: { xs: 1.75, md: 2 },
+          borderRadius: 3,
+          borderColor: alpha(theme.palette.primary.main, 0.18),
+          bgcolor: theme.palette.background.paper
         }}
       >
+        <SectionHeader
+          number="1"
+          title="Classify the contract object"
+          description="Select the category first. The form reveals the right fields for that category."
+        />
+
         <Grid container spacing={1.5}>
-          {/* Category */}
           <Grid item xs={12} sm={6}>
-  <FormControl fullWidth size="small" required error={!contractDetails.contractCategory}>
-    <InputLabel
-      id="cat-lbl"
-      sx={{
-        fontWeight: 700,
-        "& .MuiFormLabel-asterisk": {
-          color: "error.main",
-          fontWeight: 900,
-          fontSize: "1.8em",
-          lineHeight: 1,
-          marginLeft: "6px",
-          textShadow: "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)",
-          filter: "drop-shadow(0 0 6px rgba(211,47,47,0.35))",
-          animation: "reqPulse 1.15s ease-in-out infinite"
-        },
-        "@keyframes reqPulse": {
-          "0%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 },
-          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
-          "100%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 }
-        }
-      }}
-    >
-      Contract Category
-    </InputLabel>
+            <FormControl fullWidth size="small" required error={attemptedNext && !category}>
+              <InputLabel id="contract-category-label">Contract Category</InputLabel>
+              <Select
+                labelId="contract-category-label"
+                label="Contract Category"
+                value={category}
+                onChange={handleCategoryChange}
+                disabled={lockedFromRef}
+              >
+                {CONTRACT_CATEGORIES.map((item) => (
+                  <MenuItem key={item.value} value={item.value}>
+                    {item.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
 
-    <Select
-      labelId="cat-lbl"
-      label="Contract Category"
-      value={contractDetails.contractCategory || ""}
-      onChange={handleCategoryChange}
-      disabled={lockedFromRef}
-    >
-      <MenuItem value="CONTRACT">Contract</MenuItem>
-      <MenuItem value="PURCHASE_ORDER">Purchase Order</MenuItem>
-      <MenuItem value="OTHERS">Others</MenuItem>
-    </Select>
-  </FormControl>
-</Grid>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, lineHeight: 1.45 }}>
+              {category ? getCategoryExample(category) : 'Example: Contract, Purchase Order, or approved alternative reference.'}
+            </Typography>
+          </Grid>
 
-          {/* CONTRACT */}
           {isContract && (
             <>
               <Grid item xs={12} sm={6}>
                 <TextField
                   size="small"
-                  label="Contract Number *"
+                  label="Contract Number"
+                  required
                   fullWidth
                   value={contractDetails.number || ''}
-                  onChange={(e) => !lockedFromRef && update({ number: e.target.value })}
-                  error={!(contractDetails.number || '').trim()}
+                  onChange={(event) => !lockedFromRef && updateContract({ number: event.target.value })}
+                  error={attemptedNext && !safeString(contractDetails.number)}
+                  helperText={attemptedNext && !safeString(contractDetails.number) ? 'Required' : 'Example: EACOP/L1/SUPPLY/2026/014'}
                   disabled={lockedFromRef}
                 />
               </Grid>
@@ -453,32 +804,34 @@ useEffect(() => {
               <Grid item xs={12}>
                 <TextField
                   size="small"
-                  label="Contract Description *"
+                  label="Contract Description"
+                  required
                   fullWidth
                   multiline
                   rows={2}
-                  inputProps={{ maxLength: DESC_LIMIT }}
+                  inputProps={{ maxLength: DESCRIPTION_LIMIT }}
                   value={contractDetails.description || ''}
-                  onChange={(e) => !lockedFromRef && update({ description: e.target.value })}
-                  error={!(contractDetails.description || '').trim() || descLen > DESC_LIMIT}
-                  helperText={`${descLen}/${DESC_LIMIT}`}
+                  onChange={(event) => !lockedFromRef && updateContract({ description: event.target.value })}
+                  error={attemptedNext && (!safeString(contractDetails.description) || descriptionLength > DESCRIPTION_LIMIT)}
+                  helperText={`${descriptionLength}/${DESCRIPTION_LIMIT}`}
                   disabled={lockedFromRef}
                 />
               </Grid>
             </>
           )}
 
-          {/* PURCHASE ORDER */}
-          {isPO && (
+          {isPurchaseOrder && (
             <>
               <Grid item xs={12} sm={6}>
                 <TextField
                   size="small"
-                  label="Purchase Order Number *"
+                  label="Purchase Order Number"
+                  required
                   fullWidth
                   value={contractDetails.purchaseOrderNumber || ''}
-                  onChange={(e) => !lockedFromRef && update({ purchaseOrderNumber: e.target.value })}
-                  error={!(contractDetails.purchaseOrderNumber || '').trim()}
+                  onChange={(event) => !lockedFromRef && updateContract({ purchaseOrderNumber: event.target.value })}
+                  error={attemptedNext && !safeString(contractDetails.purchaseOrderNumber)}
+                  helperText={attemptedNext && !safeString(contractDetails.purchaseOrderNumber) ? 'Required' : 'Example: PO-UG-2026-00481'}
                   disabled={lockedFromRef}
                 />
               </Grid>
@@ -486,35 +839,48 @@ useEffect(() => {
               <Grid item xs={12}>
                 <TextField
                   size="small"
-                  label="Purchase Order Description *"
+                  label="Purchase Order Description"
+                  required
                   fullWidth
                   multiline
                   rows={2}
-                  inputProps={{ maxLength: PO_DESC_LIMIT }}
+                  inputProps={{ maxLength: PURCHASE_ORDER_DESCRIPTION_LIMIT }}
                   value={contractDetails.purchaseOrderDescription || ''}
-                  onChange={(e) => !lockedFromRef && update({ purchaseOrderDescription: e.target.value })}
-                  error={poDescLen === 0 || poDescLen > PO_DESC_LIMIT}
-                  helperText={`${poDescLen}/${PO_DESC_LIMIT}`}
+                  onChange={(event) => !lockedFromRef && updateContract({ purchaseOrderDescription: event.target.value })}
+                  error={
+                    attemptedNext &&
+                    (!safeString(contractDetails.purchaseOrderDescription) ||
+                      purchaseOrderDescriptionLength > PURCHASE_ORDER_DESCRIPTION_LIMIT)
+                  }
+                  helperText={`${purchaseOrderDescriptionLength}/${PURCHASE_ORDER_DESCRIPTION_LIMIT}`}
                   disabled={lockedFromRef}
                 />
               </Grid>
 
-              {/* linked contract */}
               <Grid item xs={12}>
-                <FormControl component="fieldset" sx={{ width: '100%' }}>
-                  <Typography sx={{ fontWeight: 700, mb: 0.5 }}>
+                <FormControl component="fieldset" fullWidth error={attemptedNext && !safeString(contractDetails.hasPOContractNumber)}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 900, mb: 0.5 }}>
                     Is this Purchase Order linked to a Contract?
                   </Typography>
                   <RadioGroup
                     row
                     value={contractDetails.hasPOContractNumber || ''}
-                    onChange={(e) =>
-                      !lockedFromRef && update({ hasPOContractNumber: e.target.value, number: '' })
+                    onChange={(event) =>
+                      !lockedFromRef &&
+                      updateContract({
+                        hasPOContractNumber: event.target.value,
+                        number: ''
+                      })
                     }
                   >
                     <FormControlLabel value="yes" control={<Radio size="small" disabled={lockedFromRef} />} label="Yes" />
                     <FormControlLabel value="no" control={<Radio size="small" disabled={lockedFromRef} />} label="No" />
                   </RadioGroup>
+                  {attemptedNext && !safeString(contractDetails.hasPOContractNumber) && (
+                    <Typography variant="caption" color="error.main">
+                      Required
+                    </Typography>
+                  )}
                 </FormControl>
               </Grid>
 
@@ -522,11 +888,13 @@ useEffect(() => {
                 <Grid item xs={12} sm={6}>
                   <TextField
                     size="small"
-                    label="Contract Number *"
+                    label="Linked Contract Number"
+                    required
                     fullWidth
                     value={contractDetails.number || ''}
-                    onChange={(e) => !lockedFromRef && update({ number: e.target.value })}
-                    error={!(contractDetails.number || '').trim()}
+                    onChange={(event) => !lockedFromRef && updateContract({ number: event.target.value })}
+                    error={attemptedNext && !safeString(contractDetails.number)}
+                    helperText={attemptedNext && !safeString(contractDetails.number) ? 'Required' : 'Example: EACOP/L1/SUPPLY/2026/014'}
                     disabled={lockedFromRef}
                   />
                 </Grid>
@@ -534,17 +902,18 @@ useEffect(() => {
             </>
           )}
 
-          {/* OTHERS */}
           {isOthers && (
             <>
               <Grid item xs={12} sm={6}>
                 <TextField
                   size="small"
-                  label="Reference Number *"
+                  label="Reference Number"
+                  required
                   fullWidth
                   value={contractDetails.number || ''}
-                  onChange={(e) => !lockedFromRef && update({ number: e.target.value })}
-                  error={!(contractDetails.number || '').trim()}
+                  onChange={(event) => !lockedFromRef && updateContract({ number: event.target.value })}
+                  error={attemptedNext && !safeString(contractDetails.number)}
+                  helperText={attemptedNext && !safeString(contractDetails.number) ? 'Required' : 'Example: MEMO/EACOP/2026/009'}
                   disabled={lockedFromRef}
                 />
               </Grid>
@@ -552,29 +921,39 @@ useEffect(() => {
               <Grid item xs={12}>
                 <TextField
                   size="small"
-                  label="Description *"
+                  label="Description"
+                  required
                   fullWidth
                   multiline
                   rows={2}
-                  inputProps={{ maxLength: DESC_LIMIT }}
+                  inputProps={{ maxLength: DESCRIPTION_LIMIT }}
                   value={contractDetails.description || ''}
-                  onChange={(e) => !lockedFromRef && update({ description: e.target.value })}
-                  error={!(contractDetails.description || '').trim() || descLen > DESC_LIMIT}
-                  helperText={`${descLen}/${DESC_LIMIT}`}
+                  onChange={(event) => !lockedFromRef && updateContract({ description: event.target.value })}
+                  error={attemptedNext && (!safeString(contractDetails.description) || descriptionLength > DESCRIPTION_LIMIT)}
+                  helperText={`${descriptionLength}/${DESCRIPTION_LIMIT}`}
                   disabled={lockedFromRef}
                 />
               </Grid>
             </>
           )}
+        </Grid>
 
-          {/* Call-off fields (optional) */}
+        <Divider sx={{ my: 2.25 }} />
+
+        <SectionHeader
+          number="2"
+          title="Capture optional call-off details"
+          description="Use this where the contract or purchase order is executed through a call-off order."
+        />
+
+        <Grid container spacing={1.5}>
           <Grid item xs={12} sm={6}>
             <TextField
               size="small"
               label="Call-off Order Number"
               fullWidth
               value={contractDetails.callOffOrderNumber || ''}
-              onChange={(e) => !lockedFromRef && update({ callOffOrderNumber: e.target.value })}
+              onChange={(event) => !lockedFromRef && updateContract({ callOffOrderNumber: event.target.value })}
               disabled={lockedFromRef}
             />
           </Grid>
@@ -586,344 +965,169 @@ useEffect(() => {
               fullWidth
               multiline
               rows={2}
-              inputProps={{ maxLength: CO_DESC_LIMIT }}
+              inputProps={{ maxLength: CALL_OFF_DESCRIPTION_LIMIT }}
               value={contractDetails.callOffOrderDescription || ''}
-              onChange={(e) => !lockedFromRef && update({ callOffOrderDescription: e.target.value })}
-              error={coDescLen > CO_DESC_LIMIT}
-              helperText={`${coDescLen}/${CO_DESC_LIMIT}`}
+              onChange={(event) => !lockedFromRef && updateContract({ callOffOrderDescription: event.target.value })}
+              error={attemptedNext && callOffDescriptionLength > CALL_OFF_DESCRIPTION_LIMIT}
+              helperText={`${callOffDescriptionLength}/${CALL_OFF_DESCRIPTION_LIMIT}`}
               disabled={lockedFromRef}
             />
           </Grid>
+        </Grid>
 
-          {/* Currency + Amount */}
+        <Divider sx={{ my: 2.25 }} />
+
+        <SectionHeader
+          number="3"
+          title="Confirm value and dates"
+          description="These values support EFRIS deeming, audit review, and contract period validation."
+        />
+
+        <Grid container spacing={1.5}>
           <Grid item xs={12} sm={6}>
-            <FormControl fullWidth size="small" error={!currencyValid}>
-              <InputLabel id="cur-lbl">Currency {isPO && '*'}</InputLabel>
+            <FormControl fullWidth size="small" required={isPurchaseOrder} error={attemptedNext && !currencyValid}>
+              <InputLabel id="currency-label">Currency{isPurchaseOrder ? ' *' : ''}</InputLabel>
               <Select
-                labelId="cur-lbl"
-                label={`Currency ${isPO ? '*' : ''}`}
+                labelId="currency-label"
+                label={`Currency${isPurchaseOrder ? ' *' : ''}`}
                 value={contractDetails.currency || ''}
-                onChange={(e) => !lockedFromRef && update({ currency: e.target.value })}
+                onChange={(event) => !lockedFromRef && updateContract({ currency: event.target.value })}
                 disabled={lockedFromRef}
               >
-                {CURRENCY_OPTS.map((o) => (
-                  <MenuItem key={o.value} value={o.value}>
-                    {o.label}
+                {CURRENCY_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
                   </MenuItem>
                 ))}
               </Select>
             </FormControl>
           </Grid>
 
-     <Grid item xs={12} sm={6}>
-  <TextField
-    size="small"
-    label="Amount"
-    required={amountRequired}
-    value={contractDetails.displayValue || ""}
-    onChange={handleAmtChange}
-    onBlur={handleAmtBlur}
-    fullWidth
-    error={!amountValid}
-    helperText={
-      <Box component="span" sx={{ display: "block" }}>
-        {/* validation message */}
-        {!amountValid
-          ? "Required & numeric( Amount is mandatory to complete EFRIS deeming.)"
-          : " "}
+          <Grid item xs={12} sm={6}>
+            <TextField
+              size="small"
+              label="Amount"
+              required={amountRequired}
+              fullWidth
+              value={contractDetails.displayValue || ''}
+              onChange={handleAmountChange}
+              onBlur={handleAmountBlur}
+              error={attemptedNext && !amountValid}
+              helperText={
+                attemptedNext && amountRequired && !amountFilled
+                  ? 'Required'
+                  : attemptedNext && !amountValid
+                    ? 'Enter a valid numeric amount'
+                    : 'Amount is mandatory to complete EFRIS deeming.'
+              }
+              InputProps={{
+                startAdornment: contractDetails.currency ? (
+                  <InputAdornment position="start">{contractDetails.currency}</InputAdornment>
+                ) : undefined,
+                inputMode: 'decimal'
+              }}
+              inputProps={{ inputMode: 'decimal' }}
+              disabled={lockedFromRef}
+            />
+          </Grid>
 
-        {/* EFRIS note (keep only for PO or make always show — your call) */}
-      
-      </Box>
-    }
-    InputProps={{
-      startAdornment: contractDetails.currency ? (
-        <InputAdornment position="start">{contractDetails.currency}</InputAdornment>
-      ) : undefined,
-      inputMode: "decimal"
-    }}
-    disabled={lockedFromRef}
-    InputLabelProps={{
-      sx: {
-        fontWeight: 700,
+          <Grid item xs={12} sm={6}>
+            <TextField
+              size="small"
+              type="date"
+              label="Start Date"
+              required
+              fullWidth
+              InputLabelProps={{ shrink: true }}
+              value={startDateIso}
+              onChange={(event) => !lockedFromRef && updateContract({ startDate: event.target.value })}
+              inputProps={{ max: todayIso }}
+              error={attemptedNext && (startMissing || startInFuture)}
+              helperText={
+                attemptedNext && startMissing
+                  ? 'Required'
+                  : attemptedNext && startInFuture
+                    ? 'Start date cannot be in the future'
+                    : startDateIso
+                      ? formatDateDMY(startDateIso)
+                      : ' '
+              }
+              disabled={lockedFromRef}
+            />
+          </Grid>
 
-        "& .MuiFormLabel-asterisk": {
-          color: "error.main",
-          fontWeight: 900,
+          <Grid item xs={12} sm={6}>
+            <TextField
+              size="small"
+              type="date"
+              label="End Date"
+              required
+              fullWidth
+              InputLabelProps={{ shrink: true }}
+              value={endDateIso}
+              onChange={(event) => !lockedFromRef && updateContract({ endDate: event.target.value })}
+              inputProps={{ min: startDateIso || undefined }}
+              error={attemptedNext && (endMissing || endBeforeStart)}
+              helperText={
+                attemptedNext && endMissing
+                  ? 'Required'
+                  : attemptedNext && endBeforeStart
+                    ? 'End date cannot be before start date'
+                    : endDateIso
+                      ? formatDateDMY(endDateIso)
+                      : ' '
+              }
+              disabled={lockedFromRef}
+            />
+          </Grid>
 
-          // 🔥 pulse ONLY when required and still empty
-          fontSize: (amountRequired && !amountFilled) ? "1.8em" : "1.35em",
-          lineHeight: 1,
-          marginLeft: "6px",
-          transform: "translateY(-1px) scale(1.05)",
-          textShadow: (amountRequired && !amountFilled)
-            ? "0 0 6px rgba(211,47,47,0.65), 0 0 14px rgba(211,47,47,0.35)"
-            : "0 0 4px rgba(211,47,47,0.35)",
-          filter: (amountRequired && !amountFilled)
-            ? "drop-shadow(0 0 6px rgba(211,47,47,0.35))"
-            : "none",
-          animation: (amountRequired && !amountFilled)
-            ? "reqPulse 1.15s ease-in-out infinite"
-            : "none"
-        },
-
-        "@keyframes reqPulse": {
-          "0%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 },
-          "50%": { transform: "translateY(-1px) scale(1.18)", opacity: 1 },
-          "100%": { transform: "translateY(-1px) scale(1.0)", opacity: 0.85 }
-        }
-      }
-    }}
-  />
-</Grid>
-
-          {/* Dates */}
-   <Grid item xs={12} sm={6}>
-  <TextField
-    size="small"
-    type="date"
-    label="Start Date"
-    required
-    fullWidth
-    InputLabelProps={{ shrink: true }}
-    value={contractDetails.startDate || ''}
-    onChange={(e) => !lockedFromRef && update({ startDate: e.target.value })}
-    inputProps={{
-      max: todayIso // prevents selecting future date in the picker
-    }}
-    error={(!lockedFromRef) && (startMissing || startInFuture)}
-    helperText={
-      startMissing
-        ? 'Required'
-        : startInFuture
-          ? 'Start date cannot be in the future'
-          : (contractDetails.startDate ? fmtDateDMY(contractDetails.startDate) : ' ')
-    }
-    disabled={lockedFromRef}
-  />
-</Grid>
-
-<Grid item xs={12} sm={6}>
-  <TextField
-    size="small"
-    type="date"
-    label="End Date"
-    required
-    fullWidth
-    InputLabelProps={{ shrink: true }}
-    value={contractDetails.endDate || ''}
-    onChange={(e) => !lockedFromRef && update({ endDate: e.target.value })}
-    inputProps={{
-      min: startDateIso || undefined // prevents selecting a date before start date
-    }}
-    error={(!lockedFromRef) && (endMissing || endBeforeStart)}
-    helperText={
-      endMissing
-        ? 'Required'
-        : endBeforeStart
-          ? 'End date cannot be before start date'
-          : (contractDetails.endDate ? fmtDateDMY(contractDetails.endDate) : ' ')
-    }
-    disabled={lockedFromRef}
-  />
-</Grid>
-
-
-         {isLevel2 && (
-  <Grid item xs={12}>
-    <TextField
-      size="small"
-      label="EACOP Transaction Certificate Ref *"
-      fullWidth
-      value={contractDetails.transactionCertificateRef || ''}
-      onChange={(e) =>
-        !lockedFromRef && update({ transactionCertificateRef: e.target.value })
-      }
-      disabled={lockedFromRef}
-      error={!txRefValid}
-      helperText={
-  !txRefValid
-    ? 'Required for Level 2 contractors and must start with "EACOP".'
-    : (isLocalSupplyAmendment
-        ? 'Auto-filled from your validated EACOP reference; you may adjust if needed.'
-        : ' ')
-}
-
-    />
-    <Box sx={{ mt: 0.5 }}>
-      <Chip
-        size="small"
-        icon={<TaskAltIcon />}
-        label='Mandatory for Level 2 contractors .'
-        sx={{ borderRadius: 1.5 }}
-      />
-    </Box>
-  </Grid>
-)}
-
+          {isLevel2 && (
+            <Grid item xs={12}>
+              <TextField
+                size="small"
+                label="EACOP Transaction Certificate Ref"
+                required
+                fullWidth
+                value={contractDetails.transactionCertificateRef || ''}
+                onChange={(event) => !lockedFromRef && updateContract({ transactionCertificateRef: event.target.value })}
+                disabled={lockedFromRef}
+                error={attemptedNext && !txRefValid}
+                helperText={
+                  attemptedNext && !transactionCertificateRef
+                    ? 'Required for Level 2 contractors'
+                    : attemptedNext && !txRefValid
+                      ? 'Reference must start with “EACOP”'
+                      : isLocalSupplyAmendment
+                        ? 'Auto-filled from the validated EACOP reference; edit only if required.'
+                        : ''
+                }
+              />
+              <Chip
+                size="small"
+                icon={<TaskAltIcon />}
+                label="Mandatory for Level 2 contractors"
+                sx={{ mt: 0.75, borderRadius: 1.5 }}
+              />
+            </Grid>
+          )}
         </Grid>
       </Paper>
 
-      {/* Actions */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
-        <Button variant="outlined" onClick={onBack}>
+      <ValidationSummary errors={showValidationSummary ? validationErrors : []} />
+
+      <Stack direction="row" justifyContent="space-between" spacing={1.5} sx={{ mt: 2.5 }}>
+        <Button type="button" variant="outlined" onClick={onBack} sx={{ borderRadius: 2, fontWeight: 800 }}>
           Back
         </Button>
-        <Button variant="contained" disabled={!isValid} onClick={onNext}>
+
+        <Button type="button" variant="contained" onClick={handleNext} sx={{ borderRadius: 2, fontWeight: 900, minWidth: 120 }}>
           Next
         </Button>
-      </Box>
+      </Stack>
 
-      <Divider
-        sx={{
-          my: 2,
-          height: 3,
-          background: 'linear-gradient(to right, #90caf9, #e3f2fd, #90caf9)'
-        }}
-      />
+      <Divider sx={{ my: 2, borderColor: alpha(theme.palette.primary.main, 0.16) }} />
 
-      {/* Info Dialog */}
-      <Dialog
-        open={infoOpen}
-        onClose={() => setInfoOpen(false)}
-        TransitionComponent={Slide}
-        TransitionProps={{ direction: 'up' }}
-        PaperProps={{
-          sx: {
-            borderRadius: 4,
-            boxShadow: '0 8px 32px 0 #1976d220',
-            minWidth: { xs: '92vw', sm: 520 },
-            background: 'rgba(255,255,255,0.99)'
-          }
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5, mt: 2, px: 3 }}>
-          <InfoOutlinedIcon sx={{ color: 'primary.main', mr: 1, fontSize: 30 }} />
-          <DialogTitle
-            sx={{
-              p: 0,
-              fontWeight: 800,
-              fontSize: { xs: 18, sm: 22 },
-              color: 'primary.main',
-              letterSpacing: 0.2
-            }}
-          >
-            Contract Details – Guide
-          </DialogTitle>
-        </Box>
-
-        <Box
-          sx={{
-            height: 3,
-            width: '100%',
-            background: 'linear-gradient(93deg,#1976d2 40%,#FFF9C4 100%)',
-            mb: 2,
-            borderRadius: 2,
-            boxShadow: '0 1px 7px #2196f33c'
-          }}
-        />
-
-        <DialogContent dividers sx={{ pb: 2.5 }}>
-         
-
-          <InfoRow
-            icon={<AssignmentIcon color="primary" />}
-            title="1. Contract Category"
-            body={
-              <>
-                • Select <strong>Contract</strong>, <strong>Purchase Order</strong> or <strong>Others</strong> first (when editing is enabled).
-                <br />• Fields adjust automatically per category.
-              </>
-            }
-          />
-
-          <InfoRow
-            icon={<PaidIcon color="success" />}
-            title="2. Amount & Currency (PO)"
-            body={
-              <>
-                • <strong>Currency</strong> and <strong>Amount</strong> are <em>mandatory</em> for POs.
-                <br />
-                <span style={{ color: '#d32f2f', fontWeight: 700 }}>• Ensure the amount is tax-inclusive.</span>
-              </>
-            }
-          />
-
-          <InfoRow
-            icon={<DescriptionIcon color="action" />}
-            title="3. Contract or Other Types"
-            body={
-              <>
-                • Provide a <strong>Reference/Contract Number</strong> and a clear <strong>Description</strong>.
-                <br />• Descriptions allow up to two lines for clarity.
-              </>
-            }
-          />
-
-          <InfoRow
-            icon={<StarIcon sx={{ color: '#ff0000' }} />}
-            title="4. Level 2 Contractors"
-            body={
-              <>
-                • Quote your associated <strong>EACOP Transaction Certificate reference</strong> from your Level 1 contractor.
-              </>
-            }
-          />
-
-<Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700, color: 'primary.dark' }}>
-            For Amendment Mode
-          </Typography>
-          <Typography variant="body2" sx={{ mb: 2 }}>
-            These fields are pre-filled from your original EACOP Reference Number. They are <b>locked</b> by default; click <i>Edit</i> to make changes if required.
-          </Typography>
-        </DialogContent>
-
-        <DialogActions
-          sx={{
-            py: 1.5,
-            bgcolor: 'grey.50',
-            borderBottomLeftRadius: 4,
-            borderBottomRightRadius: 4
-          }}
-        >
-          <Button
-            variant="contained"
-            onClick={() => setInfoOpen(false)}
-            sx={{ borderRadius: 2, fontWeight: 700, fontSize: 16, boxShadow: '0 2px 8px #1976d218' }}
-          >
-            Close
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
-  );
-}
-
-/* ---------- Helpers ---------- */
-
-function formatCategory(cat) {
-  switch (cat) {
-    case 'CONTRACT':
-      return 'Contract';
-    case 'PURCHASE_ORDER':
-      return 'Purchase Order';
-    case 'OTHERS':
-      return 'Others';
-    default:
-      return cat || '—';
-  }
-}
-
-function InfoRow({ icon, title, body }) {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-      <Box sx={{ mr: 1, mt: '3px' }}>{icon}</Box>
-      <Box>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.2 }}>
-          {title}
-        </Typography>
-        <Typography variant="body2">{body}</Typography>
-      </Box>
+      <InfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} />
     </Box>
   );
 }

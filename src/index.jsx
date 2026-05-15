@@ -33,24 +33,18 @@ import '@fontsource/public-sans/500.css';
 import '@fontsource/public-sans/600.css';
 import '@fontsource/public-sans/700.css';
 
-
 import App from './App';
-import { BrowserRouter } from "react-router-dom";
 import { ConfigProvider } from 'contexts/ConfigContext';
-import reportWebVitals from './reportWebVitals';
 import { AuthProvider } from 'contexts/AuthProvider';
+import reportWebVitals from './reportWebVitals';
 
 const container = document.getElementById('root');
 const root = createRoot(container);
 
-
-
 root.render(
   <ConfigProvider>
     <AuthProvider>
-
       <App />
-
     </AuthProvider>
   </ConfigProvider>
 );
