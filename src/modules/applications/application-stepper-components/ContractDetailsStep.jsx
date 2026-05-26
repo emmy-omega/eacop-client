@@ -297,11 +297,11 @@ function InfoDialog({ open, onClose }) {
           title="1. Classify the contract object"
           body="Choose Contract, Purchase Order, or Others. Each category has its own number and description requirements."
         />
-        <InfoRow
-          icon={<PaidIcon color="success" fontSize="small" />}
-          title="2. Capture value and currency"
-          body="Amount is required once a category is selected. For Purchase Orders, currency is mandatory. Amount should be tax-inclusive where applicable."
-        />
+      <InfoRow
+  icon={<PaidIcon color="success" fontSize="small" />}
+  title="2. Capture value and currency"
+  body="Contract amount is optional for Contracts and Others, but mandatory for Purchase Orders. Where an amount is provided, currency is required and transaction item totals cannot exceed that amount."
+/>
         <InfoRow
           icon={<EventIcon color="action" fontSize="small" />}
           title="3. Confirm contract dates"
@@ -425,16 +425,30 @@ export default function ContractDetailsStep({ formData = {}, setFormData, onNext
   const startInFuture = Boolean(startDate && todayDate && startDate > todayDate);
   const endBeforeStart = Boolean(startDate && endDate && endDate < startDate);
 
-  const amountRequired = Boolean(category);
-  const amountText = safeString(contractDetails.displayValue ?? contractDetails.value);
-  const amountRaw = sanitizeAmount(amountText);
-  const amountFilled = amountRaw.length > 0;
-  const amountValid = !amountRequired || (amountFilled && isValidMoney(amountRaw));
+const amountText = safeString(contractDetails.displayValue ?? contractDetails.value);
+const amountRaw = sanitizeAmount(amountText);
+const amountFilled = amountRaw.length > 0;
 
-  const currencyValid = !isPurchaseOrder || Boolean(safeString(contractDetails.currency));
-  const transactionCertificateRef = safeString(contractDetails.transactionCertificateRef);
-  const txRefValid = !isLevel2 || (transactionCertificateRef && transactionCertificateRef.toUpperCase().startsWith('EACOP'));
+// New rule:
+// - Contract amount is optional for CONTRACT and OTHERS.
+// - Contract amount is mandatory for PURCHASE_ORDER.
+// - If supplied for any category, it activates transaction total cap validation.
+const amountRequired = isPurchaseOrder;
 
+const amountValid = amountFilled
+  ? isValidMoney(amountRaw)
+  : !amountRequired;
+
+const currencyRequired = isPurchaseOrder || amountFilled;
+
+const currencyValid =
+  !currencyRequired || Boolean(safeString(contractDetails.currency));
+
+const transactionCertificateRef = safeString(contractDetails.transactionCertificateRef);
+const txRefValid =
+  !isLevel2 ||
+  (transactionCertificateRef &&
+    transactionCertificateRef.toUpperCase().startsWith('EACOP'));
   const validationErrors = useMemo(() => {
     const errors = [];
 
@@ -471,11 +485,19 @@ export default function ContractDetailsStep({ formData = {}, setFormData, onNext
       errors.push(`Call-off Order Description must not exceed ${CALL_OFF_DESCRIPTION_LIMIT} characters.`);
     }
 
-    if (amountRequired && !amountFilled) {
-      errors.push('Amount is required once a contract category is selected.');
-    } else if (!amountValid) {
-      errors.push('Amount must be a valid numeric value.');
-    }
+if (amountRequired && !amountFilled) {
+  errors.push('Contract Amount is required for Purchase Orders.');
+} else if (amountFilled && !amountValid) {
+  errors.push('Contract Amount must be a valid numeric value.');
+}
+
+if (currencyRequired && !safeString(contractDetails.currency)) {
+  errors.push(
+    isPurchaseOrder
+      ? 'Currency is required for Purchase Orders.'
+      : 'Currency is required when Contract Amount is provided.'
+  );
+}
 
     if (startMissing) errors.push('Start Date is required.');
     if (!startMissing && startInFuture) errors.push('Start Date cannot be in the future.');
@@ -490,11 +512,14 @@ export default function ContractDetailsStep({ formData = {}, setFormData, onNext
 
     return errors;
   }, [
-    amountFilled,
-    amountRequired,
-    amountValid,
-    callOffDescriptionLength,
-    category,
+    
+  amountFilled,
+  amountRequired,
+  amountValid,
+  callOffDescriptionLength,
+  category,
+  contractDetails.currency,
+currencyRequired,
     contractDetails.description,
     contractDetails.hasPOContractNumber,
     contractDetails.number,
@@ -985,50 +1010,64 @@ export default function ContractDetailsStep({ formData = {}, setFormData, onNext
 
         <Grid container spacing={1.5}>
           <Grid item xs={12} sm={6}>
-            <FormControl fullWidth size="small" required={isPurchaseOrder} error={attemptedNext && !currencyValid}>
-              <InputLabel id="currency-label">Currency{isPurchaseOrder ? ' *' : ''}</InputLabel>
-              <Select
-                labelId="currency-label"
-                label={`Currency${isPurchaseOrder ? ' *' : ''}`}
-                value={contractDetails.currency || ''}
-                onChange={(event) => !lockedFromRef && updateContract({ currency: event.target.value })}
-                disabled={lockedFromRef}
-              >
-                {CURRENCY_OPTIONS.map((option) => (
-                  <MenuItem key={option.value} value={option.value}>
-                    {option.label}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+<FormControl
+  fullWidth
+  size="small"
+  required={currencyRequired}
+  error={attemptedNext && !currencyValid}
+>
+  <InputLabel id="currency-label">
+    Currency{currencyRequired ? ' *' : ''}
+  </InputLabel>
+
+  <Select
+    labelId="currency-label"
+    label={`Currency${currencyRequired ? ' *' : ''}`}
+    value={contractDetails.currency || ''}
+    onChange={(event) =>
+      !lockedFromRef && updateContract({ currency: event.target.value })
+    }
+    disabled={lockedFromRef}
+  >
+    {CURRENCY_OPTIONS.map((option) => (
+      <MenuItem key={option.value} value={option.value}>
+        {option.label}
+      </MenuItem>
+    ))}
+  </Select>
+</FormControl>
           </Grid>
 
           <Grid item xs={12} sm={6}>
-            <TextField
-              size="small"
-              label="Amount"
-              required={amountRequired}
-              fullWidth
-              value={contractDetails.displayValue || ''}
-              onChange={handleAmountChange}
-              onBlur={handleAmountBlur}
-              error={attemptedNext && !amountValid}
-              helperText={
-                attemptedNext && amountRequired && !amountFilled
-                  ? 'Required'
-                  : attemptedNext && !amountValid
-                    ? 'Enter a valid numeric amount'
-                    : 'Amount is mandatory to complete EFRIS deeming.'
-              }
-              InputProps={{
-                startAdornment: contractDetails.currency ? (
-                  <InputAdornment position="start">{contractDetails.currency}</InputAdornment>
-                ) : undefined,
-                inputMode: 'decimal'
-              }}
-              inputProps={{ inputMode: 'decimal' }}
-              disabled={lockedFromRef}
-            />
+         <TextField
+  size="small"
+  label="Contract Amount"
+  required={amountRequired}
+  fullWidth
+  value={contractDetails.displayValue || ''}
+  onChange={handleAmountChange}
+  onBlur={handleAmountBlur}
+  error={attemptedNext && !amountValid}
+  helperText={
+    attemptedNext && amountRequired && !amountFilled
+      ? 'Required for Purchase Orders'
+      : attemptedNext && !amountValid
+        ? 'Enter a valid numeric amount'
+        : amountFilled
+          ? 'Transaction item total will not be allowed to exceed this contract amount.'
+          : isPurchaseOrder
+            ? 'Required for Purchase Orders.'
+            : 'Optional. If left blank, transaction amount ceiling validation will not be enforced.'
+  }
+  InputProps={{
+    startAdornment: contractDetails.currency ? (
+      <InputAdornment position="start">{contractDetails.currency}</InputAdornment>
+    ) : undefined,
+    inputMode: 'decimal'
+  }}
+  inputProps={{ inputMode: 'decimal' }}
+  disabled={lockedFromRef}
+/>
           </Grid>
 
           <Grid item xs={12} sm={6}>

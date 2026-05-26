@@ -182,7 +182,42 @@ function parseAmount(value) {
   const amount = Number(value);
   return Number.isFinite(amount) ? amount : 0;
 }
+const MONEY_EPSILON = 0.000001;
 
+function parseOptionalMoney(value) {
+  if (value === null || value === undefined || value === '') return null;
+
+  const normalized =
+    typeof value === 'string'
+      ? value.replace(/,/g, '').replace(/\s/g, '').trim()
+      : value;
+
+  if (normalized === '') return null;
+
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function exceedsMoneyLimit(value, limit) {
+  if (!Number.isFinite(value) || !Number.isFinite(limit)) return false;
+  return value - limit > MONEY_EPSILON;
+}
+
+function getRecordAmount(record) {
+  if (!record) return 0;
+
+  const explicitAmount = parseOptionalMoney(record.amount);
+  if (explicitAmount !== null) return explicitAmount;
+
+  return parseAmount(record.unitPrice) * parseAmount(record.quantity);
+}
+
+function formatCurrencyAmount(currency, amount) {
+  const safeCurrency = String(currency || '').trim();
+  const safeAmount = Number.isFinite(Number(amount)) ? fmt(Number(amount)) : '—';
+
+  return safeCurrency ? `${safeCurrency} ${safeAmount}` : safeAmount;
+}
 function normalizeProductItem(record) {
   if (!record) return null;
 
@@ -314,10 +349,28 @@ function TransactionDetailsLocalSuppliesFirstTime({
   const efrisSeqRef = useRef(0);
   const mountedRef = useRef(true);
 
-  const contractStartIso = String(formData?.contractDetails?.startDate || '').trim();
-  const contractEndIso = String(formData?.contractDetails?.endDate || '').trim();
-  const contractCurrency = String(formData?.contractDetails?.currency || 'UGX').trim() || 'UGX';
-  const contractWindowPresent = Boolean(contractStartIso && contractEndIso);
+const contractStartIso = String(formData?.contractDetails?.startDate || '').trim();
+const contractEndIso = String(formData?.contractDetails?.endDate || '').trim();
+const contractCurrency = String(formData?.contractDetails?.currency || 'UGX').trim() || 'UGX';
+
+const contractAmountLimit = useMemo(
+  () =>
+    parseOptionalMoney(
+      formData?.contractDetails?.value ??
+        formData?.contractDetails?.contractValue ??
+        formData?.contractDetails?.amount
+    ),
+  [
+    formData?.contractDetails?.amount,
+    formData?.contractDetails?.contractValue,
+    formData?.contractDetails?.value
+  ]
+);
+
+const hasContractAmountLimit = contractAmountLimit !== null;
+const shouldLockTransactionCurrency = hasContractAmountLimit && Boolean(contractCurrency);
+
+const contractWindowPresent = Boolean(contractStartIso && contractEndIso);
 
   const todayIso = useMemo(() => getTodayIso(), []);
 
@@ -483,28 +536,68 @@ function TransactionDetailsLocalSuppliesFirstTime({
     [itemRecords]
   );
 
-  const grandTotal = useMemo(
-    () =>
-      itemRecords.reduce((sum, record) => {
-        const amount =
-          typeof record.amount === 'number'
-            ? record.amount
-            : parseAmount(record.unitPrice) * parseAmount(record.quantity);
+const grandTotal = useMemo(
+  () =>
+    itemRecords.reduce((sum, record) => {
+      return sum + getRecordAmount(record);
+    }, 0),
+  [itemRecords]
+);
 
-        return sum + amount;
-      }, 0),
-    [itemRecords]
+const grandTotalExcludingEditedRow = useMemo(
+  () =>
+    itemRecords.reduce((sum, record, index) => {
+      if (index === itemEditIdx) return sum;
+      return sum + getRecordAmount(record);
+    }, 0),
+  [itemEditIdx, itemRecords]
+);
+
+const candidateGrandTotal = useMemo(
+  () => grandTotalExcludingEditedRow + computedAmount,
+  [computedAmount, grandTotalExcludingEditedRow]
+);
+
+const totalExceedsContractAmount = useMemo(
+  () =>
+    hasContractAmountLimit &&
+    exceedsMoneyLimit(grandTotal, contractAmountLimit),
+  [contractAmountLimit, grandTotal, hasContractAmountLimit]
+);
+
+const candidateExceedsContractAmount = useMemo(
+  () =>
+    hasContractAmountLimit &&
+    exceedsMoneyLimit(candidateGrandTotal, contractAmountLimit),
+  [candidateGrandTotal, contractAmountLimit, hasContractAmountLimit]
+);
+
+const contractRemainingAmount = useMemo(() => {
+  if (!hasContractAmountLimit) return null;
+  return Math.max(contractAmountLimit - grandTotal, 0);
+}, [contractAmountLimit, grandTotal, hasContractAmountLimit]);
+
+const itemCurrencyMismatch = useMemo(() => {
+  if (!shouldLockTransactionCurrency) return false;
+
+  return itemRecords.some(
+    (record) =>
+      String(record.currency || '').trim().toUpperCase() !==
+      String(contractCurrency || '').trim().toUpperCase()
   );
+}, [contractCurrency, itemRecords, shouldLockTransactionCurrency]);
 
   const periodPresent = Boolean(startDate && endDate);
 
-  const mainValid =
-    itemRecords.length > 0 &&
-    periodPresent &&
-    dateWindowValid &&
-    txWithinContract &&
-    startNotFuture &&
-    contractWindowPresent;
+ const mainValid =
+  itemRecords.length > 0 &&
+  periodPresent &&
+  dateWindowValid &&
+  txWithinContract &&
+  startNotFuture &&
+  contractWindowPresent &&
+  !totalExceedsContractAmount &&
+  !itemCurrencyMismatch;
 
   const efrisHelperNode = useMemo(
     () =>
@@ -642,26 +735,62 @@ function TransactionDetailsLocalSuppliesFirstTime({
         ? bulk.map(normalizeProductItem).filter(Boolean).filter(isValidProductItem)
         : [];
 
-      if (validBulk.length > 0) {
-        setItemRecords(validBulk);
+     if (validBulk.length > 0) {
+  const normalizedBulk = shouldLockTransactionCurrency
+    ? validBulk.map((record) => ({
+        ...record,
+        currency: contractCurrency
+      }))
+    : validBulk;
 
-        setFormData((previous) => ({
-          ...(previous || {}),
-          transactionDetails: {
-            ...(previous?.transactionDetails || {}),
-            transactionItems: validBulk
-          }
-        }));
+  const bulkTotal = normalizedBulk.reduce(
+    (sum, record) => sum + getRecordAmount(record),
+    0
+  );
 
-        showSnackbar(`${validBulk.length} bulk item(s) loaded.`, 'success');
-      }
+  if (
+    hasContractAmountLimit &&
+    exceedsMoneyLimit(bulkTotal, contractAmountLimit)
+  ) {
+    showSnackbar(
+      `Bulk upload total ${formatCurrencyAmount(
+        contractCurrency,
+        bulkTotal
+      )} exceeds the contract amount ${formatCurrencyAmount(
+        contractCurrency,
+        contractAmountLimit
+      )}.`,
+      'error'
+    );
+    return;
+  }
+
+  setItemRecords(normalizedBulk);
+
+  setFormData((previous) => ({
+    ...(previous || {}),
+    transactionDetails: {
+      ...(previous?.transactionDetails || {}),
+      transactionItems: normalizedBulk
+    }
+  }));
+
+  showSnackbar(`${normalizedBulk.length} bulk item(s) loaded.`, 'success');
+}
     } catch (error) {
       console.error('[TransactionDetailsLocalSuppliesFirstTime] Invalid bulk cache:', error);
       showSnackbar('Bulk upload cache could not be loaded.', 'warning');
     } finally {
       localStorage.removeItem(BULK_CACHE_KEY);
     }
-  }, [setFormData, showSnackbar]);
+}, [
+  contractAmountLimit,
+  contractCurrency,
+  hasContractAmountLimit,
+  setFormData,
+  shouldLockTransactionCurrency,
+  showSnackbar
+]);
 
   useEffect(() => {
     const code = efrisCodeTrimmed;
@@ -799,7 +928,17 @@ function TransactionDetailsLocalSuppliesFirstTime({
       showSnackbar('Currency is required.');
       return false;
     }
-
+if (
+  shouldLockTransactionCurrency &&
+  String(itemForm.currency || '').trim().toUpperCase() !==
+    String(contractCurrency || '').trim().toUpperCase()
+) {
+  showSnackbar(
+    `Transaction item currency must match the contract currency ${contractCurrency}.`,
+    'error'
+  );
+  return false;
+}
     if (itemForm.unitPrice === '' || !NUMERIC.test(String(itemForm.unitPrice))) {
       showSnackbar('Unit Price must be numeric.');
       return false;
@@ -819,15 +958,81 @@ function TransactionDetailsLocalSuppliesFirstTime({
       showSnackbar('Unit Price cannot be negative.');
       return false;
     }
-
+if (hasContractAmountLimit && candidateExceedsContractAmount) {
+  showSnackbar(
+    `Transaction total ${formatCurrencyAmount(
+      contractCurrency,
+      candidateGrandTotal
+    )} exceeds the contract amount ${formatCurrencyAmount(
+      contractCurrency,
+      contractAmountLimit
+    )}. Reduce the unit price, quantity, or remove another item.`,
+    'error'
+  );
+  return false;
+}
     if (!Array.isArray(itemForm.benefits) || itemForm.benefits.length !== 1) {
       showSnackbar('Select exactly one Tax Type.');
       return false;
     }
 
     return true;
-  }, [efrisErrorText, efrisLoading, efrisValidated, itemForm, showSnackbar]);
+  }, [
+  candidateExceedsContractAmount,
+  candidateGrandTotal,
+  contractAmountLimit,
+  contractCurrency,
+  efrisErrorText,
+  efrisLoading,
+  efrisValidated,
+  hasContractAmountLimit,
+  itemForm,
+  shouldLockTransactionCurrency,
+  showSnackbar
+]);
+useEffect(() => {
+  if (!shouldLockTransactionCurrency || !contractCurrency) return;
 
+  setItemForm((current) => {
+    if (String(current.currency || '').trim() === contractCurrency) return current;
+
+    return {
+      ...current,
+      currency: contractCurrency
+    };
+  });
+}, [contractCurrency, shouldLockTransactionCurrency]);
+useEffect(() => {
+  if (!shouldLockTransactionCurrency || !contractCurrency || !itemRecords.length) return;
+
+  const hasMismatch = itemRecords.some(
+    (record) =>
+      String(record.currency || '').trim().toUpperCase() !==
+      String(contractCurrency || '').trim().toUpperCase()
+  );
+
+  if (!hasMismatch) return;
+
+  const normalizedRecords = itemRecords.map((record) => ({
+    ...record,
+    currency: contractCurrency
+  }));
+
+  setItemRecords(normalizedRecords);
+
+  setFormData((previous) => ({
+    ...(previous || {}),
+    transactionDetails: {
+      ...(previous?.transactionDetails || {}),
+      transactionItems: normalizedRecords
+    }
+  }));
+}, [
+  contractCurrency,
+  itemRecords,
+  setFormData,
+  shouldLockTransactionCurrency
+]);
   const pushRow = useCallback(() => {
     if (!validateItem()) return;
 
@@ -838,11 +1043,13 @@ function TransactionDetailsLocalSuppliesFirstTime({
       hsCode: itemForm.hsCode,
       codeDescription: itemForm.efrisDesc,
       measureUnit: String(itemForm.measureUnitCode || ''),
-      currency: itemForm.currency,
+      currency: shouldLockTransactionCurrency ? contractCurrency : itemForm.currency,
       unitPrice: Number(itemForm.unitPrice) || 0,
       quantity: Number(itemForm.quantity) || 0,
       amount: computedAmount,
       description: itemForm.description,
+      contractCurrency,
+shouldLockTransactionCurrency,
       benefits: [...itemForm.benefits]
     };
 
@@ -888,7 +1095,10 @@ function TransactionDetailsLocalSuppliesFirstTime({
         hsCode: record.hsCode || '',
         measureUnitCode,
         measureUnit: measureUnitCode ? descByValue.get(measureUnitCode) || '' : '',
-        currency: record.currency || contractCurrency || 'UGX',
+        currency: shouldLockTransactionCurrency
+  ? contractCurrency
+  : record.currency || contractCurrency || 'UGX',
+  shouldLockTransactionCurrency,
         unitPrice: String(record.unitPrice ?? ''),
         quantity: String(record.quantity ?? ''),
         description: record.description || '',
@@ -963,7 +1173,27 @@ function TransactionDetailsLocalSuppliesFirstTime({
       showSnackbar('Add at least one item.');
       return;
     }
+if (itemCurrencyMismatch) {
+  showSnackbar(
+    `All transaction items must use the contract currency ${contractCurrency}.`,
+    'error'
+  );
+  return;
+}
 
+if (totalExceedsContractAmount) {
+  showSnackbar(
+    `Transaction total ${formatCurrencyAmount(
+      contractCurrency,
+      grandTotal
+    )} exceeds the contract amount ${formatCurrencyAmount(
+      contractCurrency,
+      contractAmountLimit
+    )}.`,
+    'error'
+  );
+  return;
+}
     syncTransactionDetailsToPayload(itemRecords);
     setProceedOpen(true);
   }, [
@@ -978,6 +1208,11 @@ function TransactionDetailsLocalSuppliesFirstTime({
     startNotFuture,
     syncTransactionDetailsToPayload,
     todayIso,
+	contractAmountLimit,
+contractCurrency,
+grandTotal,
+itemCurrencyMismatch,
+totalExceedsContractAmount,
     txWithinContract
   ]);
 
@@ -1017,14 +1252,19 @@ function TransactionDetailsLocalSuppliesFirstTime({
     if (!dateWindowValid) return 'Fix date window';
     if (!startNotFuture) return 'Start date cannot be future';
     if (!txWithinContract) return 'Dates outside contract';
-    if (itemRecords.length < 1) return 'Add at least one item';
-    return 'Ready to continue';
+   if (itemRecords.length < 1) return 'Add at least one item';
+if (itemCurrencyMismatch) return `Use contract currency ${contractCurrency}`;
+if (totalExceedsContractAmount) return 'Total exceeds contract amount';
+return 'Ready to continue';
   }, [
     contractWindowPresent,
     dateWindowValid,
     itemRecords.length,
     periodPresent,
     startNotFuture,
+    contractCurrency,
+itemCurrencyMismatch,
+totalExceedsContractAmount,
     txWithinContract
   ]);
 
@@ -1148,18 +1388,22 @@ function TransactionDetailsLocalSuppliesFirstTime({
           }}
         />
 
-        <TransactionSummary
-          contractStartIso={contractStartIso}
-          contractEndIso={contractEndIso}
-          startDate={startDate}
-          endDate={endDate}
-          windowDays={windowDays}
-          itemCount={itemRecords.length}
-          grandTotal={grandTotal}
-          currency={contractCurrency}
-          statusMessage={statusMessage}
-          mainValid={mainValid}
-        />
+       <TransactionSummary
+  contractStartIso={contractStartIso}
+  contractEndIso={contractEndIso}
+  startDate={startDate}
+  endDate={endDate}
+  windowDays={windowDays}
+  itemCount={itemRecords.length}
+  grandTotal={grandTotal}
+  currency={contractCurrency}
+  statusMessage={statusMessage}
+  mainValid={mainValid}
+  contractAmountLimit={contractAmountLimit}
+  hasContractAmountLimit={hasContractAmountLimit}
+  contractRemainingAmount={contractRemainingAmount}
+  totalExceedsContractAmount={totalExceedsContractAmount}
+/>
 
         {!dateWindowValid && (
           <Alert
@@ -1204,7 +1448,49 @@ function TransactionDetailsLocalSuppliesFirstTime({
             Contract period is missing. Go back and enter contract start and end dates before continuing.
           </Alert>
         )}
+{hasContractAmountLimit && (
+  <Alert
+    severity={totalExceedsContractAmount ? 'error' : 'info'}
+    icon={totalExceedsContractAmount ? <WarningAmberRoundedIcon /> : <PaidOutlinedIcon />}
+    sx={{
+      mb: 2,
+      borderRadius: 2.5,
+      backgroundColor: totalExceedsContractAmount
+        ? alpha(COLORS.danger, 0.08)
+        : alpha(COLORS.blue, 0.06),
+      border: `1px solid ${
+        totalExceedsContractAmount
+          ? alpha(COLORS.danger, 0.25)
+          : alpha(COLORS.blue, 0.16)
+      }`
+    }}
+  >
+    Contract amount validation is active. Transaction total is{' '}
+    <strong>{formatCurrencyAmount(contractCurrency, grandTotal)}</strong> against contract amount{' '}
+    <strong>{formatCurrencyAmount(contractCurrency, contractAmountLimit)}</strong>.
+    {!totalExceedsContractAmount && (
+      <>
+        {' '}Remaining balance:{' '}
+        <strong>{formatCurrencyAmount(contractCurrency, contractRemainingAmount)}</strong>.
+      </>
+    )}
+  </Alert>
+)}
 
+{itemCurrencyMismatch && (
+  <Alert
+    severity="error"
+    sx={{
+      mb: 2,
+      borderRadius: 2.5,
+      backgroundColor: alpha(COLORS.danger, 0.08),
+      border: `1px solid ${alpha(COLORS.danger, 0.25)}`
+    }}
+  >
+    One or more transaction items use a currency different from the contract currency{' '}
+    <strong>{contractCurrency}</strong>. Correct the items before proceeding.
+  </Alert>
+)}
         <HeaderPanel
           startDate={startDate}
           setStartDate={setStartDate}
@@ -1477,12 +1763,23 @@ function TransactionDetailsLocalSuppliesFirstTime({
             </Grid>
 
             <Grid item xs={6} sm={3} md={2}>
-              <FormControl fullWidth size="small" error={!itemForm.currency} sx={fieldSx}>
+             <FormControl
+  fullWidth
+  size="small"
+  error={
+    !itemForm.currency ||
+    (shouldLockTransactionCurrency &&
+      String(itemForm.currency || '').trim().toUpperCase() !==
+        String(contractCurrency || '').trim().toUpperCase())
+  }
+  sx={fieldSx}
+>
                 <InputLabel id="currency-label">Currency</InputLabel>
                 <Select
                   labelId="currency-label"
                   label="Currency"
                   value={itemForm.currency}
+                   disabled={shouldLockTransactionCurrency}
                   onChange={(event) =>
                     setItemForm((current) => ({
                       ...current,
@@ -1496,7 +1793,13 @@ function TransactionDetailsLocalSuppliesFirstTime({
                     </MenuItem>
                   ))}
                 </Select>
-                {!itemForm.currency && <FormHelperText>Currency is required</FormHelperText>}
+               {!itemForm.currency && <FormHelperText>Currency is required</FormHelperText>}
+
+{shouldLockTransactionCurrency && itemForm.currency && (
+  <FormHelperText>
+    Locked to contract currency because contract amount validation is active.
+  </FormHelperText>
+)}
               </FormControl>
             </Grid>
 
@@ -1549,21 +1852,32 @@ function TransactionDetailsLocalSuppliesFirstTime({
             </Grid>
 
             <Grid item xs={6} sm={3} md={3}>
-              <TextField
-                size="small"
-                label="Amount"
-                fullWidth
-                value={fmt(computedAmount)}
-                InputProps={{
-                  readOnly: true,
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PaidOutlinedIcon fontSize="small" />
-                    </InputAdornment>
-                  )
-                }}
-                sx={fieldSx}
-              />
+            <TextField
+  size="small"
+  label="Amount"
+  fullWidth
+  value={fmt(computedAmount)}
+  error={candidateExceedsContractAmount}
+  helperText={
+    candidateExceedsContractAmount
+      ? `Saving this item would make the transaction total exceed ${formatCurrencyAmount(
+          contractCurrency,
+          contractAmountLimit
+        )}.`
+      : hasContractAmountLimit
+        ? `Projected total: ${formatCurrencyAmount(contractCurrency, candidateGrandTotal)}`
+        : ' '
+  }
+  InputProps={{
+    readOnly: true,
+    startAdornment: (
+      <InputAdornment position="start">
+        <PaidOutlinedIcon fontSize="small" />
+      </InputAdornment>
+    )
+  }}
+  sx={fieldSx}
+/>
             </Grid>
 
             <Grid item xs={12}>
@@ -1662,15 +1976,17 @@ function TransactionDetailsLocalSuppliesFirstTime({
 
         <Box ref={tableRef}>
           {itemRecords.length ? (
-            <TransactionsTableLocalSuppliesFirstTime
-              itemRecords={itemRecords}
-              onEditRow={editRow}
-              onViewRow={handleViewRow}
-              onDeleteRow={(index) => {
-                setDeleteIdx(index);
-                setDeleteOpen(true);
-              }}
-            />
+          <TransactionsTableLocalSuppliesFirstTime
+  itemRecords={itemRecords}
+  contractAmountLimit={hasContractAmountLimit ? contractAmountLimit : null}
+  contractCurrency={contractCurrency}
+  onEditRow={editRow}
+  onViewRow={handleViewRow}
+  onDeleteRow={(index) => {
+    setDeleteIdx(index);
+    setDeleteOpen(true);
+  }}
+/>
           ) : (
             <EmptyItemsState
               onAdd={() =>
@@ -1753,16 +2069,18 @@ function TransactionDetailsLocalSuppliesFirstTime({
           onConfirm={deleteRow}
         />
 
-        <ProceedConfirmDialog
-          open={proceedOpen}
-          onClose={() => setProceedOpen(false)}
-          onConfirm={handleConfirmProceed}
-          itemCount={itemRecords.length}
-          startDate={startDate}
-          endDate={endDate}
-          currencies={currencies}
-          grandTotal={grandTotal}
-        />
+       <ProceedConfirmDialog
+  open={proceedOpen}
+  onClose={() => setProceedOpen(false)}
+  onConfirm={handleConfirmProceed}
+  itemCount={itemRecords.length}
+  startDate={startDate}
+  endDate={endDate}
+  currencies={currencies}
+  grandTotal={grandTotal}
+  contractCurrency={contractCurrency}
+  contractAmountLimit={hasContractAmountLimit ? contractAmountLimit : null}
+/>
 
         <InfoDialog
           open={infoOpen}
@@ -2005,7 +2323,11 @@ function TransactionSummary({
   grandTotal,
   currency,
   statusMessage,
-  mainValid
+  mainValid,
+  contractAmountLimit,
+  hasContractAmountLimit,
+  contractRemainingAmount,
+  totalExceedsContractAmount
 }) {
   const cards = [
     {
@@ -2035,13 +2357,26 @@ function TransactionSummary({
       value: `${currency || ''} ${fmt(grandTotal)}`,
       icon: <PaidOutlinedIcon />
     },
-    {
-      label: 'Status',
-      value: statusMessage,
-      icon: mainValid ? <CheckCircleRoundedIcon /> : <WarningAmberRoundedIcon />,
-      status: mainValid ? 'success' : 'warning'
-    }
-  ];
+    ...(hasContractAmountLimit
+    ? [
+        {
+          label: 'Contract Cap',
+          value: formatCurrencyAmount(currency, contractAmountLimit),
+          icon: totalExceedsContractAmount ? <WarningAmberRoundedIcon /> : <PaidOutlinedIcon />,
+          chip: totalExceedsContractAmount
+            ? 'Exceeded'
+            : `Remaining ${formatCurrencyAmount(currency, contractRemainingAmount)}`,
+          status: totalExceedsContractAmount ? 'warning' : 'success'
+        }
+      ]
+    : []),
+  {
+    label: 'Status',
+    value: statusMessage,
+    icon: mainValid ? <CheckCircleRoundedIcon /> : <WarningAmberRoundedIcon />,
+    status: mainValid ? 'success' : 'warning'
+  }
+];
 
   return (
     <Box
@@ -2051,7 +2386,7 @@ function TransactionSummary({
         gridTemplateColumns: {
           xs: '1fr',
           sm: 'repeat(2, 1fr)',
-          lg: 'repeat(5, 1fr)'
+         lg: hasContractAmountLimit ? 'repeat(6, 1fr)' : 'repeat(5, 1fr)'
         },
         gap: 1.25
       }}
@@ -2311,7 +2646,9 @@ function ProceedConfirmDialog({
   startDate,
   endDate,
   currencies,
-  grandTotal
+  grandTotal,
+  contractCurrency,
+  contractAmountLimit
 }) {
   return (
     <Dialog
@@ -2418,6 +2755,15 @@ function ProceedConfirmDialog({
           <Grid item xs={12} sm={6}>
             <SummaryTile icon={<PublicOutlinedIcon />} label="Currencies" value={currencies.join(', ') || '—'} />
           </Grid>
+          {contractAmountLimit !== null && contractAmountLimit !== undefined && (
+  <Grid item xs={12} sm={6}>
+    <SummaryTile
+      icon={<PaidOutlinedIcon />}
+      label="Contract Cap"
+      value={formatCurrencyAmount(contractCurrency, contractAmountLimit)}
+    />
+  </Grid>
+)}
         </Grid>
 
         {currencies.length > 1 && (

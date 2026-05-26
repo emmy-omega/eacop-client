@@ -95,7 +95,21 @@ const EMPTY_L2_CLIENT = {
   phoneNumber: '',
   brn: ''
 };
+const resolveClientApplicantLevel = (applicantLevel) => {
+  if (applicantLevel === 'L1') return 'EACOP';
+  if (applicantLevel === 'EACOP') return 'EACOP';
+  if (applicantLevel === 'L2') return 'L1';
+  return '';
+};
 
+const buildEmptyClientByApplicantLevel = (applicantLevel) => ({
+  clientApplicantLevel: resolveClientApplicantLevel(applicantLevel),
+  clientTIN: '',
+  clientLegalName: '',
+  clientEmailAddress: '',
+  phoneNumber: '',
+  brn: ''
+});
 const PURPOSES_REQUIRE_REFERENCE = new Set([
   'TEMPORARY_IMPORTATION_OF_MOTOR_VEHICLE_RENEWAL',
   'LOCAL_SUPPLY_PAYMENT_AMENDMENT'
@@ -268,8 +282,13 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
     sev: 'info'
   });
 
-  const isL1 = supplierLevel === 'L1';
-  const isL2 = supplierLevel === 'L2';
+const isL1 = supplierLevel === 'L1';
+const isL2 = supplierLevel === 'L2';
+
+const resolvedClientApplicantLevel = useMemo(
+  () => resolveClientApplicantLevel(supplierLevel),
+  [supplierLevel]
+);
 
   const modeKey = amendmentActive ? 'AMENDMENT_REFERENCE' : supplierLevel || 'UNKNOWN';
 
@@ -336,21 +355,31 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
 
     referenceSnapshotRef.current = null;
     setLockedFromRef(false);
+if (isL1) {
+  replaceClient({
+    ...L1_PRESET,
+    clientApplicantLevel: resolvedClientApplicantLevel
+  });
+  setTinValidated(true);
+  return;
+}
 
-    if (isL1) {
-      replaceClient(L1_PRESET);
-      setTinValidated(true);
-      return;
-    }
-
-    if (isL2) {
-      replaceClient(EMPTY_L2_CLIENT);
-      setTinValidated(false);
-      return;
-    }
+if (isL2) {
+  replaceClient(buildEmptyClientByApplicantLevel(supplierLevel));
+  setTinValidated(false);
+  return;
+}
 
     setTinValidated(false);
-  }, [modeKey, amendmentActive, isL1, isL2, replaceClient]); // intentionally avoids client dependency to prevent resetting user edits
+  }, [
+  modeKey,
+  amendmentActive,
+  isL1,
+  isL2,
+  supplierLevel,
+  resolvedClientApplicantLevel,
+  replaceClient
+]); // intentionally avoids client dependency to prevent resetting user edits
 
   const currentTin = client?.clientTIN?.trim() || '';
 
@@ -398,15 +427,16 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
       if (!mountedRef.current || validationSeqRef.current !== requestSeq) return;
 
       if (response?.registrationStatus === 'ACTIVE') {
-        setClient({
-          clientTIN: response.tin || tin,
-          clientLegalName: response.taxpayerName || '',
-          clientEmailAddress: response.taxpayerEmail || '',
-          phoneNumber: DIGITS_ONLY_REGEX.test(response.mobileNumber || '')
-            ? response.mobileNumber || ''
-            : '',
-          brn: response.brn || ''
-        });
+  setClient({
+  clientApplicantLevel: resolvedClientApplicantLevel,
+  clientTIN: response.tin || tin,
+  clientLegalName: response.taxpayerName || '',
+  clientEmailAddress: response.taxpayerEmail || '',
+  phoneNumber: DIGITS_ONLY_REGEX.test(response.mobileNumber || '')
+    ? response.mobileNumber || ''
+    : '',
+  brn: response.brn || ''
+});
 
         setTinValidated(true);
         openAlert('TIN validated successfully.', 'success');
@@ -426,7 +456,7 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
         setLoading(false);
       }
     }
-  }, [currentTin, lockedFromRef, openAlert, setClient]);
+  }, [currentTin, lockedFromRef, openAlert, resolvedClientApplicantLevel, setClient]);
 
   useEffect(() => {
     if (amendmentActive) return;
@@ -532,13 +562,14 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
     (event) => {
       const value = extractDigits(event.target.value, 10);
 
-      setClient({
-        clientTIN: value,
-        clientLegalName: '',
-        clientEmailAddress: '',
-        phoneNumber: '',
-        brn: ''
-      });
+     setClient({
+  clientApplicantLevel: resolvedClientApplicantLevel,
+  clientTIN: value,
+  clientLegalName: '',
+  clientEmailAddress: '',
+  phoneNumber: '',
+  brn: ''
+});
 
       setTinValidated(false);
     },
@@ -546,13 +577,14 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
   );
 
   const handleClearTin = useCallback(() => {
-    setClient({
-      clientTIN: '',
-      clientLegalName: '',
-      clientEmailAddress: '',
-      phoneNumber: '',
-      brn: ''
-    });
+   setClient({
+  clientApplicantLevel: resolvedClientApplicantLevel,
+  clientTIN: '',
+  clientLegalName: '',
+  clientEmailAddress: '',
+  phoneNumber: '',
+  brn: ''
+});
 
     setTinValidated(false);
   }, [setClient]);
@@ -968,8 +1000,8 @@ function TinLookupPanel({
               lineHeight: 1.55
             }}
           >
-            Enter a 10-digit TIN. The system will classify and populate the client details
-            from URA records.
+            Enter a valid 10-digit TIN for the Client. 
+            
           </Typography>
         </Box>
 
@@ -989,6 +1021,26 @@ function TinLookupPanel({
       <Grid container spacing={2}>
         <Grid item xs={12} md={7}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="flex-start">
+            <TextField
+  size="small"
+  label="Applicant Level"
+  value={client?.clientApplicantLevel || '—'}
+  InputProps={{
+    readOnly: true,
+    startAdornment: (
+      <Box sx={{ mr: 1, color: COLORS.blue, display: 'flex' }}>
+        <AssignmentIndIcon fontSize="small" />
+      </Box>
+    )
+  }}
+  sx={{
+    ...fieldSx,
+    minWidth: {
+      xs: '100%',
+      sm: 150
+    }
+  }}
+/>
             <TextField
               size="small"
               label="Client TIN"
@@ -1074,24 +1126,25 @@ function TinLookupPanel({
           </Alert>
         </Grid>
 
-        {tinValidated && (
-          <Grid item xs={12}>
-            <PreviewBlock
-              heading="Validated Client Details"
-              caption="These details were returned from URA records after TIN validation."
-              details={{
-                clientTIN: client.clientTIN,
-                clientLegalName: client.clientLegalName,
-                clientEmailAddress: client.clientEmailAddress,
-                phoneNumber: client.phoneNumber || '—',
-                brn: client.brn || '—'
-              }}
-              source="TIN Lookup"
-              locked={false}
-              onCopy={onCopy}
-            />
-          </Grid>
-        )}
+     {tinValidated && (
+  <Grid item xs={12}>
+    <PreviewBlock
+      heading="Validated Client Details"
+      caption="These details were returned from URA records after TIN validation."
+      details={{
+        clientApplicantLevel: client.clientApplicantLevel,
+        clientTIN: client.clientTIN,
+        clientLegalName: client.clientLegalName,
+        clientEmailAddress: client.clientEmailAddress,
+        phoneNumber: client.phoneNumber || '—',
+        brn: client.brn || '—'
+      }}
+      source="TIN Lookup"
+      locked={false}
+      onCopy={onCopy}
+    />
+  </Grid>
+)}
       </Grid>
     </Box>
   );

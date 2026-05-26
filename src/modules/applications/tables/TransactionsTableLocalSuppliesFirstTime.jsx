@@ -1,6 +1,7 @@
 // src/modules/applications/pages/application-stepper-components/TransactionsTable.jsx
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   alpha,
   Box,
   Chip,
@@ -147,7 +148,15 @@ const formatCurrency = (currency, amount) => {
 
   return safeCurrency ? `${safeCurrency} ${formattedAmount}` : formattedAmount;
 };
+const MONEY_EPSILON = 0.000001;
 
+const exceedsMoneyLimit = (value, limit) => {
+  if (!Number.isFinite(value) || !Number.isFinite(limit)) return false;
+  return value - limit > MONEY_EPSILON;
+};
+
+const sumRowsAmount = (rows = []) =>
+  rows.reduce((sum, row) => sum + (getAmount(row) ?? 0), 0);
 const normalizeProductType = (value) => {
   const raw = String(value || '').trim().toUpperCase();
 
@@ -262,6 +271,8 @@ function buildSearchText(row, originalIndex) {
 function TransactionsTableLocalSuppliesFirstTime({
   items,
   itemRecords = [],
+  contractAmountLimit = null,
+  contractCurrency = '',
   onEditRow,
   onViewRow,
   onDeleteRow,
@@ -278,7 +289,29 @@ function TransactionsTableLocalSuppliesFirstTime({
     if (Array.isArray(itemRecords)) return itemRecords;
     return [];
   }, [items, itemRecords]);
+const contractLimit = toNumber(contractAmountLimit);
+const hasContractLimit = contractLimit !== null;
+const fullRowsTotal = useMemo(() => sumRowsAmount(rowsSource), [rowsSource]);
 
+const tableTotalExceedsLimit = useMemo(
+  () => hasContractLimit && exceedsMoneyLimit(fullRowsTotal, contractLimit),
+  [contractLimit, fullRowsTotal, hasContractLimit]
+);
+
+const remainingContractAmount = useMemo(() => {
+  if (!hasContractLimit) return null;
+  return Math.max(contractLimit - fullRowsTotal, 0);
+}, [contractLimit, fullRowsTotal, hasContractLimit]);
+
+const hasCurrencyMismatch = useMemo(() => {
+  if (!hasContractLimit || !contractCurrency) return false;
+
+  return rowsSource.some(
+    (row) =>
+      String(row?.currency || '').trim().toUpperCase() !==
+      String(contractCurrency || '').trim().toUpperCase()
+  );
+}, [contractCurrency, hasContractLimit, rowsSource]);
   const [order, setOrder] = useState('asc');
   const [orderBy, setOrderBy] = useState('efrisCode');
   const [page, setPage] = useState(0);
@@ -436,7 +469,24 @@ function TransactionsTableLocalSuppliesFirstTime({
             variant="outlined"
             sx={{ fontWeight: 700 }}
           />
+{hasContractLimit && (
+  <Chip
+    size="small"
+    label={`Contract cap: ${formatCurrency(contractCurrency, contractLimit)}`}
+    color={tableTotalExceedsLimit ? 'error' : 'success'}
+    variant="outlined"
+    sx={{ fontWeight: 800 }}
+  />
+)}
 
+{hasContractLimit && !tableTotalExceedsLimit && (
+  <Chip
+    size="small"
+    label={`Remaining: ${formatCurrency(contractCurrency, remainingContractAmount)}`}
+    variant="outlined"
+    sx={{ fontWeight: 800 }}
+  />
+)}
           {query.trim() && (
             <Chip
               size="small"
@@ -477,7 +527,33 @@ function TransactionsTableLocalSuppliesFirstTime({
           sx={{ width: { xs: '100%', sm: 380 } }}
         />
       </Box>
-
+{hasContractLimit && (
+  <Box sx={{ px: { xs: 1.5, md: 2 }, pt: 1.25 }}>
+    <Alert
+      severity={tableTotalExceedsLimit || hasCurrencyMismatch ? 'error' : 'info'}
+      sx={{
+        borderRadius: 2,
+        border: `1px solid ${
+          tableTotalExceedsLimit || hasCurrencyMismatch
+            ? alpha(theme.palette.error.main, 0.25)
+            : alpha(theme.palette.primary.main, 0.16)
+        }`,
+        bgcolor:
+          tableTotalExceedsLimit || hasCurrencyMismatch
+            ? alpha(theme.palette.error.main, 0.06)
+            : alpha(theme.palette.primary.main, 0.035)
+      }}
+    >
+      Transaction total is{' '}
+      <strong>{formatCurrency(contractCurrency, fullRowsTotal)}</strong> against contract cap{' '}
+      <strong>{formatCurrency(contractCurrency, contractLimit)}</strong>.
+      {tableTotalExceedsLimit
+        ? ' Reduce item quantity or unit price before proceeding.'
+        : ` Remaining balance: ${formatCurrency(contractCurrency, remainingContractAmount)}.`}
+      {hasCurrencyMismatch && ` All rows must use contract currency ${contractCurrency}.`}
+    </Alert>
+  </Box>
+)}
       <TableContainer sx={{ maxHeight: stickyHeader ? maxHeight : 'unset' }}>
         <Table size="small" stickyHeader={stickyHeader} aria-label="Transaction items table">
           <TableHead>

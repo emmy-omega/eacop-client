@@ -700,7 +700,40 @@ function TaskDetailsPage() {
     () => collectTransactionColumns(txItems, app?.applicationPurpose),
     [txItems, app?.applicationPurpose]
   );
+const hiddenTransactionItemColumns = new Set([
+  'hsCode',
+  'hscode',
+  'hs_code',
+  'description',
+  'itemDescription',
+  'currency'
+]);
 
+const visibleTableColumns = tableColumns.filter(
+  (column) => !hiddenTransactionItemColumns.has(column.key)
+);
+
+const getItemBenefitDisplay = (item) => {
+  const benefitValue =
+    item.benefit ||
+    item.benefits ||
+    item.benefitType ||
+    item.exemptionBenefit ||
+    item.taxBenefit;
+
+  const taxTypeValue =
+    item.taxType ||
+    item.taxtype ||
+    item.tax_type ||
+    item.taxCategory;
+
+  return [
+    benefitValue && renderDisplayValue('benefit', benefitValue, item),
+    taxTypeValue && `Tax type: ${renderDisplayValue('taxType', taxTypeValue, item)}`
+  ]
+    .filter(Boolean)
+    .join(' · ') || '—';
+};
   const remarksArray = useMemo(() => safeArray(app?.remarks), [app?.remarks]);
 
   const statusMeta = useMemo(() => getStatusMeta(app?.status), [app?.status]);
@@ -833,7 +866,44 @@ function TaskDetailsPage() {
     setItemOpen(false);
     setCurrentItem(null);
   }, []);
+const normalizeColumnKey = (key = '') =>
+  String(key)
+    .replace(/[_\s-]/g, '')
+    .toLowerCase();
 
+
+
+const renderBenefitsCell = (item) => {
+  const benefits = Array.isArray(item?.benefits)
+    ? item.benefits
+    : item?.benefits
+      ? [item.benefits]
+      : [];
+
+  if (!benefits.length) return '—';
+
+  return (
+    <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap">
+      {benefits.map((benefit) => (
+        <Chip
+          key={benefit}
+          label={benefit}
+          size="small"
+          variant="outlined"
+          sx={{
+            height: 22,
+            borderRadius: 1.5,
+            fontSize: 11.5,
+            fontWeight: 850,
+            color: COLORS.uraBlue,
+            borderColor: COLORS.border,
+            bgcolor: COLORS.uraBlueSoft
+          }}
+        />
+      ))}
+    </Stack>
+  );
+};
   const handleAttachmentClick = useCallback(
     (attachment) => {
       if (!attachment?.fileContent) {
@@ -1310,9 +1380,7 @@ function TaskDetailsPage() {
                   <Typography sx={{ color: COLORS.muted, fontSize: 13 }}>
                     Ref: <strong>{app.referenceNo || '—'}</strong>
                   </Typography>
-                  <Typography sx={{ color: COLORS.muted, fontSize: 13 }}>
-                    Task: <strong>{taskId}</strong>
-                  </Typography>
+                
                   <Tooltip title={created.title || ''} arrow>
                     <Typography sx={{ color: COLORS.muted, fontSize: 13 }}>
                       Created: <strong>{created.primary}</strong>
@@ -1327,14 +1395,14 @@ function TaskDetailsPage() {
               spacing={1}
               alignItems={{ xs: 'stretch', sm: 'center' }}
             >
-              <Button
+              {/* <Button
                 variant="outlined"
                 startIcon={<JsonIcon />}
                 onClick={downloadJSON}
                 sx={{ fontWeight: 850 }}
               >
                 JSON
-              </Button>
+              </Button> */}
 
               <Button
                 variant="outlined"
@@ -1510,219 +1578,377 @@ function TaskDetailsPage() {
               </Tabs>
 
               <Box sx={{ p: { xs: 1.5, md: 2 } }}>
-                {tab === 0 && (
-                  <Grid container spacing={2}>
-                    <Grid item xs={12} lg={6}>
-                      <SectionCard
-                        title="Supplier details"
-                        subtitle="Entity submitting or supplying"
-                        icon={<BusinessIcon fontSize="small" />}
-                      >
-                        <Grid container spacing={1}>
-                          <DetailPair label="Legal name" value={supplier.legalName} />
-                          <DetailPair label="TIN" value={supplier.tin} />
-                          <DetailPair
-                            label="Country"
-                            value={supplier.countryOfIncorporation}
-                          />
-                          <DetailPair label="Email" value={supplier.emailAddress} />
-                          <DetailPair label="Mobile" value={supplier.mobileNumber} />
-                          <DetailPair
-                            label="Registration no"
-                            value={supplier.registrationNumber}
-                          />
-                        </Grid>
-                      </SectionCard>
-                    </Grid>
+               {tab === 0 && (
+  <Grid container spacing={1.5}>
+    <Grid item xs={12} lg={6}>
+      <SectionCard
+        title="Supplier details"
+        subtitle="Entity submitting or supplying"
+        icon={<BusinessIcon fontSize="small" />}
+      >
+        <Grid container spacing={0.75}>
+          <DetailPair label="Legal name" value={supplier.legalName} xs={12} sm={8} />
+          <DetailPair label="TIN" value={supplier.tin} xs={12} sm={4} />
 
-                    <Grid item xs={12} lg={6}>
-                      <SectionCard
-                        title="Client details"
-                        subtitle="Contracting party"
-                        icon={<GroupIcon fontSize="small" />}
-                      >
-                        <Grid container spacing={1}>
-                          <DetailPair label="Client name" value={client.clientLegalName} />
-                          <DetailPair label="Client TIN" value={client.clientTIN} />
-                          <DetailPair label="Email" value={client.clientEmailAddress} />
-                          <DetailPair label="Mobile" value={client.clientMobileNumber} />
-                          <DetailPair
-                            label="Contact person"
-                            value={client.clientContactPerson}
-                          />
-                          <DetailPair label="Address" value={client.clientAddress} />
-                        </Grid>
-                      </SectionCard>
-                    </Grid>
+          <DetailPair
+            label="Country"
+            value={supplier.countryOfIncorporation}
+            xs={12}
+            sm={4}
+          />
 
-                    <Grid item xs={12}>
-                      <SectionCard
-                        title="Contract details"
-                        subtitle="Contract classification and value"
-                        icon={<DescriptionIcon fontSize="small" />}
-                      >
-                        <Grid container spacing={1}>
-                          <DetailPair label="Contract no" value={contract.number} />
-                          <DetailPair label="Currency" value={contract.currency} />
-                          <DetailPair
-                            label="Contract value"
-                            value={formatMoney(contract.value, contract.currency)}
-                          />
-                          <DetailPair label="Start date" value={contract.startDate} />
-                          <DetailPair label="End date" value={contract.endDate} />
-                          <DetailPair
-                            label="Description"
-                            value={contract.description}
-                            xs={12}
-                            sm={12}
-                          />
-                        </Grid>
-                      </SectionCard>
-                    </Grid>
+          <DetailPair
+            label="Mobile / Email"
+            value={
+              [supplier.mobileNumber, supplier.email || supplier.emailAddress]
+                .filter(Boolean)
+                .join(' / ') || '—'
+            }
+            xs={12}
+            sm={8}
+          />
+        </Grid>
+      </SectionCard>
+    </Grid>
 
-                    <Grid item xs={12}>
-                      <SectionCard
-                        title="Transaction metadata"
-                        subtitle="Context before reviewing line items"
-                        icon={<TimelineIcon fontSize="small" />}
-                      >
-                        <Grid container spacing={1}>
-                          {Object.entries(txMeta).length ? (
-                            Object.entries(txMeta).map(([key, value]) => (
-                              <DetailPair
-                                key={key}
-                                label={toTitleLabel(key)}
-                                value={renderDisplayValue(key, value)}
-                              />
-                            ))
-                          ) : (
-                            <DetailPair
-                              label="Transaction details"
-                              value="No transaction metadata was supplied."
-                              sm={12}
-                            />
-                          )}
-                        </Grid>
-                      </SectionCard>
-                    </Grid>
-                  </Grid>
-                )}
+    <Grid item xs={12} lg={6}>
+      <SectionCard
+        title="Client details"
+        subtitle="Contracting party"
+        icon={<GroupIcon fontSize="small" />}
+      >
+        <Grid container spacing={0.75}>
+          <DetailPair
+            label="Client name"
+            value={client.clientLegalName}
+            xs={12}
+            sm={8}
+          />
 
-                {tab === 1 && (
-                  <SectionCard
-                    title="Transaction items"
-                    subtitle="Classified line items and declared values"
-                    icon={<TimelineIcon fontSize="small" />}
-                  >
-                    <TableContainer
+          <DetailPair label="Client TIN" value={client.clientTIN} xs={12} sm={4} />
+
+          <DetailPair
+            label="Contact"
+            value={
+              [
+                client.clientMobileNumber || client.phoneNumber,
+                client.clientEmailAddress
+              ]
+                .filter(Boolean)
+                .join(' / ') || '—'
+            }
+            xs={12}
+            sm={8}
+          />
+
+         
+
+        
+        </Grid>
+      </SectionCard>
+    </Grid>
+
+    <Grid item xs={12}>
+      <SectionCard
+        title="Contract details"
+        //subtitle="Contract classification, period and value"
+        icon={<DescriptionIcon fontSize="small" />}
+      >
+        <Grid container spacing={0.75}>
+          <DetailPair label="Contract no" value={contract.number} xs={12} sm={3} />
+
+          <DetailPair
+            label="Contract value"
+            value={formatMoney(contract.value, contract.currency)}
+            xs={12}
+            sm={3}
+          />
+
+          <DetailPair
+            label="Contract period"
+            value={
+              [contract.startDate, contract.endDate]
+                .filter(Boolean)
+                .join(' → ') || '—'
+            }
+            xs={12}
+            sm={6}
+          />
+
+          <DetailPair
+            label="Description"
+            value={contract.description}
+            xs={12}
+            sm={12}
+          />
+        </Grid>
+      </SectionCard>
+    </Grid>
+
+    <Grid item xs={12}>
+      <SectionCard
+        title="Transaction metadata"
+       // subtitle="Review context before line items"
+        icon={<TimelineIcon fontSize="small" />}
+      >
+  <Grid container spacing={0.75}>
+  {Object.entries(txMeta).length ? (
+    (() => {
+      const isEmptyValue = (value) =>
+        value === null || value === undefined || value === '';
+
+      const pickValue = (...keys) => {
+        for (const key of keys) {
+          if (!isEmptyValue(txMeta?.[key])) {
+            return txMeta[key];
+          }
+        }
+        return '';
+      };
+
+      const countryOfUsage = pickValue(
+        'countryOfUsage',
+        'countryOfUse',
+        'usageCountry'
+      );
+
+      const countryOfPerformance = pickValue(
+        'countryOfPerformance',
+        'performanceCountry',
+        'countryWherePerformed',
+        'placeOfPerformanceCountry'
+      );
+
+      const usageAndPerformanceValue = [
+        countryOfUsage &&
+          `Usage: ${renderDisplayValue('countryOfUsage', countryOfUsage)}`,
+        countryOfPerformance &&
+          `Performance: ${renderDisplayValue(
+            'countryOfPerformance',
+            countryOfPerformance
+          )}`
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      const hiddenMetadataKeys = new Set([
+        'countryOfUsage',
+        'countryOfUse',
+        'usageCountry',
+        'countryOfPerformance',
+        'performanceCountry',
+        'countryWherePerformed',
+        'placeOfPerformanceCountry',
+        'isFirstTimeImport',
+        'firstTimeImport',
+        'isFirstImport'
+      ]);
+
+      const displayEntries = [
+        ...(usageAndPerformanceValue
+          ? [['usageAndPerformanceCountries', usageAndPerformanceValue]]
+          : []),
+
+        ...Object.entries(txMeta).filter(
+          ([key, value]) =>
+            !hiddenMetadataKeys.has(key) &&
+            !isEmptyValue(value)
+        )
+      ];
+
+      return displayEntries.length ? (
+        displayEntries.map(([key, value]) => {
+          const normalizedKey = String(key).toLowerCase();
+
+          const isLongTextField =
+            normalizedKey.includes('description') ||
+            normalizedKey.includes('remark') ||
+            normalizedKey.includes('comment') ||
+            normalizedKey.includes('narration') ||
+            normalizedKey.includes('justification') ||
+            normalizedKey.includes('reason');
+
+          return (
+            <DetailPair
+              key={key}
+              label={
+                key === 'usageAndPerformanceCountries'
+                  ? 'Country of usage / performance'
+                  : toTitleLabel(key)
+              }
+              value={
+                key === 'usageAndPerformanceCountries'
+                  ? value
+                  : renderDisplayValue(key, value)
+              }
+              xs={12}
+              sm={isLongTextField ? 12 : 4}
+              md={isLongTextField ? 12 : 4}
+            />
+          );
+        })
+      ) : (
+        <DetailPair
+          label="Transaction details"
+          value="No transaction metadata was supplied."
+          xs={12}
+          sm={12}
+        />
+      );
+    })()
+  ) : (
+    <DetailPair
+      label="Transaction details"
+      value="No transaction metadata was supplied."
+      xs={12}
+      sm={12}
+    />
+  )}
+</Grid>
+      </SectionCard>
+    </Grid>
+  </Grid>
+)}
+{tab === 1 && (
+  <SectionCard
+    title="Transaction items"
+    subtitle="Classified line items and declared values"
+    icon={<TimelineIcon fontSize="small" />}
+  >
+    <TableContainer
+      sx={{
+        border: `1px solid ${COLORS.border}`,
+        borderRadius: 2,
+        maxHeight: 'calc(100vh - 320px)',
+        overflow: 'auto'
+      }}
+    >
+      <Table size="small" stickyHeader aria-label="Transaction items">
+        <TableHead>
+          <TableRow>
+            <TableCell
+              sx={{
+                bgcolor: COLORS.uraBlueSoft,
+                fontWeight: 950,
+                color: COLORS.uraBlue,
+                width: 48
+              }}
+            >
+              #
+            </TableCell>
+
+            {visibleTableColumns.map((column) => (
+              <TableCell
+                key={column.key}
+                align={['unitPrice', 'quantity', 'amount'].includes(column.key) ? 'right' : 'left'}
+                sx={{
+                  bgcolor: COLORS.uraBlueSoft,
+                  fontWeight: 950,
+                  color: COLORS.uraBlue,
+                  whiteSpace: 'nowrap',
+                  minWidth:
+                    column.key === 'benefits'
+                      ? 180
+                      : ['unitPrice', 'quantity', 'amount'].includes(column.key)
+                        ? 120
+                        : 140
+                }}
+              >
+                {column.key === 'benefits' ? 'Benefit' : column.label}
+              </TableCell>
+            ))}
+
+            <TableCell
+              align="right"
+              sx={{
+                bgcolor: COLORS.uraBlueSoft,
+                fontWeight: 950,
+                color: COLORS.uraBlue,
+                width: 96
+              }}
+            >
+              Action
+            </TableCell>
+          </TableRow>
+        </TableHead>
+
+        <TableBody>
+          {!txItems.length ? (
+            <TableRow>
+              <TableCell
+                colSpan={visibleTableColumns.length + 2}
+                align="center"
+                sx={{ py: 5 }}
+              >
+                <InfoOutlinedIcon color="disabled" />
+                <Typography sx={{ mt: 1, color: COLORS.muted }}>
+                  No transaction items were supplied.
+                </Typography>
+              </TableCell>
+            </TableRow>
+          ) : (
+            txItems.map((item, index) => (
+              <TableRow
+                key={item.instanceId || item.efrisCode || `${item.productType}-${index}`}
+                hover
+                sx={{
+                  '& td': {
+                    borderBottom: `1px solid ${COLORS.border}`,
+                    verticalAlign: 'top'
+                  }
+                }}
+              >
+                <TableCell sx={{ fontWeight: 900, color: COLORS.uraBlue }}>
+                  {index + 1}
+                </TableCell>
+
+                {visibleTableColumns.map((column) => {
+                  const isNumericColumn = ['unitPrice', 'quantity', 'amount'].includes(column.key);
+
+                  return (
+                    <TableCell
+                      key={column.key}
+                      align={isNumericColumn ? 'right' : 'left'}
                       sx={{
-                        border: `1px solid ${COLORS.border}`,
-                        borderRadius: 2,
-                        maxHeight: 'calc(100vh - 320px)'
+                        maxWidth: column.key === 'benefits' ? 220 : 170,
+                        whiteSpace: column.key === 'benefits' ? 'normal' : 'nowrap',
+                        wordBreak: 'break-word',
+                        fontWeight: isNumericColumn ? 850 : 650
                       }}
                     >
-                      <Table size="small" stickyHeader aria-label="Transaction items">
-                        <TableHead>
-                          <TableRow>
-                            <TableCell
-                              sx={{
-                                bgcolor: COLORS.uraBlueSoft,
-                                fontWeight: 950,
-                                color: COLORS.uraBlue
-                              }}
-                            >
-                              #
-                            </TableCell>
+                      {column.key === 'benefits'
+                        ? renderBenefitsCell(item)
+                        : renderDisplayValue(column.key, item[column.key], item)}
+                    </TableCell>
+                  );
+                })}
 
-                            {tableColumns.map((column) => (
-                              <TableCell
-                                key={column.key}
-                                sx={{
-                                  bgcolor: COLORS.uraBlueSoft,
-                                  fontWeight: 950,
-                                  color: COLORS.uraBlue,
-                                  whiteSpace: 'nowrap'
-                                }}
-                              >
-                                {column.label}
-                              </TableCell>
-                            ))}
-
-                            <TableCell
-                              align="right"
-                              sx={{
-                                bgcolor: COLORS.uraBlueSoft,
-                                fontWeight: 950,
-                                color: COLORS.uraBlue
-                              }}
-                            >
-                              Action
-                            </TableCell>
-                          </TableRow>
-                        </TableHead>
-
-                        <TableBody>
-                          {!txItems.length ? (
-                            <TableRow>
-                              <TableCell
-                                colSpan={tableColumns.length + 2}
-                                align="center"
-                                sx={{ py: 5 }}
-                              >
-                                <InfoOutlinedIcon color="disabled" />
-                                <Typography sx={{ mt: 1, color: COLORS.muted }}>
-                                  No transaction items were supplied.
-                                </Typography>
-                              </TableCell>
-                            </TableRow>
-                          ) : (
-                            txItems.map((item, index) => (
-                              <TableRow
-                                key={item.instanceId || `${item.description}-${index}`}
-                                hover
-                                sx={{
-                                  '& td': {
-                                    borderBottom: `1px solid ${COLORS.border}`
-                                  }
-                                }}
-                              >
-                                <TableCell sx={{ fontWeight: 900 }}>{index + 1}</TableCell>
-
-                                {tableColumns.map((column) => (
-                                  <TableCell
-                                    key={column.key}
-                                    sx={{
-                                      maxWidth: column.key === 'description' ? 300 : 180,
-                                      whiteSpace:
-                                        column.key === 'description' ? 'normal' : 'nowrap',
-                                      wordBreak: 'break-word'
-                                    }}
-                                  >
-                                    {renderDisplayValue(column.key, item[column.key], item)}
-                                  </TableCell>
-                                ))}
-
-                                <TableCell align="right">
-                                  <Tooltip title="Preview full item details" arrow>
-                                    <Button
-                                      size="small"
-                                      variant="outlined"
-                                      startIcon={<VisibilityIcon />}
-                                      onClick={() => openItemPreview(item)}
-                                      sx={{ fontWeight: 850, borderRadius: 2 }}
-                                    >
-                                      View
-                                    </Button>
-                                  </Tooltip>
-                                </TableCell>
-                              </TableRow>
-                            ))
-                          )}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
-                  </SectionCard>
-                )}
+                <TableCell align="right">
+                  <Tooltip title="Preview full item details" arrow>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<VisibilityIcon />}
+                      onClick={() => openItemPreview(item)}
+                      sx={{
+                        fontWeight: 850,
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        minWidth: 78
+                      }}
+                    >
+                      View
+                    </Button>
+                  </Tooltip>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  </SectionCard>
+)}
 
                 {tab === 2 && (
                   <SectionCard

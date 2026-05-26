@@ -1043,12 +1043,12 @@ function AssignedTasksTable({ onlyMine = true, onCount }) {
                 }
               }}
             >
-              <TableCell sx={{ width: 170 }}>Reference No</TableCell>
+              <TableCell sx={{ width: 220 }}>Reference No</TableCell>
               <TableCell sx={{ width: 220 }}>Task Name</TableCell>
-              {showOwnerColumn && <TableCell sx={{ width: 170 }}>Owner</TableCell>}
-              {showPurposeColumn && <TableCell sx={{ width: 240 }}>Application Purpose</TableCell>}
-              <TableCell sx={{ width: 150 }}>Status</TableCell>
-              {showTimestampColumn && <TableCell sx={{ width: 210 }}>Created</TableCell>}
+              {showOwnerColumn && <TableCell sx={{ width: 250 }}>Owner</TableCell>}
+              {showPurposeColumn && <TableCell sx={{ width: 250 }}>Application Purpose</TableCell>}
+              <TableCell sx={{ width: 140 }}>Status</TableCell>
+              {showTimestampColumn && <TableCell sx={{ width: 150 }}>Created</TableCell>}
               <TableCell align="right" sx={{ width: 150 }}>
                 Actions
               </TableCell>

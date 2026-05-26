@@ -463,20 +463,7 @@ export default function HomePage() {
               >
                 <Stack spacing={1.25} sx={{ height: '100%' }}>
                   <Stack spacing={1}>
-                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                      <Chip
-                        size="small"
-                        icon={<SecurityRoundedIcon />}
-                        label="Secure URA-EACOP services"
-                        sx={{
-                          fontWeight: 800,
-                          color: theme.palette.primary.main,
-                          bgcolor: alpha(theme.palette.primary.main, 0.08)
-                        }}
-                      />
-
-                     
-                    </Stack>
+                   
 
                     <Typography
                       component="h1"
@@ -570,9 +557,7 @@ export default function HomePage() {
                     <Typography component="h2" variant="h5" sx={{ fontWeight: 900 }}>
                       Key services
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
-                      Fast access to the four most used EACOP certificate actions.
-                    </Typography>
+                  
                   </Box>
 
                   <Button
@@ -613,26 +598,11 @@ export default function HomePage() {
           spacing={1.5}
           alignItems={{ xs: 'flex-start', sm: 'center' }}
           justifyContent="space-between"
-          sx={{ mb: 1.5 }}
+          sx={{ mb: 0.8 }}
         >
-          <Box>
-            <Typography component="h2" variant="h5" sx={{ fontWeight: 900 }}>
-              Application dashboard
-            </Typography>
+         
 
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
-              Recent applications, action items, and verification progress.
-            </Typography>
-          </Box>
-
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            onClick={reloadDashboard}
-            sx={{ borderRadius: 2, fontWeight: 800, textTransform: 'none' }}
-          >
-            Refresh
-          </Button>
+       
         </Stack>
 
         <Box sx={{ position: 'relative', minHeight: 360 }}>

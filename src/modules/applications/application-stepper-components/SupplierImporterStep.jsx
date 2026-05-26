@@ -66,7 +66,7 @@ import TinValidateApi from "../apis/TinValidationApi";
 import useAuth from "hooks/useAuth";
 
 const TIN_REGEX = /^\d{10}$/;
-const UG_PHONE_REGEX = /^07\d{8}$/;
+const UG_PHONE_REGEX = /^(07|03)\d{8}$/;
 const TOP_COUNTRIES = Object.freeze(["Uganda", "Tanzania", "Kenya"]);
 const NON_RESIDENT_PROXY_TIN = "1019027017";
 
@@ -93,8 +93,12 @@ const normalizeUgPhone = (value) => {
   const raw = String(value || "").replace(/\D/g, "");
 
   if (!raw) return "";
-  if (/^07\d{8}$/.test(raw)) return raw;
-  if (/^2567\d{8}$/.test(raw)) return `0${raw.slice(3)}`;
+
+  // Local Uganda formats: 07XXXXXXXX or 03XXXXXXXX
+  if (/^(07|03)\d{8}$/.test(raw)) return raw;
+
+  // International Uganda formats: 2567XXXXXXXX or 2563XXXXXXXX
+  if (/^256(7|3)\d{8}$/.test(raw)) return `0${raw.slice(3)}`;
 
   return raw.slice(0, 10);
 };
@@ -771,7 +775,7 @@ function SupplierImporterStep({ formData = {}, setFormData, onNext, onBack }) {
     if (!contactValue) {
       errors.push("Contact Person Number is required.");
     } else if (!isContactValid) {
-      errors.push("Contact Person Number must be a valid Ugandan mobile number, e.g. 0779080555.");
+      errors.push("Contact Person Number must be a valid Ugandan mobile number, e.g. 0771000000 or 0392000000.");
     }
 
     if (!workLocationValue) errors.push("Work Location is required.");
@@ -1131,8 +1135,8 @@ function SupplierImporterStep({ formData = {}, setFormData, onNext, onBack }) {
               !contactValue && openInvalid
                 ? "Required."
                 : Boolean(contactValue) && !isContactValid
-                  ? "Enter a valid Ugandan mobile number, e.g. 077XXXXXXXX."
-                  : "Format: 07XXXXXXXX."
+                  ? "Enter a valid Ugandan mobile number, e.g. 07XXXXXXXXX or 03XXXXXXXX."
+                  : "Format: 07XXXXXXXX or 03XXXXXXXX."
             }
             inputProps={{ inputMode: "numeric", maxLength: 10, pattern: "07[0-9]{8}" }}
           />

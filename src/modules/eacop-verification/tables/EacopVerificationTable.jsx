@@ -829,15 +829,7 @@ function EacopVerificationTable({ onCount }) {
               />
             </Stack>
 
-            <Typography
-              sx={{
-                mt: 0.5,
-                color: text.muted,
-                fontSize: 13.5
-              }}
-            >
-              Review applications assigned to you. Search, classify, export, or open a task.
-            </Typography>
+          
           </Box>
 
           <Stack

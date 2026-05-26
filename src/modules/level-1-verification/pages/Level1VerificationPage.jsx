@@ -547,7 +547,7 @@ export default function Level1VerificationPage({ enableApplicationsTab = false }
           ))}
         </Grid>
 
-        <Grid container spacing={1.5} sx={{ mb: 2 }}>
+        {/* <Grid container spacing={1.5} sx={{ mb: 2 }}>
           <Grid item xs={12} sm={6} md={4}>
             <MetricCard
               icon={AssignmentIndIcon}
@@ -575,9 +575,9 @@ export default function Level1VerificationPage({ enableApplicationsTab = false }
               tone="success"
             />
           </Grid>
-        </Grid>
+        </Grid> */}
 
-        <Paper
+        {/* <Paper
           elevation={0}
           sx={{
             p: { xs: 1.5, md: 2 },
@@ -608,7 +608,7 @@ export default function Level1VerificationPage({ enableApplicationsTab = false }
               </Typography>
             </Stack>
           </Stack>
-        </Paper>
+        </Paper> */}
 
         <Paper
           elevation={0}
@@ -620,23 +620,8 @@ export default function Level1VerificationPage({ enableApplicationsTab = false }
             minHeight: 360
           }}
         >
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ px: { xs: 0.5, md: 1 }, py: 1 }}>
-            {activeWorkspace === WORKSPACES.ASSIGNED ? <AssignmentIndIcon color="primary" /> : <ListAltIcon color="primary" />}
-            <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 950, lineHeight: 1.2 }}>
-                {activeTitle}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {activeWorkspace === WORKSPACES.ASSIGNED
-                  ? 'Assigned verification tasks ready for action.'
-                  : 'Applications available for Level 1 verification.'}
-              </Typography>
-            </Box>
-          </Stack>
+         
 
-          <Divider sx={{ mb: 1.5 }} />
-
-          <WorkspaceGuidance active={activeWorkspace} />
 
           {activeWorkspace === WORKSPACES.ASSIGNED ? (
             <AssignedApplicationsTable

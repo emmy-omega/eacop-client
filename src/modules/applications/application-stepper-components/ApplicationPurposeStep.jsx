@@ -49,7 +49,7 @@ const APPLICATION_PURPOSE_OPTIONS = Object.freeze([
     value: PURPOSES.LOCAL_SUPPLY_PAYMENT_FIRST_TIME,
     label: 'Local Supplies — First Time',
     subtitle:
-      'Apply for your first EACOP Transaction Certificate for local supplies. Complete all required steps and upload supporting documents.',
+      'Apply for your first EACOP Transaction Certificate for local supplies.',
     Icon: CheckCircleOutlineIcon
   },
   {
