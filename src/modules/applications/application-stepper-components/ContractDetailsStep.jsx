@@ -115,7 +115,15 @@ function sanitizeAmount(value) {
     .replace(/\s/g, '')
     .trim();
 }
+function toContractAmountNumber(value) {
+  const raw = sanitizeAmount(value);
 
+  if (raw === '') return 0;
+
+  const numericValue = Number(raw);
+
+  return Number.isFinite(numericValue) ? numericValue : 0;
+}
 function isValidMoney(value) {
   const raw = sanitizeAmount(value);
   return raw !== '' && MONEY_VALID_PATTERN.test(raw) && Number.isFinite(Number(raw));
@@ -548,14 +556,51 @@ currencyRequired,
 
     updateContract({ currency: 'UGX' });
   }, [contractDetails.currency, lockedFromRef, updateContract]);
+useEffect(() => {
+  const currentValue = contractDetails.value;
 
-  useEffect(() => {
-    if (contractDetails.displayValue !== undefined) return;
-    if (contractDetails.value === undefined || contractDetails.value === null || contractDetails.value === '') return;
+  /*
+   * Leave valid numeric values unchanged.
+   */
+  if (
+    typeof currentValue === 'number' &&
+    Number.isFinite(currentValue)
+  ) {
+    return;
+  }
 
-    updateContract({ displayValue: formatAmount(contractDetails.value) });
-  }, [contractDetails.displayValue, contractDetails.value, updateContract]);
+  /*
+   * Converts:
+   * undefined -> 0
+   * null      -> 0
+   * ''        -> 0
+   * '15000'   -> 15000
+   */
+  updateContract({
+    value: toContractAmountNumber(currentValue)
+  });
+}, [contractDetails.value, updateContract]);
+ useEffect(() => {
+  if (contractDetails.displayValue !== undefined) return;
 
+  const numericValue = toContractAmountNumber(
+    contractDetails.value
+  );
+
+  /*
+   * Keep the visible input blank when the stored value is zero.
+   */
+  updateContract({
+    displayValue:
+      numericValue === 0
+        ? ''
+        : formatAmount(numericValue)
+  });
+}, [
+  contractDetails.displayValue,
+  contractDetails.value,
+  updateContract
+]);
   useEffect(() => {
     const referenceNumber = safeString(formData?.transactionDetails?.originalCertificateNumber);
 
@@ -580,7 +625,7 @@ currencyRequired,
         purchaseOrderNumber: '',
         purchaseOrderDescription: '',
         hasPOContractNumber: '',
-        value: '',
+        value: 0,
         displayValue: '',
         currency: 'UGX'
       });
@@ -588,32 +633,43 @@ currencyRequired,
     [lockedFromRef, updateContract]
   );
 
-  const handleAmountChange = useCallback(
-    (event) => {
-      if (lockedFromRef) return;
-
-      const inputValue = event.target.value;
-      const raw = sanitizeAmount(inputValue);
-
-      if (!MONEY_INPUT_PATTERN.test(raw)) return;
-
-      updateContract({
-        displayValue: inputValue,
-        value: raw === '' ? '' : Number(raw)
-      });
-    },
-    [lockedFromRef, updateContract]
-  );
-
-  const handleAmountBlur = useCallback(() => {
+ const handleAmountChange = useCallback(
+  (event) => {
     if (lockedFromRef) return;
-    if (!amountFilled || !isValidMoney(amountRaw)) return;
+
+    const inputValue = event.target.value;
+    const raw = sanitizeAmount(inputValue);
+
+    if (!MONEY_INPUT_PATTERN.test(raw)) return;
 
     updateContract({
-      value: Number(amountRaw),
-      displayValue: formatAmount(amountRaw)
+      displayValue: inputValue,
+
+      // Always store a JavaScript number.
+      // Empty input is stored as numeric zero.
+      value: toContractAmountNumber(raw)
     });
-  }, [amountFilled, amountRaw, lockedFromRef, updateContract]);
+  },
+  [lockedFromRef, updateContract]
+);
+const handleAmountBlur = useCallback(() => {
+  if (lockedFromRef) return;
+
+  if (!amountFilled) {
+    updateContract({
+      value: 0,
+      displayValue: ''
+    });
+    return;
+  }
+
+  if (!isValidMoney(amountRaw)) return;
+
+  updateContract({
+    value: toContractAmountNumber(amountRaw),
+    displayValue: formatAmount(amountRaw)
+  });
+}, [amountFilled, amountRaw, lockedFromRef, updateContract]);
 
   const handleReset = useCallback(() => {
     if (lockedFromRef) return;
@@ -628,7 +684,7 @@ currencyRequired,
       callOffOrderNumber: '',
       callOffOrderDescription: '',
       currency: '',
-      value: '',
+      value: 0,
       displayValue: '',
       startDate: '',
       endDate: '',

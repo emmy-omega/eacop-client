@@ -116,7 +116,11 @@ const PURPOSES_REQUIRE_REFERENCE = new Set([
 ]);
 
 const TIN_REGEX = /^\d{10}$/;
-const DIGITS_ONLY_REGEX = /^\d*$/;
+
+const VALID_TIN_REGISTRATION_STATUSES = new Set([
+  'ACTIVE',
+  'REGISTERED'
+]);
 
 const FIELD_ORDER = [
   'clientApplicantLevel',
@@ -223,7 +227,60 @@ function isCancelLike(error) {
     /aborted|cancelled|canceled/i.test(error?.message || '')
   );
 }
+function normalizeUgPhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
 
+  if (!digits) return '';
+
+  // Already in local Uganda format: 07XXXXXXXX or 03XXXXXXXX
+  if (/^(07|03)\d{8}$/.test(digits)) {
+    return digits;
+  }
+
+  // API format: 2567XXXXXXXX or 2563XXXXXXXX
+  if (/^256(7|3)\d{8}$/.test(digits)) {
+    return `0${digits.slice(3)}`;
+  }
+
+  // API may return 00256...
+  if (/^00256(7|3)\d{8}$/.test(digits)) {
+    return `0${digits.slice(5)}`;
+  }
+
+  return digits.slice(0, 10);
+}
+
+function extractTinValidationError(
+  error,
+  fallback = 'TIN lookup failed. Please try again.'
+) {
+  const status = error?.response?.status;
+
+  if (status === 401) {
+    return 'Your session has expired. Sign in again and retry.';
+  }
+
+  if (status === 403) {
+    return 'You are not authorized to validate this TIN.';
+  }
+
+  if (status === 404) {
+    return 'No registered taxpayer was found for this TIN.';
+  }
+
+  if (status >= 500) {
+    return 'The TIN validation service is temporarily unavailable.';
+  }
+
+  return (
+    error?.response?.data?.data?.errorDescription ||
+    error?.response?.data?.errorDescription ||
+    error?.response?.data?.message ||
+    error?.response?.data?.error ||
+    error?.message ||
+    fallback
+  );
+}
 async function copyText(value) {
   if (!value) return false;
 
@@ -260,10 +317,13 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
 
   const infoTitleId = useId();
 
-  const mountedRef = useRef(true);
-  const validationSeqRef = useRef(0);
-  const initializedModeRef = useRef('');
-  const referenceSnapshotRef = useRef(null);
+const mountedRef = useRef(true);
+const validationSeqRef = useRef(0);
+const initializedModeRef = useRef('');
+const referenceSnapshotRef = useRef(null);
+
+// Prevent continuous auto-validation of the same failed TIN.
+const lastTinAttemptRef = useRef('');
 
   const supplierLevel = formData?.supplierDetails?.applicantLevel || '';
   const client = formData?.clientDetails || {};
@@ -272,8 +332,13 @@ function ClientCustomerStep({ formData = {}, setFormData, onNext, onBack }) {
   const hasValidatedRef = Boolean(formData?.transactionDetails?.originalCertificateNumber);
   const amendmentActive = isAmendment && hasValidatedRef;
 
-  const [tinValidated, setTinValidated] = useState(false);
-  const [loading, setLoading] = useState(false);
+const [tinValidated, setTinValidated] = useState(false);
+const [loading, setLoading] = useState(false);
+
+const [tinFeedback, setTinFeedback] = useState({
+  message: '',
+  severity: 'info'
+});
   const [openInfo, setOpenInfo] = useState(false);
   const [lockedFromRef, setLockedFromRef] = useState(amendmentActive);
   const [alert, setAlert] = useState({
@@ -405,75 +470,179 @@ if (isL2) {
     }
   }, []);
 
-  const handleValidateTin = useCallback(async () => {
-    if (lockedFromRef) return;
+ const handleValidateTin = useCallback(async () => {
+  if (lockedFromRef) return false;
 
-    const tin = currentTin.trim();
+  const tin = String(currentTin || '').trim();
 
-    if (!TIN_REGEX.test(tin)) {
-      setTinValidated(false);
-      openAlert('Enter a valid 10-digit TIN.', 'warning');
-      return;
+  if (!TIN_REGEX.test(tin)) {
+    const message = 'Enter a valid 10-digit TIN.';
+
+    setTinValidated(false);
+    setTinFeedback({
+      message,
+      severity: 'error'
+    });
+    openAlert(message, 'error');
+
+    return false;
+  }
+
+  const requestSeq = validationSeqRef.current + 1;
+  validationSeqRef.current = requestSeq;
+  lastTinAttemptRef.current = tin;
+
+  setLoading(true);
+  setTinValidated(false);
+  setTinFeedback({
+    message: 'Validating TIN against URA records…',
+    severity: 'info'
+  });
+
+  try {
+    const response = await TinValidateApi.getTinDetails(tin);
+
+    if (
+      !mountedRef.current ||
+      validationSeqRef.current !== requestSeq
+    ) {
+      return false;
     }
 
-    const requestSeq = validationSeqRef.current + 1;
-    validationSeqRef.current = requestSeq;
+    const returnedTin = String(response?.tin || '').trim();
+    const taxpayerName = String(
+      response?.taxpayerName || ''
+    ).trim();
 
-    setLoading(true);
+    const registrationStatus = String(
+      response?.registrationStatus || ''
+    )
+      .trim()
+      .toUpperCase();
 
-    try {
-      const response = await TinValidateApi.getTinDetails(tin);
-
-      if (!mountedRef.current || validationSeqRef.current !== requestSeq) return;
-
-      if (response?.registrationStatus === 'ACTIVE') {
-  setClient({
-  clientApplicantLevel: resolvedClientApplicantLevel,
-  clientTIN: response.tin || tin,
-  clientLegalName: response.taxpayerName || '',
-  clientEmailAddress: response.taxpayerEmail || '',
-  phoneNumber: DIGITS_ONLY_REGEX.test(response.mobileNumber || '')
-    ? response.mobileNumber || ''
-    : '',
-  brn: response.brn || ''
-});
-
-        setTinValidated(true);
-        openAlert('TIN validated successfully.', 'success');
-        return;
-      }
-
-      setTinValidated(false);
-      openAlert(response?.message || 'TIN not valid or inactive.', 'error');
-    } catch (error) {
-      if (!mountedRef.current || validationSeqRef.current !== requestSeq || isCancelLike(error)) return;
-
-      console.error('[ClientCustomerStep] TIN lookup failed:', error);
-      setTinValidated(false);
-      openAlert('TIN lookup failed. Please try again.', 'error');
-    } finally {
-      if (mountedRef.current && validationSeqRef.current === requestSeq) {
-        setLoading(false);
-      }
+    /*
+     * TinValidationApi should already enforce these rules,
+     * but this protects the page from malformed responses.
+     */
+    if (returnedTin && returnedTin !== tin) {
+      throw new Error(
+        'The returned taxpayer record does not match the entered TIN.'
+      );
     }
-  }, [currentTin, lockedFromRef, openAlert, resolvedClientApplicantLevel, setClient]);
 
-  useEffect(() => {
-    if (amendmentActive) return;
-    if (!isL2) return;
-    if (tinValidated) return;
-    if (loading) return;
-    if (!isTinValid(currentTin)) return;
+    if (!taxpayerName) {
+      throw new Error(
+        'TIN validation succeeded, but no registered taxpayer name was returned.'
+      );
+    }
 
-    const timer = window.setTimeout(() => {
-      handleValidateTin();
-    }, 450);
+    if (
+      registrationStatus &&
+      !VALID_TIN_REGISTRATION_STATUSES.has(registrationStatus)
+    ) {
+      throw new Error(
+        `TIN status is ${registrationStatus.toLowerCase()}. Please contact URA.`
+      );
+    }
 
-    return () => window.clearTimeout(timer);
-  }, [amendmentActive, isL2, tinValidated, loading, currentTin, handleValidateTin]);
+    const phoneNumber = normalizeUgPhone(
+      response?.mobileNumber ||
+        response?.contactNumber ||
+        response?.telephoneNumber
+    );
 
-  const canProceed = amendmentActive ? true : isL1 ? true : tinValidated;
+    setClient({
+      clientApplicantLevel: resolvedClientApplicantLevel,
+      clientTIN: returnedTin || tin,
+      clientLegalName: taxpayerName,
+      clientEmailAddress:
+        response?.taxpayerEmail ||
+        response?.emailAddress ||
+        response?.email ||
+        '',
+      phoneNumber,
+      brn: String(response?.brn || '').trim()
+    });
 
+    const successMessage = `TIN registered — ${taxpayerName}.`;
+
+    setTinValidated(true);
+    setTinFeedback({
+      message: successMessage,
+      severity: 'success'
+    });
+    openAlert(successMessage, 'success');
+
+    return true;
+  } catch (error) {
+    if (
+      !mountedRef.current ||
+      validationSeqRef.current !== requestSeq ||
+      isCancelLike(error)
+    ) {
+      return false;
+    }
+
+    const message = extractTinValidationError(error);
+
+    console.error('[ClientCustomerStep] TIN lookup failed:', {
+      tin,
+      message,
+      status: error?.response?.status,
+      response: error?.response?.data
+    });
+
+    setTinValidated(false);
+    setTinFeedback({
+      message,
+      severity: 'error'
+    });
+    openAlert(message, 'error');
+
+    return false;
+  } finally {
+    if (
+      mountedRef.current &&
+      validationSeqRef.current === requestSeq
+    ) {
+      setLoading(false);
+    }
+  }
+}, [
+  currentTin,
+  lockedFromRef,
+  openAlert,
+  resolvedClientApplicantLevel,
+  setClient
+]);
+ useEffect(() => {
+  if (amendmentActive) return;
+  if (!isL2) return;
+  if (tinValidated) return;
+  if (loading) return;
+  if (!isTinValid(currentTin)) return;
+
+  // Do not continuously retry the same failed TIN.
+  if (lastTinAttemptRef.current === currentTin) return;
+
+  const timer = window.setTimeout(() => {
+    handleValidateTin();
+  }, 450);
+
+  return () => window.clearTimeout(timer);
+}, [
+  amendmentActive,
+  currentTin,
+  handleValidateTin,
+  isL2,
+  loading,
+  tinValidated
+]);
+ const canProceed = amendmentActive
+  ? lockedFromRef || tinValidated
+  : isL1
+    ? true
+    : tinValidated;
   const statusChip = useMemo(() => {
     if (amendmentActive && lockedFromRef) {
       return (
@@ -558,36 +727,51 @@ if (isL2) {
     };
   }, [amendmentActive, lockedFromRef, isL1, isL2]);
 
-  const handleTinChange = useCallback(
-    (event) => {
-      const value = extractDigits(event.target.value, 10);
+ const handleTinChange = useCallback(
+  (event) => {
+    const value = extractDigits(event.target.value, 10);
 
-     setClient({
-  clientApplicantLevel: resolvedClientApplicantLevel,
-  clientTIN: value,
-  clientLegalName: '',
-  clientEmailAddress: '',
-  phoneNumber: '',
-  brn: ''
-});
+    validationSeqRef.current += 1;
+    lastTinAttemptRef.current = '';
 
-      setTinValidated(false);
-    },
-    [setClient]
-  );
-
-  const handleClearTin = useCallback(() => {
-   setClient({
-  clientApplicantLevel: resolvedClientApplicantLevel,
-  clientTIN: '',
-  clientLegalName: '',
-  clientEmailAddress: '',
-  phoneNumber: '',
-  brn: ''
-});
+    setClient({
+      clientApplicantLevel: resolvedClientApplicantLevel,
+      clientTIN: value,
+      clientLegalName: '',
+      clientEmailAddress: '',
+      phoneNumber: '',
+      brn: ''
+    });
 
     setTinValidated(false);
-  }, [setClient]);
+    setTinFeedback({
+      message: '',
+      severity: 'info'
+    });
+  },
+  [resolvedClientApplicantLevel, setClient]
+);
+
+const handleClearTin = useCallback(() => {
+  validationSeqRef.current += 1;
+  lastTinAttemptRef.current = '';
+
+  setClient({
+    clientApplicantLevel: resolvedClientApplicantLevel,
+    clientTIN: '',
+    clientLegalName: '',
+    clientEmailAddress: '',
+    phoneNumber: '',
+    brn: ''
+  });
+
+  setTinValidated(false);
+  setLoading(false);
+  setTinFeedback({
+    message: '',
+    severity: 'info'
+  });
+}, [resolvedClientApplicantLevel, setClient]);
 
   const handleToggleReferenceLock = useCallback(() => {
     if (lockedFromRef) {
@@ -758,17 +942,19 @@ if (isL2) {
       )}
 
       {showTinLookup && (
-        <TinLookupPanel
-          client={client}
-          currentTin={currentTin}
-          tinValidated={tinValidated}
-          loading={loading}
-          onTinChange={handleTinChange}
-          onDigitsKeyDown={handleDigitsKeyDown}
-          onValidate={handleValidateTin}
-          onClear={handleClearTin}
-          onCopy={handleCopy}
-        />
+      <TinLookupPanel
+  client={client}
+  currentTin={currentTin}
+  tinValidated={tinValidated}
+  loading={loading}
+  validationMessage={tinFeedback.message}
+  validationSeverity={tinFeedback.severity}
+  onTinChange={handleTinChange}
+  onDigitsKeyDown={handleDigitsKeyDown}
+  onValidate={handleValidateTin}
+  onClear={handleClearTin}
+  onCopy={handleCopy}
+/>
       )}
 
       <Box
@@ -955,6 +1141,8 @@ function TinLookupPanel({
   currentTin,
   tinValidated,
   loading,
+  validationMessage,
+  validationSeverity,
   onTinChange,
   onDigitsKeyDown,
   onValidate,
@@ -1041,34 +1229,91 @@ function TinLookupPanel({
     }
   }}
 />
-            <TextField
-              size="small"
-              label="Client TIN"
-              fullWidth
-              required
-              value={currentTin}
-              onChange={onTinChange}
-              onKeyDown={onDigitsKeyDown}
-              error={Boolean(currentTin) && !isTinValid(currentTin)}
-              helperText={
-                currentTin && !isTinValid(currentTin)
-                  ? 'TIN must be exactly 10 digits.'
-                  : '10-digit taxpayer identification number.'
-              }
-              inputProps={{
-                inputMode: 'numeric',
-                maxLength: 10,
-                'aria-label': 'Client TIN'
-              }}
-              InputProps={{
-                startAdornment: (
-                  <Box sx={{ mr: 1, color: COLORS.blue, display: 'flex' }}>
-                    <BadgeOutlinedIcon fontSize="small" />
-                  </Box>
-                )
-              }}
-              sx={fieldSx}
-            />
+          <TextField
+  size="small"
+  label="Client TIN"
+  fullWidth
+  required
+  value={currentTin}
+  onChange={onTinChange}
+  onKeyDown={onDigitsKeyDown}
+  error={
+    Boolean(currentTin) &&
+    (!isTinValid(currentTin) ||
+      (validationSeverity === 'error' && Boolean(validationMessage)))
+  }
+  helperText={
+    tinValidated
+      ? `Registered taxpayer: ${client?.clientLegalName || 'Verified'}`
+      : currentTin && !isTinValid(currentTin)
+        ? 'TIN must be exactly 10 digits.'
+        : '10-digit taxpayer identification number.'
+  }
+  inputProps={{
+    inputMode: 'numeric',
+    maxLength: 10,
+    pattern: '[0-9]{10}',
+    'aria-label': 'Client TIN'
+  }}
+  InputProps={{
+    startAdornment: (
+      <Box
+        sx={{
+          mr: 1,
+          color: tinValidated ? COLORS.success : COLORS.blue,
+          display: 'flex'
+        }}
+      >
+        {tinValidated ? (
+          <CheckCircleRoundedIcon fontSize="small" />
+        ) : (
+          <BadgeOutlinedIcon fontSize="small" />
+        )}
+      </Box>
+    )
+  }}
+  sx={{
+    ...fieldSx,
+
+    '& .MuiOutlinedInput-root': {
+      borderRadius: 2,
+      backgroundColor: '#FFFFFF',
+
+      '& fieldset': {
+        borderColor: tinValidated
+          ? COLORS.success
+          : undefined
+      },
+
+      '&:hover fieldset': {
+        borderColor: tinValidated
+          ? COLORS.success
+          : undefined
+      },
+
+      '&.Mui-focused fieldset': {
+        borderColor: tinValidated
+          ? COLORS.success
+          : COLORS.blue
+      }
+    },
+
+    '& .MuiInputLabel-root': {
+      color: tinValidated
+        ? COLORS.success
+        : undefined
+    },
+
+    '& .MuiFormHelperText-root': {
+      color: tinValidated
+        ? COLORS.success
+        : undefined,
+      fontWeight: tinValidated
+        ? 750
+        : undefined
+    }
+  }}
+/>
 
             <Tooltip title="Validate TIN against URA records">
               <span>
@@ -1084,7 +1329,16 @@ function TinLookupPanel({
                     fontWeight: 850
                   }}
                 >
-                  {loading ? <CircularProgress size={20} /> : 'Validate'}
+                {loading ? (
+  <CircularProgress size={20} />
+) : tinValidated ? (
+  <>
+    <CheckCircleRoundedIcon sx={{ mr: 0.75, fontSize: 18 }} />
+    Revalidate
+  </>
+) : (
+  'Validate'
+)}
                 </Button>
               </span>
             </Tooltip>
@@ -1125,7 +1379,41 @@ function TinLookupPanel({
             phone number, and BRN.
           </Alert>
         </Grid>
-
+{validationMessage && (
+  <Grid item xs={12}>
+    <Alert
+      severity={validationSeverity || 'info'}
+      icon={
+        validationSeverity === 'success' ? (
+          <CheckCircleRoundedIcon />
+        ) : validationSeverity === 'error' ? (
+          <ErrorOutlineRoundedIcon />
+        ) : (
+          <InfoOutlinedIcon />
+        )
+      }
+      sx={{
+        borderRadius: 2,
+        fontWeight: 750,
+        border: `1px solid ${
+          validationSeverity === 'success'
+            ? alpha(COLORS.success, 0.25)
+            : validationSeverity === 'error'
+              ? alpha(COLORS.danger, 0.25)
+              : alpha(COLORS.blue, 0.18)
+        }`,
+        backgroundColor:
+          validationSeverity === 'success'
+            ? alpha(COLORS.success, 0.06)
+            : validationSeverity === 'error'
+              ? alpha(COLORS.danger, 0.06)
+              : alpha(COLORS.blue, 0.05)
+      }}
+    >
+      {validationMessage}
+    </Alert>
+  </Grid>
+)}
      {tinValidated && (
   <Grid item xs={12}>
     <PreviewBlock

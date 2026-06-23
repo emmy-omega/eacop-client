@@ -133,12 +133,13 @@ const resolveLoginTin = (user) => {
 
 const extractErrorMessage = (error, fallback = "Something went wrong. Please try again.") => {
   const status = error?.response?.status;
-  const apiMessage =
-    error?.response?.data?.message ||
-    error?.response?.data?.error ||
-    error?.response?.data?.detail ||
-    error?.message;
-
+ const apiMessage =
+  error?.response?.data?.errorDescription ||
+  error?.response?.data?.message ||
+  error?.response?.data?.error ||
+  error?.response?.data?.detail ||
+  error?.response?.data?.data?.message ||
+  error?.message;
   if (status === 401) return "You must be signed in to continue.";
   if (status === 403) return "You are not authorized to perform this action.";
   if (status === 404) return "No matching record was found.";
@@ -161,34 +162,110 @@ const getReferenceSupplierName = (record) =>
   record?.supplierName ||
   "Reference valid";
 
-const mapTinPayloadToSupplier = ({ response, previousSupplier, forcedTin }) => {
-  const taxpayerType = response?.taxpayerType ?? previousSupplier?.taxpayerType;
-  const taxpayerName = response?.taxpayerName ?? previousSupplier?.legalName;
+const mapTinPayloadToSupplier = ({
+  response,
+  previousSupplier,
+  forcedTin
+}) => {
+  const taxpayerType =
+    response?.taxpayerType ||
+    (response?.brn ? 'NOIN' : response?.nin ? 'INDI' : '') ||
+    previousSupplier?.taxpayerType;
+
+  const taxpayerName =
+    response?.taxpayerName ||
+    response?.registeredName ||
+    response?.legalName ||
+    response?.businessName ||
+    response?.buildName ||
+    response?.contactPerson ||
+    previousSupplier?.legalName ||
+    '';
+
   const normalizedMobile = normalizeUgPhone(
-    response?.mobileNumber ?? previousSupplier?.mobileNumber ?? previousSupplier?.contactPersonNumber
+    response?.mobileNumber ||
+      response?.contactNumber ||
+      response?.phoneNumber ||
+      previousSupplier?.mobileNumber ||
+      previousSupplier?.contactPersonNumber
   );
+
+  const emailAddress =
+    response?.taxpayerEmail ||
+    response?.emailAddress ||
+    response?.email ||
+    previousSupplier?.emailAddress ||
+    '';
 
   const nextSupplier = {
     ...previousSupplier,
+
     taxpayerType,
-    tin: response?.tin ?? forcedTin ?? previousSupplier?.tin,
-    legalName: taxpayerName ?? previousSupplier?.legalName,
-    tradingName: taxpayerName ?? previousSupplier?.tradingName,
-    emailAddress: response?.taxpayerEmail ?? previousSupplier?.emailAddress,
+
+    tin:
+      response?.tin ||
+      forcedTin ||
+      previousSupplier?.tin ||
+      '',
+
+    legalName: taxpayerName,
+    tradingName:
+      response?.tradingName ||
+      response?.tradeName ||
+      response?.businessName ||
+      taxpayerName,
+
+    emailAddress,
+
     mobileNumber: normalizedMobile,
     contactPersonNumber: normalizedMobile,
-    registrationStatus: response?.registrationStatus ?? previousSupplier?.registrationStatus,
+
+    contactPerson:
+      response?.contactPerson ||
+      previousSupplier?.contactPerson ||
+      '',
+
+    registrationStatus:
+      response?.registrationStatus ||
+      previousSupplier?.registrationStatus ||
+      '',
+
+    countryOfIncorporation:
+      response?.country ||
+      previousSupplier?.countryOfIncorporation ||
+      '',
+
     applicantLevel:
-      forcedTin === NON_RESIDENT_PROXY_TIN ? "L1" : previousSupplier?.applicantLevel
+      forcedTin === NON_RESIDENT_PROXY_TIN
+        ? 'L1'
+        : previousSupplier?.applicantLevel
   };
 
-  if (taxpayerType === "NOIN") {
-    nextSupplier.brn = response?.brn ?? previousSupplier?.brn ?? "";
+  /*
+   * Set BRN whenever returned.
+   * Do not depend only on taxpayerType because some API responses omit it.
+   */
+  if (response?.brn) {
+    nextSupplier.brn = response.brn;
     nextSupplier.brnLocked = true;
   }
 
-  if (taxpayerType === "INDI") {
-    const nin = response?.nin ?? previousSupplier?.nin ?? previousSupplier?.individualIdNumber ?? "";
+  if (taxpayerType === 'NOIN') {
+    nextSupplier.brn =
+      response?.brn ||
+      previousSupplier?.brn ||
+      '';
+
+    nextSupplier.brnLocked = true;
+  }
+
+  if (taxpayerType === 'INDI') {
+    const nin =
+      response?.nin ||
+      previousSupplier?.nin ||
+      previousSupplier?.individualIdNumber ||
+      '';
+
     nextSupplier.nin = nin;
     nextSupplier.brn = nin;
     nextSupplier.individualIdNumber = nin;
@@ -292,24 +369,53 @@ const InfoField = memo(function InfoField({ label, value }) {
   );
 });
 
-const ValidationMessage = memo(function ValidationMessage({ valid, message }) {
+const ValidationMessage = memo(function ValidationMessage({
+  valid,
+  severity,
+  message
+}) {
   if (!message) return null;
 
+  const resolvedSeverity =
+    severity || (valid ? "success" : "error");
+
+  const isSuccess = resolvedSeverity === "success";
+
   return (
-    <Typography
+    <Stack
       role="status"
       aria-live="polite"
-      variant="caption"
+      direction="row"
+      spacing={0.65}
+      alignItems="center"
       sx={{
-        display: "block",
         mt: 0.75,
-        color: valid ? "success.main" : "error.main",
-        fontWeight: 700,
-        lineHeight: 1.5
+        color: isSuccess ? "success.main" : "error.main"
       }}
     >
-      {message}
-    </Typography>
+      {isSuccess ? (
+        <CheckCircleOutlineIcon
+          fontSize="small"
+          sx={{ fontSize: 17 }}
+        />
+      ) : (
+        <ErrorOutlineRoundedIcon
+          fontSize="small"
+          sx={{ fontSize: 17 }}
+        />
+      )}
+
+      <Typography
+        variant="caption"
+        sx={{
+          color: "inherit",
+          fontWeight: 800,
+          lineHeight: 1.5
+        }}
+      >
+        {message}
+      </Typography>
+    </Stack>
   );
 });
 
@@ -606,8 +712,25 @@ function SupplierImporterStep({ formData = {}, setFormData, onNext, onBack }) {
           };
         });
 
-        setTinValidated(true);
-        setTinMsg(`TIN valid — ${response?.taxpayerName || tinToUse}.`);
+       const validatedTaxpayerName = String(
+  response?.taxpayerName || ''
+).trim();
+
+if (!validatedTaxpayerName) {
+  throw new Error(
+    'TIN validation succeeded, but the registered taxpayer name was not returned.'
+  );
+}
+
+setTinValidated(true);
+
+setTinMsg(
+  `TIN registered — ${validatedTaxpayerName}.`
+);
+
+return true;
+
+setTinMsg(`TIN valid — ${validatedName}.`);
         return true;
       } catch (error) {
         if (mountedRef.current && tinRunIdRef.current === runId) {
@@ -1041,12 +1164,16 @@ function SupplierImporterStep({ formData = {}, setFormData, onNext, onBack }) {
                 id={usingLoginTin ? "tin-login" : "tin"}
                 size="small"
                 fullWidth
+                
                 label={usingLoginTin ? "TIN from login" : "TIN"}
                 value={usingLoginTin ? loginTin : supplierDetails.tin || ""}
                 onChange={usingLoginTin ? undefined : handleTinInputChange}
                 disabled={usingLoginTin}
                 required={!usingLoginTin}
-                error={Boolean(supplierDetails.tin) && !isTinValid}
+                error={
+  Boolean(supplierDetails.tin) &&
+  (!isTinValid || Boolean(tinMsg && !tinValidated))
+}
                 helperText={
                   Boolean(supplierDetails.tin) && !isTinValid
                     ? "TIN must be exactly 10 digits."
@@ -1055,6 +1182,22 @@ function SupplierImporterStep({ formData = {}, setFormData, onNext, onBack }) {
                       : "Enter 10 digits and validate."
                 }
                 inputProps={{ maxLength: 10, inputMode: "numeric", pattern: "[0-9]{10}" }}
+                sx={{
+  "& .MuiOutlinedInput-root": {
+    "& fieldset": {
+      borderColor: tinValidated ? "success.main" : undefined
+    },
+    "&:hover fieldset": {
+      borderColor: tinValidated ? "success.main" : undefined
+    },
+    "&.Mui-focused fieldset": {
+      borderColor: tinValidated ? "success.main" : undefined
+    }
+  },
+  "& .MuiInputLabel-root": {
+    color: tinValidated ? "success.main" : undefined
+  }
+}}
               />
 
               <Button
@@ -1069,7 +1212,10 @@ function SupplierImporterStep({ formData = {}, setFormData, onNext, onBack }) {
               </Button>
             </Stack>
 
-            <ValidationMessage valid={tinValidated} message={tinMsg} />
+         <ValidationMessage
+  severity={tinValidated ? "success" : "error"}
+  message={tinMsg}
+/>
 
             {!loginTin && !proxyActive && (
               <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75 }}>
