@@ -228,7 +228,7 @@ export default function EacopLoginPro() {
                 URA EACOP Certificate Portal
               </Typography>
               <Typography variant="subtitle1" sx={{ mt: 1, color: '#254a89' }}>
-                Sign in to manage certificates, track application status, and access secure services for East African partners.
+                Sign in to manage certificates, track application status, and access secure services for East African partners.OKAY
               </Typography>
 
               <Box sx={{ mt: 3, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
